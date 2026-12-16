@@ -33,6 +33,10 @@ Revisions are never changed or removed. The tables of links and words, and the b
 
 In this order: a path beside the source, a path from the root, a path that a document had before it moved, then a file name or title that only one document has. When two documents share a name, the link finds neither, and **Upkeep** lists it. Case and accents do not matter.
 
+## Who someone is
+
+A person or an agent has an access, with a role. A token proves it in both; a session made by an identity provider proves it for a person ([how to set it up](sign-in.md)). The database keeps only the fingerprint of either. The provider never says what someone may do.
+
 ## Closed folders
 
 Everyone with access reads everything, except the folders that the owner closes in **Access** and the people and agents named there. A folder closed inside another one is closed to whoever reads only the outer.

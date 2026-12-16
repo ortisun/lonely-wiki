@@ -41,34 +41,91 @@ export class Principals {
 
   async byToken(token: string): Promise<Principal | null> {
     const [row] = await this.db.query<Principal>(
-      `select ${COLUMNS} from principals where token_hash = $1 and revoked_at is null`,
+      `select ${COLUMNS} from principals p where revoked_at is null and (token_hash = $1
+         or exists (select 1 from sessions s where s.principal_id = p.id and s.token_hash = $1 and s.expires_at > now()))`,
       [hash(token)],
     );
     return row ?? null;
   }
 
+  /**
+   * A session for someone that the identity provider named. The first time, a person is found by
+   * the email that the owner gave them; after it by the identity itself, so a new email changes
+   * nothing and an email that passes to someone else opens nothing.
+   */
+  async signIn(who: { subject: string; email: string; name: string; role?: Role | undefined }): Promise<string> {
+    return this.db.transaction(async (tx) => {
+      let [person] = await tx.query<{ id: number; revoked: boolean }>("select id, revoked_at is not null as revoked from principals where subject = $1", [who.subject]);
+      if (!person && who.email) {
+        [person] = await tx.query<{ id: number; revoked: boolean }>(
+          `update principals set subject = $1 where email = $2 and subject is null and kind = 'person' and revoked_at is null
+           returning id, false as revoked`, [who.subject, who.email],
+        );
+      }
+      if (!person && who.role && who.email) {
+        // A name is never reused, so the second person with one gets the email beside it.
+        for (const name of [who.name.slice(0, 80), `${who.name.slice(0, 40)} (${who.email})`.trim().slice(0, 80)].filter(Boolean)) {
+          [person] = await tx.query<{ id: number; revoked: boolean }>(
+            `insert into principals (name, kind, role, token_hash, email, subject) values ($1, 'person', $2, $3, $4, $5)
+             on conflict do nothing returning id, false as revoked`, [name, who.role, hash(newToken()), who.email, who.subject],
+          );
+          if (person) break;
+        }
+      }
+      if (!person || person.revoked) {
+        throw new WikiError(403, `${who.email || who.name || "This identity"} has no access to this wiki. Ask its owner${who.email ? "" : ", and check that the provider confirms your email"}.`);
+      }
+      const token = newToken();
+      await tx.query("delete from sessions where expires_at < now()");
+      await tx.query("insert into sessions (principal_id, token_hash, expires_at) values ($1, $2, now() + interval '30 days')", [person.id, hash(token)]);
+      return token;
+    });
+  }
+
+  /** A revoked access keeps its email and identity, which stay refused until the owner gives them to someone. */
+  private async release(address: string | null): Promise<void> {
+    if (address) await this.db.query("update principals set email = null, subject = null where email = $1 and revoked_at is not null", [address]);
+  }
+
+  async signOut(token: string): Promise<void> {
+    await this.db.query("delete from sessions where token_hash = $1", [hash(token)]);
+  }
+
+  /** The email with which a person signs in. A new one also forgets the identity of the old. */
+  async setEmail(id: number, input: string): Promise<void> {
+    await this.release(email(input));
+    const rows = await this.db.query(
+      `update principals set email = $2, subject = null where id = $1 and kind = 'person' and revoked_at is null
+       and not exists (select 1 from principals o where o.email = $2 and o.id <> $1) returning id`, [id, email(input)],
+    );
+    if (!rows.length) throw new WikiError(409, "Another person has this email, or this access is not an active person.");
+    await this.db.query("delete from sessions where principal_id = $1", [id]);
+  }
+
   list() {
     return this.db.query(
-      `select ${COLUMNS}, created_at, revoked_at,
+      `select ${COLUMNS}, email, created_at, revoked_at,
         (select max(created_at) from tool_calls where principal_id = principals.id) as last_call
        from principals order by revoked_at nulls first, id`,
     );
   }
 
-  async create(input: { name: string; kind: "person" | "agent"; role: Role; publish_under?: string[] }) {
+  async create(input: { name: string; kind: "person" | "agent"; role: Role; publish_under?: string[]; email?: string | undefined }) {
     const name = input.name.trim();
     if (!name || name.length > 80) throw new WikiError(400, "The name needs 1 to 80 characters.");
     if (input.kind === "agent" && (input.role === "owner" || input.role === "editor")) {
       throw new WikiError(400, "An agent reads or proposes. To let it publish, name the folders where it may.");
     }
     const folders = (input.publish_under ?? []).map(folder);
+    const address = input.kind === "person" ? email(input.email ?? "") : null;
+    await this.release(address);
     const token = newToken();
     const rows = await this.db.query<Principal>(
-      `insert into principals (name, kind, role, publish_under, token_hash) values ($1, $2, $3, $4, $5)
-       on conflict (name) do nothing returning ${COLUMNS}`,
-      [name, input.kind, input.role, folders, hash(token)],
+      `insert into principals (name, kind, role, publish_under, token_hash, email) values ($1, $2, $3, $4, $5, $6)
+       on conflict do nothing returning ${COLUMNS}`,
+      [name, input.kind, input.role, folders, hash(token), address],
     );
-    if (!rows[0]) throw new WikiError(409, `The name ${name} is taken. A name is never reused, because the history shows it.`);
+    if (!rows[0]) throw new WikiError(409, `The name ${name} is taken, or the email is. A name is never reused, because the history shows it.`);
     return { principal: rows[0], token };
   }
 
@@ -136,6 +193,13 @@ export class Principals {
        from tool_calls c join principals p on p.id = c.principal_id order by c.id desc limit 100`,
     );
   }
+}
+
+function email(input: string): string | null {
+  const address = input.trim().toLowerCase();
+  if (!address) return null;
+  if (address.length > 254 || !/^[^\s@]+@[^\s@]+$/.test(address)) throw new WikiError(400, `\`${input}\` is not an email.`);
+  return address;
 }
 
 function folder(input: string): string {

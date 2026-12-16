@@ -14,11 +14,14 @@ import { renderPage } from "./markdown.ts";
 import { handleMcp } from "./mcp.ts";
 import type { Meaning } from "./meaning.ts";
 import type { Mirror } from "./mirror.ts";
+import type { Oidc } from "./oidc.ts";
 import { type Principal, type Principals, ROLES, atLeast, requireRole } from "./principals.ts";
 import { View } from "./view.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
 const COOKIE = "lonely_wiki";
+const COMING_BACK = "lonely_wiki_sign_in";
+const REFUSED = "lonely_wiki_refused";
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".json": "application/json", ".png": "image/png",
@@ -39,9 +42,10 @@ export interface AppOptions {
   drawio?: string | undefined;
   mirror?: Mirror | undefined;
   meaning?: Meaning | undefined;
+  oidc?: Oidc | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio, mirror, meaning }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc }: AppOptions) {
   const comments = new Comments(wiki.db);
   const app = new Hono<{ Variables: { user: Principal; view: View } }>();
   const drawioOrigin = drawio ? new URL(drawio).origin : "";
@@ -92,10 +96,36 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
     const { token } = z.object({ token: z.string() }).parse(await c.req.json());
     const user = await principals.byToken(token.trim());
     if (!user || user.kind !== "person") throw new WikiError(401, "This is not the token of a person with access.");
-    setCookie(c, COOKIE, token.trim(), {
-      httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 90, secure: new URL(c.req.url).protocol === "https:" || c.req.header("x-forwarded-proto") === "https",
-    });
+    setCookie(c, COOKIE, token.trim(), { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 90, secure: overHttps(c.req) });
     return c.json(user);
+  });
+  // Why the last sign-in failed comes in a cookie, so that no link can put words on the screen.
+  app.get("/api/sign-in", (c) => {
+    const refused = getCookie(c, REFUSED) ?? "";
+    if (refused) deleteCookie(c, REFUSED, { path: "/api/sign-in" });
+    return c.json({ provider: Boolean(oidc), refused });
+  });
+  app.get("/api/oidc/start", async (c) => {
+    if (!oidc) throw new WikiError(404, "This wiki has no identity provider.");
+    const { address, kept } = await oidc.start();
+    // Lax, because the browser comes back from another site, which a strict cookie does not follow.
+    setCookie(c, COMING_BACK, kept, { httpOnly: true, sameSite: "Lax", path: "/api/oidc", maxAge: 600, secure: overHttps(c.req) });
+    return c.redirect(address);
+  });
+  app.get("/api/oidc/callback", async (c) => {
+    if (!oidc) throw new WikiError(404, "This wiki has no identity provider.");
+    const kept = getCookie(c, COMING_BACK) ?? "";
+    deleteCookie(c, COMING_BACK, { path: "/api/oidc" });
+    try {
+      const token = await oidc.finish(new URL(c.req.url).searchParams, kept);
+      setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 30, secure: overHttps(c.req) });
+      return c.redirect("/");
+    } catch (error) {
+      if (!(error instanceof WikiError)) console.error(error);
+      const reason = error instanceof WikiError ? error.message : "The identity provider did not answer as expected. The reason is in the log of the wiki.";
+      setCookie(c, REFUSED, reason.slice(0, 500), { httpOnly: true, sameSite: "Strict", path: "/api/sign-in", maxAge: 60, secure: overHttps(c.req) });
+      return c.redirect("/sign-in");
+    }
   });
 
   const signedIn = async (c: any, next: () => Promise<void>) => {
@@ -111,7 +141,8 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
   app.use("/render/*", signedIn);
   app.use("/raw/*", signedIn);
 
-  app.delete("/api/session", (c) => {
+  app.delete("/api/session", async (c) => {
+    await principals.signOut(getCookie(c, COOKIE) ?? "");
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({});
   });
@@ -119,7 +150,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
     const user = c.get("user");
     return c.json({
       ...user, can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner"), comment: mayComment(user) },
-      drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning),
+      drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning), provider: Boolean(oidc),
     });
   });
 
@@ -199,9 +230,15 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
   app.post("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");
     const input = z.object({
-      name: z.string(), kind: z.enum(["person", "agent"]), role: z.enum(ROLES).exclude(["owner"]), publish_under: z.array(z.string()).default([]),
+      name: z.string(), kind: z.enum(["person", "agent"]), role: z.enum(ROLES).exclude(["owner"]), publish_under: z.array(z.string()).default([]), email: z.string().optional(),
     }).parse(await c.req.json());
     return c.json(await principals.create(input));
+  });
+  app.post("/api/access/:id/email", async (c) => {
+    requireRole(c.get("user"), "owner");
+    const { email } = z.object({ email: z.string() }).parse(await c.req.json());
+    await principals.setEmail(number(c.req.param("id")), email);
+    return c.json({});
   });
   app.delete("/api/access/:id", async (c) => {
     requireRole(c.get("user"), "owner");
@@ -259,6 +296,10 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
   });
 
   return app;
+}
+
+function overHttps(request: { url: string; header: (name: string) => string | undefined }): boolean {
+  return new URL(request.url).protocol === "https:" || request.header("x-forwarded-proto") === "https";
 }
 
 function number(value: string): number {

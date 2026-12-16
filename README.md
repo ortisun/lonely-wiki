@@ -26,6 +26,8 @@ Each prints the address to sign in. Open it once; the browser remembers. To get 
 | `DATABASE_URL` | A PostgreSQL server | PGlite, in `data/db`, for one process |
 | `WIKI_MIRROR` | A folder of its own, where each published change becomes a commit of git with its author and its day. `WIKI_MIRROR_PUSH=1` also pushes to the remote `origin` you give that folder | No mirror |
 | `EMBEDDINGS_URL`, `EMBEDDINGS_MODEL` | Search by meaning, with a model behind the address of OpenAI's format, such as `http://localhost:11434/v1` and `bge-m3` in Ollama. `EMBEDDINGS_KEY` goes as the key. **The text of every document goes to that address** | Search by words, and no text leaves the wiki |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | People sign in with an identity provider, such as Keycloak, Google or Authentik ([how](docs/sign-in.md)) | People sign in with the address that the wiki gives them |
+| `WIKI_URL` | The address of the wiki as a browser opens it, which the identity provider sends people back to | `http://` with `HOST` and `PORT` |
 | `HOST`, `PORT` | Where it listens | `127.0.0.1`, `4780` |
 | `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, and the name of the first person | `data`, `owner` |
 

@@ -127,19 +127,20 @@ export function UpkeepScreen() {
 }
 
 interface Access {
-  principals: { id: number; name: string; kind: "person" | "agent"; role: string; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
+  principals: { id: number; name: string; kind: "person" | "agent"; role: string; email: string | null; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
   closed: { id: number; folder: string; readers: number[] }[];
   calls: { id: number; name: string; tool: string; input: string; failed: boolean; created_at: string }[];
 }
 
 const ROLE_WORDS: Record<string, string> = { reader: "reads", proposer: "reads and proposes", editor: "reads, publishes and reviews", owner: "does everything" };
 
-export function AccessScreen() {
+export function AccessScreen({ provider }: { provider: boolean }) {
   const { data, error, reload } = useApi<Access>("/access");
   const [kind, setKind] = useState<"agent" | "person">("agent");
   const [name, setName] = useState("");
   const [role, setRole] = useState("proposer");
   const [folders, setFolders] = useState("");
+  const [email, setEmail] = useState("");
   const [made, setMade] = useState<{ name: string; token: string; kind: string } | null>(null);
   const { busy, error: failure, run } = useAction();
   useTitle("Access");
@@ -149,9 +150,11 @@ export function AccessScreen() {
     void run(async () => {
       const result = await post<{ token: string }>("/access", {
         name, kind, role, publish_under: role === "proposer" ? folders.split(",").map((one) => one.trim()).filter(Boolean) : [],
+        ...(kind === "person" && email.trim() ? { email } : {}),
       });
       setMade({ name, token: result.token, kind });
       setName("");
+      setEmail("");
       reload();
     });
   };
@@ -176,18 +179,20 @@ export function AccessScreen() {
           <label>Role<select value={role} onChange={(event) => setRole(event.target.value)}>{roles.map((one) => <option key={one} value={one}>{one}: {ROLE_WORDS[one]}</option>)}</select></label>
         </div>
         {role === "proposer" && <label>Folders where it publishes without a review<input value={folders} onChange={(event) => setFolders(event.target.value)} placeholder="None. For example: drafts, meetings" spellCheck={false} /></label>}
+        {provider && kind === "person" && <label>Email at the identity provider<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Leave empty for an access token only" /></label>}
         <div className="actions"><button className="primary" disabled={busy}>Create the access</button></div>
         {failure && <p className="problem" role="alert">{failure}</p>}
       </form>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {data && <>
         <div className="scroll-x"><table className="list">
-          <thead><tr><th>Name</th><th>May</th><th>Publishes alone in</th><th>Last call of a tool</th><th><span className="hidden">Revoke</span></th></tr></thead>
+          <thead><tr><th>Name</th><th>May</th><th>Publishes alone in</th>{provider && <th>Signs in as</th>}<th>Last call of a tool</th><th><span className="hidden">Revoke</span></th></tr></thead>
           <tbody>{data.principals.map((one) => (
             <tr key={one.id} className={one.revoked_at ? "quiet" : ""}>
               <td>{one.name}{one.kind === "agent" && <span className="quiet"> (agent)</span>}</td>
               <td>{one.revoked_at ? `revoked ${when(one.revoked_at)}` : ROLE_WORDS[one.role]}</td>
               <td>{one.role === "editor" || one.role === "owner" ? "everywhere" : one.publish_under.join(", ") || "nowhere"}</td>
+              {provider && <td>{one.kind === "person" && !one.revoked_at && <EmailOf key={one.email} id={one.id} name={one.name} email={one.email ?? ""} onChanged={reload} />}</td>}
               <td className="date">{one.last_call ? when(one.last_call) : "never"}</td>
               <td>{!one.revoked_at && one.role !== "owner" && <button disabled={busy} onClick={() => void run(async () => { await remove(`/access/${one.id}`); reload(); })}>Revoke</button>}</td>
             </tr>
@@ -203,6 +208,19 @@ export function AccessScreen() {
         </table></div> : <p className="quiet">No agent called a tool yet. The last 100 calls appear here.</p>}
       </>}
     </main>
+  );
+}
+
+function EmailOf({ id, name, email, onChanged }: { id: number; name: string; email: string; onChanged: () => void }) {
+  const [value, setValue] = useState<string | null>(null);
+  const { busy, error, run } = useAction();
+  if (value === null) return <>{email} <button onClick={() => setValue(email)}>{email ? "Change" : "Give an email"}</button></>;
+  return (
+    <form className="actions" onSubmit={(event) => { event.preventDefault(); void run(async () => { await post(`/access/${id}/email`, { email: value }); setValue(null); onChanged(); }); }}>
+      <input type="email" aria-label={`Email of ${name}`} value={value} autoFocus onChange={(event) => setValue(event.target.value)} />
+      <button disabled={busy}>Save</button><button type="button" className="quiet-button" onClick={() => setValue(null)}>Cancel</button>
+      {error && <p className="problem" role="alert">{error}</p>}
+    </form>
   );
 }
 
@@ -256,15 +274,21 @@ export function SignIn({ onSignedIn }: { onSignedIn: (me: Me) => void }) {
     onSignedIn(await get<Me>("/me"));
   });
   // The token is after `#`, which a browser never sends, so it stays out of every log.
+  const { data: ways } = useApi<{ provider: boolean; refused: string }>("/sign-in");
   const [given] = useState(() => (location.pathname === "/sign-in" ? location.hash.slice(1) : ""));
   return (
     <main className="sign-in">
       <h1>lonely-wiki</h1>
+      {ways?.refused && <p className="problem" role="alert">{ways.refused}</p>}
+      {ways?.provider && !given && <>
+        <p><a className="button primary" href="/api/oidc/start">Sign in with your account</a></p>
+        <p className="quiet">Or with an access token:</p>
+      </>}
       <form className="stack" onSubmit={(event) => { event.preventDefault(); void enter(given || token); }}>
         {given ? <p>Your address holds an access token.</p> : (
           <label>Access token<input type="password" required autoComplete="current-password" value={token} onChange={(event) => setToken(event.target.value)} /></label>
         )}
-        <div className="actions"><button className="primary" disabled={busy}>Sign in</button></div>
+        <div className="actions"><button className={ways?.provider && !given ? "" : "primary"} disabled={busy}>Sign in</button></div>
         {error && <p className="problem" role="alert">{error}</p>}
       </form>
       {!given && <p className="quiet">The wiki printed an address to sign in when it started. <code>pnpm start --sign-in</code> prints a new one.</p>}

@@ -38,7 +38,7 @@ document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const anchor = (event.target as Element).closest("a");
   const href = anchor?.getAttribute("href") ?? anchor?.getAttributeNS("http://www.w3.org/1999/xlink", "href");
-  if (!href?.startsWith("/") || href.startsWith("//") || anchor?.hasAttribute("download")) return;
+  if (!href?.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) return;
   event.preventDefault();
   go(href);
 });

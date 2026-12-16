@@ -6,10 +6,20 @@ const data = process.env.WIKI_DATA ?? join(root, "data");
 // A command line of lonely-chart put beside the data, or the one built in a sibling checkout.
 const lonelyChart = [join(data, "bin/lonely-chart"), join(root, "../lonely-chart/target/release/lonely-chart")].find((file) => existsSync(file));
 
+const port = Number(process.env.PORT ?? 4780);
+const host = process.env.HOST ?? "127.0.0.1";
+const { OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId } = process.env;
+const roles = ["reader", "proposer", "editor"] as const;
+
 export const config = {
-  port: Number(process.env.PORT ?? 4780),
+  port,
   /** Only this machine, unless the installation says otherwise. */
-  host: process.env.HOST ?? "127.0.0.1",
+  host,
+  /** An identity provider for people to sign in with. Both, or people sign in with a token. */
+  oidc: issuer && clientId ? {
+    issuer, clientId, clientSecret: process.env.OIDC_CLIENT_SECRET, role: roles.find((one) => one === process.env.OIDC_ROLE),
+    trustEmail: process.env.OIDC_TRUST_EMAIL === "1", wiki: (process.env.WIKI_URL ?? `http://${host}:${port}`).replace(/\/+$/, ""),
+  } : undefined,
   databaseUrl: process.env.DATABASE_URL,
   data,
   lonelyChart: process.env.LONELY_CHART_BIN ?? lonelyChart,
