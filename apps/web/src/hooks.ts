@@ -26,6 +26,16 @@ export function useApi<T>(path: string | null): Loaded<T> {
   return { data: state.data, error: state.error, reload: useCallback(() => setTurn((value) => value + 1), []) };
 }
 
+/** A value once it stops changing, for a question that costs too much to ask at each key. */
+export function useSettled<T>(value: T, delay = 400): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
+
 /** Run an action once at a time, and keep the reason when it fails. */
 export function useAction(): { busy: boolean; error: string; run: (action: () => Promise<void>) => Promise<void>; clear: () => void } {
   const [busy, setBusy] = useState(false);

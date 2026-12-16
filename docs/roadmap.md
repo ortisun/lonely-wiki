@@ -2,13 +2,12 @@
 
 ## Built
 
-Stories that play inside a page, in the embedded player of lonely-chart, and tell any drawing of the wiki; pages and six kinds of diagram and image with versions, comparison and restoring; proposals and review; links, typed relations, links back, the graph and upkeep; search in Portuguese and English; access for people and agents; export, import and a mirror in git; the tools for agents.
+Stories that play inside a page, in the embedded player of lonely-chart, and tell any drawing of the wiki; pages and six kinds of diagram and image with versions, comparison and restoring; proposals and review; links, typed relations, links back, the graph and upkeep; search in Portuguese and English, and by meaning with a model of your own; access for people and agents; export, import and a mirror in git; the tools for agents.
 
 ## Next, in this order
 
-1.  **Search by meaning,** beside the search by words. It needs a decision: which model makes the vectors, and whether the text may leave the machine.
-2.  **Merging** a proposal with a page that changed meanwhile, when they touch different lines.
-3.  **Sign-in with an identity provider** (OpenID Connect), permissions by folder for reading, and comments. Today whoever has access reads everything.
+1.  **Merging** a proposal with a page that changed meanwhile, when they touch different lines.
+2.  **Sign-in with an identity provider** (OpenID Connect), permissions by folder for reading, and comments. Today whoever has access reads everything.
 
 ## Known limits
 

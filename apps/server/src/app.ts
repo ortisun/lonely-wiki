@@ -11,6 +11,7 @@ import { WikiError } from "./errors.ts";
 import { zipOf } from "./files.ts";
 import { type Find, renderPage } from "./markdown.ts";
 import { handleMcp } from "./mcp.ts";
+import type { Meaning } from "./meaning.ts";
 import type { Mirror } from "./mirror.ts";
 import { type Principal, type Principals, ROLES, atLeast, requireRole } from "./principals.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
@@ -35,9 +36,10 @@ export interface AppOptions {
   /** The address of the draw.io that this installation runs, if any. */
   drawio?: string | undefined;
   mirror?: Mirror | undefined;
+  meaning?: Meaning | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio, mirror }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror, meaning }: AppOptions) {
   const app = new Hono<{ Variables: { user: Principal } }>();
   const drawioOrigin = drawio ? new URL(drawio).origin : "";
   // Only this server, and the draw.io of the installation in a frame: opening a page never
@@ -67,7 +69,7 @@ export function createApp({ wiki, principals, web, drawio, mirror }: AppOptions)
     const token = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
     const agent = token ? await principals.byToken(token) : null;
     if (!agent) return c.json({ error: "Send the token of an agent as `Authorization: Bearer <token>`." }, 401);
-    return handleMcp(c.req.raw, agent, wiki, principals);
+    return handleMcp(c.req.raw, agent, wiki, principals, meaning);
   });
 
   // The cookie authorizes the screens, so a request that writes must come from them.
@@ -113,7 +115,7 @@ export function createApp({ wiki, principals, web, drawio, mirror }: AppOptions)
     const user = c.get("user");
     return c.json({
       ...user, can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner") },
-      drawio: drawio ?? null, stories: wiki.stories.available,
+      drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning),
     });
   });
 
@@ -149,8 +151,9 @@ export function createApp({ wiki, principals, web, drawio, mirror }: AppOptions)
     return c.json(await wiki.story(path, content));
   });
   app.get("/api/search", async (c) => c.json(await wiki.search(c.req.query("q") ?? "")));
+  app.get("/api/close", async (c) => c.json(await meaning?.search(c.req.query("q") ?? "", 10) ?? []));
   app.get("/api/graph", async (c) => c.json(await wiki.graph()));
-  app.get("/api/upkeep", async (c) => c.json({ ...(await wiki.upkeep()), mirror: mirror?.problem ?? "" }));
+  app.get("/api/upkeep", async (c) => c.json({ ...(await wiki.upkeep()), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "" }));
   app.get("/api/export", async (c) => c.body(await zipOf(await wiki.contents()), 200, {
     "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="wiki-${new Date().toISOString().slice(0, 10)}.zip"`,
   }));
