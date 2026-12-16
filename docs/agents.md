@@ -20,6 +20,6 @@ An agent cannot be an editor: no agent approves a proposal, its own or another's
 5.  `propose_change` with the pages and diagrams that belong together.
 6.  A person opens **Review**, sees the changed lines and both drawings, and approves or rejects with a note. `get_change` gives the agent the note.
 
-When a page changes while a proposal waits, the proposal can no longer be published, and the review says so. The agent reads the page again and proposes again.
+When a page changes while a proposal waits, the two are joined if they touch different lines, and the review shows the result as it would be published. When they touch the same lines, or the document is a drawing, the proposal can no longer be published, and the review says so. The agent reads the page again and proposes again. `propose_change` lists in `merged` the paths that were joined at once.
 
 **Access** shows the last 100 calls: the agent, the tool, the start of what it asked, and whether it was refused. Revoking an access takes effect on the next request.

@@ -34,9 +34,9 @@ export interface Change {
 }
 export interface ChangeEdit {
   id: number; action: "write" | "delete"; path: string; new_path: string | null; kind: Kind;
-  before: string | null; after: string | null; problems: string[]; warnings: string[];
+  before: string | null; after: string | null; merged: boolean; problems: string[]; warnings: string[];
 }
-export interface EditReport { path: string; does: "create" | "edit" | "move" | "delete" | "nothing"; problems: string[]; warnings: string[] }
+export interface EditReport { path: string; does: "create" | "edit" | "move" | "delete" | "nothing"; problems: string[]; warnings: string[]; conflict?: number }
 export interface Edit { action: "write" | "delete"; path: string; new_path?: string; content?: string; base_revision?: number | null }
 export interface Found { path: string; title: string; kind: Kind; tags: string[]; revision: number; snippet: string }
 export interface Graph { nodes: { id: number; path: string; title: string; kind: Kind }[]; edges: { from: number; to: number; relation: string }[] }
@@ -44,9 +44,11 @@ export type Story = { state: "ready"; hash: string; diagnostics: string } | { st
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly details: unknown;
+  constructor(status: number, message: string, details?: unknown) {
     super(message);
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -60,8 +62,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   } catch {
     throw new ApiError(0, "The wiki does not answer. Check that its server is running, then try again.");
   }
-  const answer = (await response.json().catch(() => null)) as { error?: string } | null;
-  if (!response.ok) throw new ApiError(response.status, answer?.error ?? `The wiki answered ${response.status}.`);
+  const answer = (await response.json().catch(() => null)) as { error?: string; details?: unknown } | null;
+  if (!response.ok) throw new ApiError(response.status, answer?.error ?? `The wiki answered ${response.status}.`, answer?.details);
   return answer as T;
 }
 
@@ -70,4 +72,4 @@ export const post = <T>(path: string, body?: unknown) => request<T>("POST", path
 export const remove = <T>(path: string) => request<T>("DELETE", path);
 export const query = (path: string, values: Record<string, string>) => `${path}?${new URLSearchParams(values)}`;
 export const submit = (message: string, edits: Edit[], publish: boolean) =>
-  post<{ id: number; status: string }>("/changes", { message, edits, publish });
+  post<{ id: number; status: string; merged: string[] }>("/changes", { message, edits, publish });

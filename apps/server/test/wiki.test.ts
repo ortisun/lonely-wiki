@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { openDb } from "../src/db.ts";
+import { merge } from "../src/merge.ts";
 import { type Principal, Principals } from "../src/principals.ts";
 import { Stories } from "../src/stories.ts";
 import { Wiki } from "../src/wiki.ts";
@@ -59,6 +60,61 @@ describe("versions", () => {
   it("treats two spellings of one path as one document", async () => {
     await write("Nota.md", "one");
     await expect(write("nota.md", "two")).rejects.toThrow(/exists/);
+  });
+});
+
+describe("two edits at once", () => {
+  const base = "one\ntwo\nthree\nfour\nfive\n";
+  it("joins different lines, and refuses the same ones", () => {
+    expect(merge(base, base.replace("one", "ONE"), base.replace("five", "FIVE"))).toBe("ONE\ntwo\nthree\nfour\nFIVE\n");
+    expect(merge(base, `zero\n${base}`, `${base}six`)).toBe(`zero\n${base}six`);
+    expect(merge(base, base.replace("two\n", ""), base.replace("four", "4"))).toBe("one\nthree\n4\nfive\n");
+    expect(merge(base, base.replace("two", "2"), base.replace("two", "II"))).toBeNull();
+    expect(merge(base, base.replace("two", "2"), base.replace("three", "3"))).toBeNull();
+    expect(merge(base, `${base}a\n`, `${base}b\n`)).toBeNull();
+    const both = base.replace("two", "2");
+    expect(merge(base, both, both.replace("five", "5"))).toBe("one\n2\nthree\nfour\n5\n");
+    expect(merge("a", "a\nb", "a")).toBe("a\nb");
+  });
+
+  it("publishes a proposal over what a person changed, and shows what it would do", async () => {
+    await write("a.md", base);
+    const { revision } = await wiki.read("a.md");
+    const { id } = await wiki.submit(agent, { message: "x", publish: false, edits: [{ action: "write", path: "a.md", content: base.replace("five", "[[FIVE]]"), base_revision: revision }] });
+    await write("a.md", base.replace("one", "ONE"), revision);
+    const joined = "ONE\ntwo\nthree\nfour\n[[FIVE]]\n";
+    const waiting = (await wiki.change(id)).edits[0];
+    expect(waiting).toMatchObject({ merged: true, problems: [], before: base.replace("one", "ONE"), after: joined });
+    await wiki.approve(owner, id);
+    expect((await wiki.read("a.md")).content).toBe(joined);
+    expect((await wiki.change(id)).edits[0]).toMatchObject({ merged: true, before: base.replace("one", "ONE"), after: joined });
+    expect((await wiki.upkeep()).missing).toHaveLength(1);
+  });
+
+  it("never joins a drawing, nor a deletion, and moves what changed", async () => {
+    const drawing = (text: string) => JSON.stringify({ type: "excalidraw", elements: [{ id: "a", type: "text", text }] }, null, 1);
+    await write("d.excalidraw", drawing("one"));
+    const { revision } = await wiki.read("d.excalidraw");
+    await write("d.excalidraw", drawing("two"), revision);
+    const [report] = await wiki.check([{ action: "write", path: "d.excalidraw", content: drawing("three"), base_revision: revision }]);
+    expect(report?.conflict).toBe((await wiki.read("d.excalidraw")).revision);
+    await expect(wiki.submit(owner, { message: "x", publish: true, edits: [{ action: "delete", path: "d.excalidraw", base_revision: revision }] })).rejects.toThrow(/changed since/);
+    const moved = await wiki.submit(owner, { message: "x", publish: true, edits: [{ action: "write", path: "d.excalidraw", new_path: "e.excalidraw", base_revision: revision }] });
+    expect(moved.merged).toEqual(["e.excalidraw"]);
+    expect((await wiki.read("e.excalidraw")).content).toBe(drawing("two"));
+  });
+
+  it("keeps the page whole when a proposal brings what is already there", async () => {
+    await write("a.md", "---\ntags: [x]\n---\none\n");
+    const { revision } = await wiki.read("a.md");
+    const next = "---\ntags: [x]\n---\n[[two]]\n";
+    const { id } = await wiki.submit(agent, { message: "x", publish: false, edits: [{ action: "write", path: "a.md", content: next, base_revision: revision }] });
+    await write("a.md", next, revision);
+    await wiki.approve(owner, id);
+    const page = await wiki.read("a.md");
+    expect(page).toMatchObject({ content: next, tags: ["x"] });
+    expect(await wiki.outgoing(page.id)).toHaveLength(1);
+    expect(await wiki.history(page.id)).toHaveLength(2);
   });
 });
 

@@ -33,6 +33,16 @@ Revisions are never changed or removed. The tables of links and words, and the b
 
 In this order: a path beside the source, a path from the root, a path that a document had before it moved, then a file name or title that only one document has. When two documents share a name, the link finds neither, and **Upkeep** lists it. Case and accents do not matter.
 
+## Two edits at the same time
+
+Every edit carries the revision its author read. When the document is at another one, `merge.ts` compares both versions with the one they started from, line by line:
+
+*   Changes in different places both stay. The joined text is examined as any other, so a story whose halves do not fit is still refused by the compiler.
+*   Changes of the same lines, or of lines side by side, are refused, unless they are identical. The editor shows what the other person changed and keeps the text being written.
+*   A drawing is never joined. It is one structure, and half of each version would be neither. A move goes with any content.
+
+A joined edit says so in the change, for a person and for an agent.
+
 ## A story over the drawings of the wiki
 
 A story of lonely-chart can show a BPMN process, an Excalidraw sketch, a draw.io diagram, a Mermaid diagram or an image that is another document of the wiki, and tell it part by part. It names the file as the compiler asks: a path from its own folder that stays inside it, `source: authorization.bpmn`.
