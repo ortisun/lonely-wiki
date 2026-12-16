@@ -8,6 +8,7 @@ import {
 import type { Db, Queries, Row } from "./db.ts";
 import { WikiError } from "./errors.ts";
 import { contentOf } from "./files.ts";
+import { merge } from "./merge.ts";
 import { type Principal, atLeast, requireRole } from "./principals.ts";
 import type { Stories, StoryResult } from "./stories.ts";
 
@@ -35,6 +36,10 @@ export interface EditReport {
   does: "create" | "edit" | "move" | "delete" | "nothing";
   /** What stops the publication. */
   problems: string[];
+  /** Whether it was joined with a version that the author had not read. */
+  merged?: boolean;
+  /** The current revision, when it touches the same lines and the two cannot be joined. */
+  conflict?: number;
   /** What the author should know, such as a link to a document that does not exist. */
   warnings: string[];
 }
@@ -263,6 +268,7 @@ export class Wiki {
     if (!edits.length) throw new WikiError(409, "Nothing changes: the wiki already has this content.");
     if (input.publish) requirePublish(author, edits);
     refuse(results.map(({ report }) => report));
+    const merged = results.filter(({ report }) => report.merged).map(({ report }) => report.path);
     const saved = await this.db.transaction(async (tx) => {
       await tx.query("select pg_advisory_xact_lock($1)", [LOCK]);
       const [change] = await tx.query<{ id: number }>(
@@ -277,7 +283,7 @@ export class Wiki {
         );
       }
       if (input.publish) await this.apply(tx, id, author, "");
-      return { id, status: input.publish ? "published" : "proposed" };
+      return { id, status: input.publish ? "published" : "proposed", merged };
     });
     if (input.publish) this.onPublished();
     return saved;
@@ -335,22 +341,31 @@ export class Wiki {
     );
     if (!change) throw new WikiError(404, `There is no change ${id}.`);
     const edits = await this.db.query<Row & Edit>(
-      `select e.id, e.action, e.path, e.new_path, e.base_revision_id, coalesce(e.content, n.content, b.content) as content, b.content as before
+      `select e.id, e.action, e.path, e.new_path, e.base_revision_id, coalesce(e.content, n.content) as content,
+         case when e.revision_id is null then b.content else o.content end as before, o.id <> e.base_revision_id as merged, b.content as read
        from edits e left join revisions b on b.id = e.base_revision_id left join revisions n on n.id = e.revision_id
+       left join lateral (select id, content from revisions where e.base_revision_id is not null and document_id = n.document_id and id < n.id
+         order by id desc limit 1) o on true
        where e.change_id = $1 order by e.id`,
       [id],
     );
-    const reports = change.status === "proposed" ? (await this.examine(this.db, edits)).map(({ report }) => report) : null;
+    const results = change.status === "proposed" ? await this.examine(this.db, edits) : null;
     return {
       ...change,
-      edits: edits.map(({ content, before, ...edit }, index) => ({
-        ...edit,
-        kind: kindOf(edit.new_path ?? edit.path),
-        before: before ?? null,
-        after: edit.action === "delete" ? null : content,
-        problems: reports?.[index]?.problems ?? [],
-        warnings: reports?.[index]?.warnings ?? [],
-      })),
+      edits: edits.map(({ content, before, merged, read, ...edit }, index) => {
+        const result = results?.[index];
+        // A proposal that was joined shows what its publication would do to the page as it is now.
+        const joined = result?.report.merged;
+        return {
+          ...edit,
+          kind: kindOf(edit.new_path ?? edit.path),
+          before: (joined ? result.current : before) ?? null,
+          after: edit.action === "delete" ? null : (joined ? result.content : content ?? read),
+          merged: joined ?? merged ?? false,
+          problems: result?.report.problems ?? [],
+          warnings: result?.report.warnings ?? [],
+        };
+      }),
     };
   }
 
@@ -364,7 +379,8 @@ export class Wiki {
       "select id, content from revisions where id = any($1)", [edits.flatMap(({ path }) => byKey.get(fold(path))?.current_revision_id ?? [])],
     )).map(({ id, content }) => [id, content]));
     const after = new Map<number, Resolvable>(live.map((one) => [one.id, one]));
-    const results: { edit: Edit; document: LiveDocument | null; extraction: Extraction | null; kind: Kind; content: string; report: EditReport }[] = [];
+    const results: { edit: Edit; document: LiveDocument | null; extraction: Extraction | null; kind: Kind; content: string; current: string | null; report: EditReport }[] = [];
+    const bases = await this.bases(db, edits);
     for (const [index, edit] of edits.entries()) {
       const path = edit.new_path ?? edit.path;
       const document = byKey.get(fold(edit.path)) ?? null;
@@ -373,17 +389,26 @@ export class Wiki {
         does: edit.action === "delete" ? "delete" : !document ? "create" : edit.new_path ? "move" : "edit",
       };
       const kind = kindOf(path) as Kind;
-      const result = { edit, document, extraction: null as Extraction | null, kind, content: edit.content ?? "", report };
+      const current = document ? (contents.get(document.current_revision_id) ?? "") : null;
+      const result = { edit, document, extraction: null as Extraction | null, kind, content: edit.content ?? current ?? "", current, report };
       results.push(result);
-      const current = document && contents.get(document.current_revision_id);
-      if (document && !edit.new_path && edit.action === "write" && edit.content === current && edit.path === document.path) {
+      const before = bases.get(edit.base_revision_id ?? 0);
+      if (document && edit.base_revision_id === null && edit.content !== current) {
+        report.problems.push(`\`${edit.path}\` exists. Read it, and send its revision ${document.current_revision_id} as the base.`);
+      } else if (document && edit.base_revision_id !== null && edit.base_revision_id !== document.current_revision_id) {
+        const joined = edit.action === "write" && before?.document_id === document.id && before.action === "write"
+          ? join(kind, before.content, current ?? "", edit.content) : null;
+        if (joined === null) {
+          report.conflict = document.current_revision_id;
+          report.problems.push(`\`${edit.path}\` changed since the revision ${edit.base_revision_id}; it is now at ${document.current_revision_id}, and the two versions change the same place. Read it again and redo the edit.`);
+        } else {
+          report.merged = true;
+          result.content = joined;
+        }
+      }
+      if (document && !edit.new_path && edit.action === "write" && result.content === current && edit.path === document.path) {
         report.does = "nothing";
         continue;
-      }
-      if (document && edit.base_revision_id !== document.current_revision_id) {
-        report.problems.push(edit.base_revision_id === null
-          ? `\`${edit.path}\` exists. Read it, and send its revision ${document.current_revision_id} as the base.`
-          : `\`${edit.path}\` changed since the revision ${edit.base_revision_id}; it is now at ${document.current_revision_id}. Read it again and redo the edit.`);
       }
       if (!document && (edit.base_revision_id !== null || edit.action === "delete" || edit.content === null)) {
         report.problems.push(`There is no document at \`${edit.path}\`.`);
@@ -392,7 +417,6 @@ export class Wiki {
         if (document) after.delete(document.id);
         continue;
       }
-      if (edit.content === null) result.content = current ?? "";
       result.extraction = extract(kind, path, result.content);
       report.problems.push(...result.extraction.problems);
       // A new document has no id yet; a negative one stands for it while the links are read.
@@ -432,6 +456,14 @@ export class Wiki {
     return results;
   }
 
+  /** The versions that the authors of some edits had read. */
+  private async bases(db: Queries, edits: readonly Edit[]) {
+    const rows = await db.query<{ id: number; document_id: number; action: string; content: string }>(
+      "select id, document_id, action, content from revisions where id = any($1)", [edits.flatMap(({ base_revision_id }) => base_revision_id ?? [])],
+    );
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
   private async apply(tx: Queries, id: number, decider: Principal, note: string): Promise<void> {
     const [change] = await tx.query<{ id: number }>(
       `update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3
@@ -447,6 +479,10 @@ export class Wiki {
     await tx.query("update documents set path_key = chr(1) || id where id = any($1)", [moving]);
     for (const { edit, document, extraction, kind, content, report } of results) {
       const path = report.path;
+      if (report.does === "nothing") {
+        await tx.query("update edits set content = null, revision_id = $1 where id = $2", [document?.current_revision_id, (edit as Row).id]);
+        continue;
+      }
       let documentId = document?.id;
       if (documentId === undefined) {
         // A path that was deleted continues its history.
@@ -509,6 +545,15 @@ function formerPaths(db: Queries): Promise<{ path: string; id: number }[]> {
     `select r.path, r.document_id as id from revisions r join documents d on d.id = r.document_id
      where not d.deleted and r.path <> d.path order by r.id`,
   );
+}
+
+/**
+ * Two edits of one document that started from the same version. A move goes with any content.
+ * Only a text is joined: a drawing is one structure, and half of each would be neither.
+ */
+function join(kind: Kind, base: string, current: string, proposed: string | null): string | null {
+  if (proposed === null || proposed === base) return current;
+  return kind === "page" || kind === "lonely-chart" || kind === "mermaid" ? merge(base, current, proposed) : null;
 }
 
 /** The story that shows a Mermaid diagram alone, so one tool draws it everywhere. */

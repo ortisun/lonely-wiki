@@ -61,7 +61,7 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
   const bring = (found: Plan, publish: boolean) => run(async () => {
     const good = new Set(found.reports.filter((one) => !one.problems.length && one.does !== "nothing").map((one) => one.path));
     const batches = found.batches.map((batch) => batch.filter((edit) => good.has(edit.path))).filter((batch) => batch.length);
-    let last = { id: 0, status: "" };
+    let last = { id: 0 };
     for (const [index, batch] of batches.entries()) {
       setProgress(`Saving part ${index + 1} of ${batches.length}`);
       last = await submit(`Import ${found.folder}${batches.length > 1 ? `, part ${index + 1} of ${batches.length}` : ""}`, batch, publish);

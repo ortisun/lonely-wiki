@@ -77,6 +77,7 @@ export function ChangeScreen({ id, me, onChanged }: { id: string; me: Me; onChan
               {change.status === "published" ? <a href={edit.action === "delete" ? historyUrl(path) : pageUrl(path)}>{path}</a> : path}
               {edit.new_path && <span className="quiet"> from {edit.path}</span>}
             </h2>
+            {edit.merged && <p className="notice">The page changed while this was written. The two touch different lines, so both stay. Below is what this one {change.status === "proposed" ? "would change" : "changed"}.</p>}
             {edit.problems.map((problem) => <pre className="problem" key={problem}>{problem}</pre>)}
             {edit.warnings.map((warning) => <p className="warning" key={warning}>{warning.split("`").map((piece, index) => (index % 2 ? <code key={index}>{piece}</code> : piece))}</p>)}
             <Compare kind={edit.kind} path={path} title={path} before={edit.before} after={edit.after} />
