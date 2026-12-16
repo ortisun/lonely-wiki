@@ -11,6 +11,8 @@ The wiki serves the Model Context Protocol at `/mcp`. An agent signs each reques
 
 An agent cannot be an editor: no agent approves a proposal, its own or another's. A proposer may also have **folders where it publishes without a review**, such as `drafts` or `meetings`. A change that touches one path outside them is refused whole.
 
+An agent reads what a person with its access would read: the owner can close a folder to it in **Access**. What is closed does not appear in any answer.
+
 ## How one change goes
 
 1.  `search` for the subject, so the agent extends a page instead of writing a second one.

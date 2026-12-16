@@ -1,0 +1,141 @@
+// The wiki as one person or agent may see it. The screens and the tools for agents read only
+// through a view, so a folder that is closed to someone is closed in every answer: the pages,
+// the search, the graph, the history, the changes, the stories and the export. What is hidden
+// is answered as what does not exist.
+import { type Kind, fold } from "@lonely-wiki/core";
+
+import type { Row } from "./db.ts";
+import { WikiError } from "./errors.ts";
+import type { Principal } from "./principals.ts";
+import { type EditInput, type Wiki, walk } from "./wiki.ts";
+
+export class View {
+  readonly user: Principal;
+  /** The closed folders this user does not read, folded, each with its last slash. */
+  readonly hidden: readonly string[];
+  private readonly wiki: Wiki;
+
+  constructor(wiki: Wiki, user: Principal, hidden: readonly string[]) {
+    this.wiki = wiki;
+    this.user = user;
+    this.hidden = hidden;
+  }
+
+  readonly sees = (path: string): boolean => {
+    const key = fold(path);
+    return !this.hidden.some((folder) => key.startsWith(folder));
+  };
+
+  async list() {
+    return (await this.wiki.list()).filter(({ path }) => this.sees(path));
+  }
+
+  async read(path: string): Promise<Row> {
+    const missing = new WikiError(404, `There is no document at \`${path}\`.`);
+    if (!this.sees(path.replace(/^\/+/, ""))) throw missing;
+    const document = await this.wiki.read(path);
+    if (!this.sees(document.path)) throw missing;
+    return document;
+  }
+
+  /** What a document names. A document that is hidden looks like one that nobody wrote. */
+  async outgoing(id: number) {
+    return (await this.wiki.outgoing(id)).map((link) => (link.path && !this.sees(link.path)
+      ? { ...link, path: null, title: null, kind: null, revision: null } : link));
+  }
+
+  async backlinks(id: number) {
+    return (await this.wiki.backlinks(id)).filter(({ path }) => this.sees(path));
+  }
+
+  /** A version written while the document was in a closed folder stays closed after it moves out. */
+  async history(path: string) {
+    return (await this.wiki.history((await this.read(path)).id)).filter((one) => this.sees(one.path));
+  }
+
+  async revision(id: number) {
+    const revision = await this.wiki.revision(id);
+    if (!this.sees(revision.path) || !this.sees(revision.document_path)) throw new WikiError(404, `There is no revision ${id}.`);
+    return revision;
+  }
+
+  async contents() {
+    return (await this.wiki.contents()).filter(({ path }) => this.sees(path));
+  }
+
+  search(words: string, limit?: number) {
+    return this.wiki.search(words, limit, this.hidden);
+  }
+
+  async graph() {
+    const { nodes, edges } = await this.wiki.graph();
+    const seen = nodes.filter(({ path }) => this.sees(path));
+    const ids = new Set(seen.map(({ id }) => id));
+    return { nodes: seen, edges: edges.filter(({ from, to }) => ids.has(from) && ids.has(to)) };
+  }
+
+  async neighbors(path: string, steps: number) {
+    const [center, graph] = await Promise.all([this.read(path), this.graph()]);
+    return walk(graph, center.id, steps);
+  }
+
+  upkeep() {
+    return this.wiki.upkeep(this.hidden);
+  }
+
+  async finder(path: string): Promise<(target: string) => { path: string; kind: Kind; title: string; revision: number } | null> {
+    const { resolver, byId } = await this.wiki.resolver(undefined, this.sees);
+    return (target) => {
+      const document = byId.get(resolver.resolve(target, path) ?? 0);
+      return document ? { path: document.path, kind: document.kind, title: document.title, revision: document.current_revision_id } : null;
+    };
+  }
+
+  story(path: string, content: string) {
+    return this.wiki.story(path, content, this.sees);
+  }
+
+  changes(status?: string) {
+    return this.wiki.changes(status, this.sees);
+  }
+
+  change(id: number) {
+    return this.wiki.change(id, this.sees);
+  }
+
+  check(edits: readonly EditInput[]) {
+    this.requireOpen(edits);
+    return this.wiki.check(edits, this.sees);
+  }
+
+  submit(input: { message: string; edits: readonly EditInput[]; publish: boolean }) {
+    this.requireOpen(input.edits);
+    return this.wiki.submit(this.user, input, this.sees);
+  }
+
+  async approve(id: number, note: string) {
+    await this.requireWhole(id);
+    return this.wiki.approve(this.user, id, note, this.sees);
+  }
+
+  async reject(id: number, note: string) {
+    await this.requireWhole(id);
+    return this.wiki.reject(this.user, id, note);
+  }
+
+  async restore(id: number) {
+    await this.revision(id);
+    return this.wiki.restore(this.user, id, this.sees);
+  }
+
+  /** The name of a closed folder is no secret; what is in it is. */
+  private requireOpen(edits: readonly EditInput[]): void {
+    for (const path of edits.flatMap((edit) => [edit.path, edit.new_path ?? edit.path])) {
+      if (!this.sees(path.trim().replace(/^\/+/, ""))) throw new WikiError(403, `\`${path}\` is in a folder that is closed to ${this.user.name}.`);
+    }
+  }
+
+  private async requireWhole(id: number): Promise<void> {
+    if ((await this.change(id)).closed) throw new WikiError(403, "This change also touches a folder that is closed to you. Someone who reads all of it decides.");
+  }
+}

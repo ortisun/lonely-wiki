@@ -33,6 +33,20 @@ Revisions are never changed or removed. The tables of links and words, and the b
 
 In this order: a path beside the source, a path from the root, a path that a document had before it moved, then a file name or title that only one document has. When two documents share a name, the link finds neither, and **Upkeep** lists it. Case and accents do not matter.
 
+## Closed folders
+
+Everyone with access reads everything, except the folders that the owner closes in **Access** and the people and agents named there. A folder closed inside another one is closed to whoever reads only the outer.
+
+Every address of the API and every tool for agents reads through `View` (`view.ts`), made for the user of the request, and never through `Wiki`. `test/view.test.ts` asks each address as someone to whom a folder is closed. The rules:
+
+*   What is hidden is answered as what does not exist: 404, a link to nothing, a graph without the node.
+*   A version is hidden when the document is in a closed folder now, or was when the version was written.
+*   A change shows the documents that the reader may see and counts the others. Its message is shown with them, so it should not tell what a closed page says. Only someone who reads the whole change decides it.
+*   A story cannot draw a hidden diagram, so a story in an open folder over a drawing in a closed one does not play for everyone.
+*   An edit inside a closed folder is refused with that reason. The name of the folder is not a secret; its content is.
+
+The mirror in git, the database and the model of the search by meaning hold the whole wiki. Whoever reads the disk of the installation reads all of it.
+
 ## Two edits at the same time
 
 Every edit carries the revision its author read. When the document is at another one, `merge.ts` compares both versions with the one they started from, line by line:

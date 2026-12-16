@@ -9,11 +9,12 @@ import { z } from "zod";
 
 import { WikiError } from "./errors.ts";
 import { zipOf } from "./files.ts";
-import { type Find, renderPage } from "./markdown.ts";
+import { renderPage } from "./markdown.ts";
 import { handleMcp } from "./mcp.ts";
 import type { Meaning } from "./meaning.ts";
 import type { Mirror } from "./mirror.ts";
 import { type Principal, type Principals, ROLES, atLeast, requireRole } from "./principals.ts";
+import { View } from "./view.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
 const COOKIE = "lonely_wiki";
@@ -40,7 +41,7 @@ export interface AppOptions {
 }
 
 export function createApp({ wiki, principals, web, drawio, mirror, meaning }: AppOptions) {
-  const app = new Hono<{ Variables: { user: Principal } }>();
+  const app = new Hono<{ Variables: { user: Principal; view: View } }>();
   const drawioOrigin = drawio ? new URL(drawio).origin : "";
   // Only this server, and the draw.io of the installation in a frame: opening a page never
   // tells another site that someone read it.
@@ -69,7 +70,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
     const token = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
     const agent = token ? await principals.byToken(token) : null;
     if (!agent) return c.json({ error: "Send the token of an agent as `Authorization: Bearer <token>`." }, 401);
-    return handleMcp(c.req.raw, agent, wiki, principals, meaning);
+    return handleMcp(c.req.raw, new View(wiki, agent, await principals.hidden(agent)), principals, meaning);
   });
 
   // The cookie authorizes the screens, so a request that writes must come from them.
@@ -101,6 +102,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
     const user = token ? await principals.byToken(token) : null;
     if (!user) throw new WikiError(401, "Sign in first.");
     c.set("user", user);
+    c.set("view", new View(wiki, user, await principals.hidden(user)));
     await next();
   };
   app.use("/api/*", signedIn);
@@ -119,66 +121,59 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
     });
   });
 
-  const finder = async (path: string): Promise<Find> => {
-    const { resolver, byId } = await wiki.resolver();
-    return (target) => {
-      const document = byId.get(resolver.resolve(target, path) ?? 0);
-      return document ? { path: document.path, kind: document.kind, title: document.title, revision: document.current_revision_id } : null;
-    };
-  };
-
-  app.get("/api/documents", async (c) => c.json(await wiki.list()));
+  app.get("/api/documents", async (c) => c.json(await c.get("view").list()));
   app.get("/api/document", async (c) => {
-    const document = await wiki.read(c.req.query("path") ?? "");
+    const view = c.get("view");
+    const document = await view.read(c.req.query("path") ?? "");
     const [links, backlinks, page] = await Promise.all([
-      wiki.outgoing(document.id), document.deleted ? [] : wiki.backlinks(document.id),
-      document.kind === "page" ? finder(document.path).then((find) => renderPage(document.content, find)) : null,
+      view.outgoing(document.id), document.deleted ? [] : view.backlinks(document.id),
+      document.kind === "page" ? view.finder(document.path).then((find) => renderPage(document.content, find)) : null,
     ]);
     const user = c.get("user");
     return c.json({ ...document, ...page, links, backlinks, may_publish: mayPublish(user, [document.path]) });
   });
-  app.get("/api/history", async (c) => c.json(await wiki.history((await wiki.read(c.req.query("path") ?? "")).id)));
-  app.get("/api/revisions/:id", async (c) => c.json(await wiki.revision(number(c.req.param("id")))));
-  app.post("/api/revisions/:id/restore", async (c) => c.json(await wiki.restore(c.get("user"), number(c.req.param("id")))));
+  app.get("/api/history", async (c) => c.json(await c.get("view").history(c.req.query("path") ?? "")));
+  app.get("/api/revisions/:id", async (c) => c.json(await c.get("view").revision(number(c.req.param("id")))));
+  app.post("/api/revisions/:id/restore", async (c) => c.json(await c.get("view").restore(number(c.req.param("id")))));
   app.post("/api/preview", async (c) => {
     const { path, content } = z.object({ path: z.string(), content: z.string() }).parse(await c.req.json());
-    return c.json(renderPage(content, await finder(path)));
+    return c.json(renderPage(content, await c.get("view").finder(path)));
   });
   // POST because the content of a story does not fit in an address.
   app.post("/api/story", async (c) => {
     requireRole(c.get("user"), "reader");
     const { path, content } = z.object({ path: z.string(), content: z.string().max(1024 * 1024) }).parse(await c.req.json());
-    return c.json(await wiki.story(path, content));
+    return c.json(await c.get("view").story(path, content));
   });
-  app.get("/api/search", async (c) => c.json(await wiki.search(c.req.query("q") ?? "")));
-  app.get("/api/close", async (c) => c.json(await meaning?.search(c.req.query("q") ?? "", 10) ?? []));
-  app.get("/api/graph", async (c) => c.json(await wiki.graph()));
-  app.get("/api/upkeep", async (c) => c.json({ ...(await wiki.upkeep()), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "" }));
-  app.get("/api/export", async (c) => c.body(await zipOf(await wiki.contents()), 200, {
+  app.get("/api/search", async (c) => c.json(await c.get("view").search(c.req.query("q") ?? "")));
+  app.get("/api/close", async (c) => c.json(await meaning?.search(c.req.query("q") ?? "", 10, c.get("view").hidden) ?? []));
+  app.get("/api/graph", async (c) => c.json(await c.get("view").graph()));
+  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "" }));
+  app.get("/api/export", async (c) => c.body(await zipOf(await c.get("view").contents()), 200, {
     "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="wiki-${new Date().toISOString().slice(0, 10)}.zip"`,
   }));
 
-  app.get("/api/changes", async (c) => c.json(await wiki.changes(c.req.query("status"))));
+  app.get("/api/changes", async (c) => c.json(await c.get("view").changes(c.req.query("status"))));
   app.post("/api/changes", async (c) => {
     const input = changeSchema.parse(await c.req.json());
-    return c.json(await wiki.submit(c.get("user"), { ...input, edits: input.edits as EditInput[] }));
+    return c.json(await c.get("view").submit({ ...input, edits: input.edits as EditInput[] }));
   });
   app.post("/api/check", async (c) => {
     requireRole(c.get("user"), "proposer");
     const { edits } = changeSchema.pick({ edits: true }).parse(await c.req.json());
-    return c.json(await wiki.check(edits as EditInput[]));
+    return c.json(await c.get("view").check(edits as EditInput[]));
   });
-  app.get("/api/changes/:id", async (c) => c.json(await wiki.change(number(c.req.param("id")))));
+  app.get("/api/changes/:id", async (c) => c.json(await c.get("view").change(number(c.req.param("id")))));
   app.post("/api/changes/:id/:decision{approve|reject}", async (c) => {
     const { note } = z.object({ note: z.string().max(2000).default("") }).parse(await c.req.json());
-    await wiki[c.req.param("decision") as "approve" | "reject"](c.get("user"), number(c.req.param("id")), note);
+    await c.get("view")[c.req.param("decision") as "approve" | "reject"](number(c.req.param("id")), note);
     return c.json({});
   });
 
   app.get("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");
-    const [list, calls] = await Promise.all([principals.list(), principals.calls()]);
-    return c.json({ principals: list, calls });
+    const [list, calls, closed] = await Promise.all([principals.list(), principals.calls(), principals.closed()]);
+    return c.json({ principals: list, calls, closed });
   });
   app.post("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");
@@ -190,6 +185,17 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
   app.delete("/api/access/:id", async (c) => {
     requireRole(c.get("user"), "owner");
     await principals.revoke(number(c.req.param("id")));
+    return c.json({});
+  });
+  app.post("/api/closed", async (c) => {
+    requireRole(c.get("user"), "owner");
+    const { folder, readers } = z.object({ folder: z.string(), readers: z.array(z.number().int()) }).parse(await c.req.json());
+    await principals.close(folder, readers);
+    return c.json({});
+  });
+  app.delete("/api/closed/:id", async (c) => {
+    requireRole(c.get("user"), "owner");
+    await principals.open(number(c.req.param("id")));
     return c.json({});
   });
   app.all("/api/*", () => {
@@ -207,7 +213,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
     });
   });
   app.get("/raw/:revision", async (c) => {
-    const revision = await wiki.revision(number(c.req.param("revision")));
+    const revision = await c.get("view").revision(number(c.req.param("revision")));
     const type = IMAGE_TYPES[extensionOf(revision.path)];
     if (revision.kind !== "image" || !type) throw new WikiError(404, "This revision is not an image.");
     return c.body(Buffer.from(revision.content, "base64"), 200, {

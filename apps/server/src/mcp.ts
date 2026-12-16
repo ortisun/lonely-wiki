@@ -7,8 +7,9 @@ import { z } from "zod";
 import { WikiError } from "./errors.ts";
 import { GUIDES } from "./guides.ts";
 import type { Meaning } from "./meaning.ts";
-import { type Principal, type Principals, atLeast } from "./principals.ts";
-import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
+import { type Principals, atLeast } from "./principals.ts";
+import type { View } from "./view.ts";
+import { type EditInput, mayPublish } from "./wiki.ts";
 
 const MOST_TEXT = 200_000;
 
@@ -27,7 +28,8 @@ const edits = z.array(z.object({
 
 const path = z.string().describe("The path of the document, such as payments/authorization.md");
 
-export async function handleMcp(request: Request, agent: Principal, wiki: Wiki, principals: Principals, meaning?: Meaning): Promise<Response> {
+export async function handleMcp(request: Request, view: View, principals: Principals, meaning?: Meaning): Promise<Response> {
+  const agent = view.user;
   const server = new McpServer({ name: "lonely-wiki", version: "0.0.0" }, { instructions: INSTRUCTIONS });
 
   const tool = <S extends z.ZodRawShape>(
@@ -53,25 +55,25 @@ export async function handleMcp(request: Request, agent: Principal, wiki: Wiki, 
     + (meaning ? " Documents close in meaning come after those with the words, with found_by: meaning; they can be about something else." : ""),
     { query: z.string(), limit: z.number().int().min(1).max(50).optional() }, false,
     async ({ query, limit }) => {
-      const found = (await wiki.search(query, limit)).map(({ snippet, ...one }) => ({
+      const found = (await view.search(query, limit)).map(({ snippet, ...one }) => ({
         ...one, snippet: String(snippet).replace(/[\u0001\u0002]/g, "**"),
       }));
       if (!meaning || /(?:^|\s)tag:\S/.test(query)) return found;
       const known = new Set(found.map((one) => one.path));
       // The words still answer when the model does not.
-      const close = await meaning.search(query, 10).catch(() => []);
+      const close = await meaning.search(query, 10, view.hidden).catch(() => []);
       return [...found.map((one) => ({ ...one, found_by: "words" })), ...close.filter((one) => !known.has(one.path)).slice(0, 5).map((one) => ({ ...one, found_by: "meaning" }))];
     });
 
   tool("list_documents", "List the documents, or those under a folder.", { folder: z.string().optional() }, false,
-    async ({ folder }) => (await wiki.list())
+    async ({ folder }) => (await view.list())
       .filter((one) => !folder || one.path.startsWith(`${folder.replace(/^\/+|\/+$/g, "")}/`))
       .map(({ path, title, kind, tags, updated_at }) => ({ path, title, kind, tags, updated_at })));
 
   tool("read_document", "Read a document: its content, its revision, its links and what links to it.", { path }, false,
     async ({ path }) => {
-      const { id, content, kind, ...document } = await wiki.read(path);
-      const [links, linked_from] = await Promise.all([wiki.outgoing(id), wiki.backlinks(id)]);
+      const { id, content, kind, ...document } = await view.read(path);
+      const [links, linked_from] = await Promise.all([view.outgoing(id), view.backlinks(id)]);
       return {
         ...document, kind,
         content: kind === "image" ? "(an image, not shown here)" : content.slice(0, MOST_TEXT),
@@ -82,25 +84,25 @@ export async function handleMcp(request: Request, agent: Principal, wiki: Wiki, 
     });
 
   tool("neighbors", "The documents around one, through links in both directions, with the typed relations between them.",
-    { path, steps: z.number().int().min(1).max(3).optional() }, false, ({ path, steps }) => wiki.neighbors(path, steps ?? 1));
+    { path, steps: z.number().int().min(1).max(3).optional() }, false, ({ path, steps }) => view.neighbors(path, steps ?? 1));
 
   tool("history", "The revisions of a document: who wrote each, when and why.", { path }, false,
-    async ({ path }) => wiki.history((await wiki.read(path)).id));
+    async ({ path }) => view.history(path));
 
   tool("read_revision", "Read an earlier revision of a document, by the number that history gives.",
     { revision: z.number().int() }, false, async ({ revision }) => {
-      const found = await wiki.revision(revision);
+      const found = await view.revision(revision);
       return { ...found, content: found.kind === "image" ? "(an image)" : found.content.slice(0, MOST_TEXT) };
     });
 
-  tool("upkeep", "What needs work: links to documents that nobody wrote, and documents that nothing links to.", {}, false, () => wiki.upkeep());
+  tool("upkeep", "What needs work: links to documents that nobody wrote, and documents that nothing links to.", {}, false, () => view.upkeep());
 
   if (atLeast(agent, "proposer")) {
     tool("writing_guide", "How to write a kind of document, with a small valid example.",
       { kind: z.enum(["page", "lonely-chart", "excalidraw", "drawio", "bpmn", "mermaid"]) }, false, async ({ kind }) => GUIDES[kind]);
 
     tool("check", "Check edits without saving: the problems that refuse them, such as the errors of the lonely-chart compiler, and warnings such as a link to nothing.",
-      { edits }, false, ({ edits }) => wiki.check(edits as EditInput[]));
+      { edits }, false, ({ edits }) => view.check(edits as EditInput[]));
 
     const where = agent.publish_under.length
       ? `You may set publish to true when every path is under ${agent.publish_under.join(" or ")}.`
@@ -109,14 +111,14 @@ export async function handleMcp(request: Request, agent: Principal, wiki: Wiki, 
       { message: z.string().describe("What changes and why, for the reviewer and the history"), edits, publish: z.boolean().optional() }, true,
       async ({ message, edits, publish }) => {
         const inputs = edits as EditInput[];
-        const result = await wiki.submit(agent, { message, edits: inputs, publish: publish ?? false });
+        const result = await view.submit({ message, edits: inputs, publish: publish ?? false });
         const next = result.status === "proposed" ? `A person reviews it at /changes/${result.id}. Call get_change to see the decision.` : "Published.";
         return { ...result, could_publish: mayPublish(agent, inputs.flatMap((one) => [one.path, one.new_path ?? one.path])), next };
       });
 
     tool("get_change", "The state of a change: waiting, published or rejected, with the note of the reviewer.",
       { id: z.number().int() }, false, async ({ id }) => {
-        const { edits, ...change } = await wiki.change(id);
+        const { edits, ...change } = await view.change(id);
         return { ...change, edits: edits.map((edit: Record<string, unknown>) => ({ path: edit.new_path ?? edit.path, action: edit.action, problems: edit.problems })) };
       });
   }

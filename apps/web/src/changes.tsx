@@ -56,8 +56,9 @@ export function ChangeScreen({ id, me, onChanged }: { id: string; me: Me; onChan
         <span className="quiet">, by {change.author}{change.author_kind === "agent" && " (agent)"}, {when(change.created_at)}
           {change.decided_at && change.decided_by && change.decided_by !== change.author && `, decided by ${change.decided_by}, ${when(change.decided_at)}`}</span>
       </p>
+      {Boolean(change.closed) && <p className="notice">{change.closed === 1 ? "One more document" : `${change.closed} more documents`} of this change {change.closed === 1 ? "is" : "are"} in a folder that is closed to you. Someone who reads all of it decides.</p>}
       {change.note && <blockquote>{change.note}</blockquote>}
-      {change.status === "proposed" && me.can.publish && (
+      {change.status === "proposed" && me.can.publish && !change.closed && (
         <form className="panel" onSubmit={(event) => event.preventDefault()}>
           <label>A note for {change.author}<textarea rows={2} value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} /></label>
           <div className="actions">

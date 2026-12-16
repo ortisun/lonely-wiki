@@ -146,6 +146,18 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     )`,
     `create index passages_document on passages (document_id)`,
   ],
+  [
+    `create table closed_folders (
+      id int generated always as identity primary key,
+      folder text not null,
+      folder_key text not null unique
+    )`,
+    `create table folder_readers (
+      folder_id int not null references closed_folders on delete cascade,
+      principal_id int not null references principals,
+      primary key (folder_id, principal_id)
+    )`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

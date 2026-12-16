@@ -7,6 +7,7 @@ import { openDb } from "../src/db.ts";
 import { merge } from "../src/merge.ts";
 import { type Principal, Principals } from "../src/principals.ts";
 import { Stories } from "../src/stories.ts";
+import { View } from "../src/view.ts";
 import { Wiki } from "../src/wiki.ts";
 
 let wiki: Wiki;
@@ -145,8 +146,9 @@ describe("links", () => {
     await write("a.md", '---\ndepends-on: "[[b]]"\n---\n');
     await write("b.md", "[[c]]");
     await write("c.md", "end");
-    expect((await wiki.neighbors("c", 1)).documents.map((one) => one.path)).toEqual(["c.md", "b.md"]);
-    expect((await wiki.neighbors("c", 2)).links).toContainEqual({ from: "a.md", relation: "depends-on", to: "b.md" });
+    const view = new View(wiki, owner, []);
+    expect((await view.neighbors("c", 1)).documents.map((one) => one.path)).toEqual(["c.md", "b.md"]);
+    expect((await view.neighbors("c", 2)).links).toContainEqual({ from: "a.md", relation: "depends-on", to: "b.md" });
   });
 });
 

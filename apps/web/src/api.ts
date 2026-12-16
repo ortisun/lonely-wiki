@@ -31,6 +31,8 @@ export interface FullRevision { id: number; action: string; path: string; kind: 
 export interface Change {
   id: number; status: "proposed" | "published" | "rejected"; message: string; created_at: string; decided_at: string | null;
   note: string; author: string; author_kind: "person" | "agent"; decided_by: string | null; paths: string[];
+  /** How many documents of the change are in folders closed to whoever reads. */
+  closed?: number;
 }
 export interface ChangeEdit {
   id: number; action: "write" | "delete"; path: string; new_path: string | null; kind: Kind;

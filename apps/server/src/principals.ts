@@ -2,7 +2,7 @@
 // history always says which one wrote.
 import { createHash, randomBytes } from "node:crypto";
 
-import { checkPath } from "@lonely-wiki/core";
+import { checkPath, fold } from "@lonely-wiki/core";
 import type { Db } from "./db.ts";
 import { WikiError } from "./errors.ts";
 
@@ -78,6 +78,40 @@ export class Principals {
       [id],
     );
     if (!rows.length) throw new WikiError(404, "There is no such active access, or it is the owner's.");
+  }
+
+  /** The closed folders that someone does not read, folded. The owner reads everything. */
+  async hidden(principal: Principal): Promise<string[]> {
+    if (principal.role === "owner") return [];
+    return (await this.db.query<{ folder_key: string }>(
+      `select folder_key from closed_folders f
+       where not exists (select 1 from folder_readers r where r.folder_id = f.id and r.principal_id = $1)`, [principal.id],
+    )).map((one) => one.folder_key);
+  }
+
+  closed() {
+    return this.db.query<{ id: number; folder: string; readers: number[] }>(
+      `select id, folder, array(select principal_id from folder_readers where folder_id = f.id order by 1) as readers
+       from closed_folders f order by folder_key`,
+    );
+  }
+
+  /** Close a folder to everyone but the owner and some readers, or change who they are. */
+  async close(input: string, readers: readonly number[]): Promise<void> {
+    const path = folder(input);
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx.query<{ id: number }>(
+        "insert into closed_folders (folder, folder_key) values ($1, $2) on conflict (folder_key) do update set folder = closed_folders.folder returning id",
+        [path, fold(path)],
+      );
+      await tx.query("delete from folder_readers where folder_id = $1", [row?.id]);
+      await tx.query("insert into folder_readers (folder_id, principal_id) select $1, id from principals where id = any($2) and revoked_at is null", [row?.id, readers]);
+    });
+  }
+
+  async open(id: number): Promise<void> {
+    const rows = await this.db.query("delete from closed_folders where id = $1 returning id", [id]);
+    if (!rows.length) throw new WikiError(404, "This folder is not closed.");
   }
 
   /** The owner on the first run, or a new token for it. Returns null when nothing was asked. */
