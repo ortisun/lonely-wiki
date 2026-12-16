@@ -1,0 +1,75 @@
+# The wiki on a server, at an address of its own with HTTPS. docs/online.md says how.
+name: lonely-wiki
+services:
+  # It gets and renews the certificates. Nothing else answers the internet.
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      WIKI_HOST: ${WIKI_HOST:?Write WIKI_HOST in .env}
+      DRAWIO_HOST: ${DRAWIO_HOST:?Write DRAWIO_HOST in .env}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data"]
+    networks: [front]
+    depends_on: [wiki, drawio]
+  wiki:
+    image: lonely-wiki
+    build:
+      context: ..
+      additional_contexts:
+        lonely-chart: ${LONELY_CHART_SOURCE:-https://github.com/ortisun/lonely-chart.git#develop}
+    restart: unless-stopped
+    environment:
+      WIKI_URL: https://${WIKI_HOST}
+      WIKI_OWNER: ${WIKI_OWNER:-owner}
+      DRAWIO_URL: https://${DRAWIO_HOST}
+      DATABASE_URL: postgres://wiki:${POSTGRES_PASSWORD:?Write POSTGRES_PASSWORD in .env}@postgres:5432/wiki
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_ROLE: ${OIDC_ROLE:-}
+      OIDC_TRUST_EMAIL: ${OIDC_TRUST_EMAIL:-}
+      EMBEDDINGS_URL: ${EMBEDDINGS_URL:-}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-}
+      EMBEDDINGS_KEY: ${EMBEDDINGS_KEY:-}
+    volumes: ["wiki:/data"]
+    # It compiles stories that people write, so it keeps no right it does not use.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [front, back]
+    depends_on:
+      postgres: { condition: service_healthy }
+  # draw.io, unmodified, at an address apart from the wiki: it never sees the cookie of a session.
+  drawio:
+    image: jgraph/drawio@sha256:9911eb718f41ad68bd5f348f1c8ae4c54e032580d12b1c0a6bb65982f4e04576
+    restart: unless-stopped
+    networks: [front]
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wiki
+      POSTGRES_DB: wiki
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "wiki"], interval: 5s, retries: 20 }
+    networks: [back]
+  # One file a day in deploy/backups, the last 14 kept. Copy the folder to another machine.
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    environment: { PGHOST: postgres, PGUSER: wiki, PGDATABASE: wiki, PGPASSWORD: "${POSTGRES_PASSWORD}", KEEP: "${BACKUPS_KEPT:-14}" }
+    entrypoint: ["bash", "/backup.sh"]
+    volumes: ["./backup.sh:/backup.sh:ro", "./backups:/backups"]
+    networks: [back]
+    depends_on:
+      postgres: { condition: service_healthy }
+networks:
+  front:
+  back: { internal: true }
+volumes:
+  certificates:
+  wiki:
+  postgres:
