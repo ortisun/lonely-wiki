@@ -49,6 +49,10 @@ interface LiveDocument extends Resolvable {
   current_revision_id: number;
 }
 
+/** Whether whoever asks may see a path. */
+export type Sees = (path: string) => boolean;
+const EVERYTHING: Sees = () => true;
+
 const LOCK = 727002;
 const MOST_EDITS = 100;
 
@@ -145,15 +149,16 @@ export class Wiki {
 
   async revision(id: number) {
     const [row] = await this.db.query(
-      `select r.id, r.document_id, r.action, r.path, r.kind, r.title, r.content, r.created_at, c.message, p.name as author
-       from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id where r.id = $1`,
+      `select r.id, r.document_id, d.path as document_path, r.action, r.path, r.kind, r.title, r.content, r.created_at, c.message, p.name as author
+       from revisions r join documents d on d.id = r.document_id join changes c on c.id = r.change_id
+       join principals p on p.id = c.author_id where r.id = $1`,
       [id],
     );
     if (!row) throw new WikiError(404, `There is no revision ${id}.`);
     return row;
   }
 
-  async search(input: string, limit = 20) {
+  async search(input: string, limit = 20, hidden: readonly string[] = []) {
     const tags = [...input.matchAll(/(?:^|\s)tag:(\S+)/g)].map((match) => match[1] as string);
     const words = input.replace(/(?:^|\s)tag:\S+/g, " ").trim();
     if (!words && !tags.length) return [];
@@ -165,8 +170,9 @@ export class Wiki {
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.tags @> $3::text[] and ($1 = '' or d.search @@ q.query)
+         and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
        order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4`,
-      [words, fold(words), tags, Math.min(Math.max(limit, 1), 50)],
+      [words, fold(words), tags, Math.min(Math.max(limit, 1), 50), hidden],
     );
   }
 
@@ -180,51 +186,34 @@ export class Wiki {
     return { nodes, edges };
   }
 
-  /** The documents within some steps of one, with the links between them, in both directions. */
-  async neighbors(path: string, depth: number) {
-    const center = await this.read(path);
-    const { nodes, edges } = await this.graph();
-    const reached = new Map<number, number>([[center.id as number, 0]]);
-    for (let step = 1; step <= depth; step++) {
-      for (const { from, to } of edges) {
-        for (const [here, there] of [[from, to], [to, from]] as const) {
-          if (reached.get(here) === step - 1 && !reached.has(there)) reached.set(there, step);
-        }
-      }
-    }
-    const byId = new Map(nodes.map((node) => [node.id, node]));
-    return {
-      documents: nodes.filter(({ id }) => reached.has(id))
-        .map(({ id, path, title, kind }) => ({ path, title, kind, steps: reached.get(id) }))
-        .sort((a, b) => (a.steps ?? 0) - (b.steps ?? 0)),
-      links: edges.filter(({ from, to }) => reached.has(from) && reached.has(to))
-        .map(({ from, to, relation }) => ({ from: byId.get(from)?.path, relation, to: byId.get(to)?.path })),
-    };
-  }
-
   /** What the wiki should have and does not: targets nobody wrote, pages nobody links. */
-  async upkeep() {
+  async upkeep(hidden: readonly string[] = []) {
     const missing = await this.db.query(
       `select l.target, count(distinct l.from_id)::int as wanted_by, array_agg(distinct s.path) as sources
-       from links l join documents s on s.id = l.from_id where l.to_id is null group by l.target order by 2 desc, 1`,
+       from links l join documents s on s.id = l.from_id left join documents t on t.id = l.to_id
+       where not exists (select 1 from unnest($1::text[]) h where starts_with(s.path_key, h))
+       and (l.to_id is null or not not exists (select 1 from unnest($1::text[]) h where starts_with(t.path_key, h)))
+       group by l.target order by 2 desc, 1`, [hidden],
     );
     const unlinked = await this.db.query(
       `select d.path, d.title, d.kind from documents d where not d.deleted
-       and not exists (select 1 from links l where l.to_id = d.id and l.from_id <> d.id) order by d.path_key`,
+       and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h))
+       and not exists (select 1 from links l join documents s on s.id = l.from_id where l.to_id = d.id and l.from_id <> d.id
+         and not exists (select 1 from unnest($1::text[]) h where starts_with(s.path_key, h))) order by d.path_key`, [hidden],
     );
     return { missing, unlinked };
   }
 
-  async resolver(db: Queries = this.db): Promise<{ resolver: Resolver; byId: Map<number, LiveDocument> }> {
-    const documents = await db.query<LiveDocument>(
+  async resolver(db: Queries = this.db, sees: Sees = EVERYTHING): Promise<{ resolver: Resolver; byId: Map<number, LiveDocument> }> {
+    const documents = (await db.query<LiveDocument>(
       "select id, path, title, kind, current_revision_id from documents where not deleted",
-    );
+    )).filter(({ path }) => sees(path));
     return { resolver: new Resolver(documents, await formerPaths(db)), byId: new Map(documents.map((one) => [one.id, one])) };
   }
 
   /** Build a story, or the story that shows a Mermaid diagram, with the documents it names. */
-  async story(path: string, content: string): Promise<StoryResult> {
-    const { resolver, byId } = await this.resolver();
+  async story(path: string, content: string, sees: Sees = EVERYTHING): Promise<StoryResult> {
+    const { resolver, byId } = await this.resolver(this.db, sees);
     return this.play(this.db, path, content, resolver, (id) => byId.get(id));
   }
 
@@ -255,15 +244,15 @@ export class Wiki {
   // Writing
 
   /** Say what is wrong with some edits, without saving anything. */
-  async check(inputs: readonly EditInput[]): Promise<EditReport[]> {
-    return (await this.examine(this.db, normalize(inputs))).map(({ report }) => report);
+  async check(inputs: readonly EditInput[], sees: Sees = EVERYTHING): Promise<EditReport[]> {
+    return (await this.examine(this.db, normalize(inputs), sees)).map(({ report }) => report);
   }
 
-  async submit(author: Principal, input: { message: string; edits: readonly EditInput[]; publish: boolean }) {
+  async submit(author: Principal, input: { message: string; edits: readonly EditInput[]; publish: boolean }, sees: Sees = EVERYTHING) {
     requireRole(author, "proposer");
     const message = input.message.trim();
     if (!message || message.length > 2000) throw new WikiError(400, "A change needs a message of 1 to 2,000 characters.");
-    const results = await this.examine(this.db, normalize(input.edits));
+    const results = await this.examine(this.db, normalize(input.edits), sees);
     const edits = results.filter(({ report }) => report.does !== "nothing").map(({ edit }) => edit);
     if (!edits.length) throw new WikiError(409, "Nothing changes: the wiki already has this content.");
     if (input.publish) requirePublish(author, edits);
@@ -282,7 +271,7 @@ export class Wiki {
           [id, edit.action, edit.path, edit.new_path, edit.content, edit.base_revision_id],
         );
       }
-      if (input.publish) await this.apply(tx, id, author, "");
+      if (input.publish) await this.apply(tx, id, author, "", sees);
       return { id, status: input.publish ? "published" : "proposed", merged };
     });
     if (input.publish) this.onPublished();
@@ -290,11 +279,11 @@ export class Wiki {
   }
 
   /** Publish a proposal. A person decides it, so an agent never approves an agent. */
-  async approve(person: Principal, id: number, note = ""): Promise<void> {
+  async approve(person: Principal, id: number, note = "", sees: Sees = EVERYTHING): Promise<void> {
     requireReviewer(person);
     await this.db.transaction(async (tx) => {
       await tx.query("select pg_advisory_xact_lock($1)", [LOCK]);
-      await this.apply(tx, id, person, note);
+      await this.apply(tx, id, person, note, sees);
     });
     this.onPublished();
   }
@@ -309,7 +298,7 @@ export class Wiki {
     if (!rows.length) throw new WikiError(409, `The change ${id} is not waiting for a decision.`);
   }
 
-  async restore(author: Principal, revisionId: number) {
+  async restore(author: Principal, revisionId: number, sees: Sees = EVERYTHING) {
     const revision = await this.revision(revisionId);
     if (revision.action === "delete") throw new WikiError(400, "This revision is a deletion. Restore the one before it.");
     const [document] = await this.db.query("select path, deleted, current_revision_id from documents where id = $1", [revision.document_id]);
@@ -320,39 +309,52 @@ export class Wiki {
         action: "write", path: document?.path, content: revision.content,
         base_revision: document?.deleted ? null : document?.current_revision_id,
       }],
-    });
+    }, sees);
   }
 
-  changes(status?: string) {
-    return this.db.query(
+  /** The changes with a document that `sees` allows, each with the paths it allows. */
+  async changes(status?: string, sees: Sees = EVERYTHING) {
+    const changes = await this.db.query(
       `select c.id, c.status, c.message, c.created_at, c.decided_at, c.note, p.name as author, p.kind as author_kind, d.name as decided_by,
-         (select array_agg(coalesce(e.new_path, e.path) order by e.id) from edits e where e.change_id = c.id) as paths
+         (select jsonb_agg(jsonb_build_array(coalesce(e.new_path, e.path), e.path, coalesce(d.path, e.path)) order by e.id)
+          from edits e left join revisions r on r.id = coalesce(e.revision_id, e.base_revision_id) left join documents d on d.id = r.document_id
+          where e.change_id = c.id) as paths
        from changes c join principals p on p.id = c.author_id left join principals d on d.id = c.decided_by
        where $1::text is null or c.status = $1 order by c.id desc limit 200`,
       [status ?? null],
     );
+    return changes.map((change) => ({ ...change, paths: (change.paths as string[][]).filter((one) => one.every(sees)).map(([path]) => path as string) }) as Row)
+      .filter(({ paths }) => paths.length);
   }
 
-  async change(id: number): Promise<Row> {
+  /** A change with the edits that `sees` allows. `closed` counts the others. */
+  async change(id: number, sees: Sees = EVERYTHING): Promise<Row> {
     const [change] = await this.db.query(
       `select c.id, c.status, c.message, c.created_at, c.decided_at, c.note, p.name as author, p.kind as author_kind, d.name as decided_by
        from changes c join principals p on p.id = c.author_id left join principals d on d.id = c.decided_by where c.id = $1`,
       [id],
     );
     if (!change) throw new WikiError(404, `There is no change ${id}.`);
-    const edits = await this.db.query<Row & Edit>(
+    const all = await this.db.query<Row & Edit>(
       `select e.id, e.action, e.path, e.new_path, e.base_revision_id, coalesce(e.content, n.content) as content,
-         case when e.revision_id is null then b.content else o.content end as before, o.id <> e.base_revision_id as merged, b.content as read
+         case when e.revision_id is null then b.content else o.content end as before, o.id <> e.base_revision_id as merged, b.content as read, d.path as now_at
        from edits e left join revisions b on b.id = e.base_revision_id left join revisions n on n.id = e.revision_id
        left join lateral (select id, content from revisions where e.base_revision_id is not null and document_id = n.document_id and id < n.id
          order by id desc limit 1) o on true
+       left join documents d on d.id = coalesce(n.document_id, b.document_id)
        where e.change_id = $1 order by e.id`,
       [id],
     );
-    const results = change.status === "proposed" ? await this.examine(this.db, edits) : null;
+    // A document that moved into a closed folder takes its older versions with it.
+    const open = (edit: Row) => [edit.path, edit.new_path ?? edit.path, edit.now_at ?? edit.path].every(sees);
+    const edits = all.filter(open);
+    if (!edits.length) throw new WikiError(404, `There is no change ${id}.`);
+    const examined = change.status === "proposed" ? await this.examine(this.db, all, sees) : null;
+    const results = examined?.filter((_, index) => open(all[index] as Row));
     return {
       ...change,
-      edits: edits.map(({ content, before, merged, read, ...edit }, index) => {
+      closed: all.length - edits.length,
+      edits: edits.map(({ content, before, merged, read, now_at: _, ...edit }, index) => {
         const result = results?.[index];
         // A proposal that was joined shows what its publication would do to the page as it is now.
         const joined = result?.report.merged;
@@ -370,7 +372,7 @@ export class Wiki {
   }
 
   /** Look at each edit against the wiki as it is now, with the other edits of the change applied. */
-  private async examine(db: Queries, edits: readonly Edit[]) {
+  private async examine(db: Queries, edits: readonly Edit[], sees: Sees) {
     const live = await db.query<LiveDocument & { path_key: string }>(
       "select id, path, path_key, title, kind, current_revision_id from documents where not deleted",
     );
@@ -424,7 +426,7 @@ export class Wiki {
     }
     const paths = new Map<string, number>();
     for (const { path } of after.values()) paths.set(fold(path), (paths.get(fold(path)) ?? 0) + 1);
-    const resolver = new Resolver([...after.values()], await formerPaths(db));
+    const resolver = new Resolver([...after.values()].filter(({ path }) => sees(path)), await formerPaths(db));
     const liveById = new Map(live.map((one) => [one.id, one]));
     const edited = new Map(results.flatMap(({ edit, document, kind, content }, index) =>
       edit.action === "write" ? [[document?.id ?? -1 - index, { path: edit.new_path ?? edit.path, kind, content }] as const] : []));
@@ -435,7 +437,7 @@ export class Wiki {
       `select distinct s.id, s.path, r.content, l.to_id as drawn from links l join documents s on s.id = l.from_id
        join revisions r on r.id = s.current_revision_id where l.relation = 'draws' and l.to_id = any($1)`, [drawn],
     ) : [];
-    await Promise.all(shown.filter(({ id }) => !edited.has(id) && after.has(id)).map(async (story) => {
+    await Promise.all(shown.filter(({ id, path }) => !edited.has(id) && after.has(id) && sees(path)).map(async (story) => {
       const result = await this.play(db, story.path, story.content, resolver, find);
       if (result.state !== "refused") return;
       results.find(({ document }) => document?.id === story.drawn)?.report.warnings.push(`The story \`${story.path}\` shows this and would stop playing. ${result.diagnostics}`);
@@ -464,7 +466,7 @@ export class Wiki {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
-  private async apply(tx: Queries, id: number, decider: Principal, note: string): Promise<void> {
+  private async apply(tx: Queries, id: number, decider: Principal, note: string, sees: Sees): Promise<void> {
     const [change] = await tx.query<{ id: number }>(
       `update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3
        where id = $1 and status = 'proposed' returning id`,
@@ -472,7 +474,7 @@ export class Wiki {
     );
     if (!change) throw new WikiError(409, `The change ${id} is not waiting for a decision.`);
     const edits = await tx.query<Edit & { id: number }>("select * from edits where change_id = $1 order by id", [id]);
-    const results = await this.examine(tx, edits);
+    const results = await this.examine(tx, edits, sees);
     refuse(results.map(({ report }) => report));
     // Free the paths first, so that two documents can exchange theirs in one change.
     const moving = results.flatMap(({ edit, document }) => (document && edit.new_path ? [document.id] : []));
@@ -545,6 +547,26 @@ function formerPaths(db: Queries): Promise<{ path: string; id: number }[]> {
     `select r.path, r.document_id as id from revisions r join documents d on d.id = r.document_id
      where not d.deleted and r.path <> d.path order by r.id`,
   );
+}
+
+/** The documents within some steps of one, with the links between them, in both directions. */
+export function walk({ nodes, edges }: Awaited<ReturnType<Wiki["graph"]>>, center: number, depth: number) {
+  const reached = new Map<number, number>([[center, 0]]);
+  for (let step = 1; step <= depth; step++) {
+    for (const { from, to } of edges) {
+      for (const [here, there] of [[from, to], [to, from]] as const) {
+        if (reached.get(here) === step - 1 && !reached.has(there)) reached.set(there, step);
+      }
+    }
+  }
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  return {
+    documents: nodes.filter(({ id }) => reached.has(id))
+      .map(({ id, path, title, kind }) => ({ path, title, kind, steps: reached.get(id) }))
+      .sort((a, b) => (a.steps ?? 0) - (b.steps ?? 0)),
+    links: edges.filter(({ from, to }) => reached.has(from) && reached.has(to))
+      .map(({ from, to, relation }) => ({ from: byId.get(from)?.path, relation, to: byId.get(to)?.path })),
+  };
 }
 
 /**

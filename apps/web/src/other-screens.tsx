@@ -123,6 +123,7 @@ export function UpkeepScreen() {
 
 interface Access {
   principals: { id: number; name: string; kind: "person" | "agent"; role: string; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
+  closed: { id: number; folder: string; readers: number[] }[];
   calls: { id: number; name: string; tool: string; input: string; failed: boolean; created_at: string }[];
 }
 
@@ -187,6 +188,7 @@ export function AccessScreen() {
             </tr>
           ))}</tbody>
         </table></div>
+        <ClosedFolders access={data} onChanged={reload} />
         <h2>What the agents did</h2>
         {data.calls.length ? <div className="scroll-x"><table className="list">
           <thead><tr><th>When</th><th>Agent</th><th>Tool</th><th>Asked</th></tr></thead>
@@ -196,6 +198,47 @@ export function AccessScreen() {
         </table></div> : <p className="quiet">No agent called a tool yet. The last 100 calls appear here.</p>}
       </>}
     </main>
+  );
+}
+
+/** Everyone reads every folder, except the ones closed here. */
+function ClosedFolders({ access, onChanged }: { access: Access; onChanged: () => void }) {
+  const [folder, setFolder] = useState("");
+  const [readers, setReaders] = useState<readonly number[]>([]);
+  const { busy, error, run } = useAction();
+  const others = access.principals.filter((one) => !one.revoked_at && one.role !== "owner");
+  const names = (ids: readonly number[]) => others.filter((one) => ids.includes(one.id)).map((one) => one.name).join(", ");
+  const editing = access.closed.some((one) => one.folder === folder);
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    void run(async () => { await post("/closed", { folder, readers }); setFolder(""); setReaders([]); onChanged(); });
+  };
+  return (
+    <section aria-label="Closed folders">
+      <h2>Closed folders</h2>
+      <p>Everyone with access reads every folder, except the ones closed here. The owner reads all of them.</p>
+      {access.closed.length > 0 && <div className="scroll-x"><table className="list">
+        <thead><tr><th>Folder</th><th>Who reads it</th><th><span className="hidden">Actions</span></th></tr></thead>
+        <tbody>{access.closed.map((one) => (
+          <tr key={one.id}><td><code>{one.folder}</code></td><td>{["the owner", names(one.readers)].filter(Boolean).join(", ")}</td>
+            <td><div className="actions">
+              <button disabled={busy} onClick={() => { setFolder(one.folder); setReaders(one.readers); }}>Change</button>
+              <button disabled={busy} onClick={() => void run(async () => { await remove(`/closed/${one.id}`); onChanged(); })}>Open to everyone</button>
+            </div></td></tr>
+        ))}</tbody>
+      </table></div>}
+      <form className="panel stack" onSubmit={save}>
+        <label>Folder to close<input required value={folder} onChange={(event) => setFolder(event.target.value)} placeholder="people/salaries" spellCheck={false} /></label>
+        {others.length > 0 && <fieldset><legend>Who reads it, besides the owner</legend>
+          {others.map((one) => (
+            <label className="choice" key={one.id}><input type="checkbox" checked={readers.includes(one.id)}
+              onChange={(event) => setReaders(event.target.checked ? [...readers, one.id] : readers.filter((id) => id !== one.id))} /> {one.name}{one.kind === "agent" && <span className="quiet">(agent)</span>}</label>
+          ))}
+        </fieldset>}
+        <div className="actions"><button disabled={busy}>{editing ? "Save who reads it" : "Close the folder"}</button></div>
+        {error && <p className="problem" role="alert">{error}</p>}
+      </form>
+    </section>
   );
 }
 
