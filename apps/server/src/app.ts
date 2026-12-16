@@ -1,0 +1,226 @@
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { IMAGE_TYPES, extensionOf } from "@lonely-wiki/core";
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { z } from "zod";
+
+import { WikiError } from "./errors.ts";
+import { type Find, renderPage } from "./markdown.ts";
+import { handleMcp } from "./mcp.ts";
+import { type Principal, type Principals, ROLES, atLeast, requireRole } from "./principals.ts";
+import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
+
+const COOKIE = "lonely_wiki";
+const TYPES: Readonly<Record<string, string>> = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".json": "application/json", ".png": "image/png",
+};
+
+const editSchema = z.object({
+  action: z.enum(["write", "delete"]), path: z.string(), new_path: z.string().optional(),
+  content: z.string().optional(), base_revision: z.number().int().nullable().optional(),
+});
+const changeSchema = z.object({ message: z.string(), edits: z.array(editSchema), publish: z.boolean() });
+
+export interface AppOptions {
+  wiki: Wiki;
+  principals: Principals;
+  /** The built screens. */
+  web: string;
+  /** The address of the draw.io that this installation runs, if any. */
+  drawio?: string | undefined;
+}
+
+export function createApp({ wiki, principals, web, drawio }: AppOptions) {
+  const app = new Hono<{ Variables: { user: Principal } }>();
+  const drawioOrigin = drawio ? new URL(drawio).origin : "";
+  // Only this server, and the draw.io of the installation in a frame: opening a page never
+  // tells another site that someone read it.
+  const policy = [
+    "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+    "font-src 'self' data:", "connect-src 'self' data: blob:", "worker-src 'self' blob:", `frame-src 'self' ${drawioOrigin}`.trim(),
+    "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join("; ");
+
+  app.onError((error, c) => {
+    if (error instanceof WikiError) return c.json({ error: error.message, details: error.details }, error.status);
+    if (error instanceof z.ZodError) return c.json({ error: `The request is not valid: ${error.issues[0]?.message ?? ""}` }, 400);
+    if (error instanceof SyntaxError) return c.json({ error: "The request is not JSON." }, 400);
+    console.error(error);
+    return c.json({ error: "The wiki failed to answer. The error is in its log." }, 500);
+  });
+  app.use(async (c, next) => {
+    await next();
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header("Referrer-Policy", "same-origin");
+    if (!c.res.headers.has("Content-Security-Policy")) c.header("Content-Security-Policy", policy);
+  });
+  app.use(bodyLimit({ maxSize: 24 * 1024 * 1024, onError: (c) => c.json({ error: "The request is larger than 24 MiB." }, 400) }));
+
+  app.all("/mcp", async (c) => {
+    const token = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
+    const agent = token ? await principals.byToken(token) : null;
+    if (!agent) return c.json({ error: "Send the token of an agent as `Authorization: Bearer <token>`." }, 401);
+    return handleMcp(c.req.raw, agent, wiki, principals);
+  });
+
+  // The cookie authorizes the screens, so a request that writes must come from them.
+  app.use("/api/*", async (c, next) => {
+    if (c.req.method !== "GET") {
+      const origin = c.req.header("origin");
+      const site = c.req.header("sec-fetch-site");
+      const json = c.req.header("content-type")?.startsWith("application/json");
+      if (!json || (site && site !== "same-origin") || (origin && new URL(origin).host !== c.req.header("host"))) {
+        throw new WikiError(403, "The request does not come from the wiki.");
+      }
+    }
+    await next();
+  });
+
+  app.post("/api/session", async (c) => {
+    const { token } = z.object({ token: z.string() }).parse(await c.req.json());
+    const user = await principals.byToken(token.trim());
+    if (!user || user.kind !== "person") throw new WikiError(401, "This is not the token of a person with access.");
+    setCookie(c, COOKIE, token.trim(), {
+      httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 90, secure: new URL(c.req.url).protocol === "https:",
+    });
+    return c.json(user);
+  });
+
+  const signedIn = async (c: any, next: () => Promise<void>) => {
+    const bearer = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
+    const token = bearer ?? getCookie(c, COOKIE);
+    const user = token ? await principals.byToken(token) : null;
+    if (!user) throw new WikiError(401, "Sign in first.");
+    c.set("user", user);
+    await next();
+  };
+  app.use("/api/*", signedIn);
+  app.use("/render/*", signedIn);
+  app.use("/raw/*", signedIn);
+
+  app.delete("/api/session", (c) => {
+    deleteCookie(c, COOKIE, { path: "/" });
+    return c.json({});
+  });
+  app.get("/api/me", (c) => {
+    const user = c.get("user");
+    return c.json({
+      ...user, can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner") },
+      drawio: drawio ?? null, stories: wiki.stories.available,
+    });
+  });
+
+  const finder = async (path: string): Promise<Find> => {
+    const { resolver, byId } = await wiki.resolver();
+    return (target) => {
+      const document = byId.get(resolver.resolve(target, path) ?? 0);
+      return document ? { path: document.path, kind: document.kind, title: document.title, revision: document.current_revision_id } : null;
+    };
+  };
+
+  app.get("/api/documents", async (c) => c.json(await wiki.list()));
+  app.get("/api/document", async (c) => {
+    const document = await wiki.read(c.req.query("path") ?? "");
+    const [links, backlinks, page] = await Promise.all([
+      wiki.outgoing(document.id), document.deleted ? [] : wiki.backlinks(document.id),
+      document.kind === "page" ? finder(document.path).then((find) => renderPage(document.content, find)) : null,
+    ]);
+    const user = c.get("user");
+    return c.json({ ...document, ...page, links, backlinks, may_publish: mayPublish(user, [document.path]) });
+  });
+  app.get("/api/history", async (c) => c.json(await wiki.history((await wiki.read(c.req.query("path") ?? "")).id)));
+  app.get("/api/revisions/:id", async (c) => c.json(await wiki.revision(number(c.req.param("id")))));
+  app.post("/api/revisions/:id/restore", async (c) => c.json(await wiki.restore(c.get("user"), number(c.req.param("id")))));
+  app.post("/api/preview", async (c) => {
+    const { path, content } = z.object({ path: z.string(), content: z.string() }).parse(await c.req.json());
+    return c.json(renderPage(content, await finder(path)));
+  });
+  // POST because the content of a story does not fit in an address.
+  app.post("/api/story", async (c) => {
+    requireRole(c.get("user"), "reader");
+    const { content } = z.object({ content: z.string().max(1024 * 1024) }).parse(await c.req.json());
+    return c.json(await wiki.stories.build(content));
+  });
+  app.get("/api/search", async (c) => c.json(await wiki.search(c.req.query("q") ?? "")));
+  app.get("/api/graph", async (c) => c.json(await wiki.graph()));
+  app.get("/api/upkeep", async (c) => c.json(await wiki.upkeep()));
+
+  app.get("/api/changes", async (c) => c.json(await wiki.changes(c.req.query("status"))));
+  app.post("/api/changes", async (c) => {
+    const input = changeSchema.parse(await c.req.json());
+    return c.json(await wiki.submit(c.get("user"), { ...input, edits: input.edits as EditInput[] }));
+  });
+  app.get("/api/changes/:id", async (c) => c.json(await wiki.change(number(c.req.param("id")))));
+  app.post("/api/changes/:id/:decision{approve|reject}", async (c) => {
+    const { note } = z.object({ note: z.string().max(2000).default("") }).parse(await c.req.json());
+    await wiki[c.req.param("decision") as "approve" | "reject"](c.get("user"), number(c.req.param("id")), note);
+    return c.json({});
+  });
+
+  app.get("/api/access", async (c) => {
+    requireRole(c.get("user"), "owner");
+    const [list, calls] = await Promise.all([principals.list(), principals.calls()]);
+    return c.json({ principals: list, calls });
+  });
+  app.post("/api/access", async (c) => {
+    requireRole(c.get("user"), "owner");
+    const input = z.object({
+      name: z.string(), kind: z.enum(["person", "agent"]), role: z.enum(ROLES).exclude(["owner"]), publish_under: z.array(z.string()).default([]),
+    }).parse(await c.req.json());
+    return c.json(await principals.create(input));
+  });
+  app.delete("/api/access/:id", async (c) => {
+    requireRole(c.get("user"), "owner");
+    await principals.revoke(number(c.req.param("id")));
+    return c.json({});
+  });
+  app.all("/api/*", () => {
+    throw new WikiError(404, "There is no such address in the API.");
+  });
+
+  // A story runs its own script, so it has an origin of its own: it cannot read the wiki, its
+  // cookie or the network, even when someone opens its address outside the frame.
+  app.get("/render/:hash", async (c) => {
+    const page = await wiki.stories.page(c.req.param("hash"));
+    if (!page) throw new WikiError(404, "This story is not built.");
+    return c.body(page, 200, {
+      "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, max-age=31536000, immutable",
+      "Content-Security-Policy": "sandbox allow-scripts allow-downloads; frame-ancestors 'self'",
+    });
+  });
+  app.get("/raw/:revision", async (c) => {
+    const revision = await wiki.revision(number(c.req.param("revision")));
+    const type = IMAGE_TYPES[extensionOf(revision.path)];
+    if (revision.kind !== "image" || !type) throw new WikiError(404, "This revision is not an image.");
+    return c.body(Buffer.from(revision.content, "base64"), 200, {
+      "Content-Type": type, "Cache-Control": "private, max-age=31536000, immutable", "Content-Security-Policy": "default-src 'none'; sandbox",
+    });
+  });
+
+  app.get("/*", async (c) => {
+    const asked = normalize(decodeURIComponent(c.req.path)).replace(/^\/+/, "");
+    const type = TYPES[extname(asked)];
+    // `/w/…` is always a page of the wiki, whatever its extension.
+    if (type && !asked.startsWith("w/") && !asked.startsWith("..") && existsSync(join(web, asked))) {
+      const immutable = asked.startsWith("assets/");
+      return c.body(await readFile(join(web, asked)), 200, {
+        "Content-Type": type, "Cache-Control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
+      });
+    }
+    const index = await readFile(join(web, "index.html"), "utf8").catch(() => null);
+    if (!index) return c.text("The screens are not built. Run `pnpm build`.", 503);
+    return c.html(index, 200, { "Cache-Control": "no-cache" });
+  });
+
+  return app;
+}
+
+function number(value: string): number {
+  const result = Number(value);
+  if (!Number.isInteger(result) || result < 1 || result > 2_147_483_647) throw new WikiError(400, `\`${value}\` is not a number of the wiki.`);
+  return result;
+}

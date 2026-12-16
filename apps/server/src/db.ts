@@ -1,0 +1,150 @@
+// One dialect, two engines: PostgreSQL when DATABASE_URL is set, and otherwise PGlite, the
+// same PostgreSQL compiled to WebAssembly, in a folder. Nothing to install for a first run.
+import { mkdirSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import pg from "pg";
+
+export type Row = Record<string, any>;
+
+export interface Queries {
+  query<T extends Row = Row>(sql: string, params?: unknown[]): Promise<T[]>;
+}
+
+export interface Db extends Queries {
+  transaction<T>(work: (tx: Queries) => Promise<T>): Promise<T>;
+  close(): Promise<void>;
+}
+
+export async function openDb(options: { url?: string | undefined; folder?: string | undefined }): Promise<Db> {
+  const db = options.url ? openPostgres(options.url) : await openPglite(options.folder);
+  await migrate(db);
+  return db;
+}
+
+async function openPglite(folder?: string): Promise<Db> {
+  if (folder) mkdirSync(folder, { recursive: true });
+  const lite = await PGlite.create(folder);
+  return {
+    query: async <T extends Row>(sql: string, params?: unknown[]) => (await lite.query<T>(sql, params)).rows,
+    transaction: (work) =>
+      lite.transaction((tx) =>
+        work({ query: async <T extends Row>(sql: string, params?: unknown[]) => (await tx.query<T>(sql, params)).rows }),
+      ) as Promise<any>,
+    close: () => lite.close(),
+  };
+}
+
+function openPostgres(url: string): Db {
+  const pool = new pg.Pool({ connectionString: url });
+  return {
+    query: async <T extends Row>(sql: string, params?: unknown[]) => (await pool.query<T>(sql, params)).rows,
+    transaction: async (work) => {
+      const client = await pool.connect();
+      try {
+        await client.query("begin");
+        const result = await work({
+          query: async <T extends Row>(sql: string, params?: unknown[]) => (await client.query<T>(sql, params)).rows,
+        });
+        await client.query("commit");
+        return result;
+      } catch (error) {
+        await client.query("rollback");
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
+    close: () => pool.end(),
+  };
+}
+
+/** Each entry runs once, in order. A published entry is never edited; a change is a new one. */
+const MIGRATIONS: readonly (readonly string[])[] = [
+  [
+    `create table principals (
+      id int generated always as identity primary key,
+      name text not null unique,
+      kind text not null check (kind in ('person', 'agent')),
+      role text not null check (role in ('reader', 'proposer', 'editor', 'owner')),
+      publish_under text[] not null default '{}',
+      token_hash text not null unique,
+      created_at timestamptz not null default now(),
+      revoked_at timestamptz
+    )`,
+    `create table changes (
+      id int generated always as identity primary key,
+      status text not null check (status in ('proposed', 'published', 'rejected')),
+      author_id int not null references principals,
+      message text not null,
+      created_at timestamptz not null default now(),
+      decided_by int references principals,
+      decided_at timestamptz,
+      note text not null default ''
+    )`,
+    `create table documents (
+      id int generated always as identity primary key,
+      path text not null,
+      path_key text not null,
+      kind text not null,
+      title text not null,
+      tags text[] not null default '{}',
+      deleted boolean not null default false,
+      current_revision_id int,
+      search tsvector not null default ''
+    )`,
+    `create unique index documents_live_path on documents (path_key) where not deleted`,
+    `create index documents_search on documents using gin (search)`,
+    `create table revisions (
+      id int generated always as identity primary key,
+      document_id int not null references documents,
+      change_id int not null references changes,
+      action text not null check (action in ('write', 'delete')),
+      path text not null,
+      kind text not null,
+      title text not null,
+      content text not null,
+      created_at timestamptz not null default now()
+    )`,
+    `create index revisions_document on revisions (document_id, id desc)`,
+    `create table edits (
+      id int generated always as identity primary key,
+      change_id int not null references changes,
+      action text not null check (action in ('write', 'delete')),
+      path text not null,
+      new_path text,
+      content text,
+      base_revision_id int references revisions,
+      revision_id int references revisions
+    )`,
+    `create index edits_change on edits (change_id)`,
+    `create table links (
+      id int generated always as identity primary key,
+      from_id int not null references documents,
+      target text not null,
+      relation text not null,
+      to_id int references documents
+    )`,
+    `create index links_from on links (from_id)`,
+    `create index links_to on links (to_id)`,
+    `create table tool_calls (
+      id int generated always as identity primary key,
+      principal_id int not null references principals,
+      tool text not null,
+      input text not null,
+      failed boolean not null,
+      created_at timestamptz not null default now()
+    )`,
+  ],
+];
+
+async function migrate(db: Db): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.query("select pg_advisory_xact_lock(727001)");
+    await tx.query("create table if not exists migrations (version int primary key)");
+    const [row] = await tx.query<{ version: number }>("select coalesce(max(version), 0)::int as version from migrations");
+    for (let version = row?.version ?? 0; version < MIGRATIONS.length; version++) {
+      for (const statement of MIGRATIONS[version] ?? []) await tx.query(statement);
+      await tx.query("insert into migrations (version) values ($1)", [version + 1]);
+    }
+  });
+}
