@@ -1,7 +1,7 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { Resolver, checkPath, extract, linksInText } from "../src/index.ts";
+import { Resolver, checkPath, extract, filesOfStory, kindOf, linksInText } from "../src/index.ts";
 
 describe("paths", () => {
   it("keeps a path inside the wiki", () => {
@@ -127,4 +127,17 @@ it("reads the three forms of a link", () => {
   expect(linksInText("[[a]] ![[b.lcl]] [[c|d]] [[#here]]")).toEqual([
     { target: "a", relation: "links" }, { target: "b.lcl", relation: "embeds" }, { target: "c", relation: "links" },
   ]);
+});
+
+describe("the files of a story", () => {
+  it("finds them in both spellings, and never one outside the folder", () => {
+    expect(filesOfStory(`source: a.mmd\nviews: [{source: "b c.bpmn", image: 'd/e.png'}]`)).toEqual(["a.mmd", "b c.bpmn", "d/e.png"]);
+    expect(filesOfStory(`<bpmn id="v" source="a &amp; b.bpmn"/>`)).toEqual(["a & b.bpmn"]);
+    expect(filesOfStory("source: ../a.mmd\nsource: /etc/x.png\nsource: a/./b.mmd\nsource: page.md\nsource: none")).toEqual([]);
+  });
+
+  it("knows the two extensions of a story, and Mermaid", () => {
+    expect([kindOf("a/b.lcl.xml"), kindOf("b.lcl"), kindOf("b.xml"), kindOf("b.mmd")]).toEqual(["lonely-chart", "lonely-chart", null, "mermaid"]);
+    expect(extract("mermaid", "a.mmd", "flowchart LR\n %% [[Page]]\n a[[Shape]] --> b\n").links).toEqual([{ target: "Page", relation: "links" }]);
+  });
 });

@@ -7,7 +7,7 @@ import { DiagramView } from "./diagrams/view.tsx";
 export function Compare({ kind, path, title, before, after }: { kind: Kind; path: string; title: string; before: string | null; after: string | null }) {
   if (before === after) return <p className="quiet">The content is the same.</p>;
   const drawn = kind !== "page";
-  const text = kind === "page" || kind === "lonely-chart";
+  const text = kind === "page" || kind === "lonely-chart" || kind === "mermaid";
   return (
     <>
       {drawn && (

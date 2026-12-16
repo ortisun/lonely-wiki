@@ -5,7 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { XMLParser } from "fast-xml-parser";
 import { parse as parseYaml } from "yaml";
 
-import { IMAGE_TYPES, type Kind, extensionOf, nameOf } from "./kinds.ts";
+import { IMAGE_TYPES, type Kind, extensionOf, kindOf, nameOf } from "./kinds.ts";
 import { type Link, linksInText, uniqueLinks } from "./links.ts";
 
 export interface Extraction {
@@ -48,6 +48,7 @@ const EXTRACTORS: Record<Kind, (content: string, found: Extraction, path: string
   excalidraw: fromExcalidraw,
   drawio: fromDrawio,
   bpmn: fromBpmn,
+  mermaid: fromMermaid,
   image: fromImage,
 };
 
@@ -110,7 +111,25 @@ function fromPage(content: string, found: Extraction): void {
 // lonely-chart. The compiler of lonely-chart says whether a story is valid; this only reads
 // its words, line by line, because the compiler has no command that lists them.
 
+/**
+ * The files a story names, as it writes them: the source of a drawn view and the image of a
+ * hook, in both spellings of LCL. The compiler refuses a path that leaves the folder.
+ */
+export function filesOfStory(content: string): string[] {
+  const found = new Set<string>();
+  const names = /\b(?:source|image)(?:[ \t]*=[ \t]*|:[ \t]+)(?:"([^"\n]+)"|'([^'\n]+)'|([^\s"'{}[\],<>]+))/g;
+  for (const match of content.matchAll(names)) {
+    const path = (match[1] ?? match[2] ?? match[3] ?? "").replace(/&amp;/g, "&").replace(/&#38;/g, "&");
+    const kind = kindOf(path);
+    const inside = !path.startsWith("/") && path.split("/").every((part) => part && part !== "." && part !== "..");
+    if (kind && kind !== "page" && kind !== "lonely-chart" && inside) found.add(path);
+  }
+  return [...found];
+}
+
 function fromStory(content: string, found: Extraction): void {
+  found.links.push(...filesOfStory(content).map((target) => ({ target, relation: "draws" })));
+  if (/^\uFEFF?\s*</.test(content)) return fromXmlStory(content, found);
   const words: string[] = [];
   const keys = /(?:^|[{,\s])(title|description|text|label|note|narration|caption):[ \t]*("(?:[^"\\]|\\.)*"|'[^']*'|[^\n,}]+)/g;
   for (const line of content.split("\n")) {
@@ -128,6 +147,28 @@ function fromStory(content: string, found: Extraction): void {
   const title = /^document:[^\n]*\n(?:[ \t]+[^\n]*\n|[ \t]*\n)*?[ \t]+title:[ \t]*([^\n]+)/m.exec(content)?.[1];
   if (title) found.title = title.trim().replace(/^(["'])([\s\S]*)\1$/, "$2");
   found.text = words.join("\n");
+}
+
+function fromXmlStory(content: string, found: Extraction): void {
+  const words: string[] = [];
+  for (const [, comment] of content.matchAll(/<!--([\s\S]*?)-->/g)) found.links.push(...linksInText(comment ?? ""));
+  visit(parseXml(content), (name, attributes, text) => {
+    if (name === "document" && attributes.title) found.title = attributes.title;
+    for (const value of [...["title", "description", "text", "label", "caption"].map((key) => attributes[key]), text]) {
+      if (!value?.trim()) continue;
+      words.push(value.trim());
+      found.links.push(...linksInText(value));
+    }
+  });
+  found.text = words.join("\n");
+}
+
+// Mermaid. `[[ ]]` is a shape there, so a link to a page goes in a comment: `%% [[Page]]`.
+
+function fromMermaid(content: string, found: Extraction): void {
+  if (!content.trim()) throw new Error("The diagram is empty.");
+  for (const [, comment] of content.matchAll(/^\s*%%(?!\{)(.*)$/gm)) found.links.push(...linksInText(comment ?? ""));
+  found.text = content.replace(/^\s*%%.*$/gm, "").replace(/[-=.<>|[\](){}]+/g, " ");
 }
 
 // Excalidraw

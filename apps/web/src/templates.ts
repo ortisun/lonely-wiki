@@ -39,6 +39,7 @@ stories:
           - reveal: [first]
           - reveal: [second, leads]
 `;
+    case "mermaid": return "flowchart LR\n  first[First] -->|leads to| second[Second]\n";
     case "excalidraw": return `${JSON.stringify({ type: "excalidraw", version: 2, source: "lonely-wiki", elements: [], appState: {}, files: {} }, null, 2)}\n`;
     case "drawio": return `<mxfile>\n  <diagram name="${xml(name)}">\n    <mxGraphModel>\n      <root>\n        <mxCell id="0"/>\n        <mxCell id="1" parent="0"/>\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n`;
     case "bpmn": return `<?xml version="1.0" encoding="UTF-8"?>

@@ -35,7 +35,6 @@ function arrange({ nodes, edges }: Graph): { nodes: Node[]; box: [number, number
 
 /** One line from a document to another: the relation that someone named wins over a plain link. */
 function merged(graph: Graph): Graph {
-  const rank = (relation: string) => (relation === "links" ? 0 : relation === "embeds" ? 1 : 2);
   const pairs = new Map<string, Graph["edges"][number]>();
   for (const edge of graph.edges) {
     const key = [edge.from, edge.to].sort((a, b) => a - b).join();
@@ -60,6 +59,9 @@ function around(graph: Graph, path: string | null, steps: number): Graph {
   }
   return { nodes: graph.nodes.filter(({ id }) => reached.has(id)), edges: graph.edges.filter(({ from, to }) => reached.has(from) && reached.has(to)) };
 }
+
+/** A typed relation says more than an embed, and an embed more than a link. */
+const rank = (relation: string) => (relation === "links" ? 0 : relation === "embeds" || relation === "draws" ? 1 : 2);
 
 export function GraphScreen({ center }: { center: string | null }) {
   const { data, error } = useApi<Graph>("/graph");
@@ -96,10 +98,10 @@ export function GraphScreen({ center }: { center: string | null }) {
             const [a, b] = [byId.get(from), byId.get(to)];
             if (!a || !b) return null;
             const lit = active === from || active === to;
-            const typed = relation !== "links" && relation !== "embeds";
+            const typed = rank(relation) === 2;
             return (
               <g key={`${from}:${to}:${relation}`} className={`edge ${lit ? "lit" : active === null ? "" : "dim"}`}>
-                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeDasharray={relation === "embeds" ? "3 4" : undefined} />
+                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeDasharray={rank(relation) === 1 ? "3 4" : undefined} />
                 {typed && (lit || relation === relationChosen) && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 4}>{relationName(relation).toLowerCase()}</text>}
               </g>
             );

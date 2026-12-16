@@ -33,6 +33,16 @@ Revisions are never changed or removed. The tables of links and words, and the b
 
 In this order: a path beside the source, a path from the root, a path that a document had before it moved, then a file name or title that only one document has. When two documents share a name, the link finds neither, and **Upkeep** lists it. Case and accents do not matter.
 
+## A story over the drawings of the wiki
+
+A story of lonely-chart can show a BPMN process, an Excalidraw sketch, a draw.io diagram, a Mermaid diagram or an image that is another document of the wiki, and tell it part by part. It names the file as the compiler asks: a path from its own folder that stays inside it, `source: authorization.bpmn`.
+
+*   `filesOfStory` finds those names in both spellings, `.lcl` and `.lcl.xml`. Each one is a link with the relation `draws`, so the drawing shows which stories use it.
+*   To build, the server gives the compiler the story and those documents in a folder of their own. The name is resolved as a link is, so a drawing that moved is still found under its former path.
+*   The build is kept under a hash of the story and of its files. A new version of the drawing is drawn at the next reading.
+*   A change to a drawing builds the stories that show it, and warns when one would stop playing. It warns and does not refuse: the drawing is right by itself, and whoever edits it may not be who tells the story.
+*   A Mermaid diagram alone is shown by a story of one scene that the server writes around it, so no second drawing library enters.
+
 ## In and out, as files
 
 The path of a document is the path of a file, and its content is the file; only an image is held in base64 and becomes bytes again.

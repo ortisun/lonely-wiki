@@ -8,6 +8,10 @@ The [[Issuer]] says yes or no to a payment while the buyer waits. No money moves
 
 ![[diagrams/authorization.bpmn]]
 
+The same process, told one answer at a time over the drawing above:
+
+![[diagrams/authorization-told.lcl]]
+
 ## What is checked
 
 1. The card exists and is not blocked.

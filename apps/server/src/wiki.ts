@@ -2,13 +2,14 @@
 // and a message, published at once or proposed for a review. Publishing adds revisions and
 // never alters one, so any version can be read, compared and restored.
 import {
-  type Extraction, type Kind, type Resolvable, Resolver, checkPath, extract, fold, folderOf, kindOf,
+  type Extraction, type Kind, type Resolvable, Resolver, checkPath, extensionOf, extract, filesOfStory, fold, folderOf, kindOf, nameOf,
 } from "@lonely-wiki/core";
 
 import type { Db, Queries, Row } from "./db.ts";
 import { WikiError } from "./errors.ts";
+import { contentOf } from "./files.ts";
 import { type Principal, atLeast, requireRole } from "./principals.ts";
-import type { Stories } from "./stories.ts";
+import type { Stories, StoryResult } from "./stories.ts";
 
 export interface EditInput {
   action: "write" | "delete";
@@ -216,6 +217,36 @@ export class Wiki {
     return { resolver: new Resolver(documents, await formerPaths(db)), byId: new Map(documents.map((one) => [one.id, one])) };
   }
 
+  /** Build a story, or the story that shows a Mermaid diagram, with the documents it names. */
+  async story(path: string, content: string): Promise<StoryResult> {
+    const { resolver, byId } = await this.resolver();
+    return this.play(this.db, path, content, resolver, (id) => byId.get(id));
+  }
+
+  /**
+   * A story names a file by a path beside it, and a link names a document the same way, so a
+   * file that moved is still found. The compiler gets each one under the name the story wrote.
+   */
+  private async play(
+    db: Queries, path: string, content: string, resolver: Resolver,
+    find: (id: number) => { path: string; current_revision_id?: number; content?: string } | undefined,
+  ): Promise<StoryResult> {
+    const files = new Map<string, Buffer>();
+    if (kindOf(path) === "mermaid") {
+      files.set("diagram.mmd", Buffer.from(content));
+      return this.stories.build(storyOf(nameOf(path)), files);
+    }
+    for (const name of filesOfStory(content)) {
+      const document = find(resolver.resolve(name, path) ?? Number.NaN);
+      if (!document || extensionOf(document.path) !== extensionOf(name)) continue;
+      const text = document.content ?? (await db.query<{ content: string }>(
+        "select content from revisions where id = $1", [document.current_revision_id],
+      ))[0]?.content;
+      if (text !== undefined) files.set(name, contentOf({ kind: kindOf(name) ?? "", content: text }));
+    }
+    return this.stories.build(content, files);
+  }
+
   // Writing
 
   /** Say what is wrong with some edits, without saving anything. */
@@ -370,6 +401,21 @@ export class Wiki {
     const paths = new Map<string, number>();
     for (const { path } of after.values()) paths.set(fold(path), (paths.get(fold(path)) ?? 0) + 1);
     const resolver = new Resolver([...after.values()], await formerPaths(db));
+    const liveById = new Map(live.map((one) => [one.id, one]));
+    const edited = new Map(results.flatMap(({ edit, document, kind, content }, index) =>
+      edit.action === "write" ? [[document?.id ?? -1 - index, { path: edit.new_path ?? edit.path, kind, content }] as const] : []));
+    const find = (id: number) => (after.has(id) ? edited.get(id) ?? liveById.get(id) : undefined);
+    // A drawing that changes or goes away can stop a story that shows it, in another document.
+    const drawn = results.flatMap(({ document, kind, report }) => (document && kind !== "page" && report.does !== "nothing" ? [document.id] : []));
+    const shown = drawn.length ? await db.query<{ id: number; path: string; content: string; drawn: number }>(
+      `select distinct s.id, s.path, r.content, l.to_id as drawn from links l join documents s on s.id = l.from_id
+       join revisions r on r.id = s.current_revision_id where l.relation = 'draws' and l.to_id = any($1)`, [drawn],
+    ) : [];
+    await Promise.all(shown.filter(({ id }) => !edited.has(id) && after.has(id)).map(async (story) => {
+      const result = await this.play(db, story.path, story.content, resolver, find);
+      if (result.state !== "refused") return;
+      results.find(({ document }) => document?.id === story.drawn)?.report.warnings.push(`The story \`${story.path}\` shows this and would stop playing. ${result.diagnostics}`);
+    }));
     await Promise.all(results.map(async ({ edit, extraction, kind, content, report }) => {
       if (edit.action === "delete" || !extraction) return;
       if ((paths.get(fold(report.path)) ?? 0) > 1) report.problems.push(`Another document is at \`${report.path}\`.`);
@@ -377,8 +423,8 @@ export class Wiki {
         const id = resolver.resolve(target, report.path);
         if (id === null || !after.has(id)) report.warnings.push(`\`[[${target}]]\` names no document, or more than one.`);
       }
-      if (kind === "lonely-chart" && !extraction.problems.length) {
-        const story = await this.stories.build(content);
+      if ((kind === "lonely-chart" || kind === "mermaid") && !extraction.problems.length) {
+        const story = await this.play(db, report.path, content, resolver, find);
         if (story.state === "refused") report.problems.push(story.diagnostics);
         else if (story.diagnostics) report.warnings.push(story.diagnostics);
       }
@@ -463,6 +509,11 @@ function formerPaths(db: Queries): Promise<{ path: string; id: number }[]> {
     `select r.path, r.document_id as id from revisions r join documents d on d.id = r.document_id
      where not d.deleted and r.path <> d.path order by r.id`,
   );
+}
+
+/** The story that shows a Mermaid diagram alone, so one tool draws it everywhere. */
+function storyOf(title: string): string {
+  return `lcl: 1.0\ndocument: {id: diagram, title: ${JSON.stringify(title)}, language: en}\nmodel: {entities: [{id: diagram, title: ${JSON.stringify(title)}}]}\nviews: [{id: drawing, kind: mermaid, source: diagram.mmd}]\nstories: [{id: main, scenes: [{id: whole, title: ${JSON.stringify(title)}, view: drawing}]}]\n`;
 }
 
 /** The index of PostgreSQL holds at most 1 MB of words for a document. */

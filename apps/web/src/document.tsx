@@ -82,7 +82,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function Connections({ links, backlinks }: { links: readonly OutgoingLink[]; backlinks: readonly Backlink[] }) {
   const groups = new Map<string, OutgoingLink[]>();
   for (const link of links) groups.set(link.relation, [...(groups.get(link.relation) ?? []), link]);
-  const order = [...groups.keys()].sort((a, b) => Number(a === "links" || a === "embeds") - Number(b === "links" || b === "embeds"));
+  const plain = (relation: string) => Number(["links", "embeds", "draws"].includes(relation));
+  const order = [...groups.keys()].sort((a, b) => plain(a) - plain(b));
   return (
     <>
       {order.map((relation) => (
