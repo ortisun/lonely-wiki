@@ -2,7 +2,7 @@
 
 ## Built
 
-Stories that play inside a page, in the embedded player of lonely-chart, and tell any drawing of the wiki; pages and six kinds of diagram and image with versions, comparison and restoring; proposals and review, joined with what changed meanwhile; links, typed relations, links back, the graph and upkeep; search in Portuguese and English, and by meaning with a model of your own; access for people with a password or an identity provider, and for agents by token; reading without signing in, when the owner allows it; folders closed to everyone but some; comments; export, import and a mirror in git; the tools for agents.
+Stories that play inside a page, in the embedded player of lonely-chart, and tell any drawing of the wiki; pages and six kinds of diagram and image with versions, comparison and restoring; proposals and review, joined with what changed meanwhile; links, typed relations, links back, the graph and upkeep; search in Portuguese and English, and by meaning with a model of your own; access for people with a password or an identity provider, and for agents by token; reading without signing in, when the owner allows it; folders closed to everyone but some; comments; export, import and a mirror in git; the tools for agents; the installation on a server, with HTTPS and backups.
 
 ## Next
 
@@ -14,5 +14,8 @@ Nothing is promised. What use shows comes next: the first weeks with real pages 
 *   Search shows documents that have all the words, not some of them.
 *   An image is stored in the database, up to 8 MiB with its encoding.
 *   The search by meaning was tested with a stand-in for the model, and the sign-in with a stand-in for the provider. Neither was tried with a real service yet.
+*   The wiki sends no email. The owner sends the address to a new person, or to one who forgot the password.
+*   A public page is drawn in the browser, so a search engine that runs no scripts does not read it.
+*   The installation for a server was tested on one machine with ARM, with certificates of its own. It was not tried yet on a server with a public name, nor on x86-64.
 *   Comments are not in the export or in the mirror.
 *   On a phone held upright, a story can lose its labels. The player always draws a scene of 1920 by 1080 and leaves out letters smaller than 6 pixels, and a frame 348 pixels wide makes most of them smaller. A taller frame does not help. The outline of the player still names everything. The correction belongs to lonely-chart.

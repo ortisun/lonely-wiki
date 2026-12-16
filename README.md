@@ -8,7 +8,11 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in, and close folders to all but some.
 *   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
 
-## Start
+## Put it online
+
+On a server with Docker, with HTTPS, PostgreSQL, draw.io and a backup each day: [Put the wiki online](docs/online.md). People then use it from a browser, at an address such as `https://wiki.example.com`.
+
+## Start on your machine
 
 Node 22.18 or later and pnpm. Nothing else: without a database address the wiki keeps its data in `data/`.
 
@@ -32,7 +36,7 @@ Each prints the address to sign in. Open it once; the browser remembers. To get 
 | `HOST`, `PORT` | Where it listens | `127.0.0.1`, `4780` |
 | `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, and the name of the first person | `data`, `owner` |
 
-To open it to other machines, put it behind a proxy with HTTPS: the access tokens travel in each request.
+To open it to other machines, [put it online](docs/online.md). Without HTTPS the passwords and the tokens would travel in the open.
 
 ## Connect an agent
 

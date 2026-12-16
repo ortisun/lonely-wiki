@@ -1,0 +1,88 @@
+# Put the wiki online
+
+The wiki is a web server. On your machine it serves only you. This page puts it at an address of its own, such as `https://wiki.example.com`, where people and agents use it from a browser. Nothing is installed on their machines.
+
+## What you need
+
+*   A server with Linux and Docker with Compose, x86-64 or ARM. While it runs, the wiki uses about 600 MiB of memory, most of it for draw.io, so 2 GiB is comfortable. Building the image needs more: see [Build somewhere else](#build-somewhere-else).
+*   Two names that point to that server, such as `wiki.example.com` and `drawio.example.com`. The second one is for the draw.io of the wiki. It is apart so that draw.io never gets the cookie of a session.
+*   The ports 80 and 443 open. Caddy uses them to get the certificates and to renew them.
+
+## Start it
+
+```bash
+git clone https://github.com/ortisun/lonely-wiki.git
+cd lonely-wiki/deploy
+cp .env.example .env      # write the two names, your name and a password for the database
+docker compose up -d --build
+docker compose logs wiki
+```
+
+The log ends with the address of the owner:
+
+```
+lonely-wiki is at https://wiki.example.com
+Sign in as the owner: https://wiki.example.com/sign-in#lw_…
+```
+
+Open it, write your email and choose a password. The address stops working, and from then on you sign in as anyone does. [Sign in](sign-in.md) says how to invite people and how to let anyone read.
+
+## What runs
+
+```mermaid
+flowchart LR
+  people([People and agents]) -->|HTTPS| proxy[proxy<br/>Caddy]
+  proxy --> wiki[wiki]
+  proxy --> drawio[drawio]
+  wiki --> postgres[(postgres)]
+  backup[backup] --> postgres
+  backup --> files[deploy/backups]
+```
+
+Only the proxy answers the internet. The database is in a network without a way out. The wiki runs as a user without rights, over a disk it cannot write, except its own volume and `/tmp`.
+
+## Backups
+
+The service `backup` writes one copy of the database a day in `deploy/backups` and keeps the last 14 (`BACKUPS_KEPT` in `.env`). A copy has everything: pages, versions, comments, people. **Those files are on the same disk as the wiki. Copy the folder to another machine**, for example with `rsync` from there, each day. A copy holds every closed folder too, so keep it as private as the wiki.
+
+```bash
+docker compose run --rm backup once                            # a copy now
+docker compose stop wiki                                       # to put one back
+docker compose run --rm backup restore wiki-2026-12-16T104958Z.dump
+docker compose start wiki
+```
+
+Restoring replaces what the database has. When the file does not fit, nothing changes.
+
+## Update
+
+```bash
+docker compose run --rm backup once
+git pull
+docker compose up -d --build
+```
+
+The wiki changes its tables by itself when it starts. To go back to the version before, restore the copy too.
+
+## When something goes wrong
+
+| What happens | What to do |
+|---|---|
+| The browser says that the certificate is not valid | `docker compose logs proxy`. Usually a name does not point to the server yet, or the port 80 is closed |
+| The wiki does not answer | `docker compose ps` and `docker compose logs wiki`. `https://wiki.example.com/health` answers `ok` when the wiki and its database work |
+| `password authentication failed` in the log | PostgreSQL keeps the password of its first start. Put that one back in `.env` |
+| You lost your password | `docker compose exec wiki node apps/server/src/main.ts --new-owner-address` writes a new address for the owner |
+
+## Build somewhere else
+
+The image has the command line of lonely-chart, which is compiled from its source, and that asks for more memory than the wiki. On a small server, build on your machine and send the result. Say the kind of processor of the server:
+
+```bash
+docker compose build wiki
+docker save lonely-wiki | gzip | ssh server 'gunzip | docker load'
+ssh server 'cd lonely-wiki/deploy && docker compose up -d --no-build'
+```
+
+When the two processors are not the same, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the first command. It takes much longer.
+
+`LONELY_CHART_SOURCE` in `.env` names another source of lonely-chart: a folder, or an address of git with a branch or a tag.

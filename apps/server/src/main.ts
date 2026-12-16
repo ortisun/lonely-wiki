@@ -1,6 +1,7 @@
 // `node apps/server/src/main.ts` starts the wiki. `--sign-in` also prints a new address for
-// the owner to sign in, and forgets the password and the sessions of before. `--example` runs a
-// wiki apart, in `data/example`, filled with the documents of `examples/`.
+// the owner to sign in, and forgets the password and the sessions of before.
+// `--new-owner-address` does only that and ends, beside a wiki that runs on PostgreSQL.
+// `--example` runs a wiki apart, in `data/example`, filled with the documents of `examples/`.
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 
@@ -19,6 +20,11 @@ const example = process.argv.includes("--example");
 const data = example ? join(config.data, "example") : config.data;
 const db = await openDb({ url: example ? undefined : config.databaseUrl, folder: join(data, "db") });
 const principals = new Principals(db);
+if (process.argv.includes("--new-owner-address")) {
+  console.log(`Sign in as the owner: ${config.address}/sign-in#${await principals.ownerToken(true)}`);
+  await db.close();
+  process.exit(0);
+}
 const stories = new Stories({ command: config.lonelyChart, cache: join(data, "stories") });
 const wiki = new Wiki(db, stories);
 const mirror = config.mirror && !example ? new Mirror(wiki, { folder: config.mirror, push: config.mirrorPush }) : undefined;
