@@ -1,0 +1,176 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "lonely-wiki",
+  "elements": [
+    {
+      "id": "shop",
+      "type": "rectangle",
+      "x": 0,
+      "y": 120,
+      "width": 160,
+      "height": 80,
+      "strokeColor": "#1e1e1e",
+      "backgroundColor": "transparent",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      },
+      "link": null
+    },
+    {
+      "id": "shop-t",
+      "type": "text",
+      "x": 50,
+      "y": 148,
+      "width": 60,
+      "height": 25,
+      "text": "Shop",
+      "originalText": "Shop",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "acq",
+      "type": "rectangle",
+      "x": 300,
+      "y": 120,
+      "width": 180,
+      "height": 80,
+      "strokeColor": "#1971c2",
+      "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      },
+      "link": "[[Acquirer]]"
+    },
+    {
+      "id": "acq-t",
+      "type": "text",
+      "x": 340,
+      "y": 148,
+      "width": 100,
+      "height": 25,
+      "text": "Acquirer",
+      "originalText": "Acquirer",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "iss",
+      "type": "rectangle",
+      "x": 640,
+      "y": 120,
+      "width": 180,
+      "height": 80,
+      "strokeColor": "#2f9e44",
+      "backgroundColor": "#b2f2bb",
+      "fillStyle": "solid",
+      "strokeWidth": 2,
+      "roughness": 1,
+      "roundness": {
+        "type": 3
+      },
+      "link": "[[Issuer]]"
+    },
+    {
+      "id": "iss-t",
+      "type": "text",
+      "x": 690,
+      "y": 148,
+      "width": 80,
+      "height": 25,
+      "text": "Issuer",
+      "originalText": "Issuer",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "a1",
+      "type": "arrow",
+      "x": 170,
+      "y": 160,
+      "width": 120,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          120,
+          0
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "strokeColor": "#1e1e1e",
+      "strokeWidth": 2,
+      "roughness": 1
+    },
+    {
+      "id": "a2",
+      "type": "arrow",
+      "x": 490,
+      "y": 160,
+      "width": 140,
+      "height": 0,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          140,
+          0
+        ]
+      ],
+      "endArrowhead": "arrow",
+      "strokeColor": "#1e1e1e",
+      "strokeWidth": 2,
+      "roughness": 1
+    },
+    {
+      "id": "a2-t",
+      "type": "text",
+      "x": 500,
+      "y": 122,
+      "width": 110,
+      "height": 25,
+      "text": "two seconds",
+      "originalText": "two seconds",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "strokeColor": "#1e1e1e"
+    },
+    {
+      "id": "n",
+      "type": "text",
+      "x": 300,
+      "y": 236,
+      "width": 520,
+      "height": 25,
+      "text": "The money comes later, see the clearing",
+      "originalText": "The money comes later, see the clearing",
+      "fontSize": 20,
+      "fontFamily": 5,
+      "textAlign": "center",
+      "strokeColor": "#1e1e1e"
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#ffffff"
+  },
+  "files": {}
+}
