@@ -64,29 +64,23 @@ export function StoryView({ title, content }: { title: string; content: string }
   );
 }
 
-/** The narrowest size at which the player of lonely-chart shows its stage beside its outline. */
-const PLAYER = { width: 1040, height: 700 };
+/** The narrowest frame with room for the whole player: its stage, its outline and every control. */
+const WHOLE_PLAYER = 1000;
 
 /**
- * The player leaves no room for the stage in a frame as narrow as a column of text. There the
- * frame keeps the size the player needs and is drawn smaller; on a phone it is tall instead.
+ * A column of text gets the embedded player of lonely-chart, `&embed`: the stage over one line
+ * of controls. The page of the story itself, when it is wide, gets the whole one. The choice is
+ * made once, since another address would start the story again.
  */
 function StoryFrame({ title, address }: { title: string; address: string }) {
   const place = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry?.contentRect.width ?? 0)));
-    observer.observe(place.current as HTMLElement);
-    return () => observer.disconnect();
-  }, []);
-  const scaled = width >= 560 && width < PLAYER.width;
-  const size = scaled ? PLAYER : { width, height: width < 560 ? 860 : Math.min(780, Math.round(width * 0.64)) };
-  const scale = scaled ? width / PLAYER.width : 1;
+  const [whole, setWhole] = useState<boolean | null>(null);
+  useLayoutEffect(() => setWhole((place.current as HTMLElement).clientWidth >= WHOLE_PLAYER), []);
   return (
-    <div className="story" ref={place} style={{ height: width ? size.height * scale : 420 }}>
-      {width > 0 && (
-        <iframe title={title} src={address} sandbox="allow-scripts allow-downloads" allow="fullscreen" loading="lazy"
-          style={{ width: size.width, height: size.height, transform: `scale(${scale})` }} />
+    <div className={whole ? "story whole" : "story"} ref={place}>
+      {whole !== null && (
+        <iframe title={title} src={whole ? address : `${address}&embed`} allow="fullscreen" loading="lazy"
+          sandbox={whole ? "allow-scripts allow-downloads" : "allow-scripts"} />
       )}
     </div>
   );

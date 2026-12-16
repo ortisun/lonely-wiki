@@ -119,8 +119,10 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 
 /* Diagrams */
 .sheet { border: 1px solid var(--divider); border-radius: 6px; background: var(--panel); overflow: hidden; }
-.story { display: block; width: 100%; overflow: hidden; background: var(--canvas); }
-.story iframe { display: block; border: 0; transform-origin: 0 0; }
+/* A canvas of 16 by 9 over the player's line of controls; the whole player has a column beside it. */
+.story { display: block; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; background: var(--canvas); }
+.story.whole { aspect-ratio: 25 / 16; max-height: 780px; }
+.story iframe { display: block; width: 100%; height: 100%; border: 0; }
 .story-text { padding: 8px 16px; }
 .drawing { padding: 16px; text-align: center; }
 .drawing svg { display: inline-block; }

@@ -43,4 +43,6 @@ In this order: a path beside the source, a path from the root, a path that a doc
 | A write from another site | The cookie is `SameSite=Strict`, and the API checks the origin |
 | A page that gives orders to an agent | The agent is told that documents are information. What really limits it is its role: it proposes, and a person decides |
 
+A frame in a column of text asks for the embedded player, with `&embed`: the stage over one line of controls. It came to lonely-chart on 2026-12-16. An older build ignores the word and shows the whole player, cut in a narrow frame.
+
 Opening a page asks nothing of another server. The security policy blocks it, so an image at an outside address does not load.
