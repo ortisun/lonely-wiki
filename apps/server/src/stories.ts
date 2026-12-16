@@ -4,9 +4,9 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, statSync } from "node:fs";
-import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 export type StoryResult =
   | { state: "ready"; hash: string; diagnostics: string }
@@ -33,22 +33,31 @@ export class Stories {
     return this.command !== undefined && existsSync(this.command);
   }
 
-  async build(content: string): Promise<StoryResult> {
+  /** Build a story with the files it names, by the path it gives each one. */
+  async build(content: string, files: ReadonlyMap<string, Buffer> = new Map()): Promise<StoryResult> {
     if (!this.command || !this.available) {
       return { state: "unchecked", diagnostics: "The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path." };
     }
     // Another build of lonely-chart writes another page for the same story.
     const { mtimeMs, size } = statSync(this.command);
-    const hash = createHash("sha256").update(`${mtimeMs}:${size}\n${content}`).digest("hex");
+    const digest = createHash("sha256").update(`${mtimeMs}:${size}\n${content.length}\n${content}`);
+    for (const [path, bytes] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) digest.update(`\n${path}\n${bytes.length}\n`).update(bytes);
+    const hash = digest.digest("hex");
     if (existsSync(this.file(hash))) return { state: "ready", hash, diagnostics: "" };
     if (this.running >= MOST_AT_ONCE) await new Promise<void>((resume) => this.waiting.push(resume));
     this.running++;
     const folder = await mkdtemp(join(tmpdir(), "lonely-wiki-"));
     try {
-      const source = join(folder, "story.lcl");
+      // XML is the other spelling of LCL, and its extension says so.
+      const name = /^\uFEFF?\s*</.test(content) ? "story.lcl.xml" : "story.lcl";
+      const source = join(folder, name);
       await writeFile(source, content);
+      for (const [path, bytes] of files) {
+        await mkdir(dirname(join(folder, path)), { recursive: true });
+        await writeFile(join(folder, path), bytes);
+      }
       const { ok, output } = await run(this.command, ["build", "--html", "--play-only", source]);
-      const diagnostics = output.replaceAll(source, "story.lcl").replace(/^(Wrote|Checked) .*$/gm, "").trim();
+      const diagnostics = output.replaceAll(source, name).replace(/^(Wrote|Checked) .*$/gm, "").trim();
       const page = join(folder, "story.html");
       if (!ok || !existsSync(page)) return { state: "refused", diagnostics: diagnostics || "The story was not built." };
       const partial = `${this.file(hash)}.${process.pid}.${Math.random().toString(36).slice(2)}`;

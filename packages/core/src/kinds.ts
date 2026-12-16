@@ -1,7 +1,7 @@
 // The kinds of document of the wiki. The extension of the path decides the kind, so that a
 // folder of exported files opens in any other tool. This module runs in the browser too.
 
-export type Kind = "page" | "lonely-chart" | "excalidraw" | "drawio" | "bpmn" | "image";
+export type Kind = "page" | "lonely-chart" | "excalidraw" | "drawio" | "bpmn" | "mermaid" | "image";
 
 export interface KindInfo {
   kind: Kind;
@@ -12,10 +12,11 @@ export interface KindInfo {
 
 export const KINDS: readonly KindInfo[] = [
   { kind: "page", extensions: [".md"], label: "Page" },
-  { kind: "lonely-chart", extensions: [".lcl"], label: "lonely-chart story" },
+  { kind: "lonely-chart", extensions: [".lcl", ".lcl.xml"], label: "lonely-chart story" },
   { kind: "excalidraw", extensions: [".excalidraw"], label: "Excalidraw drawing" },
   { kind: "drawio", extensions: [".drawio"], label: "draw.io diagram" },
   { kind: "bpmn", extensions: [".bpmn"], label: "BPMN process" },
+  { kind: "mermaid", extensions: [".mmd"], label: "Mermaid diagram" },
   { kind: "image", extensions: [".png", ".jpg", ".jpeg", ".gif", ".webp"], label: "Image" },
 ];
 
@@ -29,6 +30,8 @@ export const IMAGE_TYPES: Readonly<Record<string, string>> = {
 
 export function extensionOf(path: string): string {
   const name = path.slice(path.lastIndexOf("/") + 1);
+  // The XML spelling of a story has an extension of two parts.
+  if (name.length > ".lcl.xml".length && name.toLowerCase().endsWith(".lcl.xml")) return ".lcl.xml";
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(dot).toLowerCase() : "";
 }

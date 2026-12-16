@@ -145,8 +145,8 @@ export function createApp({ wiki, principals, web, drawio, mirror }: AppOptions)
   // POST because the content of a story does not fit in an address.
   app.post("/api/story", async (c) => {
     requireRole(c.get("user"), "reader");
-    const { content } = z.object({ content: z.string().max(1024 * 1024) }).parse(await c.req.json());
-    return c.json(await wiki.stories.build(content));
+    const { path, content } = z.object({ path: z.string(), content: z.string().max(1024 * 1024) }).parse(await c.req.json());
+    return c.json(await wiki.story(path, content));
   });
   app.get("/api/search", async (c) => c.json(await wiki.search(c.req.query("q") ?? "")));
   app.get("/api/graph", async (c) => c.json(await wiki.graph()));

@@ -30,7 +30,8 @@ export function DiagramView(props: DiagramProps) {
 
 function Drawn({ kind, path, title, content, links }: DiagramProps) {
   switch (kind) {
-    case "lonely-chart": return <StoryView title={title} content={content} />;
+    case "lonely-chart":
+    case "mermaid": return <StoryView path={path} title={title} content={content} />;
     case "excalidraw": return <ExcalidrawView title={title} content={content} links={links} />;
     case "bpmn": return <BpmnView title={title} content={content} links={links} />;
     case "drawio": return <DrawioView title={title} content={content} />;
@@ -39,18 +40,18 @@ function Drawn({ kind, path, title, content, links }: DiagramProps) {
   }
 }
 
-export function StoryView({ title, content }: { title: string; content: string }) {
+export function StoryView({ path, title, content }: { path: string; title: string; content: string }) {
   const [theme] = useTheme();
   const [story, setStory] = useState<Story | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let current = true;
-    post<Story>("/story", { content }).then(
+    post<Story>("/story", { path, content }).then(
       (answer) => { if (current) { setStory(answer); setError(""); } },
       (reason: Error) => { if (current) setError(reason.message); },
     );
     return () => { current = false; };
-  }, [content]);
+  }, [path, content]);
   if (error) return <p className="problem" role="alert">{error}</p>;
   if (!story) return <p className="quiet diagram-wait">Building the story…</p>;
   if (story.state === "ready") {

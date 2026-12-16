@@ -88,7 +88,7 @@ export async function handleMcp(request: Request, agent: Principal, wiki: Wiki, 
 
   if (atLeast(agent, "proposer")) {
     tool("writing_guide", "How to write a kind of document, with a small valid example.",
-      { kind: z.enum(["page", "lonely-chart", "excalidraw", "drawio", "bpmn"]) }, false, async ({ kind }) => GUIDES[kind]);
+      { kind: z.enum(["page", "lonely-chart", "excalidraw", "drawio", "bpmn", "mermaid"]) }, false, async ({ kind }) => GUIDES[kind]);
 
     tool("check", "Check edits without saving: the problems that refuse them, such as the errors of the lonely-chart compiler, and warnings such as a link to nothing.",
       { edits }, false, ({ edits }) => wiki.check(edits as EditInput[]));

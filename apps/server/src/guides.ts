@@ -7,7 +7,7 @@ export const GUIDES: Readonly<Record<Exclude<Kind, "image">, { how: string; exam
     example: '---\ntitle: Authorization\ntags: [payments]\npart-of: "[[Payment cycle]]"\n---\nThe issuer answers in two seconds. Then comes [[Settlement|the settlement]].\n\n![[payment-cycle.bpmn]]\n',
   },
   "lonely-chart": {
-    how: "A story of lonely-chart, in LCL: a model of entities and relations, views that draw them, and stories whose scenes reveal them step by step. Leave out `at` and the compiler places the boxes. Put `[[Page]]` inside the quoted `description` of an entity to link it. Every id is in lower case with hyphens. The compiler checks the story: call `check` and correct what it reports before you propose.",
+    how: "A story of lonely-chart, in LCL: a model of entities and relations, views that draw them, and stories whose scenes reveal them step by step. Leave out `at` and the compiler places the boxes. Put `[[Page]]` inside the quoted `description` of an entity to link it. Every id is in lower case with hyphens. The compiler checks the story: call `check` and correct what it reports before you propose. A view can also draw another document of the wiki: `kind: bpmn`, `excalidraw`, `drawio` or `mermaid` with `source: authorization.bpmn`, a path from the folder of the story that stays inside it. Each appearance then binds an entity or a relation to a part of the drawing by its id, such as `{entity: hold, part: Task_hold}`; in Mermaid it is `{entity: web, node: web}` and `{relation: asks, edge: \"web>store\"}`.",
     example: `lcl: 1.0
 document:
   id: payment
@@ -54,6 +54,10 @@ stories:
       ],
       appState: {}, files: {},
     }, null, 2),
+  },
+  mermaid: {
+    how: "A flowchart or a sequence diagram of Mermaid, drawn by lonely-chart. `[[ ]]` is a shape there, so a link to a page goes in a comment: `%% [[Page]]`.",
+    example: "flowchart LR\n  %% [[Authorization]]\n  shop[Shop] -->|asks| acquirer[Acquirer]\n  acquirer --> issuer{Approved?}\n",
   },
   drawio: {
     how: "The XML of draw.io, not compressed. Wrap a cell in `UserObject` with `link=\"[[Page]]\"` to link it.",

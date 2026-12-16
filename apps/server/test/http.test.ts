@@ -120,7 +120,7 @@ describe("the layer for agents", () => {
   });
 
   it("gives a valid example of every kind", async () => {
-    const paths = { page: "g.md", "lonely-chart": "g.lcl", excalidraw: "g.excalidraw", drawio: "g.drawio", bpmn: "g.bpmn" } as const;
+    const paths = { page: "g.md", "lonely-chart": "g.lcl", excalidraw: "g.excalidraw", drawio: "g.drawio", bpmn: "g.bpmn", mermaid: "g.mmd" } as const;
     const reports = await wiki.check(Object.entries(GUIDES).map(([kind, { example }]) => ({
       action: "write" as const, path: paths[kind as keyof typeof paths], content: example,
     })));
@@ -137,7 +137,7 @@ it("ships an example without problems, with one page left to write", async () =>
 
 describe.skipIf(!config.lonelyChart)("stories, with the compiler of lonely-chart", () => {
   it("plays a story in an origin of its own, and refuses one with an error", async () => {
-    const built = await (await post("/api/story", { content: GUIDES["lonely-chart"].example })).json();
+    const built = await (await post("/api/story", { path: "g.lcl", content: GUIDES["lonely-chart"].example })).json();
     expect(built.state).toBe("ready");
     const page = await app.request(`${base}/render/${built.hash}`, { headers: { cookie } });
     expect(page.headers.get("content-security-policy")).toMatch(/^sandbox allow-scripts/);
@@ -145,5 +145,58 @@ describe.skipIf(!config.lonelyChart)("stories, with the compiler of lonely-chart
     const refused = await post("/api/changes", { message: "x", publish: true, edits: [{ action: "write", path: "s.lcl", content: "lcl: 1.0\nfoo" }] });
     expect(refused.status).toBe(422);
     expect((await refused.json()).error).toContain("LCL-P016");
+  });
+
+  const told = (source: string) => `lcl: 1.0\ndocument: {id: t, title: Told, language: en}\nmodel: {entities: [{id: a, title: A}]}\nviews: [{id: v, kind: mermaid, source: ${source}, appearances: [{entity: a, node: a}]}]\nstories: [{id: main, scenes: [{id: s, view: v}]}]\n`;
+  const save = (...edits: Record<string, unknown>[]) => post("/api/changes", { message: "x", publish: true, edits });
+  const state = async (path: string) => {
+    const { content } = await wiki.read(path);
+    return (await wiki.story(path, content)).state;
+  };
+
+  it("draws the documents a story names, also from the same change and after they move", async () => {
+    expect((await save({ action: "write", path: "d/s.lcl", content: told("flow.mmd") })).status).toBe(422);
+    expect((await save({ action: "write", path: "d/s.lcl", content: told("flow.mmd") }, { action: "write", path: "d/flow.mmd", content: "flowchart LR\n a --> b\n" })).status).toBe(200);
+    expect(await state("d/s.lcl")).toBe("ready");
+    const story = await wiki.read("d/s.lcl");
+    expect(await wiki.outgoing(story.id)).toMatchObject([{ path: "d/flow.mmd", relation: "draws" }]);
+    const { revision } = await wiki.read("d/flow.mmd");
+    expect((await save({ action: "write", path: "d/flow.mmd", new_path: "elsewhere/way.mmd", base_revision: revision })).status).toBe(200);
+    expect(await state("d/s.lcl")).toBe("ready");
+  });
+
+  it("builds again when a drawing changes, and warns when the change stops a story", async () => {
+    await save({ action: "write", path: "s.lcl", content: told("flow.mmd") }, { action: "write", path: "flow.mmd", content: "flowchart LR\n a --> b\n" });
+    const { content } = await wiki.read("s.lcl");
+    const before = await wiki.story("s.lcl", content);
+    const { revision } = await wiki.read("flow.mmd");
+    const write = (text: string) => ({ action: "write" as const, path: "flow.mmd", content: text, base_revision: revision });
+    const [bad] = await wiki.check([write("flowchart LR\n z --> b\n")]);
+    expect(bad?.problems).toEqual([]);
+    expect(bad?.warnings.join()).toMatch(/`s\.lcl` shows this and would stop playing/);
+    expect((await wiki.check([{ action: "delete", path: "flow.mmd", base_revision: revision }]))[0]?.warnings.join()).toMatch(/would stop playing/);
+    expect((await wiki.check([write("flowchart LR\n a --> c\n")]))[0]?.warnings).toEqual([]);
+    await save(write("flowchart LR\n a --> c\n"));
+    const after = await wiki.story("s.lcl", content);
+    expect(after.state).toBe("ready");
+    expect(after.state === "ready" && before.state === "ready" && after.hash !== before.hash).toBe(true);
+  });
+
+  it("plays a Mermaid diagram alone, and a story written in XML", async () => {
+    expect((await wiki.story("a/flow.mmd", "flowchart LR\n a --> b\n")).state).toBe("ready");
+    expect((await save({ action: "write", path: "bad.mmd", content: "flowchart LR\n a --> \n" })).status).toBe(422);
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <!-- [[flow.mmd]] -->
+  <document id="x" title="In XML" language="en"/>
+  <model><entities><entity id="a" title="A"/></entities></model>
+  <views><mermaid id="v" source="flow.mmd"><appearances><appearance entity="a" node="a"/></appearances></mermaid></views>
+  <stories><story id="main"><scenes><scene id="s" view="v"/></scenes></story></stories>
+</lcl>
+`;
+    const saved = await save({ action: "write", path: "x.lcl.xml", content: xml }, { action: "write", path: "flow.mmd", content: "flowchart LR\n a --> b\n" });
+    expect(await saved.json()).toMatchObject({ status: "published" });
+    expect(await wiki.read("x.lcl.xml")).toMatchObject({ title: "In XML", kind: "lonely-chart" });
+    expect(await state("x.lcl.xml")).toBe("ready");
   });
 });

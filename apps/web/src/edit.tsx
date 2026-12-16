@@ -37,7 +37,7 @@ export function EditScreen({ path, me, documents, onChanged }: { path: string; m
   }, [path, me.can.publish]);
   useEffect(open, [open]);
   const kind = kindOf(path);
-  if (!kind) return <main className="screen"><h1>The wiki does not know this kind of file</h1><p><code>{path}</code> needs an extension such as .md, .lcl, .excalidraw, .drawio or .bpmn.</p></main>;
+  if (!kind) return <main className="screen"><h1>The wiki does not know this kind of file</h1><p><code>{path}</code> needs an extension such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd.</p></main>;
   if (problem) return <main className="screen"><h1>The document could not be opened</h1><p>{problem}</p><button onClick={open}>Try again</button></main>;
   if (!opened) return <main className="screen"><p className="quiet">Opening {path}…</p></main>;
   return <Editor key={`${path}:${opened.revision}`} path={path} kind={kind} opened={opened} documents={documents} onChanged={onChanged} />;
@@ -99,7 +99,7 @@ function Editor({ path, kind, opened, documents, onChanged }: {
                 <TextEditor content={draft ?? opened.content} label={`The text of ${path}`} plain={kind !== "page"} documents={documents} onChange={setContent} />
               </Suspense>
               <div className="preview" aria-label="Preview">
-                {kind === "page" ? <PagePreview path={path} content={content} /> : <StoryPreview title={opened.title} content={content} />}
+                {kind === "page" ? <PagePreview path={path} content={content} /> : <StoryPreview path={path} title={opened.title} content={content} />}
               </div>
             </div>
           )}
@@ -122,8 +122,8 @@ function PagePreview({ path, content }: { path: string; content: string }) {
   return error ? <p className="problem" role="alert">The preview stopped: {error}</p> : <PageBody html={html} />;
 }
 
-function StoryPreview({ title, content }: { title: string; content: string }) {
-  return <StoryView title={title} content={useDebounced(content, 500)} />;
+function StoryPreview({ path, title, content }: { path: string; title: string; content: string }) {
+  return <StoryView path={path} title={title} content={useDebounced(content, 500)} />;
 }
 
 function ImagePick({ path, onPick }: { path: string; onPick: (base64: string) => void }) {

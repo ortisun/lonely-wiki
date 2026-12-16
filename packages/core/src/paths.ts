@@ -21,7 +21,7 @@ export function checkPath(input: string): { path: string } | { problem: string }
     }
   }
   if (!kindOf(path)) {
-    return { problem: `The path \`${path}\` needs an extension of a known kind, such as .md, .lcl, .excalidraw, .drawio or .bpmn.` };
+    return { problem: `The path \`${path}\` needs an extension of a known kind, such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd.` };
   }
   return { path };
 }

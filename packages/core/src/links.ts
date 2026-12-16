@@ -3,7 +3,7 @@
 
 export interface Link {
   target: string;
-  /** `links`, `embeds`, or the name of a typed relation of the front matter. */
+  /** `links`, `embeds`, `draws` for a file that a story shows, or the name of a typed relation of the front matter. */
   relation: string;
 }
 
