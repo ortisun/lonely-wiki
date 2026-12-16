@@ -1,0 +1,48 @@
+# lonely-wiki
+
+A wiki where pages and diagrams are the same kind of thing: both have versions, both link to each other, and an agent can read and propose both.
+
+*   **Versions.** Every save is a change with an author and a message. Any revision can be read, compared and restored, a deleted one too.
+*   **Linked subjects.** `[[Page]]` links, links back, relations with a name such as `depends-on`, and a graph. A shape inside a diagram links to a page as a word does.
+*   **Living diagrams.** Stories of [lonely-chart](https://github.com/ortisun/lonely-chart), Excalidraw, draw.io and BPMN, each with its own editor. A story is edited as text.
+*   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
+
+## Start
+
+Node 22.18 or later and pnpm. Nothing else: without a database address the wiki keeps its data in `data/`.
+
+```bash
+pnpm install
+pnpm example   # a wiki about card payments, kept apart in data/example
+pnpm start     # your own wiki
+```
+
+Each prints the address to sign in. Open it once; the browser remembers. To get another one, run `pnpm start --sign-in`.
+
+| Variable | What it does | Without it |
+|---|---|---|
+| `LONELY_CHART_BIN` | The command line of lonely-chart, which checks and builds stories | Uses `../lonely-chart/target/release/lonely-chart` when it exists. Otherwise stories are saved, unchecked, and do not play |
+| `DRAWIO_URL` | A draw.io of your own, such as `http://localhost:8088` after `docker compose up -d drawio` | draw.io diagrams are saved and searched, not drawn |
+| `DATABASE_URL` | A PostgreSQL server | PGlite, in `data/db`, for one process |
+| `HOST`, `PORT` | Where it listens | `127.0.0.1`, `4780` |
+| `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, and the name of the first person | `data`, `owner` |
+
+To open it to other machines, put it behind a proxy with HTTPS: the access tokens travel in each request.
+
+## Connect an agent
+
+In **Access**, give access to an agent. The wiki shows the command for Claude Code once:
+
+```bash
+claude mcp add --transport http lonely-wiki http://127.0.0.1:4780/mcp --header "Authorization: Bearer <token>"
+```
+
+[The layer for agents](docs/agents.md) lists the tools and what an agent may do.
+
+## Work on it
+
+`pnpm check` runs the types, the tests and the build. [The architecture](docs/architecture.md) says where things are, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
+
+## License
+
+MIT. The dependencies are under permissive licenses. One has a condition: the mark of bpmn.io must stay visible on every BPMN diagram ([decision 4](docs/decisions/0004-diagrams.md)).

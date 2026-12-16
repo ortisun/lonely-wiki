@@ -1,0 +1,32 @@
+{
+  "name": "@lonely-wiki/web",
+  "private": true,
+  "version": "0.0.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@excalidraw/excalidraw": "0.18.1",
+    "@lonely-wiki/core": "workspace:*",
+    "bpmn-js": "18.33.1",
+    "codemirror": "6.0.2",
+    "d3-force": "3.0.1",
+    "diff": "9.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/d3-force": "3.0.10",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.4"
+  }
+}

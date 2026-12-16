@@ -1,0 +1,52 @@
+import { useSyncExternalStore } from "react";
+
+const listeners = new Set<() => void>();
+let unsaved = false;
+
+/** While this is true, leaving the screen asks first. */
+export function setUnsaved(value: boolean): void {
+  unsaved = value;
+}
+const mayLeave = (): boolean => !unsaved || window.confirm("Leave without saving what you wrote?");
+
+export function go(to: string, options: { replace?: boolean } = {}): void {
+  if (!mayLeave()) return;
+  unsaved = false;
+  history[options.replace ? "replaceState" : "pushState"](null, "", to);
+  for (const listener of listeners) listener();
+  if (!options.replace && !location.hash) window.scrollTo(0, 0);
+}
+
+export function useLocation(): { pathname: string; search: URLSearchParams; hash: string } {
+  const href = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      addEventListener("popstate", listener);
+      return () => {
+        listeners.delete(listener);
+        removeEventListener("popstate", listener);
+      };
+    },
+    () => location.href,
+  );
+  const { pathname, searchParams, hash } = new URL(href);
+  return { pathname, search: searchParams, hash };
+}
+
+// One listener serves every link, those that React draws and those inside a page or a diagram.
+document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const anchor = (event.target as Element).closest("a");
+  const href = anchor?.getAttribute("href") ?? anchor?.getAttributeNS("http://www.w3.org/1999/xlink", "href");
+  if (!href?.startsWith("/") || href.startsWith("//") || anchor?.hasAttribute("download")) return;
+  event.preventDefault();
+  go(href);
+});
+addEventListener("beforeunload", (event) => {
+  if (unsaved) event.preventDefault();
+});
+
+const encode = (path: string): string => path.split("/").map(encodeURIComponent).join("/");
+export const pageUrl = (path: string): string => `/w/${encode(path)}`;
+export const editUrl = (path: string): string => `/edit/${encode(path)}`;
+export const historyUrl = (path: string): string => `/history/${encode(path)}`;

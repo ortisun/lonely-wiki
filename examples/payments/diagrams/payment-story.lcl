@@ -1,0 +1,47 @@
+lcl: 1.0
+document:
+  id: card-payment
+  title: A card payment, in four steps
+  language: en
+
+model:
+  entities:
+    - {id: buyer, title: Buyer}
+    - {id: shop, title: Shop}
+    - {id: acquirer, title: Acquirer, description: "Takes the payment for the shop, see [[Acquirer]]"}
+    - {id: network, title: Card network}
+    - {id: issuer, title: Issuer, description: "Decides, see [[Issuer]]"}
+  relations:
+    - {id: pays, from: buyer, to: shop, label: taps the card}
+    - {id: asks, from: shop, to: acquirer, label: asks}
+    - {id: routes, from: acquirer, to: network, label: routes}
+    - {id: forwards, from: network, to: issuer, label: forwards}
+
+views:
+  - id: path
+    kind: canvas
+    appearances:
+      - {entity: buyer, shape: rectangle}
+      - {entity: shop, shape: rectangle}
+      - {entity: acquirer, shape: rectangle}
+      - {entity: network, shape: rectangle}
+      - {entity: issuer, shape: rectangle}
+      - {relation: pays}
+      - {relation: asks}
+      - {relation: routes}
+      - {relation: forwards}
+
+stories:
+  - id: main
+    scenes:
+      - id: in-the-shop
+        view: path
+        actions:
+          - reveal: [buyer, shop]
+          - reveal: [pays]
+      - id: to-the-issuer
+        view: path
+        actions:
+          - reveal: [acquirer, asks]
+          - reveal: [network, routes]
+          - reveal: [issuer, forwards]

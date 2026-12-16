@@ -1,0 +1,25 @@
+# The layer for agents
+
+The wiki serves the Model Context Protocol at `/mcp`. An agent signs each request with its own token, so the history shows which agent wrote what.
+
+## What an agent may do
+
+| Role | Tools |
+|---|---|
+| reader | `search`, `list_documents`, `read_document`, `neighbors`, `history`, `read_revision`, `upkeep` |
+| proposer | Those, and `writing_guide`, `check`, `propose_change`, `get_change` |
+
+An agent cannot be an editor: no agent approves a proposal, its own or another's. A proposer may also have **folders where it publishes without a review**, such as `drafts` or `meetings`. A change that touches one path outside them is refused whole.
+
+## How one change goes
+
+1.  `search` for the subject, so the agent extends a page instead of writing a second one.
+2.  `read_document` for each page it will change. The answer has the revision.
+3.  `writing_guide` gives the format of a kind and a small valid example.
+4.  `check` says what would be refused. For a story of lonely-chart that is the compiler, with the line of each error, so the agent corrects it alone.
+5.  `propose_change` with the pages and diagrams that belong together.
+6.  A person opens **Review**, sees the changed lines and both drawings, and approves or rejects with a note. `get_change` gives the agent the note.
+
+When a page changes while a proposal waits, the proposal can no longer be published, and the review says so. The agent reads the page again and proposes again.
+
+**Access** shows the last 100 calls: the agent, the tool, the start of what it asked, and whether it was refused. Revoking an access takes effect on the next request.

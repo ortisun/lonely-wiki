@@ -1,0 +1,12 @@
+# lonely-wiki
+
+A wiki with versions, linked subjects, diagrams and a layer for agents. Start with `README.md` and `docs/architecture.md`.
+
+*   `pnpm check` before a commit. `pnpm example` shows the result with real content.
+*   Gitflow and Conventional Commits, as in lonely-chart: work on `feature/<subject>` from `develop`, merge with `--no-ff`, never commit to `main` or `develop` directly. The owner cuts releases. No `Co-Authored-By` and no attribution line.
+*   Only `apps/server/src/wiki.ts` writes documents. The screens and the tools for agents call the same methods, so a rule holds for both.
+*   A published migration in `db.ts` is never edited. Add another.
+*   Every new kind of document needs: its extraction in `packages/core/src/extract.ts`, its view, its editor or text, its blank template, and its guide in `guides.ts` with an example that the tests check.
+*   Nothing loads from another server. A library that does so is configured or patched at the build.
+*   Only permissive licenses. Never GPL or AGPL code; Wiki.js is AGPL, so nothing is copied from it.
+*   A change that people see updates `docs/` in the same branch. Plain words, no em dash.

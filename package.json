@@ -1,0 +1,27 @@
+{
+  "name": "lonely-wiki",
+  "private": true,
+  "version": "0.0.0",
+  "description": "A wiki with versioned pages, linked subjects, living diagrams and a layer for agents.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.26.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "pnpm build && node apps/server/src/main.ts",
+    "server": "node --watch apps/server/src/main.ts",
+    "web": "pnpm --filter @lonely-wiki/web dev",
+    "build": "pnpm --filter @lonely-wiki/web build",
+    "example": "pnpm build && node apps/server/src/main.ts --example --sign-in",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,52 @@
+// The kinds of document of the wiki. The extension of the path decides the kind, so that a
+// folder of exported files opens in any other tool. This module runs in the browser too.
+
+export type Kind = "page" | "lonely-chart" | "excalidraw" | "drawio" | "bpmn" | "image";
+
+export interface KindInfo {
+  kind: Kind;
+  /** The extensions, the preferred one first. */
+  extensions: readonly string[];
+  label: string;
+}
+
+export const KINDS: readonly KindInfo[] = [
+  { kind: "page", extensions: [".md"], label: "Page" },
+  { kind: "lonely-chart", extensions: [".lcl"], label: "lonely-chart story" },
+  { kind: "excalidraw", extensions: [".excalidraw"], label: "Excalidraw drawing" },
+  { kind: "drawio", extensions: [".drawio"], label: "draw.io diagram" },
+  { kind: "bpmn", extensions: [".bpmn"], label: "BPMN process" },
+  { kind: "image", extensions: [".png", ".jpg", ".jpeg", ".gif", ".webp"], label: "Image" },
+];
+
+export const IMAGE_TYPES: Readonly<Record<string, string>> = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+};
+
+export function extensionOf(path: string): string {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot).toLowerCase() : "";
+}
+
+/** The kind of a path, or null when no kind has its extension. */
+export function kindOf(path: string): Kind | null {
+  const extension = extensionOf(path);
+  return KINDS.find((info) => info.extensions.includes(extension))?.kind ?? null;
+}
+
+/** The name of a path without its folder and its extension. */
+export function nameOf(path: string): string {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const extension = extensionOf(path);
+  return extension ? name.slice(0, -extension.length) : name;
+}
+
+export function folderOf(path: string): string {
+  const slash = path.lastIndexOf("/");
+  return slash < 0 ? "" : path.slice(0, slash);
+}
