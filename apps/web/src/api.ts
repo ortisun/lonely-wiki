@@ -3,7 +3,7 @@ import type { Kind } from "@lonely-wiki/core/kinds";
 export interface Me {
   name: string;
   role: string;
-  can: { propose: boolean; publish: boolean; manage: boolean };
+  can: { propose: boolean; publish: boolean; manage: boolean; comment: boolean };
   drawio: string | null;
   stories: boolean;
   /** Whether the installation has a model for the search by meaning. */
@@ -37,6 +37,10 @@ export interface Change {
 export interface ChangeEdit {
   id: number; action: "write" | "delete"; path: string; new_path: string | null; kind: Kind;
   before: string | null; after: string | null; merged: boolean; problems: string[]; warnings: string[];
+}
+export interface Comment {
+  id: number; parent: number | null; author: string; author_kind: "person" | "agent"; text: string; html: string; created_at: string;
+  resolved_by: string | null; resolved_at: string | null; may_resolve: boolean; may_remove: boolean;
 }
 export interface EditReport { path: string; does: "create" | "edit" | "move" | "delete" | "nothing"; problems: string[]; warnings: string[]; conflict?: number }
 export interface Edit { action: "write" | "delete"; path: string; new_path?: string; content?: string; base_revision?: number | null }

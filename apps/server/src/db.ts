@@ -158,6 +158,20 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       primary key (folder_id, principal_id)
     )`,
   ],
+  [
+    `create table comments (
+      id int generated always as identity primary key,
+      document_id int not null references documents,
+      parent_id int references comments,
+      author_id int not null references principals,
+      text text not null,
+      created_at timestamptz not null default now(),
+      resolved_at timestamptz,
+      resolved_by int references principals
+    )`,
+    `create index comments_document on comments (document_id)`,
+    `create index comments_parent on comments (parent_id)`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

@@ -93,6 +93,7 @@ interface Upkeep {
   mirror: string;
   meaning: string;
   missing: { target: string; wanted_by: number; sources: string[] }[];
+  comments: { id: number; path: string; title: string; author: string; text: string; created_at: string; replies: number }[];
   unlinked: { path: string; title: string; kind: Kind }[];
 }
 
@@ -106,6 +107,10 @@ export function UpkeepScreen() {
       {data?.mirror && <p className="problem" role="alert">The copy of the wiki in git is behind. It is tried again after the next change. {data.mirror}</p>}
       {data?.meaning && <p className="problem" role="alert">The search by meaning is behind. It is tried again after the next change. {data.meaning}</p>}
       {data && <>
+        <h2>Open comments</h2>
+        {data.comments.length ? <ul className="results">{data.comments.map((one) => (
+          <li key={one.id}><a href={`${pageUrl(one.path)}#comment-${one.id}`}>{one.title}</a> <span className="quiet">{one.author}, {when(one.created_at)}{one.replies > 0 && `, ${one.replies} ${one.replies === 1 ? "answer" : "answers"}`}</span><p>{one.text}</p></li>
+        ))}</ul> : <p className="quiet">No comment waits for an answer.</p>}
         <h2>Linked, and not written</h2>
         {data.missing.length ? (
           <ul className="results">{data.missing.map(({ target, sources }) => (

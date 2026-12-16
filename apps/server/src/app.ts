@@ -7,6 +7,7 @@ import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 
+import { Comments, mayComment } from "./comments.ts";
 import { WikiError } from "./errors.ts";
 import { zipOf } from "./files.ts";
 import { renderPage } from "./markdown.ts";
@@ -41,6 +42,7 @@ export interface AppOptions {
 }
 
 export function createApp({ wiki, principals, web, drawio, mirror, meaning }: AppOptions) {
+  const comments = new Comments(wiki.db);
   const app = new Hono<{ Variables: { user: Principal; view: View } }>();
   const drawioOrigin = drawio ? new URL(drawio).origin : "";
   // Only this server, and the draw.io of the installation in a frame: opening a page never
@@ -70,7 +72,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
     const token = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
     const agent = token ? await principals.byToken(token) : null;
     if (!agent) return c.json({ error: "Send the token of an agent as `Authorization: Bearer <token>`." }, 401);
-    return handleMcp(c.req.raw, new View(wiki, agent, await principals.hidden(agent)), principals, meaning);
+    return handleMcp(c.req.raw, new View(wiki, agent, await principals.hidden(agent)), principals, comments, meaning);
   });
 
   // The cookie authorizes the screens, so a request that writes must come from them.
@@ -116,7 +118,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
   app.get("/api/me", (c) => {
     const user = c.get("user");
     return c.json({
-      ...user, can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner") },
+      ...user, can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner"), comment: mayComment(user) },
       drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning),
     });
   });
@@ -148,7 +150,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
   app.get("/api/search", async (c) => c.json(await c.get("view").search(c.req.query("q") ?? "")));
   app.get("/api/close", async (c) => c.json(await meaning?.search(c.req.query("q") ?? "", 10, c.get("view").hidden) ?? []));
   app.get("/api/graph", async (c) => c.json(await c.get("view").graph()));
-  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "" }));
+  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), comments: await comments.open(c.get("view")), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "" }));
   app.get("/api/export", async (c) => c.body(await zipOf(await c.get("view").contents()), 200, {
     "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="wiki-${new Date().toISOString().slice(0, 10)}.zip"`,
   }));
@@ -167,6 +169,25 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning }: Ap
   app.post("/api/changes/:id/:decision{approve|reject}", async (c) => {
     const { note } = z.object({ note: z.string().max(2000).default("") }).parse(await c.req.json());
     await c.get("view")[c.req.param("decision") as "approve" | "reject"](number(c.req.param("id")), note);
+    return c.json({});
+  });
+
+  app.get("/api/comments", async (c) => {
+    const path = c.req.query("path") ?? "";
+    const [list, find] = await Promise.all([comments.of(c.get("view"), path), c.get("view").finder(path)]);
+    return c.json(list.map((one) => ({ ...one, html: renderPage(one.text, find).html })));
+  });
+  app.post("/api/comments", async (c) => {
+    const input = z.object({ path: z.string(), text: z.string(), reply_to: z.number().int().nullable().optional() }).parse(await c.req.json());
+    return c.json(await comments.add(c.get("view"), input));
+  });
+  app.post("/api/comments/:id/resolve", async (c) => {
+    const { resolved } = z.object({ resolved: z.boolean() }).parse(await c.req.json());
+    await comments.resolve(c.get("view"), number(c.req.param("id")), resolved);
+    return c.json({});
+  });
+  app.delete("/api/comments/:id", async (c) => {
+    await comments.remove(c.get("view"), number(c.req.param("id")));
     return c.json({});
   });
 

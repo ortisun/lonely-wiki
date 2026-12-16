@@ -39,10 +39,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 .primary:hover { background: var(--accent-hover); color: var(--on-accent); }
 .danger { border-color: var(--danger); color: var(--danger); }
 .quiet-button { border-color: transparent; background: none; }
-input:not([type="radio"], [type="file"]), select, textarea { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--border); background: var(--panel); }
+input:not([type="radio"], [type="checkbox"], [type="file"]), select, textarea { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--border); background: var(--panel); }
 textarea { resize: vertical; line-height: 1.5; }
 label { display: block; font-size: 14px; font-weight: 600; }
-label > input:not([type="radio"]), label > select, label > textarea { display: block; margin-top: 4px; font-weight: 400; }
+label > input:not([type="radio"], [type="checkbox"]), label > select, label > textarea { display: block; margin-top: 4px; font-weight: 400; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .stack > * + * { margin-top: 16px; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
@@ -98,6 +98,18 @@ pre.problem { white-space: pre-wrap; overflow-wrap: anywhere; }
 .margin li:is([data-level="4"], [data-level="5"], [data-level="6"]) { padding-left: 24px; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 a.missing { color: var(--danger); text-decoration-style: dashed; cursor: pointer; }
+
+/* Comments */
+.comments { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--divider); }
+.comments h2 { margin-top: 0; }
+.comments .prose { font-size: 16px; line-height: 1.6; }
+.comments .prose > :last-child { margin-bottom: 0; }
+.comments article > p { margin: 0; font-size: 14px; }
+.comments article .quiet-button { min-height: 24px; padding: 0 8px; margin-left: 4px; }
+.thread { padding: 16px 0; border-bottom: 1px solid var(--divider); margin-bottom: 16px; scroll-margin-top: 24px; }
+.thread .reply { margin: 12px 0 0 24px; }
+.thread .actions, .comments .write .actions { margin-top: 12px; }
+.comments .write { margin: 16px 0; }
 
 /* Text of a page */
 .prose { font-size: 17px; line-height: 1.7; overflow-wrap: break-word; }

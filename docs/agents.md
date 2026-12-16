@@ -7,11 +7,15 @@ The wiki serves the Model Context Protocol at `/mcp`. An agent signs each reques
 | Role | Tools |
 |---|---|
 | reader | `search`, `list_documents`, `read_document`, `neighbors`, `history`, `read_revision`, `upkeep` |
-| proposer | Those, and `writing_guide`, `check`, `propose_change`, `get_change` |
+| proposer | Those, and `writing_guide`, `check`, `propose_change`, `get_change`, `comment` |
 
 An agent cannot be an editor: no agent approves a proposal, its own or another's. A proposer may also have **folders where it publishes without a review**, such as `drafts` or `meetings`. A change that touches one path outside them is refused whole.
 
 An agent reads what a person with its access would read: the owner can close a folder to it in **Access**. What is closed does not appear in any answer.
+
+## Comments
+
+`read_document` brings the open comments of a document, and `upkeep` lists the open ones of the wiki. With `comment` an agent asks, or answers one. A comment is not in the history and changes no page, so it needs no review. An agent resolves only the conversations it started.
 
 ## How one change goes
 
