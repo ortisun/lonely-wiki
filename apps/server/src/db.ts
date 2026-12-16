@@ -172,6 +172,16 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     `create index comments_document on comments (document_id)`,
     `create index comments_parent on comments (parent_id)`,
   ],
+  [
+    `alter table principals add column email text unique`,
+    `alter table principals add column subject text unique`,
+    `create table sessions (
+      id int generated always as identity primary key,
+      principal_id int not null references principals,
+      token_hash text not null unique,
+      expires_at timestamptz not null
+    )`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

@@ -10,6 +10,7 @@ import { openDb } from "./db.ts";
 import { fill } from "./example.ts";
 import { Meaning } from "./meaning.ts";
 import { Mirror } from "./mirror.ts";
+import { Oidc } from "./oidc.ts";
 import { Principals } from "./principals.ts";
 import { Stories } from "./stories.ts";
 import { Wiki } from "./wiki.ts";
@@ -24,7 +25,7 @@ const mirror = config.mirror && !example ? new Mirror(wiki, { folder: config.mir
 const meaning = config.embeddings ? new Meaning(db, config.embeddings) : undefined;
 const follow = () => { void mirror?.sync(); void meaning?.sync(); };
 wiki.onPublished = follow;
-const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror, meaning });
+const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror, meaning, oidc: config.oidc && new Oidc(principals, config.oidc) });
 const token = await principals.ownerToken(process.argv.includes("--sign-in"));
 if (example) await fill(wiki, principals);
 

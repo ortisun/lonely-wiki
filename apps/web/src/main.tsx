@@ -78,7 +78,7 @@ function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URL
       case "graph": return <GraphScreen center={search.get("around")} />;
       case "upkeep": return <UpkeepScreen />;
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
-      case "access": return <AccessScreen />;
+      case "access": return <AccessScreen provider={me.provider} />;
       default: return <main className="screen"><h1>Nothing is at this address</h1><p><a href="/">Go to the first page</a></p></main>;
     }
   };
