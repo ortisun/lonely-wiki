@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 
 import { type Backlink, type Me, type OutgoingLink, type WikiDocument, query, submit } from "./api.ts";
 import { PageBody } from "./body.tsx";
+import { Comments } from "./comments.tsx";
 import { DiagramView } from "./diagrams/view.tsx";
 import { useAction, useApi, useTitle, when } from "./hooks.ts";
 import { kindName, relationName } from "./kind-names.ts";
@@ -43,6 +44,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
           {shown.deleted && <p className="notice">This document was deleted. Its <a href={historyUrl(shown.path)}>history</a> can restore it.</p>}
         </header>
         {shown.kind === "page" ? <PageBody html={withoutTitle(shown)} /> : <div className="sheet"><DiagramView {...shown} /></div>}
+        <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} />
       </article>
       <aside className="margin" aria-label="About this document">
         <Connections links={shown.links} backlinks={shown.backlinks} />

@@ -47,6 +47,10 @@ Every address of the API and every tool for agents reads through `View` (`view.t
 
 The mirror in git, the database and the model of the search by meaning hold the whole wiki. Whoever reads the disk of the installation reads all of it.
 
+## Comments
+
+A comment belongs to a document, not to one of its versions, and follows it when it moves. The first one opens a conversation; an answer to a resolved one opens it again. Whoever reads a document as a person may comment on it, and an agent needs the role proposer. Its author or an editor resolves it. The text is Markdown drawn by the same code as a page, so raw HTML stays text. Comments do not go in the export or in the mirror.
+
 ## Two edits at the same time
 
 Every edit carries the revision its author read. When the document is at another one, `merge.ts` compares both versions with the one they started from, line by line:
