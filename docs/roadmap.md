@@ -2,7 +2,7 @@
 
 ## Built
 
-Stories that play inside a page, in the embedded player of lonely-chart, and tell any drawing of the wiki; pages and six kinds of diagram and image with versions, comparison and restoring; proposals and review, joined with what changed meanwhile; links, typed relations, links back, the graph and upkeep; search in Portuguese and English, and by meaning with a model of your own; access for people and agents, by token or with an identity provider, and folders closed to everyone but some; comments; export, import and a mirror in git; the tools for agents.
+Stories that play inside a page, in the embedded player of lonely-chart, and tell any drawing of the wiki; pages and six kinds of diagram and image with versions, comparison and restoring; proposals and review, joined with what changed meanwhile; links, typed relations, links back, the graph and upkeep; search in Portuguese and English, and by meaning with a model of your own; access for people with a password or an identity provider, and for agents by token; reading without signing in, when the owner allows it; folders closed to everyone but some; comments; export, import and a mirror in git; the tools for agents.
 
 ## Next
 

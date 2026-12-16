@@ -6,13 +6,15 @@ import { createRoot } from "react-dom/client";
 import { ApiError, type Change, type DocumentEntry, type Me, get, remove } from "./api.ts";
 import { ChangeScreen, ChangesScreen } from "./changes.tsx";
 import { DrawioAddress } from "./diagrams/drawio.tsx";
+import { Visiting } from "./diagrams/view.tsx";
 import { DocumentScreen } from "./document.tsx";
 import { EditScreen } from "./edit.tsx";
 import { GraphScreen } from "./graph.tsx";
 import { HistoryScreen } from "./history.tsx";
 import { FilesScreen } from "./files.tsx";
 import { useApi } from "./hooks.ts";
-import { AccessScreen, NewScreen, SearchScreen, SignIn, UpkeepScreen } from "./other-screens.tsx";
+import { AccountScreen, SignIn } from "./account.tsx";
+import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-screens.tsx";
 import { go, pageUrl, useLocation } from "./router.tsx";
 import { useTheme } from "./theme.ts";
 
@@ -26,15 +28,20 @@ function App() {
   }, []);
   if (state === "loading") return null;
   if (state === "failed") return <main className="sign-in"><h1>The wiki does not answer</h1><p>Check that its server is running.</p><button onClick={() => location.reload()}>Try again</button></main>;
-  if (state === "out" || !me || pathname === "/sign-in") {
-    return <SignIn onSignedIn={(user) => { setMe(user); setState("in"); go("/", { replace: true }); }} />;
+  const signedOut = state === "out" || !me;
+  if (signedOut || pathname === "/sign-in" || (me.visitor && !FOR_VISITORS.has(split(pathname)[0]))) {
+    return <SignIn visitor={Boolean(me?.visitor)} onSignedIn={(user, next) => { setMe(user); setState("in"); go(next, { replace: true }); }} />;
   }
-  return <DrawioAddress value={me.drawio}><Shell me={me} pathname={pathname} search={search} /></DrawioAddress>;
+  // Another person sees other documents, so nothing of the one before stays on the screen.
+  return <Visiting value={me.visitor}><DrawioAddress value={me.drawio}><Shell key={me.name} me={me} pathname={pathname} search={search} onMe={setMe} /></DrawioAddress></Visiting>;
 }
 
-function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URLSearchParams }) {
+/** The first parts of the addresses that a visitor opens. The others ask to sign in. */
+const FOR_VISITORS = new Set(["", "w", "search", "graph"]);
+
+function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; search: URLSearchParams; onMe: (me: Me) => void }) {
   const documents = useApi<DocumentEntry[]>("/documents");
-  const waiting = useApi<Change[]>("/changes?status=proposed");
+  const waiting = useApi<Change[]>(me.visitor ? null : "/changes?status=proposed");
   const [open, setOpen] = useState(false);
   const [theme, toggleTheme] = useTheme();
   const menu = useRef<HTMLButtonElement>(null);
@@ -66,7 +73,7 @@ function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URL
   const home = list.find((one) => one.path.toLowerCase() === "home.md")?.path;
   const screen = () => {
     switch (section) {
-      case "": return documents.data === null && !documents.error ? null : home ? <DocumentScreen key={home} path={home} me={me} onChanged={changed} /> : <ChangesScreen status={null} />;
+      case "": return documents.data === null && !documents.error ? null : home ? <DocumentScreen key={home} path={home} me={me} onChanged={changed} /> : me.visitor ? <main className="screen"><h1>Welcome</h1><p>This wiki has no first page yet. Its documents are in the list.</p></main> : <ChangesScreen status={null} />;
       case "w": return <DocumentScreen key={rest} path={rest} me={me} onChanged={changed} />;
       case "edit": return <EditScreen key={rest} path={rest} me={me} documents={list} onChanged={changed} />;
       case "history": return <HistoryScreen key={rest} path={rest} me={me} onChanged={changed} />;
@@ -78,6 +85,7 @@ function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URL
       case "graph": return <GraphScreen center={search.get("around")} />;
       case "upkeep": return <UpkeepScreen />;
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
+      case "account": return <AccountScreen me={me} onMe={onMe} />;
       case "access": return <AccessScreen provider={me.provider} />;
       default: return <main className="screen"><h1>Nothing is at this address</h1><p><a href="/">Go to the first page</a></p></main>;
     }
@@ -93,11 +101,11 @@ function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URL
         <input ref={field} type="search" aria-label="Search the wiki" placeholder="Search (⌘K)" key={pathname === "/search" ? "searching" : "idle"} defaultValue={words} autoFocus={pathname === "/search"}
           onChange={(event) => go(`/search?q=${encodeURIComponent(event.target.value)}`, { replace: pathname === "/search" })} />
         <div className="group">
-          {link("/recent", "Recent changes")}
-          {link("/review", "Review", waiting.data?.length ? String(waiting.data.length) : undefined)}
+          {!me.visitor && link("/recent", "Recent changes")}
+          {!me.visitor && link("/review", "Review", waiting.data?.length ? String(waiting.data.length) : undefined)}
           {link("/graph", "Graph")}
-          {link("/upkeep", "Upkeep")}
-          {link("/files", "Import and export")}
+          {!me.visitor && link("/upkeep", "Upkeep")}
+          {!me.visitor && link("/files", "Import and export")}
         </div>
         <div className="group tree">
           <p className="group-name">Documents {me.can.propose && <a className="add" href="/new">New</a>}</p>
@@ -107,7 +115,10 @@ function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URL
         <div className="group foot">
           {me.can.manage && link("/access", "Access")}
           <button className="quiet-button" onClick={toggleTheme}>{theme === "dark" ? "Light theme" : "Dark theme"}</button>
-          <button className="quiet-button" onClick={() => void remove("/session").then(() => location.assign("/"))}>Sign out {me.name}</button>
+          {me.visitor ? link("/sign-in", "Sign in") : <>
+            {link("/account", "Your account")}
+            <button className="quiet-button" onClick={() => void remove("/session").then(() => location.assign("/"))}>Sign out {me.name}</button>
+          </>}
         </div>
       </nav>
       {screen()}

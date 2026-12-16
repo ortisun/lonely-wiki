@@ -1,7 +1,7 @@
 import { KINDS, type Kind, extensionOf, kindOf } from "@lonely-wiki/core/kinds";
 import { type FormEvent, useState } from "react";
 
-import { type Found, type Me, get, post, query, remove } from "./api.ts";
+import { type Found, get, post, query, remove } from "./api.ts";
 import { useAction, useApi, useSettled, useTitle, when } from "./hooks.ts";
 import { kindName } from "./kind-names.ts";
 import { newUrl } from "./document.tsx";
@@ -127,7 +127,9 @@ export function UpkeepScreen() {
 }
 
 interface Access {
-  principals: { id: number; name: string; kind: "person" | "agent"; role: string; email: string | null; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
+  principals: { id: number; name: string; kind: "person" | "agent"; role: string; email: string | null; has_password: boolean; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
+  /** Whether anyone who opens the address reads the wiki. */
+  visitors: boolean;
   closed: { id: number; folder: string; readers: number[] }[];
   calls: { id: number; name: string; tool: string; input: string; failed: boolean; created_at: string }[];
 }
@@ -167,7 +169,7 @@ export function AccessScreen({ provider }: { provider: boolean }) {
           <pre className="source">{made.kind === "agent"
             ? `claude mcp add --transport http lonely-wiki ${location.origin}/mcp --header "Authorization: Bearer ${made.token}"`
             : `${location.origin}/sign-in#${made.token}`}</pre>
-          <p className="quiet">{made.kind === "agent" ? `It connects Claude Code as ${made.name}. Another client needs the address and the header.` : `Send it to ${made.name}. Whoever opens it signs in as ${made.name}.`}</p>
+          <p className="quiet">{made.kind === "agent" ? `It connects Claude Code as ${made.name}. Another client needs the address and the header.` : `Send it only to ${made.name}. Whoever opens it signs in as ${made.name}, until ${made.name} chooses a password.`}</p>
           <button onClick={() => setMade(null)}>I copied it</button>
         </div>
       )}
@@ -179,25 +181,35 @@ export function AccessScreen({ provider }: { provider: boolean }) {
           <label>Role<select value={role} onChange={(event) => setRole(event.target.value)}>{roles.map((one) => <option key={one} value={one}>{one}: {ROLE_WORDS[one]}</option>)}</select></label>
         </div>
         {role === "proposer" && <label>Folders where it publishes without a review<input value={folders} onChange={(event) => setFolders(event.target.value)} placeholder="None. For example: drafts, meetings" spellCheck={false} /></label>}
-        {provider && kind === "person" && <label>Email at the identity provider<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Leave empty for an access token only" /></label>}
+        {kind === "person" && <label>Email to sign in with<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={provider ? "The one they have at the identity provider" : "Needed to choose a password"} /></label>}
         <div className="actions"><button className="primary" disabled={busy}>Create the access</button></div>
         {failure && <p className="problem" role="alert">{failure}</p>}
       </form>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {data && <>
         <div className="scroll-x"><table className="list">
-          <thead><tr><th>Name</th><th>May</th><th>Publishes alone in</th>{provider && <th>Signs in as</th>}<th>Last call of a tool</th><th><span className="hidden">Revoke</span></th></tr></thead>
+          <thead><tr><th>Name</th><th>May</th><th>Publishes alone in</th><th>Signs in as</th><th>Last call of a tool</th><th><span className="hidden">Actions</span></th></tr></thead>
           <tbody>{data.principals.map((one) => (
             <tr key={one.id} className={one.revoked_at ? "quiet" : ""}>
               <td>{one.name}{one.kind === "agent" && <span className="quiet"> (agent)</span>}</td>
               <td>{one.revoked_at ? `revoked ${when(one.revoked_at)}` : ROLE_WORDS[one.role]}</td>
               <td>{one.role === "editor" || one.role === "owner" ? "everywhere" : one.publish_under.join(", ") || "nowhere"}</td>
-              {provider && <td>{one.kind === "person" && !one.revoked_at && <EmailOf key={one.email} id={one.id} name={one.name} email={one.email ?? ""} onChanged={reload} />}</td>}
+              <td>{one.kind === "person" && !one.revoked_at && (one.role === "owner" && !provider ? one.email ?? <a href="/account">Choose a password</a>
+                : <EmailOf key={one.email} id={one.id} name={one.name} email={one.email ?? ""} onChanged={reload} />)}</td>
               <td className="date">{one.last_call ? when(one.last_call) : "never"}</td>
-              <td>{!one.revoked_at && one.role !== "owner" && <button disabled={busy} onClick={() => void run(async () => { await remove(`/access/${one.id}`); reload(); })}>Revoke</button>}</td>
+              <td>{!one.revoked_at && one.role !== "owner" && <div className="actions">
+                {one.kind === "person" && <button disabled={busy} title="Ends the sessions and the password, and gives a new address to sign in" onClick={() => void run(async () => {
+                  const { token } = await post<{ token: string }>(`/access/${one.id}/renew`);
+                  setMade({ name: one.name, token, kind: one.kind });
+                  scrollTo({ top: 0 });
+                  reload();
+                })}>{one.has_password ? "Reset the password" : "New address"}</button>}
+                <button disabled={busy} onClick={() => void run(async () => { await remove(`/access/${one.id}`); reload(); })}>Revoke</button>
+              </div>}</td>
             </tr>
           ))}</tbody>
         </table></div>
+        <Visitors on={data.visitors} onChanged={reload} />
         <ClosedFolders access={data} onChanged={reload} />
         <h2>What the agents did</h2>
         {data.calls.length ? <div className="scroll-x"><table className="list">
@@ -224,6 +236,21 @@ function EmailOf({ id, name, email, onChanged }: { id: number; name: string; ema
   );
 }
 
+/** A public wiki, or one for the people with access. */
+function Visitors({ on, onChanged }: { on: boolean; onChanged: () => void }) {
+  const { busy, error, run } = useAction();
+  return (
+    <section aria-label="Visitors">
+      <h2>Visitors</h2>
+      <p>{on ? "This wiki is public. Anyone who has its address reads what is published, except the closed folders."
+        : "Only the people and agents with access read this wiki."}</p>
+      <p className="quiet">A visitor sees the pages, the diagrams, the search and the graph, with the name of who changed each page last. They do not see the history, the comments or the proposals.</p>
+      <div className="actions"><button disabled={busy} onClick={() => void run(async () => { await post("/visitors", { on: !on }); onChanged(); })}>{on ? "Close it to visitors" : "Let anyone read it"}</button></div>
+      {error && <p className="problem" role="alert">{error}</p>}
+    </section>
+  );
+}
+
 /** Everyone reads every folder, except the ones closed here. */
 function ClosedFolders({ access, onChanged }: { access: Access; onChanged: () => void }) {
   const [folder, setFolder] = useState("");
@@ -239,7 +266,7 @@ function ClosedFolders({ access, onChanged }: { access: Access; onChanged: () =>
   return (
     <section aria-label="Closed folders">
       <h2>Closed folders</h2>
-      <p>Everyone with access reads every folder, except the ones closed here. The owner reads all of them.</p>
+      <p>Everyone who reads the wiki reads every folder, except the ones closed here. The owner reads all of them, and a visitor none.</p>
       {access.closed.length > 0 && <div className="scroll-x"><table className="list">
         <thead><tr><th>Folder</th><th>Who reads it</th><th><span className="hidden">Actions</span></th></tr></thead>
         <tbody>{access.closed.map((one) => (
@@ -262,36 +289,5 @@ function ClosedFolders({ access, onChanged }: { access: Access; onChanged: () =>
         {error && <p className="problem" role="alert">{error}</p>}
       </form>
     </section>
-  );
-}
-
-export function SignIn({ onSignedIn }: { onSignedIn: (me: Me) => void }) {
-  const [token, setToken] = useState("");
-  const { busy, error, run } = useAction();
-  useTitle("Sign in");
-  const enter = (value: string) => run(async () => {
-    await post("/session", { token: value });
-    onSignedIn(await get<Me>("/me"));
-  });
-  // The token is after `#`, which a browser never sends, so it stays out of every log.
-  const { data: ways } = useApi<{ provider: boolean; refused: string }>("/sign-in");
-  const [given] = useState(() => (location.pathname === "/sign-in" ? location.hash.slice(1) : ""));
-  return (
-    <main className="sign-in">
-      <h1>lonely-wiki</h1>
-      {ways?.refused && <p className="problem" role="alert">{ways.refused}</p>}
-      {ways?.provider && !given && <>
-        <p><a className="button primary" href="/api/oidc/start">Sign in with your account</a></p>
-        <p className="quiet">Or with an access token:</p>
-      </>}
-      <form className="stack" onSubmit={(event) => { event.preventDefault(); void enter(given || token); }}>
-        {given ? <p>Your address holds an access token.</p> : (
-          <label>Access token<input type="password" required autoComplete="current-password" value={token} onChange={(event) => setToken(event.target.value)} /></label>
-        )}
-        <div className="actions"><button className={ways?.provider && !given ? "" : "primary"} disabled={busy}>Sign in</button></div>
-        {error && <p className="problem" role="alert">{error}</p>}
-      </form>
-      {!given && <p className="quiet">The wiki printed an address to sign in when it started. <code>pnpm start --sign-in</code> prints a new one.</p>}
-    </main>
   );
 }
