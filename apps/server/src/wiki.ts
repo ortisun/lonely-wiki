@@ -153,7 +153,7 @@ export class Wiki {
     const words = input.replace(/(?:^|\s)tag:\S+/g, " ").trim();
     if (!words && !tags.length) return [];
     // Three readings of the words: as Portuguese, as English, and as written without accents.
-    return this.db.query(
+    return this.db.query<{ path: string; title: string; kind: Kind; tags: string[]; revision: number; snippet: string }>(
       `with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
          case when $1 = '' or d.kind = 'image' then '' else ts_headline('portuguese', left(r.content, 100000), q.query,

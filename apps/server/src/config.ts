@@ -17,6 +17,9 @@ export const config = {
   mirror: process.env.WIKI_MIRROR,
   /** Whether each commit also goes to the remote `origin` of that folder. */
   mirrorPush: process.env.WIKI_MIRROR_PUSH === "1",
+  /** The model for the search by meaning. Both, or the search is by words only. */
+  embeddings: process.env.EMBEDDINGS_URL && process.env.EMBEDDINGS_MODEL
+    ? { url: process.env.EMBEDDINGS_URL, model: process.env.EMBEDDINGS_MODEL, key: process.env.EMBEDDINGS_KEY } : undefined,
   drawio: process.env.DRAWIO_URL,
   web: join(root, "apps/web/dist"),
 };

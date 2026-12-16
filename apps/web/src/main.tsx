@@ -71,7 +71,7 @@ function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URL
       case "edit": return <EditScreen key={rest} path={rest} me={me} documents={list} onChanged={changed} />;
       case "history": return <HistoryScreen key={rest} path={rest} me={me} onChanged={changed} />;
       case "new": return <NewScreen key={search.get("path") ?? ""} suggested={search.get("path") ?? ""} />;
-      case "search": return <SearchScreen words={words} />;
+      case "search": return <SearchScreen words={words} meaning={me.meaning} />;
       case "recent": return <ChangesScreen key="recent" status={null} />;
       case "review": return <ChangesScreen key="review" status="proposed" />;
       case "changes": return <ChangeScreen key={rest} id={rest} me={me} onChanged={changed} />;

@@ -135,6 +135,17 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       created_at timestamptz not null default now()
     )`,
   ],
+  [
+    `create table passages (
+      id int generated always as identity primary key,
+      document_id int not null references documents,
+      revision_id int not null references revisions,
+      model text not null,
+      text text not null,
+      vector bytea not null
+    )`,
+    `create index passages_document on passages (document_id)`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

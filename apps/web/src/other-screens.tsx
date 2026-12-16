@@ -2,12 +2,12 @@ import { KINDS, type Kind, extensionOf, kindOf } from "@lonely-wiki/core/kinds";
 import { type FormEvent, useState } from "react";
 
 import { type Found, type Me, get, post, query, remove } from "./api.ts";
-import { useAction, useApi, useTitle, when } from "./hooks.ts";
+import { useAction, useApi, useSettled, useTitle, when } from "./hooks.ts";
 import { kindName } from "./kind-names.ts";
 import { newUrl } from "./document.tsx";
 import { editUrl, go, pageUrl } from "./router.tsx";
 
-export function SearchScreen({ words }: { words: string }) {
+export function SearchScreen({ words, meaning }: { words: string; meaning: boolean }) {
   const { data, error } = useApi<Found[]>(words.trim() ? query("/search", { q: words }) : null);
   useTitle(words ? `Search: ${words}` : "Search");
   return (
@@ -16,13 +16,30 @@ export function SearchScreen({ words }: { words: string }) {
       {!words.trim() && <p>Type in the search field. <code>tag:name</code> finds the pages with a tag.</p>}
       {error && <p className="problem" role="alert">{error.message}</p>}
       {words.trim() && data?.length === 0 && <p>No page or diagram has these words. <a href={newUrl(words.replace(/tag:\S+/g, "").trim())}>Write a page about it</a>.</p>}
-      <ul className="results">{words.trim() && data?.map((found) => (
-        <li key={found.path}>
-          <a href={pageUrl(found.path)}>{found.title}</a> <span className="quiet">{found.path}, {kindName(found.kind)}</span>
-          {found.snippet && <p><Marked text={found.snippet} /></p>}
-        </li>
-      ))}</ul>
+      {words.trim() && data && <Results found={data} />}
+      {meaning && data && !/(?:^|\s)tag:\S/.test(words) && words.trim().length > 2 && <CloseInMeaning words={words.trim()} known={data.map((one) => one.path)} />}
     </main>
+  );
+}
+
+/** Documents without the words, found by a model. They come apart, since some are about something else. */
+function CloseInMeaning({ words, known }: { words: string; known: readonly string[] }) {
+  const settled = useSettled(words);
+  const { data, error } = useApi<Found[]>(query("/close", { q: settled }));
+  const others = data?.filter((one) => !known.includes(one.path)).slice(0, 5) ?? [];
+  if (error) return <p className="quiet" role="status">{error.message}</p>;
+  if (!others.length) return null;
+  return <section aria-label="Close in meaning"><h2>Close in meaning</h2><Results found={others} /></section>;
+}
+
+function Results({ found }: { found: readonly Found[] }) {
+  return (
+    <ul className="results">{found.map((one) => (
+      <li key={one.path}>
+        <a href={pageUrl(one.path)}>{one.title}</a> <span className="quiet">{one.path}, {kindName(one.kind)}</span>
+        {one.snippet && <p><Marked text={one.snippet} /></p>}
+      </li>
+    ))}</ul>
   );
 }
 
@@ -74,6 +91,7 @@ export function NewScreen({ suggested }: { suggested: string }) {
 
 interface Upkeep {
   mirror: string;
+  meaning: string;
   missing: { target: string; wanted_by: number; sources: string[] }[];
   unlinked: { path: string; title: string; kind: Kind }[];
 }
@@ -86,6 +104,7 @@ export function UpkeepScreen() {
       <h1>Upkeep</h1>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {data?.mirror && <p className="problem" role="alert">The copy of the wiki in git is behind. It is tried again after the next change. {data.mirror}</p>}
+      {data?.meaning && <p className="problem" role="alert">The search by meaning is behind. It is tried again after the next change. {data.meaning}</p>}
       {data && <>
         <h2>Linked, and not written</h2>
         {data.missing.length ? (

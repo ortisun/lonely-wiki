@@ -6,6 +6,8 @@ export interface Me {
   can: { propose: boolean; publish: boolean; manage: boolean };
   drawio: string | null;
   stories: boolean;
+  /** Whether the installation has a model for the search by meaning. */
+  meaning: boolean;
 }
 export interface DocumentEntry { id: number; path: string; kind: Kind; title: string; tags: string[]; updated_at: string; author: string; current_revision_id: number }
 export interface OutgoingLink { target: string; relation: string; path: string | null; title: string | null; kind: Kind | null }

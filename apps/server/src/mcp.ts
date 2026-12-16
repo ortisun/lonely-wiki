@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { WikiError } from "./errors.ts";
 import { GUIDES } from "./guides.ts";
+import type { Meaning } from "./meaning.ts";
 import { type Principal, type Principals, atLeast } from "./principals.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
@@ -26,7 +27,7 @@ const edits = z.array(z.object({
 
 const path = z.string().describe("The path of the document, such as payments/authorization.md");
 
-export async function handleMcp(request: Request, agent: Principal, wiki: Wiki, principals: Principals): Promise<Response> {
+export async function handleMcp(request: Request, agent: Principal, wiki: Wiki, principals: Principals, meaning?: Meaning): Promise<Response> {
   const server = new McpServer({ name: "lonely-wiki", version: "0.0.0" }, { instructions: INSTRUCTIONS });
 
   const tool = <S extends z.ZodRawShape>(
@@ -48,11 +49,19 @@ export async function handleMcp(request: Request, agent: Principal, wiki: Wiki, 
     server.registerTool(name, { description, inputSchema: input, annotations: { readOnlyHint: !writes, openWorldHint: false } }, handler as never);
   };
 
-  tool("search", "Search the text of every page and diagram. Words match in Portuguese and English forms; tag:name filters by tag.",
+  tool("search", "Search the text of every page and diagram. Words match in Portuguese and English forms; tag:name filters by tag."
+    + (meaning ? " Documents close in meaning come after those with the words, with found_by: meaning; they can be about something else." : ""),
     { query: z.string(), limit: z.number().int().min(1).max(50).optional() }, false,
-    async ({ query, limit }) => (await wiki.search(query, limit)).map(({ snippet, ...found }) => ({
-      ...found, snippet: String(snippet).replace(/[\u0001\u0002]/g, "**"),
-    })));
+    async ({ query, limit }) => {
+      const found = (await wiki.search(query, limit)).map(({ snippet, ...one }) => ({
+        ...one, snippet: String(snippet).replace(/[\u0001\u0002]/g, "**"),
+      }));
+      if (!meaning || /(?:^|\s)tag:\S/.test(query)) return found;
+      const known = new Set(found.map((one) => one.path));
+      // The words still answer when the model does not.
+      const close = await meaning.search(query, 10).catch(() => []);
+      return [...found.map((one) => ({ ...one, found_by: "words" })), ...close.filter((one) => !known.has(one.path)).slice(0, 5).map((one) => ({ ...one, found_by: "meaning" }))];
+    });
 
   tool("list_documents", "List the documents, or those under a folder.", { folder: z.string().optional() }, false,
     async ({ folder }) => (await wiki.list())

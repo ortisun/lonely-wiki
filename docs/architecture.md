@@ -43,6 +43,14 @@ A story of lonely-chart can show a BPMN process, an Excalidraw sketch, a draw.io
 *   A change to a drawing builds the stories that show it, and warns when one would stop playing. It warns and does not refuse: the drawing is right by itself, and whoever edits it may not be who tells the story.
 *   A Mermaid diagram alone is shown by a story of one scene that the server writes around it, so no second drawing library enters.
 
+## Search, by words and by meaning
+
+The search by words is the index of PostgreSQL, in Portuguese, in English and without accents. It answers at each key.
+
+The search by meaning (`meaning.ts`) is off until the installation names a model ([decision 5](decisions/0005-the-installation-chooses-the-model-of-the-search.md)). After each publication it splits the text of the new versions into passages of up to 1,200 characters, asks the model for a vector of each, and keeps them in the table `passages`. A question becomes a vector too, and the server compares it with all of them in memory. With another model, everything is read again.
+
+The two answers stay apart on the screen, and an agent gets `found_by`. A document with the words is certain to have them; a document close in meaning can be about something else. When the model fails, the words still answer, and **Upkeep** says why.
+
 ## In and out, as files
 
 The path of a document is the path of a file, and its content is the file; only an image is held in base64 and becomes bytes again.
