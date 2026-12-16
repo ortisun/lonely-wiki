@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { config } from "../src/config.ts";
 import { openDb } from "../src/db.ts";
+import { exampleEdits } from "../src/example.ts";
 import { GUIDES } from "../src/guides.ts";
 import { renderPage } from "../src/markdown.ts";
 import { Principals } from "../src/principals.ts";
@@ -69,7 +70,7 @@ describe("pages as HTML", () => {
     const { html, headings } = renderPage("# Olá [[b]]\n\n![[b]] [[nope]] [[b#A part]]\n\n# Olá b", find);
     expect(html).toContain('href="/w/x/b%20c.md"');
     expect(html).toContain('class="embed" data-path="x/b c.md"');
-    expect(html).toContain('data-missing="nope"');
+    expect(html).toContain('class="missing" href="/new?path=nope"');
     expect(html).toContain("#a-part");
     expect(headings.map((one) => one.id)).toEqual(["ola-b", "ola-b-1"]);
   });
@@ -124,6 +125,13 @@ describe("the layer for agents", () => {
     })));
     expect(reports.flatMap((one) => one.problems)).toEqual([]);
   });
+});
+
+it("ships an example without problems, with one page left to write", async () => {
+  const reports = await wiki.check(exampleEdits());
+  expect(reports.length).toBeGreaterThan(8);
+  expect(reports.flatMap((one) => one.problems)).toEqual([]);
+  expect(reports.flatMap((one) => one.warnings).filter((one) => one.includes("[["))).toEqual(["`[[Fraud score]]` names no document, or more than one."]);
 });
 
 describe.skipIf(!config.lonelyChart)("stories, with the compiler of lonely-chart", () => {

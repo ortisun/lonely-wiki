@@ -1,0 +1,159 @@
+import "./styles.css";
+import { folderOf } from "@lonely-wiki/core/kinds";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+
+import { ApiError, type Change, type DocumentEntry, type Me, get, remove } from "./api.ts";
+import { ChangeScreen, ChangesScreen } from "./changes.tsx";
+import { DrawioAddress } from "./diagrams/drawio.tsx";
+import { DocumentScreen } from "./document.tsx";
+import { EditScreen } from "./edit.tsx";
+import { GraphScreen } from "./graph.tsx";
+import { HistoryScreen } from "./history.tsx";
+import { useApi } from "./hooks.ts";
+import { AccessScreen, NewScreen, SearchScreen, SignIn, UpkeepScreen } from "./other-screens.tsx";
+import { go, pageUrl, useLocation } from "./router.tsx";
+import { useTheme } from "./theme.ts";
+
+function App() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [state, setState] = useState<"loading" | "out" | "in" | "failed">("loading");
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    get<Me>("/me").then((user) => { setMe(user); setState("in"); },
+      (error: Error) => setState(error instanceof ApiError && error.status === 401 ? "out" : "failed"));
+  }, []);
+  if (state === "loading") return null;
+  if (state === "failed") return <main className="sign-in"><h1>The wiki does not answer</h1><p>Check that its server is running.</p><button onClick={() => location.reload()}>Try again</button></main>;
+  if (state === "out" || !me || pathname === "/sign-in") {
+    return <SignIn onSignedIn={(user) => { setMe(user); setState("in"); go("/", { replace: true }); }} />;
+  }
+  return <DrawioAddress value={me.drawio}><Shell me={me} pathname={pathname} search={search} /></DrawioAddress>;
+}
+
+function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URLSearchParams }) {
+  const documents = useApi<DocumentEntry[]>("/documents");
+  const waiting = useApi<Change[]>("/changes?status=proposed");
+  const [open, setOpen] = useState(false);
+  const [theme, toggleTheme] = useTheme();
+  const menu = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const words = pathname === "/search" ? (search.get("q") ?? "") : "";
+  const changed = useCallback(() => { documents.reload(); waiting.reload(); }, [documents.reload, waiting.reload]);
+  const list = documents.data ?? [];
+
+  useEffect(() => setOpen(false), [pathname]);
+  // An agent can propose at any time; returning to the window is when it matters.
+  useEffect(() => {
+    addEventListener("focus", changed);
+    return () => removeEventListener("focus", changed);
+  }, [changed]);
+  useEffect(() => {
+    const key = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "k") {
+        event.preventDefault();
+        setOpen(true);
+        requestAnimationFrame(() => field.current?.select());
+      }
+      if (event.key === "Escape") { setOpen(false); menu.current?.focus({ preventScroll: true }); }
+    };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
+
+  const [section = "", rest = ""] = split(pathname);
+  const home = list.find((one) => one.path.toLowerCase() === "home.md")?.path;
+  const screen = () => {
+    switch (section) {
+      case "": return documents.data === null && !documents.error ? null : home ? <DocumentScreen key={home} path={home} me={me} onChanged={changed} /> : <ChangesScreen status={null} />;
+      case "w": return <DocumentScreen key={rest} path={rest} me={me} onChanged={changed} />;
+      case "edit": return <EditScreen key={rest} path={rest} me={me} documents={list} onChanged={changed} />;
+      case "history": return <HistoryScreen key={rest} path={rest} me={me} onChanged={changed} />;
+      case "new": return <NewScreen key={search.get("path") ?? ""} suggested={search.get("path") ?? ""} />;
+      case "search": return <SearchScreen words={words} />;
+      case "recent": return <ChangesScreen key="recent" status={null} />;
+      case "review": return <ChangesScreen key="review" status="proposed" />;
+      case "changes": return <ChangeScreen key={rest} id={rest} me={me} onChanged={changed} />;
+      case "graph": return <GraphScreen center={search.get("around")} />;
+      case "upkeep": return <UpkeepScreen />;
+      case "access": return <AccessScreen />;
+      default: return <main className="screen"><h1>Nothing is at this address</h1><p><a href="/">Go to the first page</a></p></main>;
+    }
+  };
+  const link = (to: string, label: string, extra?: string) => (
+    <a href={to} aria-current={pathname === to ? "page" : undefined}>{label}{extra && <strong> {extra}</strong>}</a>
+  );
+  return (
+    <div className={`shell ${open ? "menu-open" : ""}`}>
+      <button ref={menu} className="menu-button" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}</button>
+      <nav id="sidebar" aria-label="Wiki">
+        <a className="brand" href="/">lonely-wiki</a>
+        <input ref={field} type="search" aria-label="Search the wiki" placeholder="Search (⌘K)" key={pathname === "/search" ? "searching" : "idle"} defaultValue={words} autoFocus={pathname === "/search"}
+          onChange={(event) => go(`/search?q=${encodeURIComponent(event.target.value)}`, { replace: pathname === "/search" })} />
+        <div className="group">
+          {link("/recent", "Recent changes")}
+          {link("/review", "Review", waiting.data?.length ? String(waiting.data.length) : undefined)}
+          {link("/graph", "Graph")}
+          {link("/upkeep", "Upkeep")}
+        </div>
+        <div className="group tree">
+          <p className="group-name">Documents {me.can.propose && <a className="add" href="/new">New</a>}</p>
+          {documents.error && <p className="problem">{documents.error.message}</p>}
+          {documents.data && <Tree documents={list} current={section === "w" || section === "edit" || section === "history" ? rest : section === "" ? (home ?? "") : ""} />}
+        </div>
+        <div className="group foot">
+          {me.can.manage && link("/access", "Access")}
+          <button className="quiet-button" onClick={toggleTheme}>{theme === "dark" ? "Light theme" : "Dark theme"}</button>
+          <button className="quiet-button" onClick={() => void remove("/session").then(() => location.assign("/"))}>Sign out {me.name}</button>
+        </div>
+      </nav>
+      {screen()}
+    </div>
+  );
+}
+
+/** The first part of an address, and the rest as the path it encodes. */
+function split(pathname: string): [string, string] {
+  const [, section = "", ...rest] = pathname.split("/");
+  try {
+    return [section, rest.map(decodeURIComponent).join("/")];
+  } catch {
+    return ["unknown", ""];
+  }
+}
+
+interface Folder { name: string; path: string; folders: Map<string, Folder>; documents: DocumentEntry[] }
+
+function Tree({ documents, current }: { documents: readonly DocumentEntry[]; current: string }) {
+  const root = useMemo(() => {
+    const top: Folder = { name: "", path: "", folders: new Map(), documents: [] };
+    for (const document of documents) {
+      let folder = top;
+      for (const name of folderOf(document.path).split("/").filter(Boolean)) {
+        const path = folder.path ? `${folder.path}/${name}` : name;
+        const next: Folder = folder.folders.get(name) ?? { name, path, folders: new Map(), documents: [] };
+        folder.folders.set(name, next);
+        folder = next;
+      }
+      folder.documents.push(document);
+    }
+    return top;
+  }, [documents]);
+  if (!documents.length) return <p className="quiet">No documents yet.</p>;
+  return <Branch folder={root} current={current} />;
+}
+
+function Branch({ folder, current }: { folder: Folder; current: string }) {
+  return (
+    <ul>
+      {[...folder.folders.values()].map((child) => (
+        <li key={child.path}><details open={current.startsWith(`${child.path}/`) || !current.includes("/")}><summary>{child.name}</summary><Branch folder={child} current={current} /></details></li>
+      ))}
+      {folder.documents.map(({ path, title, kind }) => (
+        <li key={path}><a href={pageUrl(path)} aria-current={path === current ? "page" : undefined} className={kind === "page" ? "" : "is-diagram"}>{title}</a></li>
+      ))}
+    </ul>
+  );
+}
+
+createRoot(document.getElementById("app") as HTMLElement).render(<App />);

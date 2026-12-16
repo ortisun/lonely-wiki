@@ -6,7 +6,7 @@ const root = join(import.meta.dirname, "../../..");
 const sibling = join(root, "../lonely-chart/target/release/lonely-chart");
 
 export const config = {
-  port: Number(process.env.PORT ?? 4747),
+  port: Number(process.env.PORT ?? 4780),
   /** Only this machine, unless the installation says otherwise. */
   host: process.env.HOST ?? "127.0.0.1",
   databaseUrl: process.env.DATABASE_URL,

@@ -41,7 +41,7 @@ markdown.renderer.rules.wikilink = (tokens, index, _options, env) => {
   const anchor = heading ? `#${slug(heading)}` : "";
   if (!target) return `<a href="${escape(anchor)}">${escape(label)}</a>`;
   const found = find(target);
-  if (!found) return `<a class="missing" data-missing="${escape(target)}" title="No document has this name yet">${escape(label)}</a>`;
+  if (!found) return `<a class="missing" href="/new?path=${encodeURIComponent(target)}" title="No document has this name yet">${escape(label)}</a>`;
   if (embed) {
     return `<span class="embed" data-path="${escape(found.path)}" data-kind="${found.kind}" data-revision="${found.revision}" data-title="${escape(found.title)}"></span>`;
   }

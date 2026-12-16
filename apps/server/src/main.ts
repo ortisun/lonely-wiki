@@ -1,20 +1,26 @@
 // `node apps/server/src/main.ts` starts the wiki. `--sign-in` also prints a new address for
-// the owner to sign in, which ends the sessions made with the one before.
+// the owner to sign in, which ends the sessions made with the one before. `--example` runs a
+// wiki apart, in `data/example`, filled with the documents of `examples/`.
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 
 import { createApp } from "./app.ts";
 import { config } from "./config.ts";
 import { openDb } from "./db.ts";
+import { fill } from "./example.ts";
 import { Principals } from "./principals.ts";
 import { Stories } from "./stories.ts";
 import { Wiki } from "./wiki.ts";
 
-const db = await openDb({ url: config.databaseUrl, folder: join(config.data, "db") });
+const example = process.argv.includes("--example");
+const data = example ? join(config.data, "example") : config.data;
+const db = await openDb({ url: example ? undefined : config.databaseUrl, folder: join(data, "db") });
 const principals = new Principals(db);
-const stories = new Stories({ command: config.lonelyChart, cache: join(config.data, "stories") });
-const app = createApp({ wiki: new Wiki(db, stories), principals, web: config.web, drawio: config.drawio });
+const stories = new Stories({ command: config.lonelyChart, cache: join(data, "stories") });
+const wiki = new Wiki(db, stories);
+const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio });
 const token = await principals.ownerToken(process.argv.includes("--sign-in"));
+if (example) await fill(wiki, principals);
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () => {
   const address = `http://${config.host}:${config.port}`;
@@ -22,6 +28,12 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: config.hos
   if (token) console.log(`Sign in as the owner: ${address}/sign-in#${token}`);
   if (!stories.available) console.log("The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.");
   if (!config.drawio) console.log("DRAWIO_URL is not set: draw.io diagrams show their words only.");
+});
+
+server.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code !== "EADDRINUSE") throw error;
+  console.error(`Another program uses the port ${config.port}. Choose one with PORT, such as PORT=4790.`);
+  process.exit(1);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {

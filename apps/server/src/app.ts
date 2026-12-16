@@ -85,7 +85,7 @@ export function createApp({ wiki, principals, web, drawio }: AppOptions) {
     const user = await principals.byToken(token.trim());
     if (!user || user.kind !== "person") throw new WikiError(401, "This is not the token of a person with access.");
     setCookie(c, COOKIE, token.trim(), {
-      httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 90, secure: new URL(c.req.url).protocol === "https:",
+      httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 90, secure: new URL(c.req.url).protocol === "https:" || c.req.header("x-forwarded-proto") === "https",
     });
     return c.json(user);
   });
@@ -211,6 +211,7 @@ export function createApp({ wiki, principals, web, drawio }: AppOptions) {
         "Content-Type": type, "Cache-Control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
       });
     }
+    if (asked.startsWith("assets/") || asked.startsWith("excalidraw/")) return c.text("Not found", 404);
     const index = await readFile(join(web, "index.html"), "utf8").catch(() => null);
     if (!index) return c.text("The screens are not built. Run `pnpm build`.", 503);
     return c.html(index, 200, { "Cache-Control": "no-cache" });
