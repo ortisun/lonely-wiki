@@ -30,6 +30,8 @@ interface Edit {
 
 export interface EditReport {
   path: string;
+  /** What the edit does to the wiki as it is now. An edit that does nothing is left out of a change. */
+  does: "create" | "edit" | "move" | "delete" | "nothing";
   /** What stops the publication. */
   problems: string[];
   /** What the author should know, such as a link to a document that does not exist. */
@@ -47,6 +49,8 @@ const MOST_EDITS = 100;
 export class Wiki {
   readonly db: Db;
   readonly stories: Stories;
+  /** Called after each publication, once it is saved. */
+  onPublished: () => void = () => undefined;
 
   constructor(db: Db, stories: Stories) {
     this.db = db;
@@ -108,6 +112,27 @@ export class Wiki {
        from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
        left join principals d on d.id = c.decided_by and d.id <> c.author_id
        where r.document_id = $1 order by r.id desc`,
+      [id],
+    );
+  }
+
+  /** Every live document with its content, to leave as files. */
+  contents() {
+    return this.db.query<{ path: string; kind: Kind; content: string; updated_at: Date }>(
+      `select d.path, d.kind, r.content, r.created_at as updated_at from documents d join revisions r on r.id = d.current_revision_id
+       where not d.deleted order by d.path_key`,
+    );
+  }
+
+  /** What was published after a revision, in order, each with the path its document had before. */
+  revisionsAfter(id: number) {
+    return this.db.query(
+      `select r.id, r.action, r.path, r.kind, r.content, r.created_at, r.change_id as change, c.message, p.name as author,
+         d.name as approved_by,
+         (select b.path from revisions b where b.document_id = r.document_id and b.id < r.id and b.action = 'write' order by b.id desc limit 1) as before
+       from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       left join principals d on d.id = c.decided_by and d.id <> c.author_id
+       where r.id > $1 order by r.id`,
       [id],
     );
   }
@@ -202,10 +227,12 @@ export class Wiki {
     requireRole(author, "proposer");
     const message = input.message.trim();
     if (!message || message.length > 2000) throw new WikiError(400, "A change needs a message of 1 to 2,000 characters.");
-    const edits = normalize(input.edits);
+    const results = await this.examine(this.db, normalize(input.edits));
+    const edits = results.filter(({ report }) => report.does !== "nothing").map(({ edit }) => edit);
+    if (!edits.length) throw new WikiError(409, "Nothing changes: the wiki already has this content.");
     if (input.publish) requirePublish(author, edits);
-    refuse((await this.examine(this.db, edits)).map(({ report }) => report));
-    return this.db.transaction(async (tx) => {
+    refuse(results.map(({ report }) => report));
+    const saved = await this.db.transaction(async (tx) => {
       await tx.query("select pg_advisory_xact_lock($1)", [LOCK]);
       const [change] = await tx.query<{ id: number }>(
         "insert into changes (status, author_id, message) values ('proposed', $1, $2) returning id",
@@ -221,6 +248,8 @@ export class Wiki {
       if (input.publish) await this.apply(tx, id, author, "");
       return { id, status: input.publish ? "published" : "proposed" };
     });
+    if (input.publish) this.onPublished();
+    return saved;
   }
 
   /** Publish a proposal. A person decides it, so an agent never approves an agent. */
@@ -230,6 +259,7 @@ export class Wiki {
       await tx.query("select pg_advisory_xact_lock($1)", [LOCK]);
       await this.apply(tx, id, person, note);
     });
+    this.onPublished();
   }
 
   async reject(person: Principal, id: number, note = ""): Promise<void> {
@@ -299,15 +329,26 @@ export class Wiki {
       "select id, path, path_key, title, kind, current_revision_id from documents where not deleted",
     );
     const byKey = new Map(live.map((one) => [one.path_key, one]));
+    const contents = new Map((await db.query<{ id: number; content: string }>(
+      "select id, content from revisions where id = any($1)", [edits.flatMap(({ path }) => byKey.get(fold(path))?.current_revision_id ?? [])],
+    )).map(({ id, content }) => [id, content]));
     const after = new Map<number, Resolvable>(live.map((one) => [one.id, one]));
     const results: { edit: Edit; document: LiveDocument | null; extraction: Extraction | null; kind: Kind; content: string; report: EditReport }[] = [];
     for (const [index, edit] of edits.entries()) {
       const path = edit.new_path ?? edit.path;
-      const report: EditReport = { path, problems: [], warnings: [] };
       const document = byKey.get(fold(edit.path)) ?? null;
+      const report: EditReport = {
+        path, problems: [], warnings: [],
+        does: edit.action === "delete" ? "delete" : !document ? "create" : edit.new_path ? "move" : "edit",
+      };
       const kind = kindOf(path) as Kind;
       const result = { edit, document, extraction: null as Extraction | null, kind, content: edit.content ?? "", report };
       results.push(result);
+      const current = document && contents.get(document.current_revision_id);
+      if (document && !edit.new_path && edit.action === "write" && edit.content === current && edit.path === document.path) {
+        report.does = "nothing";
+        continue;
+      }
       if (document && edit.base_revision_id !== document.current_revision_id) {
         report.problems.push(edit.base_revision_id === null
           ? `\`${edit.path}\` exists. Read it, and send its revision ${document.current_revision_id} as the base.`
@@ -320,10 +361,7 @@ export class Wiki {
         if (document) after.delete(document.id);
         continue;
       }
-      if (edit.content === null && document) {
-        const [current] = await db.query<{ content: string }>("select content from revisions where id = $1", [document.current_revision_id]);
-        result.content = current?.content ?? "";
-      }
+      if (edit.content === null) result.content = current ?? "";
       result.extraction = extract(kind, path, result.content);
       report.problems.push(...result.extraction.problems);
       // A new document has no id yet; a negative one stands for it while the links are read.

@@ -10,6 +10,7 @@ import { DocumentScreen } from "./document.tsx";
 import { EditScreen } from "./edit.tsx";
 import { GraphScreen } from "./graph.tsx";
 import { HistoryScreen } from "./history.tsx";
+import { FilesScreen } from "./files.tsx";
 import { useApi } from "./hooks.ts";
 import { AccessScreen, NewScreen, SearchScreen, SignIn, UpkeepScreen } from "./other-screens.tsx";
 import { go, pageUrl, useLocation } from "./router.tsx";
@@ -76,6 +77,7 @@ function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URL
       case "changes": return <ChangeScreen key={rest} id={rest} me={me} onChanged={changed} />;
       case "graph": return <GraphScreen center={search.get("around")} />;
       case "upkeep": return <UpkeepScreen />;
+      case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
       case "access": return <AccessScreen />;
       default: return <main className="screen"><h1>Nothing is at this address</h1><p><a href="/">Go to the first page</a></p></main>;
     }
@@ -95,6 +97,7 @@ function Shell({ me, pathname, search }: { me: Me; pathname: string; search: URL
           {link("/review", "Review", waiting.data?.length ? String(waiting.data.length) : undefined)}
           {link("/graph", "Graph")}
           {link("/upkeep", "Upkeep")}
+          {link("/files", "Import and export")}
         </div>
         <div className="group tree">
           <p className="group-name">Documents {me.can.propose && <a className="add" href="/new">New</a>}</p>

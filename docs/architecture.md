@@ -33,6 +33,14 @@ Revisions are never changed or removed. The tables of links and words, and the b
 
 In this order: a path beside the source, a path from the root, a path that a document had before it moved, then a file name or title that only one document has. When two documents share a name, the link finds neither, and **Upkeep** lists it. Case and accents do not matter.
 
+## In and out, as files
+
+The path of a document is the path of a file, and its content is the file; only an image is held in base64 and becomes bytes again.
+
+*   **Export** gives one zip of the current versions.
+*   **Import** reads a folder in the browser, asks `POST /api/check` what each file would do, and sends what is new or changed as changes of at most 100 documents. It deletes nothing. An edit that brings the content the wiki already has is left out of any change, so importing twice does nothing the second time.
+*   **The mirror** (`mirror.ts`) writes a commit for each published change, in the order of publication. The last revision copied is in the message of the commit, `Wiki-Revision: 41`, so it needs no state of its own: a folder that starts late, or a wiki that was stopped, catches up. It refuses a repository that has commits of someone else. What fails is shown in **Upkeep** and tried after the next change. Nobody reads the mirror back: an edit made there is lost at the next change of the same document.
+
 ## What the wiki does not trust
 
 | What | What stops it |

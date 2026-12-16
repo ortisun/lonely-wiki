@@ -73,6 +73,7 @@ export function NewScreen({ suggested }: { suggested: string }) {
 }
 
 interface Upkeep {
+  mirror: string;
   missing: { target: string; wanted_by: number; sources: string[] }[];
   unlinked: { path: string; title: string; kind: Kind }[];
 }
@@ -84,6 +85,7 @@ export function UpkeepScreen() {
     <main className="screen">
       <h1>Upkeep</h1>
       {error && <p className="problem" role="alert">{error.message}</p>}
+      {data?.mirror && <p className="problem" role="alert">The copy of the wiki in git is behind. It is tried again after the next change. {data.mirror}</p>}
       {data && <>
         <h2>Linked, and not written</h2>
         {data.missing.length ? (

@@ -7,10 +7,10 @@ export interface Me {
   drawio: string | null;
   stories: boolean;
 }
-export interface DocumentEntry { id: number; path: string; kind: Kind; title: string; tags: string[]; updated_at: string; author: string }
+export interface DocumentEntry { id: number; path: string; kind: Kind; title: string; tags: string[]; updated_at: string; author: string; current_revision_id: number }
 export interface OutgoingLink { target: string; relation: string; path: string | null; title: string | null; kind: Kind | null }
 export interface Backlink { path: string; title: string; kind: Kind; relations: string[] }
-export interface WikiDocument extends DocumentEntry {
+export interface WikiDocument extends Omit<DocumentEntry, "current_revision_id"> {
   deleted: boolean;
   revision: number;
   content: string;
@@ -34,6 +34,7 @@ export interface ChangeEdit {
   id: number; action: "write" | "delete"; path: string; new_path: string | null; kind: Kind;
   before: string | null; after: string | null; problems: string[]; warnings: string[];
 }
+export interface EditReport { path: string; does: "create" | "edit" | "move" | "delete" | "nothing"; problems: string[]; warnings: string[] }
 export interface Edit { action: "write" | "delete"; path: string; new_path?: string; content?: string; base_revision?: number | null }
 export interface Found { path: string; title: string; kind: Kind; tags: string[]; revision: number; snippet: string }
 export interface Graph { nodes: { id: number; path: string; title: string; kind: Kind }[]; edges: { from: number; to: number; relation: string }[] }
