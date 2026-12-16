@@ -3,6 +3,10 @@ import type { Kind } from "@lonely-wiki/core/kinds";
 export interface Me {
   name: string;
   role: string;
+  /** Someone who reads a public wiki without signing in. */
+  visitor: boolean;
+  email: string | null;
+  has_password: boolean;
   can: { propose: boolean; publish: boolean; manage: boolean; comment: boolean };
   drawio: string | null;
   stories: boolean;

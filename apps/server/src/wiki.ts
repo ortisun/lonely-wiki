@@ -149,7 +149,8 @@ export class Wiki {
 
   async revision(id: number) {
     const [row] = await this.db.query(
-      `select r.id, r.document_id, d.path as document_path, r.action, r.path, r.kind, r.title, r.content, r.created_at, c.message, p.name as author
+      `select r.id, r.document_id, d.path as document_path, r.action, r.path, r.kind, r.title, r.content, r.created_at, c.message, p.name as author,
+         (r.id = d.current_revision_id and not d.deleted) as current
        from revisions r join documents d on d.id = r.document_id join changes c on c.id = r.change_id
        join principals p on p.id = c.author_id where r.id = $1`,
       [id],

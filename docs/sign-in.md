@@ -1,8 +1,30 @@
-# Sign in with an identity provider
+# Sign in
 
-People can sign in with the account they already have, at a provider of OpenID Connect such as Keycloak, Authentik, Google or Entra ID. Agents keep their tokens, and a token of a person keeps working.
+## The owner, the first time
 
-## Set it up
+When a new wiki starts it writes an address in its log: `Sign in as the owner: https://wiki.example.com/sign-in#…`. Open it, and the wiki asks for your email and a password. From then on you sign in with them, and that address stops working.
+
+If you lose the password, start the server once with `--sign-in`. It forgets the password, ends your sessions and writes a new address, where you choose another one.
+
+## Everyone else
+
+1.  In **Access**, give access to the person, with their email. The wiki shows an address once.
+2.  Send it only to them. It signs in whoever opens it.
+3.  They choose a password, and the address stops working.
+
+A password has at least 12 characters. A session lasts 30 days. Changing the password ends the sessions in other browsers. When someone forgets it, **Reset the password** in **Access** ends their sessions and gives a new address to send. The wiki sends no email itself.
+
+After ten wrong passwords for one email, the next tries wait until 15 minutes have passed since the first. Sessions that are open keep working.
+
+## Without signing in
+
+**Access**, **Visitors**, **Let anyone read it** makes the wiki public. A visitor reads the pages and the diagrams, searches and opens the graph. They do not see the closed folders, the history, the comments or the proposals, and they change nothing.
+
+## With an identity provider
+
+People can also sign in with the account they already have, at a provider of OpenID Connect such as Keycloak, Authentik, Google or Entra ID. Agents keep their tokens, and a password of the wiki keeps working.
+
+### Set it up
 
 1.  At the provider, register a web application with the redirect address `https://wiki.example.com/api/oidc/callback`.
 2.  Start the wiki with the address of the provider and what it gave you:
@@ -16,11 +38,11 @@ People can sign in with the account they already have, at a provider of OpenID C
 
 3.  In **Access**, give each person the email they have at the provider, yours too. The first sign-in with that email ties the access to the identity. After it the email no longer matters.
 
-## Let everyone of the provider in
+### Let everyone of the provider in
 
 `OIDC_ROLE=reader` gives that role to anyone the provider signs in and the owner did not name. It can also be `proposer` or `editor`. Use it only with a provider that holds nobody but your team: with Google it would let in anyone who has an account there.
 
-## When it refuses
+### When it refuses
 
 | What the screen says | What to do |
 |---|---|
@@ -31,6 +53,6 @@ People can sign in with the account they already have, at a provider of OpenID C
 
 Revoking an access ends its sessions at the next request, and the same identity is refused until you give its email to a new access. A session lasts 30 days.
 
-## How it works
+### How it works
 
 The wiki uses the authorization code flow with PKCE, and checks the signature, the issuer, the audience, the time and the nonce of the answer. It asks for `openid email profile`, keeps the name, the email and the identifier of the person, and keeps no token of the provider.

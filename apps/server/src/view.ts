@@ -6,7 +6,7 @@ import { type Kind, fold } from "@lonely-wiki/core";
 
 import type { Row } from "./db.ts";
 import { WikiError } from "./errors.ts";
-import type { Principal } from "./principals.ts";
+import { type Principal, VISITOR } from "./principals.ts";
 import { type EditInput, type Wiki, walk } from "./wiki.ts";
 
 export class View {
@@ -19,6 +19,11 @@ export class View {
     this.wiki = wiki;
     this.user = user;
     this.hidden = hidden;
+  }
+
+  /** A visitor reads what is published now: nothing deleted, and no version before it. */
+  private get visitor(): boolean {
+    return this.user.id === VISITOR.id;
   }
 
   readonly sees = (path: string): boolean => {
@@ -34,7 +39,7 @@ export class View {
     const missing = new WikiError(404, `There is no document at \`${path}\`.`);
     if (!this.sees(path.replace(/^\/+/, ""))) throw missing;
     const document = await this.wiki.read(path);
-    if (!this.sees(document.path)) throw missing;
+    if (!this.sees(document.path) || (this.visitor && document.deleted)) throw missing;
     return document;
   }
 
@@ -55,7 +60,7 @@ export class View {
 
   async revision(id: number) {
     const revision = await this.wiki.revision(id);
-    if (!this.sees(revision.path) || !this.sees(revision.document_path)) throw new WikiError(404, `There is no revision ${id}.`);
+    if (!this.sees(revision.path) || !this.sees(revision.document_path) || (this.visitor && !revision.current)) throw new WikiError(404, `There is no revision ${id}.`);
     return revision;
   }
 
@@ -89,6 +94,13 @@ export class View {
       const document = byId.get(resolver.resolve(target, path) ?? 0);
       return document ? { path: document.path, kind: document.kind, title: document.title, revision: document.current_revision_id } : null;
     };
+  }
+
+  /** The story as it is published, for whoever may not ask to build another text. */
+  async published(path: string) {
+    const document = await this.read(path);
+    if (document.kind !== "lonely-chart" && document.kind !== "mermaid") throw new WikiError(404, `\`${path}\` is not a story.`);
+    return this.story(document.path, document.content);
   }
 
   story(path: string, content: string) {

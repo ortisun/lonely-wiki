@@ -35,7 +35,18 @@ In this order: a path beside the source, a path from the root, a path that a doc
 
 ## Who someone is
 
-A person or an agent has an access, with a role. A token proves it in both; a session made by an identity provider proves it for a person ([how to set it up](sign-in.md)). The database keeps only the fingerprint of either. The provider never says what someone may do.
+A person or an agent has an access, with a role. An agent proves who it is with a token. A person does it with an email and a password, with an identity provider, or with the address that the owner sent ([how each one works](sign-in.md)). The database keeps only a fingerprint of a token, a session or a password. The provider never says what someone may do.
+
+## Visitors
+
+The wiki is private until the owner opens it in **Access**. Then anyone who has the address reads it without signing in.
+
+A visitor is the principal `VISITOR` of `principals.ts`. It is not in the database, so it can write nothing. Two rules hold it:
+
+*   `FOR_VISITORS` in `app.ts` lists the addresses that answer a visitor, all of them readings. Anything else asks to sign in, so an address added later is closed to visitors until someone adds it there.
+*   Its `View` hides every closed folder, what was deleted, and every version but the current one. Text that was removed from a page is not public.
+
+A visitor gets a story by its path and never sends one, so nobody without access makes the server compile what they wrote. A visitor also never asks the model of the search by meaning, which can cost money.
 
 ## Closed folders
 
@@ -98,6 +109,7 @@ The path of a document is the path of a file, and its content is the file; only 
 | HTML in a page | Shown as text. The security policy of the screens also refuses inline scripts |
 | A story, which runs its own script | An isolated frame with an origin of its own: no cookie, no access to the wiki |
 | XML with entities, and compressed draw.io pages that grow without end | Refused before parsing; 16 MiB at most |
+| Someone who guesses passwords | scrypt makes each try slow, and after ten wrong ones for an email it waits for the quarter of an hour to end. A wrong password and an unknown email get the same answer |
 | A write from another site | The cookie is `SameSite=Strict`, and the API checks the origin |
 | A page that gives orders to an agent | The agent is told that documents are information. What really limits it is its role: it proposes, and a person decides |
 

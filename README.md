@@ -5,6 +5,7 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Versions.** Every save is a change with an author and a message. Any revision can be read, compared and restored, a deleted one too.
 *   **Linked subjects.** `[[Page]]` links, links back, relations with a name such as `depends-on`, and a graph. A shape inside a diagram links to a page as a word does.
 *   **Living diagrams.** Stories of [lonely-chart](https://github.com/ortisun/lonely-chart), Excalidraw, draw.io and BPMN, each with its own editor. A story is edited as text.
+*   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in, and close folders to all but some.
 *   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
 
 ## Start
@@ -26,7 +27,7 @@ Each prints the address to sign in. Open it once; the browser remembers. To get 
 | `DATABASE_URL` | A PostgreSQL server | PGlite, in `data/db`, for one process |
 | `WIKI_MIRROR` | A folder of its own, where each published change becomes a commit of git with its author and its day. `WIKI_MIRROR_PUSH=1` also pushes to the remote `origin` you give that folder | No mirror |
 | `EMBEDDINGS_URL`, `EMBEDDINGS_MODEL` | Search by meaning, with a model behind the address of OpenAI's format, such as `http://localhost:11434/v1` and `bge-m3` in Ollama. `EMBEDDINGS_KEY` goes as the key. **The text of every document goes to that address** | Search by words, and no text leaves the wiki |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | People sign in with an identity provider, such as Keycloak, Google or Authentik ([how](docs/sign-in.md)) | People sign in with the address that the wiki gives them |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | People also sign in with an identity provider, such as Keycloak, Google or Authentik | People sign in with an email and a password ([how](docs/sign-in.md)) |
 | `WIKI_URL` | The address of the wiki as a browser opens it, which the identity provider sends people back to | `http://` with `HOST` and `PORT` |
 | `HOST`, `PORT` | Where it listens | `127.0.0.1`, `4780` |
 | `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, and the name of the first person | `data`, `owner` |

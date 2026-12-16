@@ -15,13 +15,15 @@ import { handleMcp } from "./mcp.ts";
 import type { Meaning } from "./meaning.ts";
 import type { Mirror } from "./mirror.ts";
 import type { Oidc } from "./oidc.ts";
-import { type Principal, type Principals, ROLES, atLeast, requireRole } from "./principals.ts";
+import { type Principal, type Principals, ROLES, VISITOR, atLeast, requireRole } from "./principals.ts";
 import { View } from "./view.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
 const COOKIE = "lonely_wiki";
 const COMING_BACK = "lonely_wiki_sign_in";
 const REFUSED = "lonely_wiki_refused";
+/** What a visitor of a public wiki may ask for. Anything else answers as it does to a stranger. */
+const FOR_VISITORS = /^\/(?:api\/(?:me|documents|document|search|graph|story)|render\/[^/]+|raw\/[^/]+)$/;
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".json": "application/json", ".png": "image/png",
@@ -72,6 +74,12 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   });
   app.use(bodyLimit({ maxSize: 24 * 1024 * 1024, onError: (c) => c.json({ error: "The request is larger than 24 MiB." }, 400) }));
 
+  // For whatever watches the server: it answers only when the database does.
+  app.get("/health", async (c) => {
+    await wiki.db.query("select 1");
+    return c.text("ok");
+  });
+
   app.all("/mcp", async (c) => {
     const token = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
     const agent = token ? await principals.byToken(token) : null;
@@ -93,10 +101,12 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   });
 
   app.post("/api/session", async (c) => {
-    const { token } = z.object({ token: z.string() }).parse(await c.req.json());
-    const user = await principals.byToken(token.trim());
+    const input = z.union([z.object({ token: z.string() }), z.object({ email: z.string().max(254), password: z.string().max(1000) })]).parse(await c.req.json());
+    const token = "token" in input ? input.token.trim() : await principals.signInWithPassword(input);
+    const user = await principals.byToken(token);
     if (!user || user.kind !== "person") throw new WikiError(401, "This is not the token of a person with access.");
-    setCookie(c, COOKIE, token.trim(), { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 90, secure: overHttps(c.req) });
+    const days = "token" in input ? 90 : 30;
+    setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * days, secure: overHttps(c.req) });
     return c.json(user);
   });
   // Why the last sign-in failed comes in a cookie, so that no link can put words on the screen.
@@ -131,7 +141,8 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   const signedIn = async (c: any, next: () => Promise<void>) => {
     const bearer = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
     const token = bearer ?? getCookie(c, COOKIE);
-    const user = token ? await principals.byToken(token) : null;
+    let user = token ? await principals.byToken(token) : null;
+    if (!user && c.req.method === "GET" && FOR_VISITORS.test(c.req.path) && await principals.isPublic()) user = VISITOR;
     if (!user) throw new WikiError(401, "Sign in first.");
     c.set("user", user);
     c.set("view", new View(wiki, user, await principals.hidden(user)));
@@ -146,12 +157,21 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     deleteCookie(c, COOKIE, { path: "/" });
     return c.json({});
   });
-  app.get("/api/me", (c) => {
+  app.get("/api/me", async (c) => {
     const user = c.get("user");
+    const visitor = user.id === VISITOR.id;
     return c.json({
-      ...user, can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner"), comment: mayComment(user) },
-      drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning), provider: Boolean(oidc),
+      ...user, ...(await principals.account(user.id)), visitor,
+      can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner"), comment: !visitor && mayComment(user) },
+      // A question by meaning goes to a model that may cost money, so a visitor does not ask it.
+      drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning) && !visitor, provider: Boolean(oidc),
     });
+  });
+  app.post("/api/account", async (c) => {
+    const input = z.object({ email: z.string().max(254).optional(), current: z.string().max(1000).optional(), password: z.string().max(1000) }).parse(await c.req.json());
+    const token = await principals.setPassword(c.get("user"), input);
+    setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 30, secure: overHttps(c.req) });
+    return c.json({});
   });
 
   app.get("/api/documents", async (c) => c.json(await c.get("view").list()));
@@ -172,6 +192,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const { path, content } = z.object({ path: z.string(), content: z.string() }).parse(await c.req.json());
     return c.json(renderPage(content, await c.get("view").finder(path)));
   });
+  app.get("/api/story", async (c) => c.json(await c.get("view").published(c.req.query("path") ?? "")));
   // POST because the content of a story does not fit in an address.
   app.post("/api/story", async (c) => {
     requireRole(c.get("user"), "reader");
@@ -224,8 +245,18 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 
   app.get("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");
-    const [list, calls, closed] = await Promise.all([principals.list(), principals.calls(), principals.closed()]);
-    return c.json({ principals: list, calls, closed });
+    const [list, calls, closed, visitors] = await Promise.all([principals.list(), principals.calls(), principals.closed(), principals.isPublic()]);
+    return c.json({ principals: list, calls, closed, visitors });
+  });
+  app.post("/api/visitors", async (c) => {
+    requireRole(c.get("user"), "owner");
+    const { on } = z.object({ on: z.boolean() }).parse(await c.req.json());
+    await principals.setPublic(on);
+    return c.json({});
+  });
+  app.post("/api/access/:id/renew", async (c) => {
+    requireRole(c.get("user"), "owner");
+    return c.json({ token: await principals.renew(number(c.req.param("id"))) });
   });
   app.post("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");

@@ -9,16 +9,19 @@ const lonelyChart = [join(data, "bin/lonely-chart"), join(root, "../lonely-chart
 const port = Number(process.env.PORT ?? 4780);
 const host = process.env.HOST ?? "127.0.0.1";
 const { OIDC_ISSUER: issuer, OIDC_CLIENT_ID: clientId } = process.env;
+/** The address of the wiki as a browser opens it. */
+const address = (process.env.WIKI_URL || `http://${host}:${port}`).replace(/\/+$/, "");
 const roles = ["reader", "proposer", "editor"] as const;
 
 export const config = {
   port,
   /** Only this machine, unless the installation says otherwise. */
   host,
+  address,
   /** An identity provider for people to sign in with. Both, or people sign in with a token. */
   oidc: issuer && clientId ? {
     issuer, clientId, clientSecret: process.env.OIDC_CLIENT_SECRET, role: roles.find((one) => one === process.env.OIDC_ROLE),
-    trustEmail: process.env.OIDC_TRUST_EMAIL === "1", wiki: (process.env.WIKI_URL ?? `http://${host}:${port}`).replace(/\/+$/, ""),
+    trustEmail: process.env.OIDC_TRUST_EMAIL === "1", wiki: address,
   } : undefined,
   databaseUrl: process.env.DATABASE_URL,
   data,

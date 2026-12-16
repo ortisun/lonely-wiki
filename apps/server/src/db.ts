@@ -182,6 +182,10 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       expires_at timestamptz not null
     )`,
   ],
+  [
+    `alter table principals add column password_hash text`,
+    `create table settings (key text primary key, value text not null)`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

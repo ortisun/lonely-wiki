@@ -1,14 +1,17 @@
 // One way to look at a diagram of any kind: in its own page, in a page that embeds it, and in
 // the comparison of two versions. Each kind loads its library only when one is on the screen.
 import { IMAGE_TYPES, type Kind, extensionOf } from "@lonely-wiki/core/kinds";
-import { Component, type ReactNode, Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Component, type ReactNode, Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { type OutgoingLink, type Story, post } from "../api.ts";
+import { type OutgoingLink, type Story, get, post, query } from "../api.ts";
 import { useTheme } from "../theme.ts";
 
 const ExcalidrawView = lazy(() => import("./excalidraw-view.tsx"));
 const BpmnView = lazy(() => import("./bpmn-view.tsx"));
 const DrawioView = lazy(() => import("./drawio.tsx").then((module) => ({ default: module.DrawioView })));
+
+/** A visitor sees only what is published, so the server takes the story from the wiki and not from them. */
+export const Visiting = createContext(false);
 
 export interface DiagramProps {
   kind: Kind;
@@ -42,16 +45,17 @@ function Drawn({ kind, path, title, content, links }: DiagramProps) {
 
 export function StoryView({ path, title, content }: { path: string; title: string; content: string }) {
   const [theme] = useTheme();
+  const visiting = useContext(Visiting);
   const [story, setStory] = useState<Story | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let current = true;
-    post<Story>("/story", { path, content }).then(
+    (visiting ? get<Story>(query("/story", { path })) : post<Story>("/story", { path, content })).then(
       (answer) => { if (current) { setStory(answer); setError(""); } },
       (reason: Error) => { if (current) setError(reason.message); },
     );
     return () => { current = false; };
-  }, [path, content]);
+  }, [path, content, visiting]);
   if (error) return <p className="problem" role="alert">{error}</p>;
   if (!story) return <p className="quiet diagram-wait">Building the story…</p>;
   if (story.state === "ready") {

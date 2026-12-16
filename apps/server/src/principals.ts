@@ -3,8 +3,9 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { checkPath, fold } from "@lonely-wiki/core";
-import type { Db } from "./db.ts";
+import type { Db, Queries } from "./db.ts";
 import { WikiError } from "./errors.ts";
+import { Brake, fingerprint, matches } from "./passwords.ts";
 
 export const ROLES = ["reader", "proposer", "editor", "owner"] as const;
 export type Role = (typeof ROLES)[number];
@@ -17,6 +18,9 @@ export interface Principal {
   /** Folders where a proposer publishes without a review, such as `drafts/`. */
   publish_under: string[];
 }
+
+/** Whoever opens a public wiki without signing in. It is nobody in the database, so it writes nothing. */
+export const VISITOR: Principal = { id: 0, name: "Visitor", kind: "person", role: "reader", publish_under: [] };
 
 const COLUMNS = "id, name, kind, role, publish_under";
 const hash = (token: string): string => createHash("sha256").update(token).digest("hex");
@@ -34,6 +38,7 @@ export function requireRole(principal: Principal, role: Role): void {
 
 export class Principals {
   private readonly db: Db;
+  private readonly brake = new Brake();
 
   constructor(db: Db) {
     this.db = db;
@@ -75,11 +80,73 @@ export class Principals {
       if (!person || person.revoked) {
         throw new WikiError(403, `${who.email || who.name || "This identity"} has no access to this wiki. Ask its owner${who.email ? "" : ", and check that the provider confirms your email"}.`);
       }
-      const token = newToken();
-      await tx.query("delete from sessions where expires_at < now()");
-      await tx.query("insert into sessions (principal_id, token_hash, expires_at) values ($1, $2, now() + interval '30 days')", [person.id, hash(token)]);
-      return token;
+      return session(tx, person.id);
     });
+  }
+
+  async signInWithPassword(input: { email: string; password: string }): Promise<string> {
+    const address = input.email.trim().toLowerCase();
+    this.brake.take(address);
+    const [person] = await this.db.query<{ id: number; password_hash: string }>(
+      "select id, password_hash from principals where email = $1 and kind = 'person' and revoked_at is null and password_hash is not null", [address],
+    );
+    if (!(await matches(input.password, person?.password_hash)) || !person) throw new WikiError(401, "The email or the password is wrong.");
+    this.brake.forget(address);
+    return session(this.db, person.id);
+  }
+
+  async account(id: number): Promise<{ email: string | null; has_password: boolean }> {
+    const [row] = await this.db.query<{ email: string | null; has_password: boolean }>("select email, password_hash is not null as has_password from principals where id = $1", [id]);
+    return row ?? { email: null, has_password: false };
+  }
+
+  /**
+   * Choose a password, and get a new session. Every other session ends, and so does the address
+   * or token that opened the first one: from here on the person signs in with the password.
+   * Only the owner gives emails, the owner's own too, since an email says who someone is.
+   */
+  async setPassword(user: Principal, input: { email?: string | undefined; current?: string | undefined; password: string }): Promise<string> {
+    const [row] = await this.db.query<{ email: string | null; password_hash: string | null }>("select email, password_hash from principals where id = $1 and kind = 'person'", [user.id]);
+    if (!row) throw new WikiError(403, "Only a person has a password.");
+    const key = `account ${user.id}`;
+    if (row.password_hash) {
+      this.brake.take(key);
+      if (!(await matches(input.current ?? "", row.password_hash))) throw new WikiError(403, "The current password is wrong.");
+      this.brake.forget(key);
+    }
+    const address = user.role === "owner" ? email(input.email ?? row.email ?? "") : row.email;
+    if (!address) throw new WikiError(409, user.role === "owner" ? "Give the email that you will sign in with." : "Your access has no email yet. Ask the owner of the wiki to give it one.");
+    const kept = await fingerprint(input.password);
+    await this.release(address);
+    return this.db.transaction(async (tx) => {
+      const rows = await tx.query(
+        `update principals set password_hash = $2, token_hash = $3, subject = case when email = $4 then subject end, email = $4 where id = $1
+         and not exists (select 1 from principals o where o.email = $4 and o.id <> $1) returning id`, [user.id, kept, hash(newToken()), address],
+      );
+      if (!rows.length) throw new WikiError(409, "Another person has this email.");
+      await tx.query("delete from sessions where principal_id = $1", [user.id]);
+      return session(tx, user.id);
+    });
+  }
+
+  /** A new address to sign in, for someone who lost the first or forgot the password. */
+  async renew(id: number): Promise<string> {
+    const token = newToken();
+    const rows = await this.db.query(
+      "update principals set token_hash = $2, password_hash = null where id = $1 and kind = 'person' and role <> 'owner' and revoked_at is null returning id", [id, hash(token)],
+    );
+    if (!rows.length) throw new WikiError(404, "There is no such person with access.");
+    await this.db.query("delete from sessions where principal_id = $1", [id]);
+    return token;
+  }
+
+  /** Whether anyone who opens the address reads the wiki, as a visitor. */
+  async isPublic(): Promise<boolean> {
+    return (await this.db.query("select 1 from settings where key = 'public' and value = 'yes'")).length > 0;
+  }
+
+  async setPublic(on: boolean): Promise<void> {
+    await this.db.query("insert into settings (key, value) values ('public', $1) on conflict (key) do update set value = excluded.value", [on ? "yes" : "no"]);
   }
 
   /** A revoked access keeps its email and identity, which stay refused until the owner gives them to someone. */
@@ -104,7 +171,7 @@ export class Principals {
 
   list() {
     return this.db.query(
-      `select ${COLUMNS}, email, created_at, revoked_at,
+      `select ${COLUMNS}, email, password_hash is not null as has_password, created_at, revoked_at,
         (select max(created_at) from tool_calls where principal_id = principals.id) as last_call
        from principals order by revoked_at nulls first, id`,
     );
@@ -171,13 +238,14 @@ export class Principals {
     if (!rows.length) throw new WikiError(404, "This folder is not closed.");
   }
 
-  /** The owner on the first run, or a new token for it. Returns null when nothing was asked. */
+  /** The owner on the first run, or a new token for one who lost the password. Returns null when nothing was asked. */
   async ownerToken(renew: boolean): Promise<string | null> {
     const [owner] = await this.db.query<{ id: number }>("select id from principals where role = 'owner' order by id limit 1");
     if (!owner) return (await this.create({ name: process.env.WIKI_OWNER ?? "owner", kind: "person", role: "owner" })).token;
     if (!renew) return null;
     const token = newToken();
-    await this.db.query("update principals set token_hash = $1 where id = $2", [hash(token), owner.id]);
+    await this.db.query("update principals set token_hash = $1, password_hash = null where id = $2", [hash(token), owner.id]);
+    await this.db.query("delete from sessions where principal_id = $1", [owner.id]);
     return token;
   }
 
@@ -193,6 +261,13 @@ export class Principals {
        from tool_calls c join principals p on p.id = c.principal_id order by c.id desc limit 100`,
     );
   }
+}
+
+async function session(db: Queries, id: number): Promise<string> {
+  const token = newToken();
+  await db.query("delete from sessions where expires_at < now()");
+  await db.query("insert into sessions (principal_id, token_hash, expires_at) values ($1, $2, now() + interval '30 days')", [id, hash(token)]);
+  return token;
 }
 
 function email(input: string): string | null {

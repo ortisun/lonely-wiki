@@ -17,8 +17,9 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
     const missing = "status" in error && error.status === 404;
     return (
       <main className="screen">
-        <h1>{missing ? "This page is not written yet" : "The page could not be loaded"}</h1>
+        <h1>{!missing ? "The page could not be loaded" : me.visitor ? "Nothing is published here" : "This page is not written yet"}</h1>
         <p>{missing ? <>Nothing is at <code>{path}</code>.</> : error.message}</p>
+        {missing && me.visitor && <p>If you have access to this wiki, <a href="/sign-in">sign in</a>: some pages are not public.</p>}
         {missing && me.can.propose && <a className="button primary" href={newUrl(path)}>Write it</a>}
       </main>
     );
@@ -33,7 +34,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
           <h1>{shown.title}</h1>
           <div className="actions">
             {writable && <a className="button" href={editUrl(shown.path)}>Edit</a>}
-            <a className="button quiet-button" href={historyUrl(shown.path)}>History</a>
+            {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}>History</a>}
             <a className="button quiet-button" href={`/graph?around=${encodeURIComponent(shown.path)}`}>Graph</a>
             {writable && <>
               <button className="quiet-button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? null : "move")}>Move</button>
@@ -44,7 +45,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
           {shown.deleted && <p className="notice">This document was deleted. Its <a href={historyUrl(shown.path)}>history</a> can restore it.</p>}
         </header>
         {shown.kind === "page" ? <PageBody html={withoutTitle(shown)} /> : <div className="sheet"><DiagramView {...shown} /></div>}
-        <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} />
+        {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} />}
       </article>
       <aside className="margin" aria-label="About this document">
         <Connections links={shown.links} backlinks={shown.backlinks} />

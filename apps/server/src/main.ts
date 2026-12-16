@@ -1,5 +1,5 @@
 // `node apps/server/src/main.ts` starts the wiki. `--sign-in` also prints a new address for
-// the owner to sign in, which ends the sessions made with the one before. `--example` runs a
+// the owner to sign in, and forgets the password and the sessions of before. `--example` runs a
 // wiki apart, in `data/example`, filled with the documents of `examples/`.
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
@@ -30,7 +30,7 @@ const token = await principals.ownerToken(process.argv.includes("--sign-in"));
 if (example) await fill(wiki, principals);
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () => {
-  const address = `http://${config.host}:${config.port}`;
+  const { address } = config;
   console.log(`lonely-wiki is at ${address}`);
   follow();
   if (token) console.log(`Sign in as the owner: ${address}/sign-in#${token}`);
