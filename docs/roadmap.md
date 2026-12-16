@@ -15,3 +15,4 @@ Nothing is promised. What use shows comes next: the first weeks with real pages 
 *   An image is stored in the database, up to 8 MiB with its encoding.
 *   The search by meaning was tested with a stand-in for the model, and the sign-in with a stand-in for the provider. Neither was tried with a real service yet.
 *   Comments are not in the export or in the mirror.
+*   On a phone held upright, a story can lose its labels. The player always draws a scene of 1920 by 1080 and leaves out letters smaller than 6 pixels, and a frame 348 pixels wide makes most of them smaller. A taller frame does not help. The outline of the player still names everything. The correction belongs to lonely-chart.
