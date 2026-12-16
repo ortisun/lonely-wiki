@@ -49,7 +49,8 @@ describe("the API", () => {
   it("answers a conflict with what is wrong", async () => {
     const body = { message: "x", publish: true, edits: [{ action: "write", path: "a.md", content: "x" }] };
     await post("/api/changes", body);
-    const response = await post("/api/changes", body);
+    expect((await post("/api/changes", body)).status).toBe(409);
+    const response = await post("/api/changes", { ...body, edits: [{ action: "write", path: "a.md", content: "y" }] });
     expect(response.status).toBe(422);
     expect((await response.json()).details[0].problems[0]).toMatch(/exists/);
   });

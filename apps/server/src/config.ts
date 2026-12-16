@@ -2,16 +2,21 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "../../..");
-// The sibling checkout of lonely-chart, when its command line is built.
-const sibling = join(root, "../lonely-chart/target/release/lonely-chart");
+const data = process.env.WIKI_DATA ?? join(root, "data");
+// A command line of lonely-chart put beside the data, or the one built in a sibling checkout.
+const lonelyChart = [join(data, "bin/lonely-chart"), join(root, "../lonely-chart/target/release/lonely-chart")].find((file) => existsSync(file));
 
 export const config = {
   port: Number(process.env.PORT ?? 4780),
   /** Only this machine, unless the installation says otherwise. */
   host: process.env.HOST ?? "127.0.0.1",
   databaseUrl: process.env.DATABASE_URL,
-  data: process.env.WIKI_DATA ?? join(root, "data"),
-  lonelyChart: process.env.LONELY_CHART_BIN ?? (existsSync(sibling) ? sibling : undefined),
+  data,
+  lonelyChart: process.env.LONELY_CHART_BIN ?? lonelyChart,
+  /** A folder of its own, where each change becomes a commit of git. */
+  mirror: process.env.WIKI_MIRROR,
+  /** Whether each commit also goes to the remote `origin` of that folder. */
+  mirrorPush: process.env.WIKI_MIRROR_PUSH === "1",
   drawio: process.env.DRAWIO_URL,
   web: join(root, "apps/web/dist"),
 };

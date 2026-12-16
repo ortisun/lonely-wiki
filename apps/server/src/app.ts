@@ -8,8 +8,10 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 
 import { WikiError } from "./errors.ts";
+import { zipOf } from "./files.ts";
 import { type Find, renderPage } from "./markdown.ts";
 import { handleMcp } from "./mcp.ts";
+import type { Mirror } from "./mirror.ts";
 import { type Principal, type Principals, ROLES, atLeast, requireRole } from "./principals.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
@@ -32,9 +34,10 @@ export interface AppOptions {
   web: string;
   /** The address of the draw.io that this installation runs, if any. */
   drawio?: string | undefined;
+  mirror?: Mirror | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror }: AppOptions) {
   const app = new Hono<{ Variables: { user: Principal } }>();
   const drawioOrigin = drawio ? new URL(drawio).origin : "";
   // Only this server, and the draw.io of the installation in a frame: opening a page never
@@ -147,12 +150,20 @@ export function createApp({ wiki, principals, web, drawio }: AppOptions) {
   });
   app.get("/api/search", async (c) => c.json(await wiki.search(c.req.query("q") ?? "")));
   app.get("/api/graph", async (c) => c.json(await wiki.graph()));
-  app.get("/api/upkeep", async (c) => c.json(await wiki.upkeep()));
+  app.get("/api/upkeep", async (c) => c.json({ ...(await wiki.upkeep()), mirror: mirror?.problem ?? "" }));
+  app.get("/api/export", async (c) => c.body(await zipOf(await wiki.contents()), 200, {
+    "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="wiki-${new Date().toISOString().slice(0, 10)}.zip"`,
+  }));
 
   app.get("/api/changes", async (c) => c.json(await wiki.changes(c.req.query("status"))));
   app.post("/api/changes", async (c) => {
     const input = changeSchema.parse(await c.req.json());
     return c.json(await wiki.submit(c.get("user"), { ...input, edits: input.edits as EditInput[] }));
+  });
+  app.post("/api/check", async (c) => {
+    requireRole(c.get("user"), "proposer");
+    const { edits } = changeSchema.pick({ edits: true }).parse(await c.req.json());
+    return c.json(await wiki.check(edits as EditInput[]));
   });
   app.get("/api/changes/:id", async (c) => c.json(await wiki.change(number(c.req.param("id")))));
   app.post("/api/changes/:id/:decision{approve|reject}", async (c) => {

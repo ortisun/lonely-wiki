@@ -21,9 +21,10 @@ Each prints the address to sign in. Open it once; the browser remembers. To get 
 
 | Variable | What it does | Without it |
 |---|---|---|
-| `LONELY_CHART_BIN` | The command line of lonely-chart, which checks and builds stories | Uses `../lonely-chart/target/release/lonely-chart` when it exists. Otherwise stories are saved, unchecked, and do not play |
+| `LONELY_CHART_BIN` | The command line of lonely-chart, which checks and builds stories | Uses `data/bin/lonely-chart`, then `../lonely-chart/target/release/lonely-chart`, when one exists. Otherwise stories are saved, unchecked, and do not play |
 | `DRAWIO_URL` | A draw.io of your own, such as `http://localhost:8088` after `docker compose up -d drawio` | draw.io diagrams are saved and searched, not drawn |
 | `DATABASE_URL` | A PostgreSQL server | PGlite, in `data/db`, for one process |
+| `WIKI_MIRROR` | A folder of its own, where each published change becomes a commit of git with its author and its day. `WIKI_MIRROR_PUSH=1` also pushes to the remote `origin` you give that folder | No mirror |
 | `HOST`, `PORT` | Where it listens | `127.0.0.1`, `4780` |
 | `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, and the name of the first person | `data`, `owner` |
 

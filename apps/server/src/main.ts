@@ -8,6 +8,7 @@ import { createApp } from "./app.ts";
 import { config } from "./config.ts";
 import { openDb } from "./db.ts";
 import { fill } from "./example.ts";
+import { Mirror } from "./mirror.ts";
 import { Principals } from "./principals.ts";
 import { Stories } from "./stories.ts";
 import { Wiki } from "./wiki.ts";
@@ -18,13 +19,16 @@ const db = await openDb({ url: example ? undefined : config.databaseUrl, folder:
 const principals = new Principals(db);
 const stories = new Stories({ command: config.lonelyChart, cache: join(data, "stories") });
 const wiki = new Wiki(db, stories);
-const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio });
+const mirror = config.mirror && !example ? new Mirror(wiki, { folder: config.mirror, push: config.mirrorPush }) : undefined;
+if (mirror) wiki.onPublished = () => void mirror.sync();
+const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror });
 const token = await principals.ownerToken(process.argv.includes("--sign-in"));
 if (example) await fill(wiki, principals);
 
 const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, () => {
   const address = `http://${config.host}:${config.port}`;
   console.log(`lonely-wiki is at ${address}`);
+  void mirror?.sync();
   if (token) console.log(`Sign in as the owner: ${address}/sign-in#${token}`);
   if (!stories.available) console.log("The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.");
   if (!config.drawio) console.log("DRAWIO_URL is not set: draw.io diagrams show their words only.");
