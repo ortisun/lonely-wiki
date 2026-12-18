@@ -10,8 +10,10 @@ The wiki is a web server. On your machine it serves only you. This page puts it 
 
 ## Start it
 
+Until the first release, the wiki is in the branch `develop`. The repository is private, so the server needs a key that reads it, or the files sent from your machine: `git archive develop | ssh server 'mkdir -p lonely-wiki && tar -x -C lonely-wiki'`.
+
 ```bash
-git clone https://github.com/ortisun/lonely-wiki.git
+git clone --branch develop https://github.com/ortisun/lonely-wiki.git
 cd lonely-wiki/deploy
 cp .env.example .env      # write the two names, your name and a password for the database
 docker compose up -d --build
