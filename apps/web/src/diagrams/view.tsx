@@ -5,6 +5,7 @@ import { Component, type ReactNode, Suspense, createContext, lazy, useContext, u
 
 import { type OutgoingLink, type Story, get, post, query } from "../api.ts";
 import { useTheme } from "../theme.ts";
+import { t } from "../words.ts";
 
 const ExcalidrawView = lazy(() => import("./excalidraw-view.tsx"));
 const BpmnView = lazy(() => import("./bpmn-view.tsx"));
@@ -25,7 +26,7 @@ export interface DiagramProps {
 export function DiagramView(props: DiagramProps) {
   return (
     <Guard key={props.content} what={props.title}>
-      <Suspense fallback={<p className="quiet diagram-wait">Loading the diagram…</p>}>
+      <Suspense fallback={<p className="quiet diagram-wait">{t("Loading the diagram…")}</p>}>
         <Drawn {...props} />
       </Suspense>
     </Guard>
@@ -48,7 +49,7 @@ function Drawn({ kind, path, title, content, links }: DiagramProps) {
 export function MermaidPreview({ title, content }: { title: string; content: string }) {
   return (
     <Guard what={title}>
-      <Suspense fallback={<p className="quiet diagram-wait">Loading the diagram…</p>}>
+      <Suspense fallback={<p className="quiet diagram-wait">{t("Loading the diagram…")}</p>}>
         <MermaidView title={title} content={content} />
       </Suspense>
     </Guard>
@@ -69,13 +70,13 @@ export function StoryView({ path, title, content }: { path: string; title: strin
     return () => { current = false; };
   }, [path, content, visiting]);
   if (error) return <p className="problem" role="alert">{error}</p>;
-  if (!story) return <p className="quiet diagram-wait">Building the story…</p>;
+  if (!story) return <p className="quiet diagram-wait">{t("Building the story…")}</p>;
   if (story.state === "ready") {
     return <StoryFrame title={title} address={`/render/${story.hash}?theme=${theme}`} />;
   }
   return (
     <div className="story-text">
-      <p className="problem">{story.state === "refused" ? "The story has an error, so it cannot play." : "The story cannot play here."}</p>
+      <p className="problem">{story.state === "refused" ? t("The story has an error, so it cannot play.") : t("The story cannot play here.")}</p>
       <pre className="source">{story.diagnostics}</pre>
     </div>
   );
@@ -110,6 +111,6 @@ class Guard extends Component<{ what: string; children: ReactNode }, { error: Er
   }
   override render() {
     if (!this.state.error) return this.props.children;
-    return <p className="problem" role="alert">{this.props.what} cannot be drawn: {this.state.error.message}</p>;
+    return <p className="problem" role="alert">{t("{what} cannot be drawn: {error}", { what: this.props.what, error: this.state.error.message })}</p>;
   }
 }

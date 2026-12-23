@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { get } from "./api.ts";
+import { locale } from "./words.ts";
 
 export interface Loaded<T> {
   data: T | null;
@@ -73,8 +74,8 @@ export function useTitle(title: string): void {
   }, [title]);
 }
 
-const formatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const formatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 export const when = (value: string): string => formatter.format(new Date(value));
-const days = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
 /** The day alone, where the hour would be noise. */
 export const day = (value: string): string => days.format(new Date(value));

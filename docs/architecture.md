@@ -19,6 +19,7 @@ flowchart LR
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
+| `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
 
 ## How a save works
 

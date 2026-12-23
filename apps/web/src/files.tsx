@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { type DocumentEntry, type Edit, type EditReport, type Me, post, submit } from "./api.ts";
 import { useAction, useTitle } from "./hooks.ts";
 import { go, pageUrl } from "./router.tsx";
+import { plural, t } from "./words.ts";
 
 /** What one change holds at most, in edits and in characters, under the limits of the server. */
 const MOST_EDITS = 100;
@@ -25,7 +26,7 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
   const [plan, setPlan] = useState<Plan | null>(null);
   const [progress, setProgress] = useState("");
   const { busy, error, run } = useAction();
-  useTitle("Import and export");
+  useTitle(t("Import and export"));
 
   const read = (files: File[]) => run(async () => {
     setPlan(null);
@@ -36,12 +37,12 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
     const edits: Edit[] = [];
     const ignored: string[] = [];
     for (const [index, file] of files.entries()) {
-      setProgress(`Reading ${index + 1} of ${files.length}`);
+      setProgress(t("Reading {index} of {total}", { index: index + 1, total: files.length }));
       const inside = file.webkitRelativePath.split("/").slice(1).join("/");
       // A part that starts with a dot is the business of another tool, such as .git or .obsidian.
       if (inside.split("/").some((part) => part.startsWith("."))) continue;
       const checked = checkPath(prefix ? `${prefix}/${inside}` : inside);
-      if ("problem" in checked) { ignored.push(`${inside}: ${kindOf(inside) ? checked.problem : "not a kind the wiki keeps"}`); continue; }
+      if ("problem" in checked) { ignored.push(`${inside}: ${kindOf(inside) ? checked.problem : t("not a kind the wiki keeps")}`); continue; }
       const known = current.get(checked.path.toLowerCase());
       edits.push({
         action: "write", path: known?.path ?? checked.path, content: kindOf(checked.path) === "image" ? await base64(file) : await file.text(),
@@ -51,7 +52,7 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
     const batches = inBatches(edits);
     const reports: EditReport[] = [];
     for (const batch of batches) {
-      setProgress(`Checking ${reports.length + batch.length} of ${edits.length}`);
+      setProgress(t("Checking {done} of {total}", { done: reports.length + batch.length, total: edits.length }));
       reports.push(...await post<EditReport[]>("/check", { edits: batch }));
     }
     setProgress("");
@@ -63,8 +64,11 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
     const batches = found.batches.map((batch) => batch.filter((edit) => good.has(edit.path))).filter((batch) => batch.length);
     let last = { id: 0 };
     for (const [index, batch] of batches.entries()) {
-      setProgress(`Saving part ${index + 1} of ${batches.length}`);
-      last = await submit(`Import ${found.folder}${batches.length > 1 ? `, part ${index + 1} of ${batches.length}` : ""}`, batch, publish);
+      setProgress(t("Saving part {index} of {total}", { index: index + 1, total: batches.length }));
+      const message = batches.length > 1
+        ? t("Import {folder}, part {index} of {total}", { folder: found.folder, index: index + 1, total: batches.length })
+        : t("Import {folder}", { folder: found.folder });
+      last = await submit(message, batch, publish);
       onChanged();
     }
     setProgress("");
@@ -74,36 +78,40 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
   const count = (does: EditReport["does"]) => plan?.reports.filter((one) => one.does === does && !one.problems.length).length ?? 0;
   const refused = plan?.reports.filter((one) => one.problems.length) ?? [];
   const ready = count("create") + count("edit");
+  const counted = { created: count("create"), changed: count("edit"), same: count("nothing"), refused: refused.length, ignored: plan?.ignored.length ?? 0 };
   return (
     <main className="screen">
-      <h1>Import and export</h1>
-      <h2>Export</h2>
-      <p>One zip with every document at its path, as a file that its own tool opens: Markdown, LCL, Excalidraw, draw.io, BPMN and images. It holds the current versions, without the history.</p>
-      <p><a className="button" href="/api/export" download>Download the wiki</a></p>
+      <h1>{t("Import and export")}</h1>
+      <h2>{t("Export")}</h2>
+      <p>{t("One zip with every document at its path, as a file that its own tool opens: Markdown, LCL, Excalidraw, draw.io, BPMN and images. It holds the current versions, without the history.")}</p>
+      <p><a className="button" href="/api/export" download>{t("Download the wiki")}</a></p>
       {me.can.propose && <>
-        <h2>Import</h2>
-        <p>Choose a folder of files, such as a vault of Obsidian. You see what would change before anything is saved. Nothing is deleted.</p>
+        <h2>{t("Import")}</h2>
+        <p>{t("Choose a folder of files, such as a vault of Obsidian. You see what would change before anything is saved. Nothing is deleted.")}</p>
         <form className="panel stack" onSubmit={(event) => { event.preventDefault(); input.current?.click(); }}>
-          <label>Put it under this folder of the wiki<input value={under} onChange={(event) => setUnder(event.target.value)} placeholder="Leave empty for the top" spellCheck={false} /></label>
-          <input ref={input} type="file" hidden multiple {...{ webkitdirectory: "" }} aria-label="Folder to import"
+          <label>{t("Put it under this folder of the wiki")}<input value={under} onChange={(event) => setUnder(event.target.value)} placeholder={t("Leave empty for the top")} spellCheck={false} /></label>
+          <input ref={input} type="file" hidden multiple {...{ webkitdirectory: "" }} aria-label={t("Folder to import")}
             onChange={(event) => { void read([...(event.target.files ?? [])]); event.target.value = ""; }} />
-          <div className="actions"><button className={plan ? "" : "primary"} disabled={busy}>Choose a folder…</button></div>
+          <div className="actions"><button className={plan ? "" : "primary"} disabled={busy}>{t("Choose a folder…")}</button></div>
           {progress && <p className="quiet" role="status">{progress}…</p>}
           {error && <pre className="problem" role="alert">{error}</pre>}
         </form>
         {plan && (
-          <section aria-label="What the import does">
+          <section aria-label={t("What the import does")}>
             <h3>{plan.folder}</h3>
-            <p>{count("create")} new, {count("edit")} changed, {count("nothing")} the same{refused.length > 0 && `, ${refused.length} refused`}{plan.ignored.length > 0 && `, ${plan.ignored.length} ignored`}.</p>
+            <p>{counted.refused && counted.ignored ? t("{created} new, {changed} changed, {same} the same, {refused} refused, {ignored} ignored.", counted)
+              : counted.refused ? t("{created} new, {changed} changed, {same} the same, {refused} refused.", counted)
+                : counted.ignored ? t("{created} new, {changed} changed, {same} the same, {ignored} ignored.", counted)
+                  : t("{created} new, {changed} changed, {same} the same.", counted)}</p>
             {ready > 0 ? (
               <div className="actions">
-                {me.can.publish && <button className="primary" disabled={busy} onClick={() => void bring(plan, true)}>Publish {ready} {ready === 1 ? "document" : "documents"}</button>}
-                <button className={me.can.publish ? "" : "primary"} disabled={busy} onClick={() => void bring(plan, false)}>Propose</button>
+                {me.can.publish && <button className="primary" disabled={busy} onClick={() => void bring(plan, true)}>{plural(ready, "Publish {count} document", "Publish {count} documents")}</button>}
+                <button className={me.can.publish ? "" : "primary"} disabled={busy} onClick={() => void bring(plan, false)}>{t("Propose")}</button>
               </div>
-            ) : <p className="quiet">There is nothing to bring.</p>}
-            {refused.length > 0 && <><h3>Refused</h3><ul className="results">{refused.map((one) => <li key={one.path}><code>{one.path}</code><pre className="problem">{one.problems.join("\n")}</pre></li>)}</ul></>}
-            {plan.ignored.length > 0 && <details><summary>Ignored</summary><ul>{plan.ignored.map((one) => <li key={one}>{one}</li>)}</ul></details>}
-            <details open={plan.reports.length <= 20}><summary>Every document</summary>
+            ) : <p className="quiet">{t("There is nothing to bring.")}</p>}
+            {refused.length > 0 && <><h3>{t("Refused")}</h3><ul className="results">{refused.map((one) => <li key={one.path}><code>{one.path}</code><pre className="problem">{one.problems.join("\n")}</pre></li>)}</ul></>}
+            {plan.ignored.length > 0 && <details><summary>{t("Ignored")}</summary><ul>{plan.ignored.map((one) => <li key={one}>{one}</li>)}</ul></details>}
+            <details open={plan.reports.length <= 20}><summary>{t("Every document")}</summary>
               <ul className="results">{plan.reports.filter((one) => !one.problems.length).map((one) => <li key={one.path}>{one.does === "create" ? one.path : <a href={pageUrl(one.path)}>{one.path}</a>} <span className="quiet">{DOES[one.does]}</span></li>)}</ul>
             </details>
           </section>
@@ -113,7 +121,7 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
   );
 }
 
-const DOES = { create: "new", edit: "changed", move: "moved", delete: "deleted", nothing: "the same" } as const;
+const DOES = { create: t("new"), edit: t("changed"), move: t("moved"), delete: t("deleted"), nothing: t("the same") } as const;
 
 function inBatches(edits: readonly Edit[]): Edit[][] {
   const batches: Edit[][] = [];
@@ -131,7 +139,7 @@ function base64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(reader.error ?? new Error(`${file.name} cannot be read.`));
+    reader.onerror = () => reject(reader.error ?? new Error(t("{name} cannot be read.", { name: file.name })));
     reader.readAsDataURL(file);
   });
 }

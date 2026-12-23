@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { t } from "./words.ts";
+
 const listeners = new Set<() => void>();
 let unsaved = false;
 
@@ -7,7 +9,7 @@ let unsaved = false;
 export function setUnsaved(value: boolean): void {
   unsaved = value;
 }
-const mayLeave = (): boolean => !unsaved || window.confirm("Leave without saving what you wrote?");
+const mayLeave = (): boolean => !unsaved || window.confirm(t("Leave without saving what you wrote?"));
 
 export function go(to: string, options: { replace?: boolean } = {}): void {
   if (!mayLeave()) return;

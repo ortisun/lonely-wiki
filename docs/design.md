@@ -35,6 +35,50 @@ The mark of the wiki is a circle and a square joined by a line: a page and a dia
 
 The icons are drawn for the wiki on a grid of 16, with square ends, as the mark. An icon stands beside its words. A button with an icon alone has its name in `aria-label` and in `title`.
 
+## Two languages
+
+The screens speak English and Brazilian Portuguese. The first time, the wiki takes the first language that the browser asks for: Portuguese when it is `pt`, such as `pt-BR`, and English for any other. A person changes it with the switch "English / Português", in **Your account** and under the form of the sign-in page. Each language carries its own name there, so whoever reads only one of them finds it. The browser keeps the choice, and the page loads again in the other language.
+
+The code is `apps/web/src/words.ts`, and the Portuguese is `apps/web/src/words.pt.ts`. The rules, for whoever changes a screen:
+
+*   **The English sentence is the key.** A screen writes `t("Recent changes")`, and the dictionary holds `"Recent changes": "Mudanças recentes"`. No sentence gets an invented name, so the source reads as the screen does, and a sentence without an entry still shows in English.
+*   **Every sentence of the screens goes through `t`, `plural` or `rich`.** That is the text, an `aria-label`, a `title`, a `placeholder`, an `alt`, the title of the window, an error or an empty state that the screens write, and the message of a change that the screens write for the person, such as "Move a.md to b.md". A value takes the place of a name between braces: `t("Loading {path}…", { path })`.
+*   **A sentence with an element inside is one entry.** Portuguese does not order its words as English does, so a sentence is never joined from pieces. `rich` puts an element where a name is, and gives the words between two tags to a function:
+
+    ```tsx
+    rich("Nothing is at {path}.", { path: <code>{path}</code> })
+    rich("The wiki is empty. <link>Write the first page</link>.", { link: (words) => <a href="/new">{words}</a> })
+    ```
+
+*   **A sentence that counts uses `plural`,** with one entry for each form: `plural(count, "{count} document", "{count} documents")`. The language decides which numbers are one. In Portuguese zero is, so the screens say "0 documento".
+*   **One English word with two meanings gets a note after a bar.** "Change" is a noun above a column, "Mudança", and a verb on a button, "Trocar". The button writes `t("Change|verb")`, and the note is never shown.
+*   **A name that the server or the core gives in English is translated where it is shown:** the kinds of document, the relations that the wiki finds by itself and the roles, all in `kind-names.ts`.
+*   **Dates and numbers take `locale`,** which is `pt-BR` or `en-US`.
+*   **One word for one thing.** The words of the table below are used everywhere, and a sentence that needs another word adds it to the table.
+
+| English | Portuguese | English | Portuguese |
+|---|---|---|---|
+| change | mudança | page | página |
+| revision | revisão | diagram | diagrama |
+| proposal | proposta | story | história |
+| Review | Para revisar | folder | pasta |
+| Publish | Publicar | path | caminho |
+| Propose | Propor | kind | tipo |
+| Discard | Descartar | link | link |
+| Delete | Excluir | Links to | Aponta para |
+| Move | Mover | Linked from | Apontado por |
+| Upkeep | Manutenção | Embeds | Embute |
+| Search | Buscar | comment | comentário |
+| Sign in, Sign out | Entrar, Sair | owner, editor | dono, editor |
+| Access | Acesso | proposer, reader | proponente, leitor |
+| Graph | Grafo | visitor, agent | visitante, agente |
+
+What is not translated: the content of a document, the names of products and formats, the blank document that a new one starts from, and what the server says (see the known limits in [the roadmap](roadmap.md)). Excalidraw and draw.io are told the language and speak it. The palette of BPMN, the search of the text editor and the player of lonely-chart speak English.
+
+`apps/web/test/words.test.ts` reads the source of the screens and refuses a sentence without its Portuguese, an entry that no screen says, and an entry whose names between braces or tags differ from those of its key. It finds a sentence by its place, so the first argument of `t` and `rich`, and the two forms of `plural`, are written there between double quotes, never as a variable.
+
+A third language enters in three places: its code in the type `Language` and its row in the table `LANGUAGES` of `words.ts`, with its own name, its locale and its dictionary; a file `words.<code>.ts` with the same keys as `words.pt.ts`; and that dictionary in the test, which then holds it to the same rules. The switch shows every language of the table. A language that counts in more than two forms, such as Russian, needs `plural` to take one sentence for each form first.
+
 ## The sidebar
 
 It is on every screen, in this order: the mark, the search, where things happen (recent changes, review, graph), the documents, what the owner and the editors manage, and who is signed in. The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. On a phone it opens from the Menu button at the thumb, and Escape closes it.

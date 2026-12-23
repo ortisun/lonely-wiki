@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { OutgoingLink } from "../api.ts";
 import { useTheme } from "../theme.ts";
+import { t } from "../words.ts";
 import { addressIn } from "./links.ts";
 
 export default function ExcalidrawView({ title, content, links }: { title: string; content: string; links: readonly OutgoingLink[] }) {
@@ -42,7 +43,7 @@ export default function ExcalidrawView({ title, content, links }: { title: strin
   }, [content, links, theme, title]);
   return (
     <>
-      {error && <p className="problem" role="alert">The drawing cannot be shown: {error}</p>}
+      {error && <p className="problem" role="alert">{t("The drawing cannot be shown: {error}", { error })}</p>}
       <div className="drawing" ref={place} />
     </>
   );

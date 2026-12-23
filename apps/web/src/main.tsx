@@ -24,6 +24,8 @@ import { AccountScreen, SignIn } from "./account.tsx";
 import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-screens.tsx";
 import { go, pageUrl, useLocation } from "./router.tsx";
 import { useTheme } from "./theme.ts";
+import { roleName } from "./kind-names.ts";
+import { t } from "./words.ts";
 
 function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -34,7 +36,7 @@ function App() {
       (error: Error) => setState(error instanceof ApiError && error.status === 401 ? "out" : "failed"));
   }, []);
   if (state === "loading") return null;
-  if (state === "failed") return <main className="sign-in"><h1>The wiki does not answer</h1><p>Check that its server is running.</p><button onClick={() => location.reload()}>Try again</button></main>;
+  if (state === "failed") return <main className="sign-in"><h1>{t("The wiki does not answer")}</h1><p>{t("Check that its server is running.")}</p><button onClick={() => location.reload()}>{t("Try again")}</button></main>;
   const signedOut = state === "out" || !me;
   if (signedOut || pathname === "/sign-in" || (me.visitor && !FOR_VISITORS.has(split(pathname)[0]))) {
     return <SignIn visitor={Boolean(me?.visitor)} onSignedIn={(user, next) => { setMe(user); setState("in"); go(next, { replace: true }); }} />;
@@ -80,7 +82,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
   const home = list.find((one) => one.path.toLowerCase() === "home.md")?.path;
   const screen = () => {
     switch (section) {
-      case "": return documents.data === null && !documents.error ? null : home ? <DocumentScreen key={home} path={home} me={me} onChanged={changed} /> : me.visitor ? <main className="screen"><h1>Welcome</h1><p>This wiki has no first page yet. Its documents are in the list.</p></main> : <ChangesScreen status={null} />;
+      case "": return documents.data === null && !documents.error ? null : home ? <DocumentScreen key={home} path={home} me={me} onChanged={changed} /> : me.visitor ? <main className="screen"><h1>{t("Welcome")}</h1><p>{t("This wiki has no first page yet. Its documents are in the list.")}</p></main> : <ChangesScreen status={null} />;
       case "w": return <DocumentScreen key={rest} path={rest} me={me} onChanged={changed} />;
       case "edit": return <EditScreen key={rest} path={rest} me={me} documents={list} onChanged={changed} />;
       case "history": return <HistoryScreen key={rest} path={rest} me={me} onChanged={changed} />;
@@ -94,50 +96,50 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
       case "account": return <AccountScreen me={me} onMe={onMe} />;
       case "access": return <AccessScreen provider={me.provider} />;
-      default: return <main className="screen"><h1>Nothing is at this address</h1><p><a href="/">Go to the first page</a></p></main>;
+      default: return <main className="screen"><h1>{t("Nothing is at this address")}</h1><p><a href="/">{t("Go to the first page")}</a></p></main>;
     }
   };
   const link = (to: string, label: string, icon: IconName, count?: number) => (
-    <a href={to} aria-current={pathname === to ? "page" : undefined}><Icon name={icon} /><span>{label}</span>{count ? <strong className="count" aria-label={`${count} waiting`}>{count}</strong> : null}</a>
+    <a href={to} aria-current={pathname === to ? "page" : undefined}><Icon name={icon} /><span>{label}</span>{count ? <strong className="count" aria-label={t("{count} waiting", { count })}>{count}</strong> : null}</a>
   );
   return (
     <div className={`shell ${open ? "menu-open" : ""}`}>
-      <button ref={menu} className="menu-button" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} />{open ? "Close" : "Menu"}</button>
-      <nav id="sidebar" aria-label="Wiki">
+      <button ref={menu} className="menu-button" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} />{open ? t("Close") : t("Menu")}</button>
+      <nav id="sidebar" aria-label={t("Wiki")}>
         <a className="brand" href="/"><Mark />lonely-wiki</a>
         <div className="search">
           <Icon name="search" />
-          <input ref={field} type="search" aria-label="Search the wiki" placeholder="Search" key={pathname === "/search" ? "searching" : "idle"} defaultValue={words} autoFocus={pathname === "/search"}
+          <input ref={field} type="search" aria-label={t("Search the wiki")} placeholder={t("Search")} key={pathname === "/search" ? "searching" : "idle"} defaultValue={words} autoFocus={pathname === "/search"}
             onChange={(event) => go(`/search?q=${encodeURIComponent(event.target.value)}`, { replace: pathname === "/search" })} />
           <kbd aria-hidden="true">{SHORTCUT}</kbd>
         </div>
         <div className="group">
-          {!me.visitor && link("/recent", "Recent changes", "recent")}
-          {!me.visitor && link("/review", "Review", "review", waiting.data?.length)}
-          {link("/graph", "Graph", "graph")}
+          {!me.visitor && link("/recent", t("Recent changes"), "recent")}
+          {!me.visitor && link("/review", t("Review"), "review", waiting.data?.length)}
+          {link("/graph", t("Graph"), "graph")}
         </div>
         <div className="group tree">
-          <p className="group-name">Documents {me.can.propose && <a className="add" href="/new"><Icon name="plus" size={14} />New</a>}</p>
+          <p className="group-name">{t("Documents")} {me.can.propose && <a className="add" href="/new"><Icon name="plus" size={14} />{t("New")}</a>}</p>
           {documents.error && <p className="problem">{documents.error.message}</p>}
           {documents.data && <Tree documents={list} current={section === "w" || section === "edit" || section === "history" ? rest : section === "" ? (home ?? "") : ""} />}
         </div>
         {!me.visitor && (
           <div className="group">
-            <p className="group-name">Manage</p>
-            {link("/upkeep", "Upkeep", "upkeep")}
-            {link("/files", "Import and export", "files")}
-            {me.can.manage && link("/access", "Access", "access")}
+            <p className="group-name">{t("Manage")}</p>
+            {link("/upkeep", t("Upkeep"), "upkeep")}
+            {link("/files", t("Import and export"), "files")}
+            {me.can.manage && link("/access", t("Access"), "access")}
           </div>
         )}
         <div className="foot">
-          {me.visitor ? <a className="who" href="/sign-in"><span className="avatar"><Icon name="enter" /></span><span className="who-name">Sign in</span></a> : (
-            <a className="who" href="/account" aria-current={pathname === "/account" ? "page" : undefined} title="Your account">
+          {me.visitor ? <a className="who" href="/sign-in"><span className="avatar"><Icon name="enter" /></span><span className="who-name">{t("Sign in")}</span></a> : (
+            <a className="who" href="/account" aria-current={pathname === "/account" ? "page" : undefined} title={t("Your account")}>
               <span className="avatar" aria-hidden="true">{me.name.slice(0, 1).toUpperCase()}</span>
-              <span className="who-name">{me.name}<small>{me.role}</small></span>
+              <span className="who-name">{me.name}<small>{roleName(me.role)}</small></span>
             </a>
           )}
-          <button className="icon-button" onClick={toggleTheme} aria-label={theme === "dark" ? "Light theme" : "Dark theme"} title={theme === "dark" ? "Light theme" : "Dark theme"}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
-          {!me.visitor && <button className="icon-button" aria-label={`Sign out ${me.name}`} title="Sign out" onClick={() => void remove("/session").then(() => location.assign("/"))}><Icon name="leave" /></button>}
+          <button className="icon-button" onClick={toggleTheme} aria-label={theme === "dark" ? t("Light theme") : t("Dark theme")} title={theme === "dark" ? t("Light theme") : t("Dark theme")}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
+          {!me.visitor && <button className="icon-button" aria-label={t("Sign out {name}", { name: me.name })} title={t("Sign out")} onClick={() => void remove("/session").then(() => location.assign("/"))}><Icon name="leave" /></button>}
         </div>
       </nav>
       <InPlaceDiagrams me={me} documents={list} onChanged={changed}>{screen()}</InPlaceDiagrams>
@@ -175,7 +177,7 @@ function Tree({ documents, current }: { documents: readonly DocumentEntry[]; cur
     }
     return top;
   }, [documents]);
-  if (!documents.length) return <p className="quiet">No documents yet.</p>;
+  if (!documents.length) return <p className="quiet">{t("No documents yet.")}</p>;
   return <Branch folder={root} current={current} />;
 }
 

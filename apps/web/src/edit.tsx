@@ -13,6 +13,7 @@ import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
 import { blank } from "./templates.ts";
+import { rich, t } from "./words.ts";
 
 const TextEditor = lazy(() => import("./text-editor.tsx"));
 
@@ -52,11 +53,11 @@ export function useOpened(path: string, mayPublish: boolean): { opened: Opened |
 
 export function EditScreen({ path, me, documents, onChanged }: { path: string; me: Me; documents: readonly DocumentEntry[]; onChanged: () => void }) {
   const { opened, problem, open } = useOpened(path, me.can.publish);
-  useTitle(`Edit ${nameOf(path)}`);
+  useTitle(t("Edit {name}", { name: nameOf(path) }));
   const kind = kindOf(path);
-  if (!kind) return <main className="screen"><h1>The wiki does not know this kind of file</h1><p><code>{path}</code> needs an extension such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd.</p></main>;
-  if (problem) return <main className="screen"><h1>The document could not be opened</h1><p>{problem}</p><button onClick={open}>Try again</button></main>;
-  if (!opened) return <main className="screen"><p className="quiet">Opening {path}…</p></main>;
+  if (!kind) return <main className="screen"><h1>{t("The wiki does not know this kind of file")}</h1><p>{rich("{path} needs an extension such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd.", { path: <code>{path}</code> })}</p></main>;
+  if (problem) return <main className="screen"><h1>{t("The document could not be opened")}</h1><p>{problem}</p><button onClick={open}>{t("Try again")}</button></main>;
+  if (!opened) return <main className="screen"><p className="quiet">{t("Opening {path}…", { path })}</p></main>;
   const isNew = opened.revision === null;
   return (
     <Editor key={`${path}:${opened.revision}`} path={path} kind={kind} opened={opened} documents={documents}
@@ -99,7 +100,7 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
   useEffect(clear, [clear, content]);
 
   const save = (publish: boolean) => run(async () => {
-    const result = await submit(message.trim() || `${isNew ? "Create" : "Edit"} ${path}`,
+    const result = await submit(message.trim() || (isNew ? t("Create {path}", { path }) : t("Edit {path}", { path })),
       [{ action: "write", path, content, base_revision: base }], publish).catch(async (reason: unknown) => {
       const reports = reason instanceof ApiError && Array.isArray(reason.details) ? reason.details as EditReport[] : [];
       if (base && reports.some((one) => one.conflict)) {
@@ -130,34 +131,34 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
   return (
     <Root className="editor" ref={root as React.Ref<HTMLDivElement>} tabIndex={within ? -1 : undefined} onKeyDown={within ? escape : undefined}>
       <form className="editor-bar" onSubmit={(event) => { event.preventDefault(); void save(opened.may_publish); }}>
-        <h1>{isNew ? `New: ${path}` : path}</h1>
-        <input aria-label="What changed and why" placeholder="What changed and why" value={message} maxLength={2000}
+        <h1>{isNew ? t("New: {path}", { path }) : path}</h1>
+        <input aria-label={t("What changed and why")} placeholder={t("What changed and why")} value={message} maxLength={2000}
           onChange={(event) => setMessage(event.target.value)} />
-        {opened.may_publish && <button className="primary" disabled={busy || (!changed && !isNew)}>Publish</button>}
-        <button type="button" className={opened.may_publish ? "" : "primary"} disabled={busy || (!changed && !isNew)} onClick={() => void save(false)}>Propose</button>
-        <button type="button" className="quiet-button" onClick={discard}>{changed ? "Discard" : "Close"}</button>
+        {opened.may_publish && <button className="primary" disabled={busy || (!changed && !isNew)}>{t("Publish")}</button>}
+        <button type="button" className={opened.may_publish ? "" : "primary"} disabled={busy || (!changed && !isNew)} onClick={() => void save(false)}>{t("Propose")}</button>
+        <button type="button" className="quiet-button" onClick={discard}>{changed ? t("Discard") : t("Close")}</button>
       </form>
       {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
       {other && (
-        <section className="conflict" aria-label="Changed meanwhile">
-          <p role="alert"><strong>{other.now.author} changed this while you wrote,</strong> in the same place as you. Nothing was saved. This is what changed:</p>
+        <section className="conflict" aria-label={t("Changed meanwhile")}>
+          <p role="alert">{rich("<strong>{author} changed this while you wrote,</strong> in the same place as you. Nothing was saved. This is what changed:", { author: other.now.author, strong: (words) => <strong>{words}</strong> })}</p>
           <Compare kind={kind} path={path} title={path} before={other.before} after={other.now.content} />
           <div className="actions">
-            <button type="button" onClick={() => { setBase(other.now.revision); setOther(null); }}>My text has it now: let me save</button>
-            <a href={pageUrl(path)} target="_blank" rel="noreferrer">Open the current version beside</a>
+            <button type="button" onClick={() => { setBase(other.now.revision); setOther(null); }}>{t("My text has it now: let me save")}</button>
+            <a href={pageUrl(path)} target="_blank" rel="noreferrer">{t("Open the current version beside")}</a>
           </div>
         </section>
       )}
-      {draft !== null && changed && <p className="notice">This is the draft you left in this browser.</p>}
+      {draft !== null && changed && <p className="notice">{t("This is the draft you left in this browser.")}</p>}
       {kind === "page" && inPlace && !within && <InsertDiagram page={path} documents={documents} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)} />}
       {hasCanvas(kind) ? <DiagramEdit kind={kind} content={draft ?? opened.content} onChange={setContent} />
         : kind === "image" ? <ImagePick path={path} onPick={setContent} />
           : (
             <div className="edit-sides">
-              <Suspense fallback={<p className="quiet">Loading the editor…</p>}>
-                <TextEditor content={draft ?? opened.content} label={`The text of ${path}`} plain={kind !== "page"} documents={documents} handle={text} onChange={setContent} />
+              <Suspense fallback={<p className="quiet">{t("Loading the editor…")}</p>}>
+                <TextEditor content={draft ?? opened.content} label={t("The text of {path}", { path })} plain={kind !== "page"} documents={documents} handle={text} onChange={setContent} />
               </Suspense>
-              <div className="preview" aria-label="Preview">
+              <div className="preview" aria-label={t("Preview")}>
                 {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
               </div>
             </div>
@@ -181,19 +182,21 @@ function InsertDiagram({ page, documents, onDrawn }: { page: string; documents: 
     const extension = DRAWN.find((info) => info.kind === kind)?.extensions[0] ?? "";
     const checked = checkPath(`${folder ? `${folder}/` : ""}${name.trim()}${extension}`);
     if ("problem" in checked) return setProblem(checked.problem);
-    if (documents.some((one) => one.path.toLowerCase() === checked.path.toLowerCase())) return setProblem(`\`${checked.path}\` exists already. Choose another name, or embed it with ![[${checked.path}]].`);
+    if (documents.some((one) => one.path.toLowerCase() === checked.path.toLowerCase())) return setProblem(t("`{path}` exists already. Choose another name, or embed it with ![[{path}]].", { path: checked.path }));
     setProblem("");
     inPlace?.open({ path: checked.path, onSaved: () => { onDrawn(checked.path); setOpen(false); setName(""); } });
   };
   return (
     <div className="editor-tools">
-      {!open ? <button type="button" onClick={() => setOpen(true)}><Icon name="plus" />Insert a diagram</button> : (
+      {!open ? <button type="button" onClick={() => setOpen(true)}><Icon name="plus" />{t("Insert a diagram")}</button> : (
         <form onSubmit={draw}>
-          <label>Kind <select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>{DRAWN.map((info) => <option key={info.kind} value={info.kind}>{kindName(info.kind)}</option>)}</select></label>
-          <label>Name <input value={name} onChange={(event) => { setName(event.target.value); setProblem(""); }} required autoFocus spellCheck={false} placeholder="How a payment is authorized" /></label>
-          <button className="primary">Draw it</button>
-          <button type="button" className="quiet-button" onClick={() => { setOpen(false); setProblem(""); }}>Cancel</button>
-          <span className="quiet">Saved in {folder ? <code>{folder}/</code> : "the top folder"}, and embedded where the cursor is, or at the end of the page.</span>
+          <label>{t("Kind")} <select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>{DRAWN.map((info) => <option key={info.kind} value={info.kind}>{kindName(info.kind)}</option>)}</select></label>
+          <label>{t("Name")} <input value={name} onChange={(event) => { setName(event.target.value); setProblem(""); }} required autoFocus spellCheck={false} placeholder={t("How a payment is authorized")} /></label>
+          <button className="primary">{t("Draw it")}</button>
+          <button type="button" className="quiet-button" onClick={() => { setOpen(false); setProblem(""); }}>{t("Cancel")}</button>
+          <span className="quiet">{folder
+            ? rich("Saved in {folder}, and embedded where the cursor is, or at the end of the page.", { folder: <code>{folder}/</code> })
+            : t("Saved in the top folder, and embedded where the cursor is, or at the end of the page.")}</span>
         </form>
       )}
       {problem && <p className="problem" role="alert">{problem}</p>}
@@ -223,7 +226,7 @@ function PagePreview({ path, content, turn }: { path: string; content: string; t
     return () => { current = false; };
     // A diagram of the page was saved in its editor, so the page draws it again.
   }, [path, settled, turn]);
-  return error ? <p className="problem" role="alert">The preview stopped: {error}</p> : <PageBody html={html} />;
+  return error ? <p className="problem" role="alert">{t("The preview stopped: {error}", { error })}</p> : <PageBody html={html} />;
 }
 
 /** A story is built by the server, so it waits longer for the typing to stop than a diagram drawn here. */
@@ -247,8 +250,8 @@ function ImagePick({ path, onPick }: { path: string; onPick: (base64: string) =>
   const extension = path.slice(path.lastIndexOf("."));
   return (
     <div className="screen">
-      <label>The image for {path}<input type="file" accept={extension} onChange={(event) => pick(event.target.files?.[0])} /></label>
-      {shown && <img className="picture" alt="The chosen file" src={shown} />}
+      <label>{t("The image for {path}", { path })}<input type="file" accept={extension} onChange={(event) => pick(event.target.files?.[0])} /></label>
+      {shown && <img className="picture" alt={t("The chosen file")} src={shown} />}
     </div>
   );
 }

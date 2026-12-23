@@ -3,6 +3,8 @@ import { type FormEvent, useState } from "react";
 import { type Me, get, post } from "./api.ts";
 import { useAction, useApi, useTitle } from "./hooks.ts";
 import { Mark } from "./icons.tsx";
+import { roleName } from "./kind-names.ts";
+import { language, languages, setLanguage, t } from "./words.ts";
 
 /** On the machine of whoever runs it, the address that the wiki prints is enough. */
 const here = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -13,7 +15,7 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
   const [token, setToken] = useState("");
   const [byToken, setByToken] = useState(false);
   const { busy, error, run, clear } = useAction();
-  useTitle("Sign in");
+  useTitle(t("Sign in"));
   const { data: ways } = useApi<{ provider: boolean; refused: string }>("/sign-in");
   // The token is after `#`, which a browser never sends, so it stays out of every log.
   const [given] = useState(() => (location.pathname === "/sign-in" ? location.hash.slice(1) : ""));
@@ -30,25 +32,26 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
       <h1><Mark size={26} />lonely-wiki</h1>
       {ways?.refused && <p className="problem" role="alert">{ways.refused}</p>}
       {ways?.provider && !given && <>
-        <p><a className="button primary" href="/api/oidc/start">Sign in with your account</a></p>
-        <p className="quiet">Or with a password of this wiki:</p>
+        <p><a className="button primary" href="/api/oidc/start">{t("Sign in with your account")}</a></p>
+        <p className="quiet">{t("Or with a password of this wiki:")}</p>
       </>}
       <form className="stack" onSubmit={enter}>
-        {given ? <p>This address signs you in.</p>
-          : byToken ? <label>Access token<input type="password" required autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} /></label>
+        {given ? <p>{t("This address signs you in.")}</p>
+          : byToken ? <label>{t("Access token")}<input type="password" required autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} /></label>
           : <>
-            <label>Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-            <label>Password<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+            <label>{t("Email")}<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+            <label>{t("Password")}<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
           </>}
         <div className="actions">
-          <button className={ways?.provider && !given ? "" : "primary"} disabled={busy}>Sign in</button>
-          {!given && <button type="button" className="quiet-button" onClick={() => { setByToken(!byToken); clear(); }}>{byToken ? "Use a password" : "Use an access token"}</button>}
+          <button className={ways?.provider && !given ? "" : "primary"} disabled={busy}>{t("Sign in")}</button>
+          {!given && <button type="button" className="quiet-button" onClick={() => { setByToken(!byToken); clear(); }}>{byToken ? t("Use a password") : t("Use an access token")}</button>}
         </div>
         {error && <p className="problem" role="alert">{error}</p>}
       </form>
-      {!given && <p className="quiet">The first time, open the address that the owner of the wiki sent you. If you forgot the password, ask them for a new one.</p>}
-      {!given && <p className="quiet">If this wiki is yours and new, its log has the address to sign in.</p>}
-      {visitor && <p><a href="/">Read without signing in</a></p>}
+      {!given && <p className="quiet">{t("The first time, open the address that the owner of the wiki sent you. If you forgot the password, ask them for a new one.")}</p>}
+      {!given && <p className="quiet">{t("If this wiki is yours and new, its log has the address to sign in.")}</p>}
+      {visitor && <p><a href="/">{t("Read without signing in")}</a></p>}
+      <LanguageSwitch />
     </main>
   );
 }
@@ -60,7 +63,7 @@ export function AccountScreen({ me, onMe }: { me: Me; onMe: (me: Me) => void }) 
   const [password, setPassword] = useState("");
   const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
-  useTitle("Your account");
+  useTitle(t("Your account"));
   const owner = me.can.manage;
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -75,20 +78,36 @@ export function AccountScreen({ me, onMe }: { me: Me; onMe: (me: Me) => void }) 
   };
   return (
     <main className="screen">
-      <h1>Your account</h1>
-      <p>You are {me.name}, with the role {me.role}.</p>
-      {!owner && !me.email ? <p>To choose a password you need an email here. Ask the owner of the wiki to give one to your access.</p> : (
+      <h1>{t("Your account")}</h1>
+      <p>{t("You are {name}, with the role {role}.", { name: me.name, role: roleName(me.role) })}</p>
+      <LanguageSwitch />
+      {!owner && !me.email ? <p>{t("To choose a password you need an email here. Ask the owner of the wiki to give one to your access.")}</p> : (
         <form className="panel stack" onSubmit={save}>
-          <h2>{me.has_password ? "Change the password" : "Choose a password"}</h2>
-          <p className="quiet">{me.has_password ? "Your sessions in other browsers end." : "From then on you sign in with your email and it, and the address you came with stops working."}</p>
-          <label>Email<input type="email" required autoComplete="username" readOnly={!owner} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-          {me.has_password && <label>Current password<input type="password" required autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>}
-          <label>New password, of 12 characters or more<input type="password" required minLength={12} maxLength={200} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-          <div className="actions"><button className="primary" disabled={busy}>Save the password</button></div>
+          <h2>{me.has_password ? t("Change the password") : t("Choose a password")}</h2>
+          <p className="quiet">{me.has_password ? t("Your sessions in other browsers end.") : t("From then on you sign in with your email and it, and the address you came with stops working.")}</p>
+          <label>{t("Email")}<input type="email" required autoComplete="username" readOnly={!owner} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+          {me.has_password && <label>{t("Current password")}<input type="password" required autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>}
+          <label>{t("New password, of 12 characters or more")}<input type="password" required minLength={12} maxLength={200} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          <div className="actions"><button className="primary" disabled={busy}>{t("Save the password")}</button></div>
           {error && <p className="problem" role="alert">{error}</p>}
-          {saved && <p role="status">The password is saved.</p>}
+          {saved && <p role="status">{t("The password is saved.")}</p>}
         </form>
       )}
     </main>
+  );
+}
+
+/**
+ * The language of the screens. Each one carries its own name, so whoever reads only one of them
+ * finds it. Choosing another loads the page again in it.
+ */
+function LanguageSwitch() {
+  return (
+    <div className="segmented language" role="group" aria-label={t("Language")}>
+      <span className="quiet">{t("Language")}</span>
+      {languages.map(({ code, name, tag }) => (
+        <button key={code} type="button" lang={tag} aria-pressed={language === code} onClick={() => setLanguage(code)}>{name}</button>
+      ))}
+    </div>
   );
 }
