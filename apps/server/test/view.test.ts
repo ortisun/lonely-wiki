@@ -68,7 +68,7 @@ describe("a closed folder", () => {
     await close("People/", evaId);
     expect((await ask(eva, "/api/document?path=People/Salaries.md")).status).toBe(200);
     const [closed] = (await ask(owner, "/api/access")).json().closed;
-    expect(closed).toMatchObject({ folder: "people/", readers: [evaId] });
+    expect(closed).toMatchObject({ path: "people/", page: false, mode: "read", readers: [evaId], groups: [] });
     await close("people");
     expect((await ask(eva, "/api/document?path=People/Salaries.md")).status).toBe(404);
     expect((await ask(eva, `/api/closed/${closed.id}`, {}, "DELETE")).status).toBe(403);

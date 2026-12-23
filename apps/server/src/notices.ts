@@ -7,7 +7,7 @@ import { fold } from "@lonely-wiki/core";
 import type { Db } from "./db.ts";
 import { WikiError } from "./errors.ts";
 import { mentioned } from "./mentions.ts";
-import type { Principal } from "./principals.ts";
+import { type Principal, covers } from "./principals.ts";
 
 export type NoticeKind = "change" | "review" | "approved" | "rejected" | "comment" | "reply" | "mention";
 
@@ -97,7 +97,7 @@ export class Notices {
 
   /** Everything a person follows, without what they do not read now. */
   async followed(user: Principal, hidden: readonly string[]): Promise<Followed> {
-    const sees = (path: string): boolean => !hidden.some((folder) => fold(path).startsWith(folder));
+    const sees = (path: string): boolean => !hidden.some((rule) => covers(rule, fold(path)));
     const documents = await this.db.query<{ id: number; path: string; title: string }>(
       "select d.id, d.path, d.title from follows f join documents d on d.id = f.document_id where f.principal_id = $1 and not d.deleted order by d.path_key", [user.id],
     );
@@ -175,7 +175,7 @@ export class Notices {
     const rows = await this.db.query<Notice>(
       `${ROWS} where n.principal_id = $1 ${only === "to mail" ? "and n.read_at is null and n.mailed_at is null" : ""} order by n.id desc limit 100`, [user.id],
     );
-    return rows.filter(({ path }) => path === null || !hidden.some((folder) => fold(path).startsWith(folder)));
+    return rows.filter(({ path }) => path === null || !hidden.some((rule) => covers(rule, fold(path))));
   }
 
   async unread(user: Principal, hidden: readonly string[]): Promise<number> {
@@ -238,7 +238,12 @@ export class Notices {
   }
 
   private closed(): Promise<Closed[]> {
-    return this.db.query<Closed>("select f.folder_key, array(select r.principal_id from folder_readers r where r.folder_id = f.id) as readers from closed_folders f");
+    // What is closed, each with whom it names, by themselves or by a group. A page is where it is now.
+    return this.db.query<Closed>(
+      `select coalesce(d.path_key, f.folder_key) as folder_key, array(select r.principal_id from folder_readers r where r.folder_id = f.id
+         union select m.principal_id from folder_groups g join group_members m on m.group_id = g.group_id where g.folder_id = f.id) as readers
+       from closed_folders f left join documents d on d.id = f.document_id where f.mode = 'read'`,
+    );
   }
 }
 
@@ -255,5 +260,5 @@ interface Closed {
 }
 
 function sees(closed: readonly Closed[], principal: number, role: string, key: string): boolean {
-  return role === "owner" || !closed.some((folder) => key.startsWith(folder.folder_key) && !folder.readers.includes(principal));
+  return role === "owner" || !closed.some((folder) => covers(folder.folder_key, key) && !folder.readers.includes(principal));
 }

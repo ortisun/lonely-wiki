@@ -110,7 +110,7 @@ export async function handleMcp(request: Request, view: View, principals: Princi
       { edits }, false, ({ edits }) => view.check(edits as EditInput[]));
 
     const where = agent.publish_under.length
-      ? `You may set publish to true when every path is under ${agent.publish_under.join(" or ")}.`
+      ? `You may set publish to true when every path is under ${agent.publish_under.join(" or ")}${agent.protected.length ? `, and none is under ${agent.protected.join(" or ")}, which only some people change` : ""}.`
       : "A person reviews it before anything changes.";
     tool("propose_change", `Propose one change of one or more documents. ${where}`,
       { message: z.string().describe("What changes and why, for the reviewer and the history"), edits, publish: z.boolean().optional() }, true,

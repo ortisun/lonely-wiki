@@ -2,7 +2,7 @@
 // history always says which one wrote.
 import { createHash, randomBytes } from "node:crypto";
 
-import { checkPath, fold } from "@lonely-wiki/core";
+import { checkPath, fold, kindOf } from "@lonely-wiki/core";
 import type { Db, Queries } from "./db.ts";
 import { WikiError } from "./errors.ts";
 import { Brake, fingerprint, matches } from "./passwords.ts";
@@ -18,12 +18,28 @@ export interface Principal {
   role: Role;
   /** Folders where a proposer publishes without a review, such as `drafts/`. */
   publish_under: string[];
+  /**
+   * What only some people change, and this one is not among them: folders, which end in `/`,
+   * and documents, folded. There a change of theirs is a proposal, whatever their role.
+   */
+  protected: string[];
 }
 
-/** Whoever opens a public wiki without signing in. It is nobody in the database, so it writes nothing. */
-export const VISITOR: Principal = { id: 0, name: "Visitor", kind: "person", role: "reader", publish_under: [] };
+/** Whether a rule is about a path. A rule that ends in `/` is about a folder, another about one document. */
+export const covers = (rule: string, key: string): boolean => (rule.endsWith("/") ? key.startsWith(rule) : key === rule);
 
-const COLUMNS = "id, name, kind, role, publish_under";
+/** Whoever opens a public wiki without signing in. It is nobody in the database, so it writes nothing. */
+export const VISITOR: Principal = { id: 0, name: "Visitor", kind: "person", role: "reader", publish_under: [], protected: [] };
+
+/** Whether a rule `f` names someone, by themselves or by a group that they are in. */
+const named = (id: string): string => `(exists (select 1 from folder_readers r where r.folder_id = f.id and r.principal_id = ${id})
+  or exists (select 1 from folder_groups fg join group_members m on m.group_id = fg.group_id where fg.folder_id = f.id and m.principal_id = ${id}))`;
+/** What a rule is about, folded: its folder, or where its document is now. */
+const ABOUT = "coalesce(d.path_key, f.folder_key)";
+const RULES = "closed_folders f left join documents d on d.id = f.document_id";
+const columns = (table: string): string => `${table}.id, ${table}.name, ${table}.kind, ${table}.role, ${table}.publish_under,
+  case when ${table}.role = 'owner' then '{}'::text[] else array(select ${ABOUT} from ${RULES} where f.mode = 'write' and not ${named(`${table}.id`)}) end as protected`;
+const COLUMNS = columns("principals");
 const hash = (token: string): string => createHash("sha256").update(token).digest("hex");
 const newToken = (): string => `lw_${randomBytes(32).toString("base64url")}`;
 
@@ -67,7 +83,7 @@ export class Principals {
 
   async byToken(token: string): Promise<Principal | null> {
     const [row] = await this.db.query<Principal>(
-      `select ${COLUMNS} from principals p where revoked_at is null and (token_hash = $1
+      `select ${columns("p")} from principals p where revoked_at is null and (token_hash = $1
          or exists (select 1 from sessions s where s.principal_id = p.id and s.token_hash = $1 and s.expires_at > now()))`,
       [hash(token)],
     );
@@ -418,38 +434,98 @@ export class Principals {
     if (!rows.length) throw new WikiError(404, "There is no such active access, or it is the owner's.");
   }
 
-  /** The closed folders that someone does not read, folded. The owner reads everything. */
+  /**
+   * The closed folders and the closed pages that someone does not read, folded: a folder ends
+   * in `/`, and a page is where it is now. The owner reads everything. Someone reads what a
+   * rule closes when it names them or a group that they are in.
+   */
   async hidden(principal: Principal): Promise<string[]> {
     if (principal.role === "owner") return [];
-    return (await this.db.query<{ folder_key: string }>(
-      `select folder_key from closed_folders f
-       where not exists (select 1 from folder_readers r where r.folder_id = f.id and r.principal_id = $1)`, [principal.id],
-    )).map((one) => one.folder_key);
+    return (await this.db.query<{ key: string }>(
+      `select ${ABOUT} as key from ${RULES} where f.mode = 'read' and not ${named("$1")}`, [principal.id],
+    )).map((one) => one.key);
   }
 
+  /** The rules: each folder or page that only some read (`read`) or only some change (`write`). */
   closed() {
-    return this.db.query<{ id: number; folder: string; readers: number[] }>(
-      `select id, folder, array(select principal_id from folder_readers where folder_id = f.id order by 1) as readers
-       from closed_folders f order by folder_key`,
+    return this.db.query<Rule>(
+      `select f.id, coalesce(d.path, f.folder) as path, f.document_id is not null as page, f.mode,
+        array(select principal_id from folder_readers where folder_id = f.id order by 1) as readers,
+        array(select group_id from folder_groups where folder_id = f.id order by 1) as groups
+       from ${RULES} order by ${ABOUT}`,
     );
   }
 
-  /** Close a folder to everyone but the owner and some readers, or change who they are. */
-  async close(input: string, readers: readonly number[]): Promise<void> {
-    const path = folder(input);
+  /**
+   * Close a folder or one page to everyone but the owner and whom the rule names, or let only
+   * them change it, or change who they are. A path that names a document of the wiki is a rule
+   * for that page, which follows it when it moves. A path has one rule.
+   */
+  async close(input: string, readers: readonly number[], groups: readonly number[] = [], mode: Rule["mode"] = "read"): Promise<void> {
+    const about = await this.about(input);
     await this.db.transaction(async (tx) => {
-      const [row] = await tx.query<{ id: number }>(
-        "insert into closed_folders (folder, folder_key) values ($1, $2) on conflict (folder_key) do update set folder = closed_folders.folder returning id",
-        [path, fold(path)],
-      );
+      const [row] = "document" in about
+        ? await tx.query<{ id: number }>(
+          "insert into closed_folders (document_id, mode) values ($1, $2) on conflict (document_id) do update set mode = excluded.mode returning id", [about.document, mode])
+        : await tx.query<{ id: number }>(
+          "insert into closed_folders (folder, folder_key, mode) values ($1, $2, $3) on conflict (folder_key) do update set mode = excluded.mode returning id",
+          [about.folder, fold(about.folder), mode]);
       await tx.query("delete from folder_readers where folder_id = $1", [row?.id]);
       await tx.query("insert into folder_readers (folder_id, principal_id) select $1, id from principals where id = any($2) and revoked_at is null", [row?.id, readers]);
+      await tx.query("delete from folder_groups where folder_id = $1", [row?.id]);
+      await tx.query("insert into folder_groups (folder_id, group_id) select $1, id from groups where id = any($2)", [row?.id, groups]);
     });
+  }
+
+  /** What a path names for a rule: a document that the wiki has, or a folder. */
+  private async about(input: string): Promise<{ document: number } | { folder: string }> {
+    const path = input.trim().replace(/^\/+/, "");
+    const [document] = await this.db.query<{ id: number }>("select id from documents where path_key = $1 and not deleted", [fold(path)]);
+    if (document) return { document: document.id };
+    if (kindOf(path)) throw new WikiError(404, `The wiki has no document \`${path}\`. A rule is for a document that exists, or for a folder.`);
+    return { folder: folder(input) };
   }
 
   async open(id: number): Promise<void> {
     const rows = await this.db.query("delete from closed_folders where id = $1 returning id", [id]);
-    if (!rows.length) throw new WikiError(404, "This folder is not closed.");
+    if (!rows.length) throw new WikiError(404, "There is no such rule.");
+  }
+
+  /** Whether a rule closes a path to some readers, and whether one lets only some change it. */
+  async limits(path: string): Promise<{ read: boolean; write: boolean }> {
+    const rows = await this.db.query<{ mode: Rule["mode"]; key: string }>(`select f.mode, ${ABOUT} as key from ${RULES}`);
+    const under = rows.filter((one) => covers(one.key, fold(path)));
+    return { read: under.some((one) => one.mode === "read"), write: under.some((one) => one.mode === "write") };
+  }
+
+  /** The groups, each with its members. */
+  groups() {
+    return this.db.query<{ id: number; name: string; members: number[] }>(
+      "select g.id, g.name, array(select principal_id from group_members where group_id = g.id order by 1) as members from groups g order by g.name_key",
+    );
+  }
+
+  /** A new group, or with an `id` another name and other members for one. A name is of one group. */
+  async keepGroup(input: { id?: number | undefined; name: string; members: readonly number[] }): Promise<{ id: number }> {
+    const name = input.name.trim();
+    if (!name || name.length > 80) throw new WikiError(400, "The name of a group needs 1 to 80 characters.");
+    return this.db.transaction(async (tx) => {
+      const [row] = input.id === undefined
+        ? await tx.query<{ id: number }>("insert into groups (name, name_key) values ($1, $2) on conflict do nothing returning id", [name, fold(name)])
+        : await tx.query<{ id: number }>(
+          "update groups set name = $2, name_key = $3 where id = $1 and not exists (select 1 from groups o where o.name_key = $3 and o.id <> $1) returning id", [input.id, name, fold(name)]);
+      if (!row && input.id !== undefined && !(await tx.query("select 1 from groups where id = $1", [input.id])).length) throw new WikiError(404, "There is no such group.");
+      if (!row) throw new WikiError(409, `Another group is named ${name}.`);
+      await tx.query("delete from group_members where group_id = $1", [row.id]);
+      await tx.query("insert into group_members (group_id, principal_id) select $1, id from principals where id = any($2) and revoked_at is null", [row.id, input.members]);
+      return row;
+    });
+  }
+
+  /** Remove a group. The rules that named it stay, without it, so nothing opens. */
+  async removeGroup(id: number): Promise<void> {
+    const rows = await this.db.query("delete from groups where id = $1 returning id", [id]);
+    if (!rows.length) throw new WikiError(404, "There is no such group.");
   }
 
   /**
@@ -480,6 +556,19 @@ export class Principals {
        from tool_calls c join principals p on p.id = c.principal_id order by c.id desc limit 100`,
     );
   }
+}
+
+/** A rule of access: who reads, or who changes, a folder or one page. */
+export interface Rule {
+  id: number;
+  /** The folder, which ends in `/`, or the path of the page as it is now. */
+  path: string;
+  /** Whether the rule is about one page, which it follows when the page moves. */
+  page: boolean;
+  /** `read`: only the named read it. `write`: everyone reads it, and only the named change it. */
+  mode: "read" | "write";
+  readers: number[];
+  groups: number[];
 }
 
 /** What a person sees of their own account. */

@@ -15,6 +15,8 @@ An agent reads what a person with its access would read: the owner can close a f
 
 ## Comments
 
+An agent is under the rules of **Access** as a person is: a folder or a page closed to it is in no answer, and where only some change, its change is a proposal even in a folder where it publishes alone. The description of `propose_change` names those folders.
+
 `read_document` brings the open comments of a document, and `upkeep` lists the open ones of the wiki, with the pages whose day of review passed (`review`) and what nobody changed in a year (`old`). A page names that day in its front matter, as `review: 2027-03-01`, and an agent that read a page again proposes the next day there. With `comment` an agent asks, or answers one. With `quote`, the exact words of a page as a reader sees them, the comment is about those words and the page shows them marked; words that are not in the page are refused. `@` and the name of a person tells that person. A comment is not in the history and changes no page, so it needs no review. An agent resolves only the conversations it started.
 
 ## How one change goes

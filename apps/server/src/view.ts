@@ -6,8 +6,8 @@ import { type Kind, fold } from "@lonely-wiki/core";
 
 import type { Row } from "./db.ts";
 import { WikiError } from "./errors.ts";
-import { type Principal, VISITOR } from "./principals.ts";
-import { type EditInput, type Wiki, walk } from "./wiki.ts";
+import { type Principal, VISITOR, covers } from "./principals.ts";
+import { type EditInput, type Wiki, protectedAmong, walk } from "./wiki.ts";
 
 export class View {
   readonly user: Principal;
@@ -28,7 +28,7 @@ export class View {
 
   readonly sees = (path: string): boolean => {
     const key = fold(path);
-    return !this.hidden.some((folder) => key.startsWith(folder));
+    return !this.hidden.some((rule) => covers(rule, key));
   };
 
   async list() {
@@ -121,8 +121,11 @@ export class View {
     return this.wiki.changes(status, this.sees);
   }
 
-  change(id: number) {
-    return this.wiki.change(id, this.sees);
+  /** A change, with the document of it that only some people change, when the reader is not one of them. */
+  async change(id: number) {
+    const change = await this.wiki.change(id, this.sees);
+    const paths = (change.edits as { path: string; new_path: string | null }[]).flatMap((edit) => [edit.path, edit.new_path ?? edit.path]);
+    return Object.assign(change, { protected: protectedAmong(this.user, paths) ?? null });
   }
 
   check(edits: readonly EditInput[]) {
@@ -157,7 +160,10 @@ export class View {
     }
   }
 
+  /** Whoever decides a change reads all of it, and is one of those who change each of its documents. */
   private async requireWhole(id: number): Promise<void> {
-    if ((await this.change(id)).closed) throw new WikiError(403, "This change also touches a folder that is closed to you. Someone who reads all of it decides.");
+    const change = await this.change(id);
+    if (change.closed) throw new WikiError(403, "This change also touches a folder that is closed to you. Someone who reads all of it decides.");
+    if (change.protected) throw new WikiError(403, `Only some people change \`${change.protected}\`. One of them decides.`);
   }
 }

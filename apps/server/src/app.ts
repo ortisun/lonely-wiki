@@ -308,14 +308,16 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const view = c.get("view");
     const document = await view.read(c.req.query("path") ?? "");
     const user = c.get("user");
-    const [links, backlinks, page, origin, follows, views] = await Promise.all([
+    const [links, backlinks, page, origin, follows, views, limits] = await Promise.all([
       view.outgoing(document.id), document.deleted ? [] : view.backlinks(document.id),
       document.kind === "page" ? view.finder(document.path).then((find) => renderPage(document.content, find)) : null,
       view.origin(document), notices.follows(user, { id: document.id, path: document.path }),
       // How many times it was opened is for the people of the wiki.
       user.id === VISITOR.id ? null : reads.of(document.id),
+      // Whether only some read it, and whether only some change it. Who they are is for the owner, in Access.
+      user.id === VISITOR.id ? null : principals.limits(document.path),
     ]);
-    return c.json({ ...document, ...page, ...origin, links, backlinks, follows, views, may_publish: mayPublish(user, [document.path]) });
+    return c.json({ ...document, ...page, ...origin, links, backlinks, follows, views, limits, may_publish: mayPublish(user, [document.path]) });
   });
   // The screen of a document says that it was opened. The answer of `/api/document` is also
   // asked by an editor and by each diagram of a page, which are not readings.
@@ -407,8 +409,8 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 
   app.get("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");
-    const [list, calls, closed, visitors] = await Promise.all([principals.list(), principals.calls(), principals.closed(), principals.isPublic()]);
-    return c.json({ principals: list, calls, closed, visitors });
+    const [list, calls, closed, groups, visitors] = await Promise.all([principals.list(), principals.calls(), principals.closed(), principals.groups(), principals.isPublic()]);
+    return c.json({ principals: list, calls, closed, groups, visitors });
   });
   app.post("/api/visitors", async (c) => {
     requireRole(c.get("user"), "owner");
@@ -481,8 +483,25 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   });
   app.post("/api/closed", async (c) => {
     requireRole(c.get("user"), "owner");
-    const { folder, readers } = z.object({ folder: z.string(), readers: z.array(z.number().int()) }).parse(await c.req.json());
-    await principals.close(folder, readers);
+    const { folder, readers, groups, mode } = z.object({
+      /** A folder, or the path of one document. */
+      folder: z.string().max(1000), readers: z.array(z.number().int()), groups: z.array(z.number().int()).default([]), mode: z.enum(["read", "write"]).default("read"),
+    }).parse(await c.req.json());
+    await principals.close(folder, readers, groups, mode);
+    return c.json({});
+  });
+  const GROUP = z.object({ name: z.string().max(200), members: z.array(z.number().int()).max(10_000) });
+  app.post("/api/groups", async (c) => {
+    requireRole(c.get("user"), "owner");
+    return c.json(await principals.keepGroup(GROUP.parse(await c.req.json())));
+  });
+  app.post("/api/groups/:id", async (c) => {
+    requireRole(c.get("user"), "owner");
+    return c.json(await principals.keepGroup({ id: number(c.req.param("id")), ...GROUP.parse(await c.req.json()) }));
+  });
+  app.delete("/api/groups/:id", async (c) => {
+    requireRole(c.get("user"), "owner");
+    await principals.removeGroup(number(c.req.param("id")));
     return c.json({});
   });
   app.delete("/api/closed/:id", async (c) => {

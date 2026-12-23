@@ -93,7 +93,7 @@ export class Mail {
     let sent = 0;
     try {
       const people = await this.db.query<Principal & { email: string; language: Language }>(
-        `select p.id, p.name, p.kind, p.role, p.publish_under, p.email, p.language from principals p
+        `select p.id, p.name, p.kind, p.role, p.publish_under, '{}'::text[] as protected, p.email, p.language from principals p
          where p.kind = 'person' and p.revoked_at is null and p.mail = 'each' and p.email is not null
          and (select min(n.created_at) from notices n where n.principal_id = p.id and n.read_at is null and n.mailed_at is null) <= now() - $1 * interval '1 millisecond'`,
         [this.wait],

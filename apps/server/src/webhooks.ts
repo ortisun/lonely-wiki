@@ -7,6 +7,7 @@ import { fold } from "@lonely-wiki/core";
 
 import type { Db } from "./db.ts";
 import { WikiError } from "./errors.ts";
+import { covers } from "./principals.ts";
 
 export const EVENTS = ["published", "proposed", "rejected", "comment"] as const;
 export type Event = (typeof EVENTS)[number];
@@ -121,8 +122,9 @@ export class Webhooks {
 
   /** The documents that are in no closed folder. An address outside is nobody's reader. */
   private async open<T extends { path: string }>(documents: readonly T[]): Promise<T[]> {
-    const closed = await this.db.query<{ folder_key: string }>("select folder_key from closed_folders");
-    return documents.filter(({ path }) => !closed.some(({ folder_key }) => fold(path).startsWith(folder_key)));
+    const closed = await this.db.query<{ key: string }>(
+      "select coalesce(d.path_key, f.folder_key) as key from closed_folders f left join documents d on d.id = f.document_id where f.mode = 'read'");
+    return documents.filter(({ path }) => !closed.some(({ key }) => covers(key, fold(path))));
   }
 
   private urlOf(path: string): string {

@@ -69,6 +69,8 @@ export interface WikiDocument extends Omit<DocumentEntry, "current_revision_id">
   links: OutgoingLink[];
   backlinks: Backlink[];
   may_publish: boolean;
+  /** Whether a rule lets only some read the document, and whether one lets only some change it. Null for a visitor. */
+  limits: { read: boolean; write: boolean } | null;
   /** Whether the reader follows the document itself, and the nearest folder they follow that holds it. */
   follows: { document: boolean; folder: string | null };
   /** How many times it was opened in the last thirty days. Null for a visitor. */
@@ -94,6 +96,8 @@ export interface Change {
   note: string; author: string; author_kind: "person" | "agent"; decided_by: string | null; paths: string[];
   /** How many documents of the change are in folders closed to whoever reads. */
   closed?: number;
+  /** A document of the change that only some people change, when whoever reads is not one of them. */
+  protected?: string | null;
 }
 export interface ChangeEdit {
   id: number; action: "write" | "delete"; path: string; new_path: string | null; kind: Kind;
