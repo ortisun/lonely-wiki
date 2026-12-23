@@ -26,6 +26,8 @@ import { EVENTS, Webhooks } from "./webhooks.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
 const COOKIE = "lonely_wiki";
+/** The ticket between the password and the code of the second factor. It goes only to the address that takes the code. */
+const TICKET = "lonely_wiki_code";
 const COMING_BACK = "lonely_wiki_sign_in";
 const REFUSED = "lonely_wiki_refused";
 /** What a visitor of a public wiki may ask for. Anything else answers as it does to a stranger. */
@@ -129,17 +131,30 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 
   app.post("/api/session", async (c) => {
     const input = z.union([z.object({ token: z.string() }), z.object({ email: z.string().max(254), password: z.string().max(1000) })]).parse(await c.req.json());
-    let token = "token" in input ? input.token.trim() : await principals.signInWithPassword(input);
-    let user = await principals.byToken(token);
-    if (!user && "token" in input) {
-      // An address that came by email, for someone who forgot the password. It works once.
-      const fresh = await principals.useReset(token);
-      if (fresh) [token, user] = [fresh, await principals.byToken(fresh)];
+    let token = "token" in input ? input.token.trim() : "";
+    let user = token ? await principals.byToken(token) : null;
+    if (!user) {
+      // A password, or an address that came by email for someone who forgot it, which works once.
+      const entry = "token" in input ? await principals.useReset(token) : await principals.signInWithPassword(input);
+      if (entry && "ticket" in entry) {
+        // Someone with a second factor has no session yet: the browser holds a ticket for the code.
+        setCookie(c, TICKET, entry.ticket, { httpOnly: true, sameSite: "Strict", path: "/api/session", maxAge: 5 * 60, secure: overHttps(c.req) });
+        return c.json({ second_factor: true }, 202);
+      }
+      if (entry) [token, user] = [entry.session, await principals.byToken(entry.session)];
     }
     if (!user || user.kind !== "person") throw new WikiError(401, "This is not the token of a person with access.");
     const days = "token" in input ? 90 : 30;
     setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * days, secure: overHttps(c.req) });
     return c.json(user);
+  });
+  // The second step, for someone with a second factor: the code of the app, or a recovery code.
+  app.post("/api/session/code", async (c) => {
+    const { code } = z.object({ code: z.string().max(100) }).parse(await c.req.json());
+    const token = await principals.signInWithCode(getCookie(c, TICKET) ?? "", code);
+    deleteCookie(c, TICKET, { path: "/api/session" });
+    setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 30, secure: overHttps(c.req) });
+    return c.json(await principals.byToken(token));
   });
   // Why the last sign-in failed comes in a cookie, so that no link can put words on the screen.
   app.get("/api/sign-in", (c) => {
@@ -213,6 +228,26 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const token = await principals.setPassword(c.get("user"), input);
     setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 30, secure: overHttps(c.req) });
     return c.json({});
+  });
+
+  // The second factor of whoever signs in with a password. The secret and the recovery codes are answered once.
+  app.post("/api/account/second-factor/start", async (c) => {
+    const { current } = z.object({ current: z.string().max(1000) }).parse(await c.req.json());
+    // The app lists the code under the name that the person sees in the address of the wiki.
+    return c.json(await principals.startSecondFactor(person(c.get("user")), { current, issuer: new URL(c.req.url).hostname }));
+  });
+  app.post("/api/account/second-factor/confirm", async (c) => {
+    const { code } = z.object({ code: z.string().max(100) }).parse(await c.req.json());
+    return c.json({ recovery_codes: await principals.confirmSecondFactor(person(c.get("user")), code) });
+  });
+  app.post("/api/account/second-factor/off", async (c) => {
+    const input = z.object({ current: z.string().max(1000).optional(), code: z.string().max(100) }).parse(await c.req.json());
+    await principals.turnOffSecondFactor(person(c.get("user")), input);
+    return c.json({});
+  });
+  app.post("/api/account/second-factor/recovery-codes", async (c) => {
+    const { code } = z.object({ code: z.string().max(100) }).parse(await c.req.json());
+    return c.json({ recovery_codes: await principals.renewRecoveryCodes(person(c.get("user")), code) });
   });
 
   app.post("/api/account/mail", async (c) => {

@@ -72,6 +72,8 @@ The code is `apps/web/src/words.ts`, and the Portuguese is `apps/web/src/words.p
 | Sign in, Sign out | Entrar, Sair | owner, editor | dono, editor |
 | Access | Acesso | proposer, reader | proponente, leitor |
 | Graph | Grafo | visitor, agent | visitante, agente |
+| second factor | segundo fator | recovery code | código de recuperação |
+| authenticator app | aplicativo autenticador | phone | celular |
 
 What is not translated: the content of a document, the names of products and formats, the blank document that a new one starts from, and what the server says (see the known limits in [the roadmap](roadmap.md)). Excalidraw and draw.io are told the language and speak it. The palette of BPMN, the search of the text editor and the player of lonely-chart speak English.
 
@@ -123,6 +125,21 @@ A person chooses what they are told about, and reads it in one place.
 *   **What you follow** lists the folders and the documents, each with **Stop following**, and takes a folder by its name or the whole wiki.
 *   **By email** says where the message goes and lets the person turn it off. Without a server of email, or without an email on the access, the screen says so and what to do.
 *   Nobody is told about what they did themselves, about a folder they do not read, or twice about one change.
+
+## The second factor
+
+A person adds the code of an authenticator app to their password, in **Your account**, and types it at the sign-in ([how it is used](sign-in.md#a-second-factor)).
+
+*   **It is offered where the password is.** The part **Second factor** is under the password in **Your account**, and only for someone who has a password: the code is asked after it. It says in one sentence what it protects against.
+*   **One step at a time.** The part shows a sentence and one button. The button opens what it needs: the password, then the QR code and the field for the code. **Cancel** closes it and leaves everything as it was.
+*   **Nothing is on until a code is right.** The wiki cannot know that the app read the key until the app proves it, and a factor that was on before that would lock the person out. The screen says so under the button.
+*   **The QR code is dark on light in both themes,** with a light margin of four modules. A camera reads nothing else, so this is the one place that does not follow the colors of the theme. It is an SVG of the page, 232 pixels wide, and the same key is under it as text in groups of four, for an app that cannot scan, for an app on the phone that shows the page, and for a screen reader. The groups are apart by a margin and not by spaces, so the key is copied whole.
+*   **What is shown once says so.** The recovery codes come in a block of their own, with where to keep them and that the wiki cannot show them again. **I kept them** closes it. The focus goes to the block, since the form that had it is gone.
+*   **Changing the protection asks for proof again.** Turning it on asks for the password, new recovery codes ask for a code, and turning it off asks for both. A browser left open is not enough for any of them. Turning it off is in the color of a deletion, since it removes a protection.
+*   **The sign-in asks one thing at a time.** After the password, the same card shows one field, for the code. **Use a recovery code** changes the field, **Start again** returns to the email and the password, and a sentence says what to do without the phone and without the codes.
+*   **A field for a code** is in the letters of code, offers the keyboard of digits on a phone when only digits fit, and tells the browser that it is a one-time code, so a password manager fills it and nothing remembers it.
+*   **A refusal says which one it is:** a wrong code, a code that was used already, a sign-in that took too long, or too many tries, each with what to do next.
+*   **In Access** the words **Second factor on** are under the email of a person who has it. It is said in words, never by a color or an icon alone.
 
 ## Code, formulas, notes and tasks
 

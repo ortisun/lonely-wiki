@@ -334,6 +334,46 @@ export const PT: Readonly<Record<string, string>> = {
   "Send me the email": "Quero receber o e-mail",
   "Send me no email": "Não quero receber e-mail",
 
+  // The second factor: the code of an authenticator app after the password
+  "This account has a second factor. Type the code that your authenticator app shows for this wiki.":
+    "Esta conta tem um segundo fator. Digite o código que o seu aplicativo autenticador mostra para esta wiki.",
+  "Type one of the recovery codes that you kept when you turned the second factor on. Each one works once.":
+    "Digite um dos códigos de recuperação que você guardou quando ativou o segundo fator. Cada um funciona uma vez.",
+  "Code of the app": "Código do aplicativo",
+  "Recovery code": "Código de recuperação",
+  "Use a recovery code": "Usar um código de recuperação",
+  "Use the code of the app": "Usar o código do aplicativo",
+  "Without the phone and without the recovery codes, ask the owner of the wiki to reset your password, which turns the second factor off. The owner starts the server once with <code>--sign-in</code>.":
+    "Sem o celular e sem os códigos de recuperação, peça ao dono da wiki para redefinir a sua senha, o que desativa o segundo fator. O dono inicia o servidor uma vez com <code>--sign-in</code>.",
+  "Start again": "Começar de novo",
+  "Second factor": "Segundo fator",
+  "After your password, the wiki asks for a code that an authenticator app on your phone shows, such as Aegis, Google Authenticator or Microsoft Authenticator. Whoever learns your password does not get in without the phone.":
+    "Depois da senha, a wiki pede um código que um aplicativo autenticador no seu celular mostra, como Aegis, Google Authenticator ou Microsoft Authenticator. Quem descobrir a sua senha não entra sem o celular.",
+  "Turn on the second factor": "Ativar o segundo fator",
+  "Show the QR code": "Mostrar o código QR",
+  "Scan this QR code with the authenticator app on your phone.": "Leia este código QR com o aplicativo autenticador no seu celular.",
+  "QR code with the key for the authenticator app": "Código QR com a chave para o aplicativo autenticador",
+  "If the app cannot scan it, type or paste this key in the app:": "Se o aplicativo não conseguir ler, digite ou cole esta chave nele:",
+  "Code that the app shows now": "Código que o aplicativo mostra agora",
+  "Turn it on": "Ativar",
+  "Nothing changes until the code is right.": "Nada muda até o código estar certo.",
+  "The second factor is on.": "O segundo fator está ativo.",
+  "These are your new recovery codes. The ones of before stopped working.": "Estes são os seus novos códigos de recuperação. Os de antes pararam de funcionar.",
+  "Keep these recovery codes where you keep your passwords. Each one signs you in once, in place of the code of the app, when you do not have the phone. The wiki keeps only their fingerprints and cannot show them again.":
+    "Guarde estes códigos de recuperação onde você guarda as suas senhas. Cada um abre a wiki uma vez, no lugar do código do aplicativo, quando você não estiver com o celular. A wiki guarda só as impressões digitais deles e não consegue mostrá-los de novo.",
+  "I kept them": "Já guardei",
+  "The second factor is on. After your password, the wiki asks for a code of your authenticator app.":
+    "O segundo fator está ativo. Depois da senha, a wiki pede um código do seu aplicativo autenticador.",
+  "{count} recovery code is left.": "Resta {count} código de recuperação.",
+  "{count} recovery codes are left.": "Restam {count} códigos de recuperação.",
+  "Make new recovery codes": "Gerar novos códigos de recuperação",
+  "Turn off the second factor": "Desativar o segundo fator",
+  "The recovery codes of before stop working.": "Os códigos de recuperação de antes param de funcionar.",
+  "Code of the app, or a recovery code": "Código do aplicativo, ou um código de recuperação",
+  "From then on your password alone signs you in.": "A partir daí você entra só com a senha.",
+  "Second factor on": "Segundo fator ativo",
+  "Ends the sessions, the password and the second factor, and gives a new address to sign in": "Encerra as sessões, a senha e o segundo fator, e dá um novo endereço para entrar",
+
   // The password that was forgotten, and the address sent by email
   "Forgot the password?": "Esqueceu a senha?",
   "The first time, open the address that the owner of the wiki sent you.": "Na primeira vez, abra o endereço que o dono da wiki enviou a você.",

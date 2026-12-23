@@ -12,6 +12,7 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Following.** A person follows a document, a folder or the whole wiki, and is told when someone else changes it or comments on it, in **Notices** and, when the installation sends email, in one message with what gathered. The author of a proposal is told what was decided.
 *   **Webhooks.** The wiki tells the address of another program when a change is published or proposed, a proposal is refused or someone comments, in a signed message ([how](docs/webhooks.md)).
 *   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in, and close folders to all but some.
+*   **A second factor.** Whoever signs in with a password can add the code of an authenticator app, with recovery codes for a lost phone. The owner sees who has it on ([how](docs/sign-in.md#a-second-factor)).
 *   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
 *   **Two languages.** The screens speak English and Brazilian Portuguese. The language of the browser chooses the first time, and each person changes it in **Your account** or on the sign-in page. A document stays in the language it was written in.
 
@@ -29,7 +30,7 @@ pnpm example   # a wiki about card payments, kept apart in data/example
 pnpm start     # your own wiki
 ```
 
-Each prints the address to sign in. Open it once; the browser remembers. To get another one, run `pnpm start --sign-in`.
+Each prints the address to sign in. Open it once; the browser remembers. To get another one, run `pnpm start --sign-in`, which also forgets the password and the second factor of the owner.
 
 | Variable | What it does | Without it |
 |---|---|---|

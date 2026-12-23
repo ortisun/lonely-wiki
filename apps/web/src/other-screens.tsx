@@ -163,7 +163,7 @@ export function UpkeepScreen() {
 }
 
 interface Access {
-  principals: { id: number; name: string; kind: "person" | "agent"; role: string; email: string | null; has_password: boolean; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
+  principals: { id: number; name: string; kind: "person" | "agent"; role: string; email: string | null; has_password: boolean; second_factor: boolean; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
   /** Whether anyone who opens the address reads the wiki. */
   visitors: boolean;
   closed: { id: number; folder: string; readers: number[] }[];
@@ -236,10 +236,11 @@ export function AccessScreen({ provider, sendsMail }: { provider: boolean; sends
               <td>{one.revoked_at ? t("revoked {when}", { when: when(one.revoked_at) }) : ROLE_WORDS[one.role]}</td>
               <td>{one.role === "editor" || one.role === "owner" ? t("everywhere") : one.publish_under.join(", ") || t("nowhere")}</td>
               <td>{one.kind === "person" && !one.revoked_at && (one.role === "owner" && !provider ? one.email ?? <a href="/account">{t("Choose a password")}</a>
-                : <EmailOf key={one.email} id={one.id} name={one.name} email={one.email ?? ""} onChanged={reload} />)}</td>
+                : <EmailOf key={one.email} id={one.id} name={one.name} email={one.email ?? ""} onChanged={reload} />)}
+                {one.second_factor && !one.revoked_at && <div className="quiet">{t("Second factor on")}</div>}</td>
               <td className="date">{one.last_call ? when(one.last_call) : t("never")}</td>
               <td>{!one.revoked_at && one.role !== "owner" && <div className="actions">
-                {one.kind === "person" && <button disabled={busy} title={t("Ends the sessions and the password, and gives a new address to sign in")} onClick={() => void run(async () => {
+                {one.kind === "person" && <button disabled={busy} title={one.second_factor ? t("Ends the sessions, the password and the second factor, and gives a new address to sign in") : t("Ends the sessions and the password, and gives a new address to sign in")} onClick={() => void run(async () => {
                   // With an email and a wiki that sends it, the new address goes to the person at once.
                   const mailed = sendsMail && Boolean(one.email);
                   const { token, sent, mail_problem } = await post<{ token: string; sent?: boolean; mail_problem?: string }>(`/access/${one.id}/renew`, mailed ? { send: true } : {});

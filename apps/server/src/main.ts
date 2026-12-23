@@ -1,5 +1,5 @@
 // `node apps/server/src/main.ts` starts the wiki. `--sign-in` also prints a new address for
-// the owner to sign in, and forgets the password and the sessions of before.
+// the owner to sign in, and forgets the password, the second factor and the sessions of before.
 // `--new-owner-address` does only that and ends, beside a wiki that runs on PostgreSQL.
 // `--example` runs a wiki apart, in `data/example`, filled with the documents of `examples/`.
 import { join } from "node:path";
