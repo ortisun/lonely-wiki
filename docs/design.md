@@ -180,7 +180,7 @@ A wiki is trusted while its pages are true, and nobody knows which ones still ar
 
 A public page arrives with its text already in it ([how](architecture.md#what-a-reader-without-scripts-gets)), and the screens draw over it a moment later. What a person sees in that moment follows these rules:
 
-*   **Everything is where it will be.** The mark, the folders and the file, the title, the line under it and the text are in the same elements, with the same classes, as the screen of a document. The line of the actions is empty and as tall as one row of them, 51 pixels, so the text does not move when the actions arrive.
+*   **Everything is where it will be.** The name and the logo that the owner gave the wiki (or "lonely-wiki" and the mark), the folders and the file, the title, the line under it and the text are in the same elements, with the same classes, as the screen of a document. The line of the actions is empty and as tall as one row of them, 51 pixels, so the text does not move when the actions arrive.
 *   **Nothing is there that does nothing.** There is no search field, no list of documents and no button before the script that makes them work. A reader without scripts sees one quiet sentence in the sidebar, which says that the list, the search and the diagrams need JavaScript.
 *   **A figure is a line that leads to it.** A diagram or a story is its title, as a link to its document, and its kind. It has the frame of a figure, so the reader knows that something is drawn there.
 *   **The theme is the one of the system.** The choice of a person is kept in the browser and only a script reads it, so before the script the page follows `prefers-color-scheme`. Both blocks of dark tokens in `styles.css` hold the same values, and a test compares them.
