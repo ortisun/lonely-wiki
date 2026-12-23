@@ -19,6 +19,7 @@ import { Notices } from "./notices.ts";
 import type { Oidc } from "./oidc.ts";
 import { type Principal, type Principals, ROLES, VISITOR, atLeast, requireRole } from "./principals.ts";
 import { View } from "./view.ts";
+import { EVENTS, Webhooks } from "./webhooks.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
 const COOKIE = "lonely_wiki";
@@ -49,19 +50,24 @@ export interface AppOptions {
   oidc?: Oidc | undefined;
   /** The sender of email, when the installation named a server for it. */
   mail?: Mail | undefined;
+  /** The address of the wiki as a browser opens it, for the links of a message to another program. */
+  address?: string | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address }: AppOptions) {
+  const hooks = new Webhooks(wiki.db, { address: address ?? "" });
   const comments = new Comments(wiki.db);
   const notices = new Notices(wiki.db);
   // Whoever follows a document is told at once, and the email gathers what was told.
   wiki.onChange = async (id, what) => {
     await notices.changed(id, what);
     void mail?.sync();
+    void hooks.changed(id, what).catch((error: unknown) => console.error("A webhook was not told:", error));
   };
   comments.onAdded = async (id) => {
     await notices.commented(id);
     void mail?.sync();
+    void hooks.commented(id).catch((error: unknown) => console.error("A webhook was not told:", error));
   };
   const app = new Hono<{ Variables: { user: Principal; view: View } }>();
   const drawioOrigin = drawio ? new URL(drawio).origin : "";
@@ -335,6 +341,24 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.delete("/api/access/:id", async (c) => {
     requireRole(c.get("user"), "owner");
     await principals.revoke(number(c.req.param("id")));
+    return c.json({});
+  });
+  // The addresses that the wiki tells when something happens. Only the owner names them.
+  app.get("/api/webhooks", async (c) => {
+    requireRole(c.get("user"), "owner");
+    return c.json({ webhooks: await hooks.list(), events: EVENTS });
+  });
+  app.post("/api/webhooks", async (c) => {
+    requireRole(c.get("user"), "owner");
+    return c.json(await hooks.create(z.object({ url: z.string(), events: z.array(z.string()).max(10) }).parse(await c.req.json())));
+  });
+  app.post("/api/webhooks/:id/test", async (c) => {
+    requireRole(c.get("user"), "owner");
+    return c.json(await hooks.test(number(c.req.param("id"))));
+  });
+  app.delete("/api/webhooks/:id", async (c) => {
+    requireRole(c.get("user"), "owner");
+    await hooks.remove(number(c.req.param("id")));
     return c.json({});
   });
   app.post("/api/closed", async (c) => {

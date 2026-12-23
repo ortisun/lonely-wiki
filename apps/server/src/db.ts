@@ -220,6 +220,19 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       expires_at timestamptz not null
     )`,
   ],
+  [
+    // An address that the wiki tells when something happens. The secret signs each message.
+    `create table webhooks (
+      id int generated always as identity primary key,
+      url text not null,
+      secret text not null,
+      events text[] not null,
+      created_at timestamptz not null default now(),
+      last_at timestamptz,
+      last_status int,
+      last_error text
+    )`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

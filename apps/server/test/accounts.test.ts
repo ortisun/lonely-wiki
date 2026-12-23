@@ -115,6 +115,24 @@ describe("following and email, over HTTP", () => {
   });
 });
 
+describe("webhooks, over HTTP", () => {
+  it("lets only the owner name an address, and shows its secret once", async () => {
+    const owner = (await enter({ token: ownerToken })).cookie;
+    const { token } = await (await ask("POST", "/api/access", owner, { name: "Bia Reis", kind: "person", role: "editor", email: "bia@x.test" })).json();
+    const bia = (await enter({ token })).cookie;
+    expect((await ask("GET", "/api/webhooks", bia)).status).toBe(403);
+    expect((await ask("POST", "/api/webhooks", bia, { url: "https://a.test/", events: ["published"] })).status).toBe(403);
+    const made = await (await ask("POST", "/api/webhooks", owner, { url: "https://a.test/hook", events: ["published", "comment"] })).json();
+    expect(made.secret).toMatch(/^lwh_/);
+    const listed = await (await ask("GET", "/api/webhooks", owner)).json();
+    expect(listed).toMatchObject({ webhooks: [{ id: made.id, url: "https://a.test/hook", events: ["published", "comment"] }], events: ["published", "proposed", "rejected", "comment"] });
+    expect(JSON.stringify(listed)).not.toContain(made.secret);
+    expect((await ask("POST", "/api/webhooks", owner, { url: "ftp://a.test/", events: ["published"] })).status).toBe(400);
+    expect((await ask("DELETE", `/api/webhooks/${made.id}`, owner)).status).toBe(200);
+    expect((await (await ask("GET", "/api/webhooks", owner)).json()).webhooks).toEqual([]);
+  });
+});
+
 describe("an account", () => {
   it("starts from the address in the log, which then opens nothing", async () => {
     const first = await enter({ token: ownerToken });
