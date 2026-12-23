@@ -8,7 +8,7 @@ import { folderOf } from "@lonely-wiki/core/kinds";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-import { ApiError, type Change, type DocumentEntry, type Me, get, remove } from "./api.ts";
+import { ApiError, type Change, type DocumentEntry, type Me, type Notice, get, post, remove } from "./api.ts";
 import { ChangeScreen, ChangesScreen } from "./changes.tsx";
 import { InPlaceDiagrams } from "./diagrams/dialog.tsx";
 import { DrawioAddress } from "./diagrams/drawio.tsx";
@@ -25,7 +25,8 @@ import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-scr
 import { go, pageUrl, useLocation } from "./router.tsx";
 import { useTheme } from "./theme.ts";
 import { roleName } from "./kind-names.ts";
-import { t } from "./words.ts";
+import { NoticesScreen } from "./notices.tsx";
+import { language, t } from "./words.ts";
 
 function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -51,12 +52,17 @@ const FOR_VISITORS = new Set(["", "w", "search", "graph"]);
 function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; search: URLSearchParams; onMe: (me: Me) => void }) {
   const documents = useApi<DocumentEntry[]>("/documents");
   const waiting = useApi<Change[]>(me.visitor ? null : "/changes?status=proposed");
+  const notices = useApi<Notice[]>(me.visitor ? null : "/notices");
+  // The messages of the wiki come in the language of the screens of the person.
+  useEffect(() => {
+    if (!me.visitor && me.language !== language) void post("/account/language", { language }).catch(() => undefined);
+  }, [me.visitor, me.language]);
   const [open, setOpen] = useState(false);
   const [theme, toggleTheme] = useTheme();
   const menu = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const words = pathname === "/search" ? (search.get("q") ?? "") : "";
-  const changed = useCallback(() => { documents.reload(); waiting.reload(); }, [documents.reload, waiting.reload]);
+  const changed = useCallback(() => { documents.reload(); waiting.reload(); notices.reload(); }, [documents.reload, waiting.reload, notices.reload]);
   const list = documents.data ?? [];
 
   useEffect(() => setOpen(false), [pathname]);
@@ -95,13 +101,15 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "upkeep": return <UpkeepScreen />;
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
       case "account": return <AccountScreen me={me} onMe={onMe} />;
-      case "access": return <AccessScreen provider={me.provider} />;
+      case "notices": return <NoticesScreen me={me} notices={notices} onMe={onMe} />;
+      case "access": return <AccessScreen provider={me.provider} sendsMail={me.sends_mail} />;
       default: return <main className="screen"><h1>{t("Nothing is at this address")}</h1><p><a href="/">{t("Go to the first page")}</a></p></main>;
     }
   };
-  const link = (to: string, label: string, icon: IconName, count?: number) => (
-    <a href={to} aria-current={pathname === to ? "page" : undefined}><Icon name={icon} /><span>{label}</span>{count ? <strong className="count" aria-label={t("{count} waiting", { count })}>{count}</strong> : null}</a>
+  const link = (to: string, label: string, icon: IconName, count?: number, counted = t("{count} waiting", { count: count ?? 0 })) => (
+    <a href={to} aria-current={pathname === to ? "page" : undefined}><Icon name={icon} /><span>{label}</span>{count ? <strong className="count" aria-label={counted}>{count}</strong> : null}</a>
   );
+  const unread = notices.data?.filter((one) => !one.read).length ?? 0;
   return (
     <div className={`shell ${open ? "menu-open" : ""}`}>
       <button ref={menu} className="menu-button" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} />{open ? t("Close") : t("Menu")}</button>
@@ -116,6 +124,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
         <div className="group">
           {!me.visitor && link("/recent", t("Recent changes"), "recent")}
           {!me.visitor && link("/review", t("Review"), "review", waiting.data?.length)}
+          {!me.visitor && link("/notices", t("Notices"), "bell", unread, t("{count} not read", { count: unread }))}
           {link("/graph", t("Graph"), "graph")}
         </div>
         <div className="group tree">

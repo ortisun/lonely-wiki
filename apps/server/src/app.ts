@@ -310,9 +310,9 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     requireRole(c.get("user"), "owner");
     const { send } = z.object({ send: z.boolean().optional() }).parse(await c.req.json().catch(() => ({})));
     const id = number(c.req.param("id"));
+    if (send && !mail) throw new WikiError(409, NO_MAIL);
     const token = await principals.renew(id);
-    if (send) await post(mail, id, token, c.get("user"));
-    return c.json({ token });
+    return c.json({ token, ...(send ? await post(mail, id, token, c.get("user")) : {}) });
   });
   app.post("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");
@@ -322,9 +322,9 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
       send: z.boolean().optional(),
     }).parse(await c.req.json());
     const { send, ...person } = input;
+    if (send && !mail) throw new WikiError(409, NO_MAIL);
     const created = await principals.create(person);
-    if (send) await post(mail, created.principal.id, created.token, c.get("user"));
-    return c.json(created);
+    return c.json({ ...created, ...(send ? await post(mail, created.principal.id, created.token, c.get("user")) : {}) });
   });
   app.post("/api/access/:id/email", async (c) => {
     requireRole(c.get("user"), "owner");
@@ -412,12 +412,17 @@ function person(user: Principal): Principal {
   return user;
 }
 
-/** Send to a person the address that signs them in. The owner asked for it, so a failure is said. */
-async function post(mail: Mail | undefined, id: number, token: string, by: Principal): Promise<void> {
-  if (!mail) throw new WikiError(409, "This wiki sends no email. Give the address to the person yourself.");
+const NO_MAIL = "This wiki sends no email. Give the address to the person yourself.";
+
+/**
+ * Send to a person the address that signs them in. The address is made already, so a message
+ * that fails is said beside it and the owner still has the address to give.
+ */
+async function post(mail: Mail | undefined, id: number, token: string, by: Principal): Promise<{ sent: boolean; mail_problem?: string }> {
   try {
-    await mail.invite(id, token, by);
+    await mail?.invite(id, token, by);
+    return { sent: true };
   } catch (error) {
-    throw new WikiError(502, `The address was made, and the email was not sent: ${error instanceof Error ? error.message : String(error)}`);
+    return { sent: false, mail_problem: error instanceof Error ? error.message : String(error) };
   }
 }

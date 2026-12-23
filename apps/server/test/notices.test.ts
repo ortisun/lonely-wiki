@@ -134,6 +134,32 @@ describe("mail", () => {
     mail = new Mail(db, principals, { send: async (message) => { sent.push(message); }, address: "https://wiki.example.com", wait: 0 });
   });
 
+  it("sends in the next message what happened while one was going out", async () => {
+    await notices.follow(bia, { folder: "" });
+    let during: Promise<unknown> | null = null;
+    mail = new Mail(db, principals, {
+      address: "https://wiki.example.com", wait: 0,
+      send: async (message) => {
+        // While the first message leaves, someone publishes again and the wiki is asked to look.
+        if (!sent.length) {
+          await write(ana, "Fees", true, page("Fees.md"));
+          during = mail.sync();
+        }
+        sent.push(message);
+      },
+    });
+    await write(ana, "Start", true, page("Home.md"));
+    expect(await mail.sync()).toBe(2);
+    await during;
+    expect(sent.map((one) => one.subject)).toEqual(["Ana Lima changed Home", "Ana Lima changed Fees"]);
+    // A comment goes with its words.
+    await comments.add(await view(ana), { path: "Home.md", text: "Is this the right start?" });
+    expect(await mail.sync()).toBe(1);
+    expect(sent.at(-1)).toMatchObject({ subject: "Ana Lima commented on Home" });
+    expect(sent.at(-1)?.text).toContain("Ana Lima commented on Home: Is this the right start?");
+    expect(await mail.sync()).toBe(0);
+  });
+
   it("sends one message with what gathered, in the language of the person, and nothing that was read", async () => {
     await notices.follow(caio, { folder: "" });
     await notices.follow(bia, { folder: "" });
@@ -146,7 +172,7 @@ describe("mail", () => {
     expect(sent[0]).toMatchObject({ to: "caio@example.com", subject: "2 avisos da wiki" });
     expect(sent[0]?.text).toContain("Ana Lima mudou Home e mais 1 documento: Start");
     expect(sent[0]?.text).toContain("https://wiki.example.com/w/Fees.md");
-    expect(sent[0]?.text).toContain("https://wiki.example.com/account");
+    expect(sent[0]?.text).toContain("https://wiki.example.com/notices");
     expect(await mail.sync()).toBe(0);
     await principals.setMail(caio, "off");
     await write(ana, "More", true, page("More.md"));

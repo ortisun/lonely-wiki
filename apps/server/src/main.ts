@@ -37,11 +37,11 @@ if (process.argv.includes("--files-to-storage")) {
 }
 const mirror = config.mirror && !example ? new Mirror(wiki, { folder: config.mirror, push: config.mirrorPush }) : undefined;
 const meaning = config.embeddings ? new Meaning(db, config.embeddings) : undefined;
-const mail = config.mail ? new Mail(db, principals, { send: smtp(config.mail.url, config.mail.from), address: config.address }) : undefined;
+const mail = config.mail ? new Mail(db, principals, { send: smtp(config.mail.url, config.mail.from), address: config.address, wait: config.mail.wait }) : undefined;
 const follow = () => { void mirror?.sync(); void meaning?.sync(); };
 wiki.onPublished = follow;
 const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror, meaning, mail, oidc: config.oidc && new Oidc(principals, config.oidc) });
-// A notice waits five minutes for others, so the email is looked at every minute.
+// A notice waits some minutes for others, so the email is looked at every minute.
 if (mail) setInterval(() => void mail.sync(), 60_000).unref();
 const token = await principals.ownerToken(process.argv.includes("--sign-in"));
 if (example) await fill(wiki, principals);

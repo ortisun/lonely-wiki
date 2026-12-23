@@ -96,6 +96,7 @@ export function NewScreen({ suggested }: { suggested: string }) {
 interface Upkeep {
   mirror: string;
   meaning: string;
+  mail: string;
   missing: { target: string; wanted_by: number; sources: string[] }[];
   comments: { id: number; path: string; title: string; author: string; text: string; created_at: string; replies: number }[];
   unlinked: { path: string; title: string; kind: Kind }[];
@@ -110,6 +111,7 @@ export function UpkeepScreen() {
       {error && <p className="problem" role="alert">{error.message}</p>}
       {data?.mirror && <p className="problem" role="alert">{t("The copy of the wiki in git is behind. It is tried again after the next change.")} {data.mirror}</p>}
       {data?.meaning && <p className="problem" role="alert">{t("The search by meaning is behind. It is tried again after the next change.")} {data.meaning}</p>}
+      {data?.mail && <p className="problem" role="alert">{t("The email of the wiki is not going out. It is tried again within a minute.")} {data.mail}</p>}
       {data && <>
         <h2>{t("Open comments")}</h2>
         {data.comments.length ? <ul className="results">{data.comments.map((one) => (
@@ -142,25 +144,27 @@ interface Access {
 
 const ROLE_WORDS: Record<string, string> = { reader: t("reads"), proposer: t("reads and proposes"), editor: t("reads, publishes and reviews"), owner: t("does everything") };
 
-export function AccessScreen({ provider }: { provider: boolean }) {
+export function AccessScreen({ provider, sendsMail }: { provider: boolean; sendsMail: boolean }) {
   const { data, error, reload } = useApi<Access>("/access");
   const [kind, setKind] = useState<"agent" | "person">("agent");
   const [name, setName] = useState("");
   const [role, setRole] = useState("proposer");
   const [folders, setFolders] = useState("");
   const [email, setEmail] = useState("");
-  const [made, setMade] = useState<{ name: string; token: string; kind: string } | null>(null);
+  const [made, setMade] = useState<{ name: string; token: string; kind: string; sent?: string; notSent?: string } | null>(null);
+  const [send, setSend] = useState(true);
   const { busy, error: failure, run } = useAction();
   useTitle(t("Access"));
   const roles = kind === "agent" ? ["reader", "proposer"] : ["reader", "proposer", "editor"];
   const create = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
-      const result = await post<{ token: string }>("/access", {
+      const mailed = sendsMail && send && kind === "person" && email.trim() !== "";
+      const result = await post<{ token: string; sent?: boolean; mail_problem?: string }>("/access", {
         name, kind, role, publish_under: role === "proposer" ? folders.split(",").map((one) => one.trim()).filter(Boolean) : [],
-        ...(kind === "person" && email.trim() ? { email } : {}),
+        ...(kind === "person" && email.trim() ? { email } : {}), ...(mailed ? { send: true } : {}),
       });
-      setMade({ name, token: result.token, kind });
+      setMade({ name, token: result.token, kind, ...(result.sent ? { sent: email.trim() } : {}), ...(result.mail_problem ? { notSent: result.mail_problem } : {}) });
       setName("");
       setEmail("");
       reload();
@@ -171,6 +175,8 @@ export function AccessScreen({ provider }: { provider: boolean }) {
       <h1>{t("Access")}</h1>
       {made && (
         <div className="panel" role="status">
+          {made.sent && <p>{t("The address went to {email}. It is also here, this once.", { email: made.sent })}</p>}
+          {made.notSent && <p className="problem">{t("The email was not sent: {problem} Give the address to {name} yourself.", { problem: made.notSent, name: made.name })}</p>}
           <p>{t("Copy this now. The wiki keeps only a fingerprint of it, and cannot show it again.")}</p>
           <pre className="source">{made.kind === "agent"
             ? `claude mcp add --transport http lonely-wiki ${location.origin}/mcp --header "Authorization: Bearer ${made.token}"`
@@ -188,6 +194,7 @@ export function AccessScreen({ provider }: { provider: boolean }) {
         </div>
         {role === "proposer" && <label>{t("Folders where it publishes without a review")}<input value={folders} onChange={(event) => setFolders(event.target.value)} placeholder={t("None. For example: drafts, meetings")} spellCheck={false} /></label>}
         {kind === "person" && <label>{t("Email to sign in with")}<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={provider ? t("The one they have at the identity provider") : t("Needed to choose a password")} /></label>}
+        {kind === "person" && sendsMail && email.trim() !== "" && <label className="choice"><input type="checkbox" checked={send} onChange={(event) => setSend(event.target.checked)} /> {t("Send the address to sign in to this email")}</label>}
         <div className="actions"><button className="primary" disabled={busy}>{t("Create the access")}</button></div>
         {failure && <p className="problem" role="alert">{failure}</p>}
       </form>
@@ -205,8 +212,10 @@ export function AccessScreen({ provider }: { provider: boolean }) {
               <td className="date">{one.last_call ? when(one.last_call) : t("never")}</td>
               <td>{!one.revoked_at && one.role !== "owner" && <div className="actions">
                 {one.kind === "person" && <button disabled={busy} title={t("Ends the sessions and the password, and gives a new address to sign in")} onClick={() => void run(async () => {
-                  const { token } = await post<{ token: string }>(`/access/${one.id}/renew`);
-                  setMade({ name: one.name, token, kind: one.kind });
+                  // With an email and a wiki that sends it, the new address goes to the person at once.
+                  const mailed = sendsMail && Boolean(one.email);
+                  const { token, sent, mail_problem } = await post<{ token: string; sent?: boolean; mail_problem?: string }>(`/access/${one.id}/renew`, mailed ? { send: true } : {});
+                  setMade({ name: one.name, token, kind: one.kind, ...(sent && one.email ? { sent: one.email } : {}), ...(mail_problem ? { notSent: mail_problem } : {}) });
                   scrollTo({ top: 0 });
                   reload();
                 })}>{one.has_password ? t("Reset the password") : t("New address")}</button>}

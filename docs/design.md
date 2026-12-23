@@ -81,11 +81,22 @@ A third language enters in three places: its code in the type `Language` and its
 
 ## The sidebar
 
-It is on every screen, in this order: the mark, the search, where things happen (recent changes, review, graph), the documents, what the owner and the editors manage, and who is signed in. The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. On a phone it opens from the Menu button at the thumb, and Escape closes it.
+It is on every screen, in this order: the mark, the search, where things happen (recent changes, review, notices, graph), the documents, what the owner and the editors manage, and who is signed in. The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. On a phone it opens from the Menu button at the thumb, and Escape closes it.
 
 ## A document
 
 Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
+
+## Following and notices
+
+A person chooses what they are told about, and reads it in one place.
+
+*   **Follow**, among the actions of a document, turns into **Following**. Pressing it again stops. When the person follows the folder of the document, or the whole wiki, the button says **Following** and leads to **Notices**, where that is changed: stopping there would be a surprise on the page of one document.
+*   **Notices**, in the sidebar, carries the number that was not read. Each notice is a sentence with who did what to which document, the message of the change or the words of the comment, the day, and a link to the change. One that was not read has a mark at its side, heavier words, and the words "Not read" for a screen reader, so it does not depend on color.
+*   **Mark as read** is on each notice, and **Mark all as read** above the list. Opening the screen marks nothing: a person who only glanced still has the count.
+*   **What you follow** lists the folders and the documents, each with **Stop following**, and takes a folder by its name or the whole wiki.
+*   **By email** says where the message goes and lets the person turn it off. Without a server of email, or without an email on the access, the screen says so and what to do.
+*   Nobody is told about what they did themselves, about a folder they do not read, or twice about one change.
 
 ## Code, formulas, notes and tasks
 

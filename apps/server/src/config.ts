@@ -38,7 +38,9 @@ export const config = {
    * The server that sends the email of the wiki, such as `smtps://user:password@mail.example.com`,
    * and who the messages come from. Both, or the wiki sends no email.
    */
-  mail: process.env.SMTP_URL && process.env.MAIL_FROM ? { url: process.env.SMTP_URL, from: process.env.MAIL_FROM } : undefined,
+  mail: process.env.SMTP_URL && process.env.MAIL_FROM
+    // A notice waits some minutes for others, so that ten saves are one message.
+    ? { url: process.env.SMTP_URL, from: process.env.MAIL_FROM, wait: Math.max(0, Number(process.env.MAIL_WAIT_MINUTES ?? 5) || 0) * 60_000 } : undefined,
   /**
    * A bucket for the bytes of images and files, of S3 or of a service that speaks its language:
    * the address that reaches the bucket, the region (`auto` for R2) and a key that reads and
