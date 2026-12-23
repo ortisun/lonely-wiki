@@ -17,6 +17,7 @@ flowchart LR
 | `packages/core` | What a document says, by kind: its title, words, links, tags and problems. It also checks paths and finds what a link names. It reads no file and no database |
 | `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
+| `packages/core/src/passages.ts`, `apps/server/src/highlights.ts`, `mentions.ts` | A passage of a page and where it is found, the highlights of each person and what many people highlighted, and the people that a comment names ([a passage of a page](#a-passage-of-a-page)) |
 | `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
 | `apps/server/src/webhooks.ts` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
@@ -69,6 +70,30 @@ The mirror in git, the database and the model of the search by meaning hold the 
 
 A comment belongs to a document, not to one of its versions, and follows it when it moves. The first one opens a conversation; an answer to a resolved one opens it again. Whoever reads a document as a person may comment on it, and an agent needs the role proposer. Its author or an editor resolves it. The text is Markdown drawn by the same code as a page, so raw HTML stays text. Comments do not go in the export or in the mirror.
 
+A conversation can be about [a passage of a page](#a-passage-of-a-page): its first comment keeps the words. A comment that names a person with `@` and their name tells that person (`mentions.ts`). A name has spaces, so a mention is the longest name of a person that fits after the `@`, whatever its case, and `mail@example.com` names nobody.
+
+## A passage of a page
+
+A highlight, and a conversation about some words, point at a passage. The passage is kept by its words (`quote`) and by the 32 characters before and after them (`prefix`, `suffix`), never by a position: a position is wrong after the first edit above it. This is the text quote selector of the Web Annotation model of the W3C.
+
+```mermaid
+flowchart LR
+  page[The page, in Markdown] -->|renderPage| html[HTML]
+  html -->|textOf, on the server| text1[Text, each run of white space one space]
+  html -->|readText, in the browser| text2[The same text, with the place of each character]
+  text2 -->|a selection| passage[quote, prefix, suffix]
+  passage -->|locate| text1
+  text1 -->|popular| many[What enough people highlighted]
+  many -->|locate| text2
+```
+
+*   **One text on both sides.** The server takes the marks out of the HTML it drew (`textOf`), and the browser reads the text nodes of the page it shows (`readText`). What the screens add afterwards, a diagram in its place, is in neither. So words chosen in the browser are found on the server, which refuses a passage that is not in the page.
+*   **Found again by its words.** `locate` looks for the quote, and when it is there more than once takes the place whose surroundings fit best. A passage whose words were edited is not found: the highlight stays with its owner and says so, and the conversation says that its words left the page.
+*   **A highlight is for one person** (`highlights.ts`). The routes give a person only their own, with their notes. Two highlights of one person that overlap become one, with both notes.
+*   **What many highlighted is computed on the server.** It places every highlight of the page in the text, counts the different people over each stretch, and gives the stretches that at least three people marked (`POPULAR_HIGHLIGHTS`), with how many. The browser never receives the highlight of another person. With a threshold of one, each highlight would be shown to all, so the least is two.
+*   A person without access any more is not counted. A visitor and an agent highlight nothing, and a visitor is not told what people highlighted.
+*   The marks are put into the page that is on the screen, around its text nodes, and taken out before they are put again. The page is not drawn again for them, which would restart every diagram in it.
+
 ## Who is told
 
 A person follows a document, a folder or the whole wiki (`notices.ts`). After a change is published, proposed or refused, and after a comment, the wiki writes a notice for each person it concerns:
@@ -88,7 +113,7 @@ flowchart LR
 | A change is published | Whoever follows one of its documents, a folder above it or the whole wiki: one notice for the change, with how many other documents |
 | A change is proposed | Of those, the people who decide it: editors and the owner |
 | A proposal is published or refused by someone else | Its author |
-| A comment | Whoever follows the document, and the author of the comment it answers |
+| A comment | Whoever follows the document, the author of the comment it answers, and each person it names with `@`, following or not |
 
 *   Never the person who did it, never an agent, and never someone about a folder they do not read. The list is filtered again when it is read, since a folder can be closed afterwards.
 *   Whoever creates a document follows it. A change that creates more than 20 documents, such as an import, makes nobody follow them.

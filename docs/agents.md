@@ -15,7 +15,7 @@ An agent reads what a person with its access would read: the owner can close a f
 
 ## Comments
 
-`read_document` brings the open comments of a document, and `upkeep` lists the open ones of the wiki. With `comment` an agent asks, or answers one. A comment is not in the history and changes no page, so it needs no review. An agent resolves only the conversations it started.
+`read_document` brings the open comments of a document, and `upkeep` lists the open ones of the wiki. With `comment` an agent asks, or answers one. With `quote`, the exact words of a page as a reader sees them, the comment is about those words and the page shows them marked; words that are not in the page are refused. `@` and the name of a person tells that person. A comment is not in the history and changes no page, so it needs no review. An agent resolves only the conversations it started.
 
 ## How one change goes
 

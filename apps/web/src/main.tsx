@@ -26,6 +26,7 @@ import { go, pageUrl, useLocation } from "./router.tsx";
 import { useTheme } from "./theme.ts";
 import { roleName } from "./kind-names.ts";
 import { NoticesScreen } from "./notices.tsx";
+import { HighlightsScreen } from "./passages.tsx";
 import { language, t } from "./words.ts";
 
 function App() {
@@ -102,6 +103,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
       case "account": return <AccountScreen me={me} onMe={onMe} />;
       case "notices": return <NoticesScreen me={me} notices={notices} onMe={onMe} />;
+      case "highlights": return <HighlightsScreen />;
       case "access": return <AccessScreen provider={me.provider} sendsMail={me.sends_mail} />;
       default: return <main className="screen"><h1>{t("Nothing is at this address")}</h1><p><a href="/">{t("Go to the first page")}</a></p></main>;
     }
@@ -125,6 +127,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
           {!me.visitor && link("/recent", t("Recent changes"), "recent")}
           {!me.visitor && link("/review", t("Review"), "review", waiting.data?.length)}
           {!me.visitor && link("/notices", t("Notices"), "bell", unread, t("{count} not read", { count: unread }))}
+          {!me.visitor && link("/highlights", t("Highlights"), "highlight")}
           {link("/graph", t("Graph"), "graph")}
         </div>
         <div className="group tree">

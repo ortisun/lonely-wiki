@@ -95,6 +95,8 @@ export class Highlights {
   /** The highlights of the reader in a page, and what enough people highlighted in it. */
   async of(view: View, path: string): Promise<Highlighted> {
     person(view.user);
+    // A diagram has no text to highlight, and its screen asks all the same.
+    if ((await view.read(path)).kind !== "page") return { mine: [], popular: [], least: this.least };
     const { document, text } = await pageText(view, path);
     const rows = await this.db.query<Highlight & { principal_id: number }>(
       `select h.id, h.principal_id, h.quote, h.prefix, h.suffix, h.note, h.created_at from highlights h join principals p on p.id = h.principal_id

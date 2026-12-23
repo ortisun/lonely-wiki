@@ -25,7 +25,7 @@ export interface Me {
 /** What a person was told: someone changed, proposed, decided or commented something they follow. */
 export interface Notice {
   id: number;
-  kind: "change" | "review" | "approved" | "rejected" | "comment" | "reply";
+  kind: "change" | "review" | "approved" | "rejected" | "comment" | "reply" | "mention";
   created_at: string;
   read: boolean;
   path: string | null;
@@ -78,8 +78,17 @@ export interface ChangeEdit {
   id: number; action: "write" | "delete"; path: string; new_path: string | null; kind: Kind;
   before: string | null; after: string | null; merged: boolean; problems: string[]; warnings: string[];
 }
+/** Some words of a page, and the words around them that tell them from the same words elsewhere. */
+export interface Passage { quote: string; prefix: string; suffix: string }
+/** What a person highlighted, and the note about it. `found` says whether the words are still in the page. */
+export interface Highlight extends Passage { id: number; note: string; created_at: string; found: boolean }
+/** The highlights of the reader in a page, and the passages that at least `least` people highlighted. */
+export interface Highlighted { mine: Highlight[]; popular: (Passage & { people: number })[]; least: number }
+export interface HighlightedDocument { path: string; title: string; highlights: { id: number; quote: string; note: string; created_at: string }[] }
 export interface Comment {
   id: number; parent: number | null; author: string; author_kind: "person" | "agent"; text: string; html: string; created_at: string;
+  /** The words of the page that the conversation is about, on its first comment. */
+  passage: Passage | null;
   resolved_by: string | null; resolved_at: string | null; may_resolve: boolean; may_remove: boolean;
 }
 export interface EditReport { path: string; does: "create" | "edit" | "move" | "delete" | "nothing"; problems: string[]; warnings: string[]; conflict?: number }
