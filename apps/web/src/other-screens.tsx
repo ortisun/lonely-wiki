@@ -6,6 +6,7 @@ import { useAction, useApi, useSettled, useTitle, when } from "./hooks.ts";
 import { agentMark, kindName, roleName } from "./kind-names.ts";
 import { newUrl } from "./document.tsx";
 import { editUrl, go, pageUrl } from "./router.tsx";
+import { Webhooks } from "./webhooks.tsx";
 import { plural, rich, t } from "./words.ts";
 
 export function SearchScreen({ words, meaning }: { words: string; meaning: boolean }) {
@@ -226,6 +227,7 @@ export function AccessScreen({ provider, sendsMail }: { provider: boolean; sends
         </table></div>
         <Visitors on={data.visitors} onChanged={reload} />
         <ClosedFolders access={data} onChanged={reload} />
+        <Webhooks />
         <h2>{t("What the agents did")}</h2>
         {data.calls.length ? <div className="scroll-x"><table className="list">
           <thead><tr><th>{t("When")}</th><th>{t("Agent")}</th><th>{t("Tool")}</th><th>{t("Asked")}</th></tr></thead>

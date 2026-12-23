@@ -18,6 +18,7 @@ flowchart LR
 | `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
 | `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
+| `apps/server/src/webhooks.ts` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
 | `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
@@ -200,6 +201,7 @@ Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a versi
 | A story, which runs its own script | An isolated frame with an origin of its own: no cookie, no access to the wiki |
 | XML with entities, and compressed draw.io pages that grow without end | Refused before parsing; 16 MiB at most |
 | Someone who guesses passwords | scrypt makes each try slow, and after ten wrong ones for an email it waits for the quarter of an hour to end. A wrong password and an unknown email get the same answer |
+| An address the owner named as a webhook | It gets no content of a document and nothing of a closed folder. The wiki follows no redirect from it and waits 10 seconds at most |
 | A write from another site | The cookie is `SameSite=Strict`, and the API checks the origin |
 | A page that gives orders to an agent | The agent is told that documents are information. What really limits it is its role: it proposes, and a person decides |
 

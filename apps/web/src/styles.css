@@ -302,11 +302,13 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .toast a { white-space: nowrap; }
 
 /* Lists, changes and comparison */
-.scroll-x { overflow-x: auto; }
+/* It holds what is inside it, also the words kept only for a screen reader: outside its box they would widen the page. */
+.scroll-x { position: relative; overflow-x: auto; }
 .list { width: 100%; border-collapse: collapse; font-size: 14px; }
 .list :is(th, td) { text-align: left; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--divider); vertical-align: middle; }
 .list th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .list button { min-height: 30px; padding: 0 10px; }
+.list .wrap { overflow-wrap: anywhere; min-width: 200px; }
 .date { white-space: nowrap; color: var(--muted); }
 .clip { display: block; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .changes, .results { list-style: none; margin: 0; padding: 0; }
