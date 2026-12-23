@@ -193,6 +193,30 @@ export const PT: Readonly<Record<string, string>> = {
 
   "The email of the wiki is not going out. It is tried again within a minute.": "O e-mail da wiki não está saindo. Ele é tentado de novo em até um minuto.",
 
+  // The addresses of other programs
+  "Webhooks": "Webhooks",
+  "a change is published": "uma mudança é publicada",
+  "a change waits for a review": "uma mudança espera revisão",
+  "a proposal is refused": "uma proposta é recusada",
+  "someone comments": "alguém comenta",
+  "The wiki tells the address of another program when something happens: a chat that announces it, a site that is built again.":
+    "A wiki avisa o endereço de outro programa quando algo acontece: um chat que anuncia, um site que é gerado de novo.",
+  "A message says who changed which documents, with their addresses. It carries no content of a document and nothing of a closed folder.":
+    "Uma mensagem diz quem mudou quais documentos, com os endereços deles. Ela não leva o conteúdo de nenhum documento nem nada de uma pasta fechada.",
+  "Copy this secret now. The wiki cannot show it again.": "Copie este segredo agora. A wiki não consegue mostrá-lo de novo.",
+  "The wiki signs each message with it. The other program checks the signature to know that the message came from this wiki.":
+    "A wiki assina cada mensagem com ele. O outro programa confere a assinatura para saber que a mensagem veio desta wiki.",
+  "Address of the other program": "Endereço do outro programa",
+  "Tell it when": "Avisar quando",
+  "Add the address": "Adicionar o endereço",
+  "Address": "Endereço",
+  "Told when": "Avisado quando",
+  "Last answer": "Última resposta",
+  "never called": "nunca chamado",
+  "It answered {status}": "Respondeu {status}",
+  "Sends a message of test to the address now": "Envia agora uma mensagem de teste para o endereço",
+  "Test": "Testar",
+
   // Following, and what a person was told
   "Notices": "Avisos",
   "{count} not read": "{count} não lidos",
