@@ -28,6 +28,9 @@ export interface Principal {
 /** Whether a rule is about a path. A rule that ends in `/` is about a folder, another about one document. */
 export const covers = (rule: string, key: string): boolean => (rule.endsWith("/") ? key.startsWith(rule) : key === rule);
 
+/** The cookie that holds the session of a person. */
+export const SESSION_COOKIE = "lonely_wiki";
+
 /** Whoever opens a public wiki without signing in. It is nobody in the database, so it writes nothing. */
 export const VISITOR: Principal = { id: 0, name: "Visitor", kind: "person", role: "reader", publish_under: [], protected: [] };
 
