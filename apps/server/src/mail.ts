@@ -34,6 +34,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<Language, string>>>> = {
   rejected: { en: "{by} refused your proposal", pt: "{by} recusou a sua proposta" },
   comment: { en: "{by} commented on {title}", pt: "{by} comentou em {title}" },
   reply: { en: "{by} answered your comment on {title}", pt: "{by} respondeu ao seu comentário em {title}" },
+  mention: { en: "{by} mentioned you in a comment on {title}", pt: "{by} mencionou você em um comentário em {title}" },
   more1: { en: " and 1 other document", pt: " e mais 1 documento" },
   more: { en: " and {count} other documents", pt: " e mais {count} documentos" },
   many: { en: "{count} notices from the wiki", pt: "{count} avisos da wiki" },

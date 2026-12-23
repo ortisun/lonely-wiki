@@ -256,6 +256,12 @@ export class Principals {
     await this.db.query("update principals set language = $2 where id = $1", [user.id, language]);
   }
 
+  /** The names of the people with access, in their order. A comment mentions them. */
+  async people(): Promise<string[]> {
+    const rows = await this.db.query<{ name: string }>("select name from principals where kind = 'person' and revoked_at is null order by lower(name)");
+    return rows.map(({ name }) => name);
+  }
+
   /** A person with access and an email, for a message. */
   async reachable(id: number): Promise<{ name: string; email: string; language: "en" | "pt" } | null> {
     const [row] = await this.db.query<{ name: string; email: string; language: "en" | "pt" }>(

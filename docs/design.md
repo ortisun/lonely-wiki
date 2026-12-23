@@ -89,6 +89,32 @@ It is on every screen, in this order: the mark, the search, where things happen 
 
 Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
 
+## Highlights and words that a conversation is about
+
+A reader marks a page as a reader of books marks one, and a doubt is asked where it arises.
+
+*   **Selecting words of a page opens three actions under them:** Highlight, Add a note, Comment. They open under the selection, since a phone shows its own menu above it. Nothing opens for a selection of white space, and a selection of more than 2,000 characters is asked to be shorter.
+*   **Three marks, three shapes,** so that none depends on a color. The highlight of the reader is filled. Words that several people highlighted have a dotted line under them and a small number before them: how many people did. Words that a conversation is about have a solid line.
+*   **A highlight and its note are private.** The box that takes the note says so, and the one that takes a comment says that everyone who reads the page sees it. The two are told apart before the person writes, because a note written as if it were private and then shown would be a betrayal.
+*   **How many, never who.** A passage is underlined for everyone once three people highlighted it (the installation may choose another number, never fewer than two). The box of an underlined passage says how many did, offers **Highlight it too**, and names nobody.
+*   **A mark opens with a click, or with Enter when the keyboard is on it.** The keyboard stops once at each highlight, underlined passage and commented passage. The box takes the keyboard, and Escape closes it and returns the keyboard to the mark.
+*   **The margin lists the highlights of the reader in this page,** each a way to its mark without a pointer. A highlight whose words left the page stays in the list, says so, and can be removed: the note may still matter.
+*   **Highlights,** in the sidebar, is the notebook: every highlight of the person, document by document, with its note. Each one leads to its place in the page.
+*   **A conversation about some words opens with those words,** and **Show in the page** goes to them. When they are no longer in the page, the conversation says so and stays.
+*   **After an `@`, the field of a comment offers the names of the people,** since a name is written whole for the person to be told. The arrows choose, Enter or Tab takes the name, Escape closes the list. A mention is in heavier type in the comment.
+*   Selecting words needs a pointer, a finger, or the caret of the browser. A highlight is in the text of a page: a diagram has none.
+
+## A page that is read again, and how often it is opened
+
+A wiki is trusted while its pages are true, and nobody knows which ones still are. Two small things help.
+
+*   **A page may name the day by which someone reads it again.** **Review**, in the margin, shows the day and lets whoever writes set it, change it or take it away. The day is written in the front matter of the page as `review: 2027-03-01`, so it travels with the page in an export and an agent can set it.
+*   **When the day passes the page says so above its text:** "This page was to be read again by 11 Dec 2026. It may be out of date." A reader is told before reading, and whoever writes has **I read it again** beside the sentence, which sets the next day, six months ahead unless they choose another.
+*   **Setting the day is a change like any other.** It has an author in the history, a proposer proposes it, and whoever follows the page is told. The message of the change says the day.
+*   **Upkeep opens with what waits:** the pages to read again, the latest first, each with how late it is in words and in the color of a warning, then what nobody changed in a year and that no day covers.
+*   **The margin says how many times the document was opened in the last 30 days,** and the upkeep lists the ten opened most and, after 90 days of counting, what nobody opened. Before those 90 days the list says since when the wiki counts, instead of calling every page unread.
+*   **A count, never a name.** No screen says who opened a page, because the wiki does not keep it. The upkeep says so under the lists.
+
 ## Following and notices
 
 A person chooses what they are told about, and reads it in one place.

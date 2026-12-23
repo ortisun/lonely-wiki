@@ -1,6 +1,6 @@
-import { type ReactNode, useContext, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
-import { type Backlink, type Me, type OutgoingLink, type WikiDocument, query, submit } from "./api.ts";
+import { type Backlink, type Comment, type Highlighted, type Me, type OutgoingLink, type WikiDocument, post, query, submit } from "./api.ts";
 import { PageBody } from "./body.tsx";
 import { Comments } from "./comments.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
@@ -9,6 +9,8 @@ import { day, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
 import { agentMark, kindName, relationName } from "./kind-names.ts";
 import { FollowButton } from "./notices.tsx";
+import { MyHighlights, PassageLayer } from "./passages.tsx";
+import { ReviewPanel, calendarDay, isDue } from "./review.tsx";
 import { editUrl, go, historyUrl, pageUrl } from "./router.tsx";
 import { plural, rich, t } from "./words.ts";
 
@@ -18,9 +20,17 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   const turn = inPlace?.turn ?? 0;
   // A diagram of this page, or this diagram, was saved in the editor that opens over the page.
   useEffect(() => { if (turn) reload(); }, [turn, reload]);
-  const [panel, setPanel] = useState<"move" | "delete" | null>(null);
+  const [panel, setPanel] = useState<"move" | "delete" | "review" | null>(null);
   const shown = data?.path === path || data?.path === `${path}.md` || (data && !error) ? data : null;
   useTitle(shown?.title ?? path);
+  // The wiki counts that the document was opened, and not who opened it.
+  const opened = shown && !shown.deleted ? shown.path : null;
+  useEffect(() => { if (opened) void post("/read", { path: opened }).catch(() => undefined); }, [opened]);
+  // What people said about the document, and what the reader highlighted in it. Both mark the text.
+  const said = useApi<Comment[]>(shown && !me.visitor ? query("/comments", { path: shown.path }) : null);
+  const highlighted = useApi<Highlighted>(shown?.kind === "page" && !me.visitor ? query("/highlights", { path: shown.path }) : null);
+  const [lost, setLost] = useState<readonly number[]>([]);
+  const onLost = useCallback((ids: readonly number[]) => setLost((now) => (now.join() === ids.join() ? now : ids)), []);
   if (error) {
     const missing = "status" in error && error.status === 404;
     return (
@@ -57,11 +67,20 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
               <button className="quiet-button" aria-expanded={panel === "delete"} onClick={() => setPanel(panel === "delete" ? null : "delete")}><Icon name="trash" />{t("Delete")}</button>
             </>}
           </div>
-          {panel && <ChangePath key={panel} action={panel} document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
+          {panel === "review" ? <ReviewPanel document={shown} onClose={() => setPanel(null)} onChanged={() => { reload(); onChanged(); }} />
+            : panel && <ChangePath key={panel} action={panel} document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
+          {!shown.deleted && isDue(shown) && shown.review_on && panel !== "review" && (
+            <p className="notice">
+              {t("This page was to be read again by {day}. It may be out of date.", { day: calendarDay(shown.review_on) })}
+              {writable && <> <button onClick={() => setPanel("review")}>{t("I read it again")}</button></>}
+            </p>
+          )}
           {shown.deleted && <p className="notice">{rich("This document was deleted. Its <link>history</link> can restore it.", { link: (words) => <a href={historyUrl(shown.path)}>{words}</a> })}</p>}
         </header>
-        {shown.kind === "page" ? <PageBody html={withoutTitle(shown)} /> : <div className="sheet"><DiagramView {...shown} /></div>}
-        {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} />}
+        {shown.kind !== "page" ? <div className="sheet"><DiagramView {...shown} /></div>
+          : me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} />
+            : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}><PageBody html={withoutTitle(shown)} /></PassageLayer>}
+        {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} said={said} lost={lost} />}
       </article>
       <aside className="margin" aria-label={t("About this document")}>
         <Connections links={shown.links} backlinks={shown.backlinks} />
@@ -70,11 +89,19 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             <ul>{shown.headings.map(({ id, text, level }) => <li key={id} data-level={level}><a href={`#${id}`}>{text}</a></li>)}</ul>
           </Section>
         )}
+        {highlighted.data && highlighted.data.mine.length > 0 && <Section title={t("Your highlights")}><MyHighlights highlighted={highlighted} /></Section>}
+        {shown.kind === "page" && !me.visitor && !shown.deleted && (shown.review_on || writable) && (
+          <Section title={t("Review|of a page")}>
+            <p>{shown.review_on ? t("Read again by {day}", { day: calendarDay(shown.review_on) }) : <span className="quiet">{t("No day to read it again.")}</span>}</p>
+            {writable && <p><button className="quiet-button" aria-expanded={panel === "review"} onClick={() => setPanel(panel === "review" ? null : "review")}>{shown.review_on ? t("Change the day") : t("Set a day")}</button></p>}
+          </Section>
+        )}
         <Section title={t("History")}>
           <dl className="facts">
             <dt>{t("Created")}</dt><dd>{shown.created_by}{agentMark(shown.created_by_kind)}<br /><span className="quiet">{when(shown.created_at)}</span></dd>
             <dt>{t("Last edited")}</dt><dd>{shown.author}<br /><span className="quiet">{when(shown.updated_at)}</span></dd>
             <dt>{t("Last change")}</dt><dd>{shown.message}</dd>
+            {shown.views !== null && <><dt>{t("Opened")}</dt><dd>{plural(shown.views, "{count} time in the last 30 days", "{count} times in the last 30 days")}</dd></>}
           </dl>
           {shown.revisions !== null && <p><a href={historyUrl(shown.path)}>{plural(shown.revisions, "{count} revision", "All {count} revisions")}</a></p>}
         </Section>
