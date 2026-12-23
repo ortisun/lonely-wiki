@@ -17,6 +17,8 @@ flowchart LR
 | `packages/core` | What a document says, by kind: its title, words, links, tags and problems. It also checks paths and finds what a link names. It reads no file and no database |
 | `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
+| `apps/server/src/principals.ts`, `passwords.ts` | Who has access and how each one proves it: tokens, passwords, sessions and the brake on guessing ([who someone is](#who-someone-is)) |
+| `apps/server/src/second-factor.ts` | The codes of an authenticator app, the address that gives it the key, and the recovery codes ([the second factor](#the-second-factor)) |
 | `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
 | `apps/server/src/webhooks.ts` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
@@ -39,6 +41,43 @@ In this order: a path beside the source, a path from the root, a path that a doc
 ## Who someone is
 
 A person or an agent has an access, with a role. An agent proves who it is with a token. A person does it with an email and a password, with an identity provider, or with the address that the owner sent ([how each one works](sign-in.md)). The database keeps only a fingerprint of a token, a session or a password. The provider never says what someone may do.
+
+## The second factor
+
+Someone who signs in with a password can add the code of an authenticator app ([decision 8](decisions/0008-the-second-factor-is-the-code-of-an-app.md)). The functions are in `second-factor.ts`, with no library: `node:crypto` makes the codes. What the database keeps is written by `principals.ts`.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant W as Wiki
+  B->>W: POST /api/session, email and password
+  W-->>B: 202, and a ticket in a cookie that goes only to /api/session
+  Note over B,W: No session exists. No other address answers to the ticket.
+  B->>W: POST /api/session/code, the code of the app or a recovery code
+  W-->>B: 200, the session in its cookie, and the ticket is spent
+```
+
+*   **The codes** are TOTP as in RFC 6238, with SHA-1, six digits and a step of 30 seconds: what every authenticator app reads. The tests check the vectors of RFC 6238 appendix B, of RFC 4226 appendix D and the base32 of RFC 4648.
+*   **A clock that drifts.** The wiki accepts the code of its own step, of the one before and of the one after.
+*   **A code passes once.** The step of the last code that passed is kept, and the statement that writes it only writes a later step. Two requests with the same code at the same moment make one session.
+*   **Wrong codes are slowed as wrong passwords are:** ten for one person, then the next tries wait for the quarter of an hour to end, with the same `Brake`. The count is by person and not by ticket, so a new ticket does not start it again, and it is the same count wherever a code is typed. With three codes accepted at a time, ten tries find one of them with a chance of about 1 in 33,000.
+*   **The ticket** is what the browser holds between the password and the code. It lasts five minutes and is spent by the right code. The database keeps its fingerprint in a table of its own, `tickets`, that only the step of the code reads, so it is not a session: `byToken` does not know it. Its cookie cannot be read by a script and goes only to `/api/session` and the address under it.
+*   **The address for a forgotten password** gives a ticket too when the person has a second factor. Until the code is right the password and the sessions stay as they were, so someone who only reads the email of the person changes nothing.
+*   **What turns it off without a code:** **Reset the password** by the owner in **Access** (`renew`), and `--sign-in` and `--new-owner-address` for the owner (`ownerToken`). The owner vouches for the person, and whoever runs the server is the owner. Signing in with an identity provider asks no code, since the provider has its own, and an agent proves who it is with a token.
+*   **Recovery codes** are ten, of 60 random bits each. The database keeps their SHA-256, and deletes one when it is used.
+*   **The key of the app is kept as it is,** in `second_factors.secret`. The server needs it to compute the code that it compares, so it cannot be a fingerprint. Whoever reads the database of the wiki, or a copy of it, reads the key and can make the codes. A key that no code confirmed yet is in the same table, is not a factor, and waits an hour for its code.
+*   **The QR code** is made by the server from the address `otpauth://totp/…` and answered as rows of dark and light modules (`uqr` 0.1.3, MIT, which brings no other package). The screens draw it as an SVG of the page (`qr.ts`), so the key goes to no other server.
+
+| Address | Who | What it does |
+|---|---|---|
+| `POST /api/session` | Anyone | The first step. Answers 202 and `{ "second_factor": true }` when a code is still needed |
+| `POST /api/session/code` | Whoever holds a ticket | `{ code }`: the code of the app, or a recovery code. Answers the person and the session |
+| `POST /api/account/second-factor/start` | A person with a password | `{ current }`: the password. Answers the key, its address and its QR code, once |
+| `POST /api/account/second-factor/confirm` | The same | `{ code }`. Turns the factor on and answers the ten recovery codes, once |
+| `POST /api/account/second-factor/recovery-codes` | A person with the factor | `{ code }`. Answers ten new recovery codes, and the old ones stop |
+| `POST /api/account/second-factor/off` | The same | `{ current, code }`. Turns the factor off |
+
+`GET /api/me` says `second_factor` and how many `recovery_codes` are left, and `GET /api/access` says `second_factor` for each access.
 
 ## Visitors
 
@@ -202,6 +241,10 @@ Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a versi
 | XML with entities, and compressed draw.io pages that grow without end | Refused before parsing; 16 MiB at most |
 | Someone who guesses passwords | scrypt makes each try slow, and after ten wrong ones for an email it waits for the quarter of an hour to end. A wrong password and an unknown email get the same answer |
 | An address the owner named as a webhook | It gets no content of a document and nothing of a closed folder. The wiki follows no redirect from it and waits 10 seconds at most |
+| Someone who learned a password | With a second factor, the password gives a ticket for the code and no session. No address of the API answers to the ticket except the one that takes the code |
+| Someone who guesses the six digits | Ten wrong codes for a person, then the tries wait for the quarter of an hour to end. A code passes once |
+| Someone who reads the email of a person | The address for a forgotten password asks for the code too, and changes nothing before it |
+| A browser left open | Turning the second factor on or off asks for the password again, and turning it off or making new recovery codes asks for a code |
 | A write from another site | The cookie is `SameSite=Strict`, and the API checks the origin |
 | A page that gives orders to an agent | The agent is told that documents are information. What really limits it is its role: it proposes, and a person decides |
 

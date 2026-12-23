@@ -390,6 +390,12 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
 /* The language of the screens: under who you are in the account, and under the form of the sign-in. */
 .language { margin: 20px 0; }
 .sign-in .language { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--divider); }
+/* The second factor. The QR code is dark on light in both themes: a camera reads nothing else. */
+.qr { display: block; width: 232px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+.secret-key span { display: inline-block; margin-right: 0.6em; }
+.code-field { font-family: var(--mono); letter-spacing: 0.04em; }
+.sign-in code { white-space: nowrap; }
+.recovery-codes { columns: 2; max-width: 340px; }
 
 @media (max-width: 1600px) {
   /* A diagram keeps the width, and what is known of it goes below. */

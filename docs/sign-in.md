@@ -4,7 +4,7 @@
 
 When a new wiki starts it writes an address in its log: `Sign in as the owner: https://wiki.example.com/sign-in#…`. Open it, and the wiki asks for your email and a password. From then on you sign in with them, and that address stops working.
 
-If you lose the password, start the server once with `--sign-in`. It forgets the password, ends your sessions and writes a new address, where you choose another one.
+If you lose the password, or the phone with your [second factor](#a-second-factor), start the server once with `--sign-in`. It forgets the password, turns the second factor off, ends your sessions and writes a new address, where you choose another password.
 
 ## Everyone else
 
@@ -20,10 +20,76 @@ What happens depends on whether the installation sends email (`SMTP_URL` and `MA
 
 *   **With email.** The sign-in page has **Forgot the password?**. The person writes their email and gets a message with an address that signs in once, within half an hour. After it they choose a new password. The old password works until the address is used, so asking for someone else changes nothing for them. The page answers the same for an email with access and for one without, and one email gets at most three such messages in a quarter of an hour.
 *   **Without email.** **Reset the password** in **Access** ends their sessions and gives a new address, which the owner sends.
+*   **With a second factor.** The address that came by email asks for the code before it opens anything, since reading the email of someone must not be enough. **Reset the password** asks for none: it turns the second factor off, because the owner vouches for the person.
 
 **Reset the password** also sends the new address by email when it can. If the message fails, the address is on the screen with the reason, and the owner sends it another way.
 
 After ten wrong passwords for one email, the next tries wait until 15 minutes have passed since the first. Sessions that are open keep working.
+
+## A second factor
+
+Someone who signs in with a password can ask the wiki for a second proof: a code of six digits that an authenticator app on their phone shows, and that changes every 30 seconds. Whoever learns the password does not get in without the phone. Any app that reads the usual QR code works, such as Aegis, Google Authenticator, Microsoft Authenticator, 2FAS or a password manager.
+
+Each person turns on their own. It is for the password of the wiki: someone who signs in with an identity provider is asked no code here, since the provider has its own, and an agent uses a token.
+
+### Turn it on
+
+1.  Open **Your account**. Under the password, **Second factor** has **Turn on the second factor**.
+2.  Type your current password. An open session is not enough to change how the account is protected.
+3.  Scan the QR code with the app. If the app cannot scan, or is on the phone that shows the page, type or paste the key that is under the code. The app lists the wiki by its address, with your email.
+4.  Type the code that the app shows, and press **Turn it on**. Nothing changes until that code is right, so an app that did not read the key locks nobody out. The key waits an hour for its code. After that, start again.
+5.  The wiki shows 10 recovery codes, once. Keep them where you keep your passwords, and not only on the phone.
+
+### Sign in
+
+After the email and the password, the wiki asks for the code of the app. There is no session until the code is right, and the step waits five minutes: after that, start again with the email and the password.
+
+A code works once. If you sign in twice within the same 30 seconds, wait for the app to show the next code. The wiki accepts the code of the 30 seconds before and after its own clock, so a phone that is a little late or early still works. A phone that is minutes off is refused: set its clock to the time of the network.
+
+**Use a recovery code**, under the field, takes one of the 10 codes in place of the code of the app. Each one works once. It can be typed in small or capital letters, with or without the hyphens.
+
+### New recovery codes, another phone, and turning it off
+
+In **Your account**, **Second factor** says how many recovery codes are left.
+
+*   **Make new recovery codes** asks for a code of the app, or a recovery code, and shows 10 new ones. The ones of before stop working.
+*   **Turn off the second factor** asks for your current password and a code of the app, or a recovery code. From then on the password alone signs you in.
+*   To move to another phone, turn it off and turn it on again with the new phone. A new key is made each time.
+
+### When the phone is lost
+
+| Who | What to do |
+|---|---|
+| You have a recovery code | Sign in with it, then turn the second factor off in **Your account** with your password and another recovery code, and turn it on again with the new phone |
+| You have no recovery code | Ask the owner of the wiki for **Reset the password** in **Access**. It ends your sessions, forgets your password, turns your second factor off and gives you a new address to sign in, where you choose a password and turn the second factor on again |
+| You are the owner | Start the server once with `--sign-in`, or beside a wiki that is running, `docker compose exec wiki node apps/server/src/main.ts --new-owner-address`. Either writes a new address in the log, and forgets your password and your second factor |
+
+**Forgot the password?** on the sign-in page does not help here: the address it sends by email asks for the code too.
+
+### For the owner
+
+**Access** says **Second factor on** under the email of each person who turned it on. The wiki has no setting that asks it of everyone: you see who has it and ask the others.
+
+**Reset the password** turns the second factor of that person off, and its button says so when the person has one.
+
+### When it refuses
+
+| What the screen says | What to do |
+|---|---|
+| This code is wrong | Type the six digits that the app shows now, for this wiki. If it keeps failing, the clock of the phone is off |
+| This code was used already | Wait up to 30 seconds for the app to show the next one |
+| The sign-in took too long | More than five minutes passed since the password. Start again with the email and the password |
+| Too many wrong codes for this account | After ten wrong codes the next tries wait until 15 minutes have passed since the first, as with wrong passwords. Sessions that are open keep working |
+
+### How it works
+
+The codes are those of TOTP ([RFC 6238](https://www.rfc-editor.org/rfc/rfc6238)) with SHA-1, six digits and a step of 30 seconds, because that is what every authenticator app reads without being told. The QR code carries an address such as this one, drawn by the wiki itself, with nothing asked of another server:
+
+```text
+otpauth://totp/wiki.example.com:bia%40example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=wiki.example.com&algorithm=SHA1&digits=6&period=30
+```
+
+The wiki keeps the recovery codes as fingerprints and cannot show them again. It keeps the key of the app as it is, since it needs the key to check a code: whoever reads the database of the wiki reads it ([the architecture](architecture.md#the-second-factor)).
 
 ## Without signing in
 

@@ -9,6 +9,9 @@ export interface Me {
   visitor: boolean;
   email: string | null;
   has_password: boolean;
+  /** Whether the wiki asks for a code of an authenticator app after the password, and how many recovery codes are left. */
+  second_factor: boolean;
+  recovery_codes: number;
   can: { propose: boolean; publish: boolean; manage: boolean; comment: boolean };
   drawio: string | null;
   stories: boolean;
