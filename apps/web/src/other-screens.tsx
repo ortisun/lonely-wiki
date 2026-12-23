@@ -6,6 +6,7 @@ import { useAction, useApi, useSettled, useTitle, when } from "./hooks.ts";
 import { agentMark, kindName, roleName } from "./kind-names.ts";
 import { newUrl } from "./document.tsx";
 import { editUrl, go, pageUrl } from "./router.tsx";
+import { calendarDay } from "./review.tsx";
 import { Webhooks } from "./webhooks.tsx";
 import { plural, rich, t } from "./words.ts";
 
@@ -101,7 +102,15 @@ interface Upkeep {
   missing: { target: string; wanted_by: number; sources: string[] }[];
   comments: { id: number; path: string; title: string; author: string; text: string; created_at: string; replies: number }[];
   unlinked: { path: string; title: string; kind: Kind }[];
+  /** The pages whose day of review passed or comes within two weeks. `days` is negative for a day that passed. */
+  review: { path: string; title: string; review_on: string; days: number }[];
+  /** What nobody changed in a year and that no day of review covers. */
+  old: { path: string; title: string; days: number }[];
+  reading: { since: string | null; most: { path: string; title: string; views: number }[]; unopened: { path: string; title: string }[] | null };
 }
+
+/** How far the day of a review is. */
+const due = (days: number): string => (days < 0 ? plural(-days, "{count} day late", "{count} days late") : days === 0 ? t("today") : plural(days, "in {count} day", "in {count} days"));
 
 export function UpkeepScreen() {
   const { data, error } = useApi<Upkeep>("/upkeep");
@@ -114,6 +123,14 @@ export function UpkeepScreen() {
       {data?.meaning && <p className="problem" role="alert">{t("The search by meaning is behind. It is tried again after the next change.")} {data.meaning}</p>}
       {data?.mail && <p className="problem" role="alert">{t("The email of the wiki is not going out. It is tried again within a minute.")} {data.mail}</p>}
       {data && <>
+        <h2>{t("To read again")}</h2>
+        {data.review.length ? <ul className="results">{data.review.map(({ path, title, review_on, days }) => (
+          <li key={path}><a href={pageUrl(path)}>{title}</a> <span className={days < 0 ? "late" : "quiet"}>{due(days)}</span> <span className="quiet">{calendarDay(review_on)}</span></li>
+        ))}</ul> : <p className="quiet">{t("No page waits to be read again. A page names its day under Review, beside its text.")}</p>}
+        <h2>{t("Not changed in a year")}</h2>
+        {data.old.length ? <ul className="results">{data.old.map(({ path, title, days }) => (
+          <li key={path}><a href={pageUrl(path)}>{title}</a> <span className="quiet">{plural(days, "{count} day", "{count} days")}</span></li>
+        ))}</ul> : <p className="quiet">{t("Everything was changed within a year, or has a day to be read again.")}</p>}
         <h2>{t("Open comments")}</h2>
         {data.comments.length ? <ul className="results">{data.comments.map((one) => (
           <li key={one.id}><a href={`${pageUrl(one.path)}#comment-${one.id}`}>{one.title}</a> <span className="quiet">{one.author}, {when(one.created_at)}{one.replies > 0 && `, ${plural(one.replies, "{count} answer", "{count} answers")}`}</span><p>{one.text}</p></li>
@@ -130,6 +147,16 @@ export function UpkeepScreen() {
         <h2>{t("Nothing links to these")}</h2>
         {data.unlinked.length ? <ul className="results">{data.unlinked.map(({ path, title }) => <li key={path}><a href={pageUrl(path)}>{title}</a> <span className="quiet">{path}</span></li>)}</ul>
           : <p className="quiet">{t("Every document has a link to it.")}</p>}
+        <h2>{t("Opened most, in the last 30 days")}</h2>
+        {data.reading.most.length ? <ol className="results counted">{data.reading.most.map(({ path, title, views }) => (
+          <li key={path}><a href={pageUrl(path)}>{title}</a> <span className="quiet">{plural(views, "{count} time", "{count} times")}</span></li>
+        ))}</ol> : <p className="quiet">{t("Nobody opened a document in the last 30 days.")}</p>}
+        <h2>{t("Not opened in 90 days")}</h2>
+        {data.reading.unopened === null ? <p className="quiet">{data.reading.since
+          ? t("The wiki counts since {day}. This list starts after 90 days of counting.", { day: calendarDay(data.reading.since) }) : t("The wiki counted nothing yet. This list starts after 90 days of counting.")}</p>
+          : data.reading.unopened.length ? <ul className="results">{data.reading.unopened.map(({ path, title }) => <li key={path}><a href={pageUrl(path)}>{title}</a> <span className="quiet">{path}</span></li>)}</ul>
+            : <p className="quiet">{t("Every document was opened in the last 90 days.")}</p>}
+        <p className="quiet">{t("The wiki counts how many times a document was opened, and never who opened it.")}</p>
       </>}
     </main>
   );

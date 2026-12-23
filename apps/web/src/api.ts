@@ -54,6 +54,10 @@ export interface WikiDocument extends Omit<DocumentEntry, "current_revision_id">
   may_publish: boolean;
   /** Whether the reader follows the document itself, and the nearest folder they follow that holds it. */
   follows: { document: boolean; folder: string | null };
+  /** How many times it was opened in the last thirty days. Null for a visitor. */
+  views: number | null;
+  /** The day by which someone reads a page again, as `2027-03-01`, when the page names one. */
+  review_on: string | null;
   /** Who wrote the document first, and when. */
   created_at: string;
   created_by: string;
