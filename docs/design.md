@@ -102,6 +102,17 @@ A reader marks a page as a reader of books marks one, and a doubt is asked where
 *   **After an `@`, the field of a comment offers the names of the people,** since a name is written whole for the person to be told. The arrows choose, Enter or Tab takes the name, Escape closes the list. A mention is in heavier type in the comment.
 *   Selecting words needs a pointer, a finger, or the caret of the browser. A highlight is in the text of a page: a diagram has none.
 
+## A page that is read again, and how often it is opened
+
+A wiki is trusted while its pages are true, and nobody knows which ones still are. Two small things help.
+
+*   **A page may name the day by which someone reads it again.** **Review**, in the margin, shows the day and lets whoever writes set it, change it or take it away. The day is written in the front matter of the page as `review: 2027-03-01`, so it travels with the page in an export and an agent can set it.
+*   **When the day passes the page says so above its text:** "This page was to be read again by 11 Dec 2026. It may be out of date." A reader is told before reading, and whoever writes has **I read it again** beside the sentence, which sets the next day, six months ahead unless they choose another.
+*   **Setting the day is a change like any other.** It has an author in the history, a proposer proposes it, and whoever follows the page is told. The message of the change says the day.
+*   **Upkeep opens with what waits:** the pages to read again, the latest first, each with how late it is in words and in the color of a warning, then what nobody changed in a year and that no day covers.
+*   **The margin says how many times the document was opened in the last 30 days,** and the upkeep lists the ten opened most and, after 90 days of counting, what nobody opened. Before those 90 days the list says since when the wiki counts, instead of calling every page unread.
+*   **A count, never a name.** No screen says who opened a page, because the wiki does not keep it. The upkeep says so under the lists.
+
 ## Following and notices
 
 A person chooses what they are told about, and reads it in one place.

@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { Comments, mayComment } from "./comments.ts";
 import { Highlights } from "./highlights.ts";
+import { Reads } from "./reads.ts";
 import { markMentions } from "./mentions.ts";
 import { WikiError } from "./errors.ts";
 import { zipOf } from "./files.ts";
@@ -60,6 +61,7 @@ export interface AppOptions {
 
 export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address, popular }: AppOptions) {
   const highlights = new Highlights(wiki.db, popular);
+  const reads = new Reads(wiki.db);
   const hooks = new Webhooks(wiki.db, { address: address ?? "" });
   const comments = new Comments(wiki.db);
   const notices = new Notices(wiki.db);
@@ -178,7 +180,9 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const bearer = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
     const token = bearer ?? getCookie(c, COOKIE);
     let user = token ? await principals.byToken(token) : null;
-    if (!user && c.req.method === "GET" && FOR_VISITORS.test(c.req.path) && await principals.isPublic()) user = VISITOR;
+    // A visitor reads, and tells the wiki that a page was opened, which says nothing about who opened it.
+    const open = c.req.method === "GET" ? FOR_VISITORS.test(c.req.path) : c.req.method === "POST" && c.req.path === "/api/read";
+    if (!user && open && await principals.isPublic()) user = VISITOR;
     if (!user) throw new WikiError(401, "Sign in first.");
     c.set("user", user);
     c.set("view", new View(wiki, user, await principals.hidden(user)));
@@ -241,12 +245,21 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const view = c.get("view");
     const document = await view.read(c.req.query("path") ?? "");
     const user = c.get("user");
-    const [links, backlinks, page, origin, follows] = await Promise.all([
+    const [links, backlinks, page, origin, follows, views] = await Promise.all([
       view.outgoing(document.id), document.deleted ? [] : view.backlinks(document.id),
       document.kind === "page" ? view.finder(document.path).then((find) => renderPage(document.content, find)) : null,
       view.origin(document), notices.follows(user, { id: document.id, path: document.path }),
+      // How many times it was opened is for the people of the wiki.
+      user.id === VISITOR.id ? null : reads.of(document.id),
     ]);
-    return c.json({ ...document, ...page, ...origin, links, backlinks, follows, may_publish: mayPublish(user, [document.path]) });
+    return c.json({ ...document, ...page, ...origin, links, backlinks, follows, views, may_publish: mayPublish(user, [document.path]) });
+  });
+  // The screen of a document says that it was opened. The answer of `/api/document` is also
+  // asked by an editor and by each diagram of a page, which are not readings.
+  app.post("/api/read", async (c) => {
+    const { path } = z.object({ path: z.string() }).parse(await c.req.json());
+    await reads.opened(c.get("view"), path);
+    return c.json({});
   });
   app.get("/api/history", async (c) => c.json(await c.get("view").history(c.req.query("path") ?? "")));
   app.get("/api/revisions/:id", async (c) => c.json(await c.get("view").revision(number(c.req.param("id")))));
@@ -265,7 +278,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.get("/api/search", async (c) => c.json(await c.get("view").search(c.req.query("q") ?? "")));
   app.get("/api/close", async (c) => c.json(await meaning?.search(c.req.query("q") ?? "", 10, c.get("view").hidden) ?? []));
   app.get("/api/graph", async (c) => c.json(await c.get("view").graph()));
-  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), comments: await comments.open(c.get("view")), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "", mail: mail?.problem ?? "" }));
+  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), comments: await comments.open(c.get("view")), reading: await reads.summary(c.get("view")), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "", mail: mail?.problem ?? "" }));
   app.get("/api/export", async (c) => c.body(await zipOf(await c.get("view").contents()), 200, {
     "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="wiki-${new Date().toISOString().slice(0, 10)}.zip"`,
   }));

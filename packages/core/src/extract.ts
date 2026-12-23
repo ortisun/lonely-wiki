@@ -7,12 +7,15 @@ import { parse as parseYaml } from "yaml";
 
 import { FILE_TYPES, IMAGE_TYPES, type Kind, MAX_CONTENT, extensionOf, kindOf, nameOf } from "./kinds.ts";
 import { type Link, linksInText, uniqueLinks } from "./links.ts";
+import { FRONT_MATTER, isDay } from "./review.ts";
 
 export interface Extraction {
   title: string;
   text: string;
   links: Link[];
   tags: string[];
+  /** The day by which someone reads a page again, as `2027-03-01`, when its front matter names one. */
+  review: string | null;
   /** Why the content is not a document of its kind. Any problem stops the publication. */
   problems: string[];
 }
@@ -21,7 +24,7 @@ export interface Extraction {
 const MAX_INFLATED = 16 * 1024 * 1024;
 
 export function extract(kind: Kind, path: string, content: string): Extraction {
-  const found: Extraction = { title: nameOf(path), text: "", links: [], tags: [], problems: [] };
+  const found: Extraction = { title: nameOf(path), text: "", links: [], tags: [], review: null, problems: [] };
   if (Buffer.byteLength(content) > MAX_CONTENT) {
     found.problems.push("The content is larger than 8 MiB.");
     return found;
@@ -62,7 +65,7 @@ export interface SplitPage {
 
 /** Split a page into its front matter and its body. */
 export function splitPage(content: string): SplitPage {
-  const match = /^﻿?---[ \t]*\r?\n([\s\S]*?)(?:^|\r?\n)---[ \t]*(?:\r?\n|$)/.exec(content);
+  const match = FRONT_MATTER.exec(content);
   if (!match) return { data: {}, body: content };
   const body = content.slice(match[0].length);
   try {
@@ -96,6 +99,10 @@ function fromPage(content: string, found: Extraction): void {
   found.links.push(...linksInText(prose));
   const tags = Array.isArray(data.tags) ? data.tags : typeof data.tags === "string" ? data.tags.split(",") : [];
   found.tags = [...new Set(tags.map((tag) => String(tag).trim().replace(/^#/, "")).filter(Boolean))];
+  if (data.review !== undefined && data.review !== null) {
+    if (typeof data.review === "string" && isDay(data.review.trim())) found.review = data.review.trim();
+    else found.problems.push("`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again.");
+  }
   for (const [key, value] of Object.entries(data)) {
     // `key: [[x]]` without quotes is a list in a list for YAML; read it as it was meant.
     const values = Array.isArray(value) ? value.flat(2) : [value];

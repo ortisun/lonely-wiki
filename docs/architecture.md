@@ -18,6 +18,7 @@ flowchart LR
 | `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
 | `packages/core/src/passages.ts`, `apps/server/src/highlights.ts`, `mentions.ts` | A passage of a page and where it is found, the highlights of each person and what many people highlighted, and the people that a comment names ([a passage of a page](#a-passage-of-a-page)) |
+| `apps/server/src/reads.ts` | How many times each document was opened on each day ([what is counted](#what-is-counted)) |
 | `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
 | `apps/server/src/webhooks.ts` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
@@ -49,6 +50,8 @@ A visitor is the principal `VISITOR` of `principals.ts`. It is not in the databa
 
 *   `FOR_VISITORS` in `app.ts` lists the addresses that answer a visitor, all of them readings. Anything else asks to sign in, so an address added later is closed to visitors until someone adds it there.
 *   Its `View` hides every closed folder, what was deleted, and every version but the current one. Text that was removed from a page is not public.
+
+A visitor writes one thing: that a document was opened (`POST /api/read`), which adds one to a count and says nothing about who opened it.
 
 A visitor gets a story by its path and never sends one, so nobody without access makes the server compile what they wrote. A visitor also never asks the model of the search by meaning, which can cost money.
 
@@ -120,6 +123,18 @@ flowchart LR
 *   The notice is written after the change is saved. If writing it fails, the change stays saved and the error goes to the log.
 *   **Email** (`mail.ts`) is off until the installation names a server. A notice waits five minutes for others, so ten saves are one message, in the language of the screens of the person. What the person read in the wiki meanwhile is not sent. A message that fails is tried again at the next turn, and **Upkeep** says why it failed. The same module sends the address of a new person and the address for someone who forgot the password, which works once and for half an hour.
 *   The password of the server of email is in `SMTP_URL`, in the environment, and is never written to the log or to the database.
+
+## What is counted
+
+The screen of a document tells the server that it was opened (`POST /api/read`), and `reads.ts` adds one to the number of that document for that day. The table `reads` has a document, a day and a number, and nothing else.
+
+*   **Never who.** No row says which person opened which document, so nobody, the owner included, can ask the wiki what a colleague read. To count a person once in half an hour, the server remembers in memory, and never writes, when each person opened each document last. A restart forgets it, and the next opening counts again.
+*   **A person counts once in half an hour, a visitor every time, an agent never.** One visitor is not told from another, so a visitor who loads a page ten times counts ten times.
+*   **The screen says it, not the address of the document.** `GET /api/document` is also asked by the editor and by each diagram of a page, which are not readings.
+*   A number older than 400 days is deleted. The margin of a document and the upkeep read the last 30 and 90 days.
+*   A visitor is not told the numbers.
+
+The day by which a page is read again is the key `review` of its front matter (`packages/core/src/review.ts`). `wiki.ts` keeps it in `documents.review_on` when it saves the page, and refuses a value that is not a day of the calendar, so a typing mistake does not become a review that never comes. `upkeep` lists the pages whose day passed or comes within two weeks, and what nobody changed in a year and that no day covers. Both lists leave out the folders that the reader does not read.
 
 ## Two edits at the same time
 
