@@ -134,6 +134,8 @@ The two answers stay apart on the screen, and an agent gets `found_by`. A docume
 
 The path of a document is the path of a file, and its content is the file; only an image or another file of bytes is held in base64 and becomes bytes again.
 
+A file that is not an image has the kind `file`: `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp`, `.csv`, `.txt` and `.zip`. The wiki checks that the first bytes are those of the format the name says: a PDF starts with `%PDF-`, the office formats and a zip with the mark of a zip, and a CSV or a text file is UTF-8 without a zero byte. The words of a CSV and of a text file go to the search. `GET /raw/<revision>` gives the bytes, always as a download and never as a page of the wiki: the answer says `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, under a security policy that runs nothing.
+
 ## Where the bytes are
 
 An image and a file that is not text are bytes. Without a storage they are in the database, in base64, beside the text of the other documents. When the installation names a bucket ([decision 7](decisions/0007-the-bytes-of-files-may-live-in-a-bucket.md)), `store.ts` sends them there at publication, and the version keeps a name in their place:
@@ -166,6 +168,7 @@ Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a versi
 | What | What stops it |
 |---|---|
 | HTML in a page | Shown as text. The security policy of the screens also refuses inline scripts |
+| A file that says it is a PDF and is HTML, or a script | Its first bytes must be those of its format, and it is only ever given as a download, with a type the browser may not guess again |
 | A story, which runs its own script | An isolated frame with an origin of its own: no cookie, no access to the wiki |
 | XML with entities, and compressed draw.io pages that grow without end | Refused before parsing; 16 MiB at most |
 | Someone who guesses passwords | scrypt makes each try slow, and after ten wrong ones for an email it waits for the quarter of an hour to end. A wrong password and an unknown email get the same answer |

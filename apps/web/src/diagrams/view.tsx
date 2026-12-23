@@ -1,11 +1,12 @@
 // One way to look at a diagram of any kind: in its own page, in a page that embeds it, and in
 // the comparison of two versions. Each kind loads its library only when one is on the screen.
-import { IMAGE_TYPES, type Kind, extensionOf } from "@lonely-wiki/core/kinds";
-import { Component, type ReactNode, Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { FILE_TYPES, IMAGE_TYPES, type Kind, extensionOf } from "@lonely-wiki/core/kinds";
+import { Component, type ReactNode, Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { type OutgoingLink, type Story, get, post, query } from "../api.ts";
+import { Icon } from "../icons.tsx";
 import { useTheme } from "../theme.ts";
-import { t } from "../words.ts";
+import { locale, t } from "../words.ts";
 
 const ExcalidrawView = lazy(() => import("./excalidraw-view.tsx"));
 const BpmnView = lazy(() => import("./bpmn-view.tsx"));
@@ -41,8 +42,42 @@ function Drawn({ kind, path, title, content, links }: DiagramProps) {
     case "bpmn": return <BpmnView title={title} content={content} links={links} />;
     case "drawio": return <DrawioView title={title} content={content} />;
     case "image": return <img className="picture" alt={title} src={`data:${IMAGE_TYPES[extensionOf(path)]};base64,${content}`} />;
+    case "file": return <FileCard path={path} content={content} />;
     case "page": return <pre className="source">{content}</pre>;
   }
+}
+
+/** The last part of a path: the name of the file, with its extension. */
+export const fileName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
+
+/** What a file is, as people say it: PDF, DOCX, CSV. */
+export const fileType = (path: string): string => extensionOf(path).slice(1).toUpperCase();
+
+/** A size as people read it: 512 bytes, 14.2 kB, 3.1 MB. */
+export function fileSize(bytes: number): string {
+  const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
+  if (bytes < 1000) return t("{count} bytes", { count: number(bytes) });
+  return bytes < 1_000_000 ? `${number(bytes / 1000)} kB` : `${number(bytes / 1_000_000)} MB`;
+}
+
+/**
+ * A file that is not an image: the wiki keeps it and gives it back, and does not open it. The
+ * button saves it from the bytes that are already here, so it works for an old version too.
+ */
+export function FileCard({ path, content }: { path: string; content: string }) {
+  const name = fileName(path);
+  const [address, size] = useMemo(() => {
+    const bytes = Uint8Array.from(atob(content), (letter) => letter.charCodeAt(0));
+    return [URL.createObjectURL(new Blob([bytes], { type: FILE_TYPES[extensionOf(path)] ?? "application/octet-stream" })), bytes.length] as const;
+  }, [path, content]);
+  useEffect(() => () => URL.revokeObjectURL(address), [address]);
+  return (
+    <span className="file-card">
+      <span className="file-mark"><Icon name="file" size={22} /></span>
+      <span className="file-words"><strong>{name}</strong><span className="quiet">{fileType(path)}, {fileSize(size)}</span></span>
+      <a className="button" href={address} download={name}><Icon name="download" />{t("Download")}</a>
+    </span>
+  );
 }
 
 /** A diagram of Mermaid as its text is written: the drawing stays while the next one is made. */

@@ -1,4 +1,4 @@
-import { KINDS, type Kind, extensionOf, kindOf } from "@lonely-wiki/core/kinds";
+import { KINDS, type Kind, extensionOf, kindOf, isBytes } from "@lonely-wiki/core/kinds";
 import { type FormEvent, useState } from "react";
 
 import { type Found, get, post, query, remove } from "./api.ts";
@@ -56,10 +56,13 @@ export function NewScreen({ suggested }: { suggested: string }) {
   const [kind, setKind] = useState<Kind>(kindOf(suggested) ?? "page");
   const known = kindOf(suggested);
   const [name, setName] = useState(known ? suggested.slice(0, -extensionOf(suggested).length) : suggested);
-  const [extension, setExtension] = useState(kind === "image" ? extensionOf(suggested) : ".png");
+  const [wanted, setExtension] = useState(extensionOf(suggested));
+  // An image and a file have several formats, and the name says which. The other kinds have one.
+  const extensions = KINDS.find((one) => one.kind === kind)?.extensions ?? [];
+  const extension = isBytes(kind) && extensions.includes(wanted) ? wanted : extensions[0];
   const { error, run, busy } = useAction();
   useTitle(t("New document"));
-  const path = `${name.trim().replace(/^\/+/, "")}${kind === "image" ? extension : KINDS.find((one) => one.kind === kind)?.extensions[0]}`;
+  const path = `${name.trim().replace(/^\/+/, "")}${extension}`;
   const create = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
@@ -78,7 +81,7 @@ export function NewScreen({ suggested }: { suggested: string }) {
             <label className="choice" key={one.kind}><input type="radio" name="kind" checked={kind === one.kind} onChange={() => setKind(one.kind)} /> {kindName(one.kind)}</label>
           ))}
         </fieldset>
-        {kind === "image" && <label>{t("Format")}<select value={extension} onChange={(event) => setExtension(event.target.value)}>{KINDS.find((one) => one.kind === "image")?.extensions.map((one) => <option key={one}>{one}</option>)}</select></label>}
+        {isBytes(kind) && <label>{t("Format")}<select value={extension} onChange={(event) => setExtension(event.target.value)}>{extensions.map((one) => <option key={one}>{one}</option>)}</select></label>}
         <label>{t("Name, with its folder")}
           <input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("payments/Authorization")} autoFocus spellCheck={false} />
         </label>

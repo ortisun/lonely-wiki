@@ -21,6 +21,12 @@ export const KINDS: readonly KindInfo[] = [
   { kind: "file", extensions: [".pdf", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".csv", ".txt", ".zip"], label: "File" },
 ];
 
+/** The most a document holds, in bytes of its content. An image or a file counts as its base64. */
+export const MAX_CONTENT = 8 * 1024 * 1024;
+
+/** The largest image or file, in its own bytes: base64 writes three bytes as four letters. */
+export const MAX_BYTES = (MAX_CONTENT / 4) * 3;
+
 /** An image and a file are bytes, which the wiki holds in base64. Every other kind is text. */
 export const isBytes = (kind: string | null): boolean => kind === "image" || kind === "file";
 

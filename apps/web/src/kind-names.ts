@@ -12,6 +12,7 @@ const KIND_NAMES: Readonly<Record<Kind, string>> = {
   bpmn: t("BPMN process"),
   mermaid: t("Mermaid diagram"),
   image: t("Image"),
+  file: t("File"),
 };
 
 export const kindName = (kind: Kind): string => KIND_NAMES[kind] ?? kind;

@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isBytes, kindOf } from "@lonely-wiki/core";
 import { unzipSync } from "fflate";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -39,7 +40,10 @@ describe("the export", () => {
     const entries = unzipSync(await zipOf(await wiki.contents()));
     expect(Object.keys(entries).sort()).toEqual((await wiki.list()).map(({ path }) => path).sort());
     expect(Buffer.from(entries["pictures/dot.png"] as Uint8Array).toString("base64")).toBe(PIXEL);
-    for (const { path, content } of exampleEdits()) expect(new TextDecoder().decode(entries[path])).toBe(content);
+    // A file of the example goes in as base64 and leaves as the same bytes.
+    for (const { path, content } of exampleEdits()) {
+      expect(Buffer.from(entries[path] as Uint8Array).toString(isBytes(kindOf(path)) ? "base64" : "utf8")).toBe(content);
+    }
   });
 });
 

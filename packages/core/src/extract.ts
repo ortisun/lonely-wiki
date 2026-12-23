@@ -5,7 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { XMLParser } from "fast-xml-parser";
 import { parse as parseYaml } from "yaml";
 
-import { FILE_TYPES, IMAGE_TYPES, type Kind, extensionOf, kindOf, nameOf } from "./kinds.ts";
+import { FILE_TYPES, IMAGE_TYPES, type Kind, MAX_CONTENT, extensionOf, kindOf, nameOf } from "./kinds.ts";
 import { type Link, linksInText, uniqueLinks } from "./links.ts";
 
 export interface Extraction {
@@ -19,7 +19,6 @@ export interface Extraction {
 
 /** The most a compressed page of draw.io may grow to, so a small file cannot fill the memory. */
 const MAX_INFLATED = 16 * 1024 * 1024;
-export const MAX_CONTENT = 8 * 1024 * 1024;
 
 export function extract(kind: Kind, path: string, content: string): Extraction {
   const found: Extraction = { title: nameOf(path), text: "", links: [], tags: [], problems: [] };
