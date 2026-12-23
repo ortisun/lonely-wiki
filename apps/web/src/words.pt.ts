@@ -55,6 +55,7 @@ export const PT: Readonly<Record<string, string>> = {
   "BPMN process": "Processo BPMN",
   "Mermaid diagram": "Diagrama Mermaid",
   "Image": "Imagem",
+  "File": "Arquivo",
   "Links": "Aponta",
   "Embeds": "Embute",
   "Draws": "Desenha",
@@ -180,6 +181,14 @@ export const PT: Readonly<Record<string, string>> = {
   "Preview": "Prévia",
   "The preview stopped: {error}": "A prévia parou: {error}",
   "The image for {path}": "A imagem de {path}",
+  "The file for {path}": "O arquivo de {path}",
+  "Attach a file": "Anexar um arquivo",
+  "Or paste an image, or drop a file, in the text.": "Ou cole uma imagem, ou solte um arquivo, no texto.",
+  "{name} is not a kind of file the wiki keeps. It keeps {kinds}.": "{name} não é um tipo de arquivo que a wiki guarda. Ela guarda {kinds}.",
+  "{name} has {size}. The wiki keeps a file of at most {most}.": "{name} tem {size}. A wiki guarda um arquivo de no máximo {most}.",
+  "Download": "Baixar",
+  "Download {name}": "Baixar {name}",
+  "{count} bytes": "{count} bytes",
   "The chosen file": "O arquivo escolhido",
 
   // Inserting a diagram in a page
@@ -325,8 +334,8 @@ export const PT: Readonly<Record<string, string>> = {
 
   // Import and export
   "Export": "Exportar",
-  "One zip with every document at its path, as a file that its own tool opens: Markdown, LCL, Excalidraw, draw.io, BPMN and images. It holds the current versions, without the history.":
-    "Um zip com todos os documentos, cada um no seu caminho, como um arquivo que a ferramenta dele abre: Markdown, LCL, Excalidraw, draw.io, BPMN e imagens. Ele guarda as versões atuais, sem o histórico.",
+  "One zip with every document at its path, as a file that its own tool opens: Markdown, LCL, Excalidraw, draw.io, BPMN, Mermaid, images and files. It holds the current versions, without the history.":
+    "Um zip com todos os documentos, cada um no seu caminho, como um arquivo que a ferramenta dele abre: Markdown, LCL, Excalidraw, draw.io, BPMN, Mermaid, imagens e arquivos. Ele guarda as versões atuais, sem o histórico.",
   "Download the wiki": "Baixar a wiki",
   "Import": "Importar",
   "Choose a folder of files, such as a vault of Obsidian. You see what would change before anything is saved. Nothing is deleted.":

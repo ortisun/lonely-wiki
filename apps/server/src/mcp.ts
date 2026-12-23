@@ -1,5 +1,6 @@
 // The layer for agents: the same operations as the screens, as tools of the Model Context
 // Protocol. A tool appears only when the role of the agent allows it, and every call is kept.
+import { isBytes } from "@lonely-wiki/core";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
@@ -78,7 +79,7 @@ export async function handleMcp(request: Request, view: View, principals: Princi
       const open = new Set(said.filter((one) => one.parent === null && !one.resolved_at).map((one) => one.id));
       return {
         ...document, ...origin, kind,
-        content: kind === "image" ? "(an image, not shown here)" : content.slice(0, MOST_TEXT),
+        content: isBytes(kind) ? `(${kind === "image" ? "an image" : "a file"}, not shown here)` : content.slice(0, MOST_TEXT),
         truncated: content.length > MOST_TEXT,
         links: links.map(({ target, relation, path }) => ({ target, relation, path: path ?? null })),
         linked_from,
@@ -95,7 +96,7 @@ export async function handleMcp(request: Request, view: View, principals: Princi
   tool("read_revision", "Read an earlier revision of a document, by the number that history gives.",
     { revision: z.number().int() }, false, async ({ revision }) => {
       const found = await view.revision(revision);
-      return { ...found, content: found.kind === "image" ? "(an image)" : found.content.slice(0, MOST_TEXT) };
+      return { ...found, content: isBytes(found.kind) ? `(${found.kind === "image" ? "an image" : "a file"})` : found.content.slice(0, MOST_TEXT) };
     });
 
   tool("upkeep", "What needs work: links to documents that nobody wrote, documents that nothing links to, and comments that nobody resolved.", {}, false,

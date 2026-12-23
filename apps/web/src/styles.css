@@ -257,6 +257,20 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .editor-tools label > input { width: 280px; max-width: 60vw; }
 .editor-tools .problem { flex-basis: 100%; margin: 0; }
 .editor-tools .quiet { font-size: 13px; }
+/* The button that chooses a file is a label over its input, so the keyboard reaches it as any button. */
+.editor-tools .attach { position: relative; font-weight: 500; cursor: pointer; }
+.editor-tools .attach > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.editor-tools .attach:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A file that is not an image: what it is, and a way to save it. */
+.file-card { display: flex; align-items: center; gap: 12px; max-width: 560px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.file-mark { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 6px; background: var(--side); color: var(--muted); }
+.file-words { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35; }
+.file-words > :first-child { font-weight: 500; overflow-wrap: anywhere; }
+.file-words .quiet { font-size: 13px; }
+.file-card .button { flex: none; text-decoration: none; }
+.prose .file-card { margin: 16px 0; }
+.prose .waiting { display: block; }
 .figure-line .figure-edit { margin-left: auto; min-height: 26px; padding: 0 8px; color: var(--muted); }
 .figure-line .figure-edit:hover { color: var(--text); }
 

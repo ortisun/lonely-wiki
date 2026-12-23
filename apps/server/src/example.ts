@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-import { kindOf } from "@lonely-wiki/core";
+import { isBytes, kindOf } from "@lonely-wiki/core";
 
 import type { Principals } from "./principals.ts";
 import type { EditInput, Wiki } from "./wiki.ts";
@@ -11,7 +11,11 @@ export const exampleEdits = (): EditInput[] =>
   readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && kindOf(entry.name))
     .map((entry) => join(entry.parentPath, entry.name)).sort()
-    .map((file) => ({ action: "write", path: relative(folder, file).split(sep).join("/"), content: readFileSync(file, "utf8") }));
+    .map((file) => ({
+      action: "write", path: relative(folder, file).split(sep).join("/"),
+      // An image or a file goes as its bytes, as the screens send it.
+      content: isBytes(kindOf(file)) ? readFileSync(file).toString("base64") : readFileSync(file, "utf8"),
+    }));
 
 /** Fill an empty wiki with the example, and leave one proposal of an agent to review. */
 export async function fill(wiki: Wiki, principals: Principals): Promise<void> {

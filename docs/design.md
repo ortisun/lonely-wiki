@@ -101,7 +101,19 @@ A diagram is a document of its own, with its versions, and a page embeds it with
 *   Escape closes the dialog only when nothing would be lost and the key was not pressed inside the drawing, where it belongs to the tool. A drawing that was not saved stays as a draft in the browser.
 *   While the dialog is open, the page under it answers nothing, and the focus returns to the button that opened it.
 
-An image is chosen as a file, so it keeps its own screen.
+An image or another file is chosen from the machine, so it keeps its own screen.
+
+## Files in a page
+
+A page carries pictures and attachments. Each one is a document of the wiki, with its path, its versions and its page, and the text embeds it with `![[path]]`, as it embeds a diagram.
+
+*   **Three ways in, one result.** In the editor of a page, **Attach a file** chooses files from the machine, a picture in the clipboard is pasted in the text, and a file is dropped on the text. The embed goes where the cursor is, or where the file fell, on lines of its own.
+*   **Saved with the page.** The files wait in the browser until **Publish** or **Propose**, and go in the same change as the page. A proposal therefore carries the page and its files together, and a reviewer decides them as one. A file whose embed was erased from the text is not saved.
+*   **The preview shows what waits.** A picture is drawn and a file gets its card before anything is saved.
+*   **Where it goes.** Beside the page, under its own name. A picture from the clipboard has no name of its own, so it takes the name of the page and the moment, `Clearing 2026-12-23 205248.png`. A name already taken gets a number.
+*   **A file is not opened by the wiki.** It is shown as a card: the name, what it is, its size, and **Download**. The browser saves it and the tool of the person opens it. An image is drawn.
+*   **What is refused is said at once**, above the text: a kind the wiki does not keep, with the list of those it keeps, and a file larger than 6 MiB, with its size.
+*   A draft left in the browser keeps the text and not the files that waited. Attach them again.
 
 ## A Mermaid diagram
 

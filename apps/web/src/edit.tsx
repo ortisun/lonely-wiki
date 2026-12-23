@@ -1,13 +1,14 @@
-import { KINDS, type Kind, folderOf, kindOf, nameOf } from "@lonely-wiki/core/kinds";
+import { IMAGE_TYPES, KINDS, type Kind, MAX_BYTES, extensionOf, folderOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
 import { checkPath } from "@lonely-wiki/core/paths";
 import { type FormEvent, Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { ApiError, type DocumentEntry, type EditReport, type FullRevision, type Me, type WikiDocument, get, post, query, submit } from "./api.ts";
-import { PageBody } from "./body.tsx";
+import { PageBody, type Pending } from "./body.tsx";
+import { base64 } from "./bytes.ts";
 import { Compare } from "./compare.tsx";
 import { DiagramEdit, hasCanvas } from "./diagrams/edit.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
-import { MermaidPreview, StoryView } from "./diagrams/view.tsx";
+import { FileCard, MermaidPreview, StoryView, fileSize } from "./diagrams/view.tsx";
 import { useAction, useDebounced, useTitle } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
@@ -86,6 +87,23 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
   const changed = content !== opened.content;
   const inPlace = useContext(DiagramsInPlace);
   const text = useRef<TextHandle | null>(null);
+  // The files put in a page while it is written. They are saved with the page, in the same
+  // change, so a proposal carries the page and its files together.
+  const [attached, setAttached] = useState<Pending>({});
+  const [refusedFile, setRefusedFile] = useState("");
+  const attach = async (files: readonly File[]) => {
+    setRefusedFile("");
+    const taken = new Set([...documents.map((one) => one.path.toLowerCase()), ...Object.keys(attached).map((one) => one.toLowerCase())]);
+    for (const file of files) {
+      const place = placeOf(file, path, taken);
+      if ("problem" in place) { setRefusedFile(place.problem); continue; }
+      taken.add(place.path.toLowerCase());
+      const bytes = await base64(file).catch((reason: Error) => { setRefusedFile(reason.message); return null; });
+      if (bytes === null) continue;
+      setAttached((before) => ({ ...before, [place.path]: bytes }));
+      text.current?.insert(`![[${place.path}]]`);
+    }
+  };
   useEffect(() => {
     if (!within) setUnsaved(changed);
     try {
@@ -101,7 +119,10 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
 
   const save = (publish: boolean) => run(async () => {
     const result = await submit(message.trim() || (isNew ? t("Create {path}", { path }) : t("Edit {path}", { path })),
-      [{ action: "write", path, content, base_revision: base }], publish).catch(async (reason: unknown) => {
+      // A file whose embed was erased from the text is not saved: nothing would show it.
+      [{ action: "write", path, content, base_revision: base },
+        ...Object.entries(attached).filter(([file]) => content.toLowerCase().includes(`[[${file.toLowerCase()}`))
+          .map(([file, bytes]) => ({ action: "write" as const, path: file, content: bytes, base_revision: null }))], publish).catch(async (reason: unknown) => {
       const reports = reason instanceof ApiError && Array.isArray(reason.details) ? reason.details as EditReport[] : [];
       if (base && reports.some((one) => one.conflict)) {
         const [before, now] = await Promise.all([get<FullRevision>(`/revisions/${base}`), get<WikiDocument>(query("/document", { path }))]);
@@ -150,16 +171,27 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
         </section>
       )}
       {draft !== null && changed && <p className="notice">{t("This is the draft you left in this browser.")}</p>}
-      {kind === "page" && inPlace && !within && <InsertDiagram page={path} documents={documents} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)} />}
+      {kind === "page" && !within && (
+        <div className="editor-tools">
+          {inPlace && <InsertDiagram page={path} documents={documents} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)} />}
+          <label className="button attach">
+            <Icon name="attach" />{t("Attach a file")}
+            <input type="file" multiple accept={ATTACHABLE} onChange={(event) => { void attach([...(event.target.files ?? [])]); event.target.value = ""; }} />
+          </label>
+          <span className="quiet attach-hint">{t("Or paste an image, or drop a file, in the text.")}</span>
+        </div>
+      )}
+      {refusedFile && <p className="problem editor-problem" role="alert">{refusedFile}</p>}
       {hasCanvas(kind) ? <DiagramEdit kind={kind} content={draft ?? opened.content} onChange={setContent} />
-        : kind === "image" ? <ImagePick path={path} onPick={setContent} />
+        : isBytes(kind) ? <FilePick path={path} kind={kind} onPick={setContent} />
           : (
             <div className="edit-sides">
               <Suspense fallback={<p className="quiet">{t("Loading the editor…")}</p>}>
-                <TextEditor content={draft ?? opened.content} label={t("The text of {path}", { path })} plain={kind !== "page"} documents={documents} handle={text} onChange={setContent} />
+                <TextEditor content={draft ?? opened.content} label={t("The text of {path}", { path })} plain={kind !== "page"} documents={documents} handle={text} onChange={setContent}
+                  onFiles={kind === "page" ? (files) => void attach(files) : undefined} />
               </Suspense>
               <div className="preview" aria-label={t("Preview")}>
-                {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
+                {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} pending={attached} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
               </div>
             </div>
           )}
@@ -187,7 +219,7 @@ function InsertDiagram({ page, documents, onDrawn }: { page: string; documents: 
     inPlace?.open({ path: checked.path, onSaved: () => { onDrawn(checked.path); setOpen(false); setName(""); } });
   };
   return (
-    <div className="editor-tools">
+    <>
       {!open ? <button type="button" onClick={() => setOpen(true)}><Icon name="plus" />{t("Insert a diagram")}</button> : (
         <form onSubmit={draw}>
           <label>{t("Kind")} <select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>{DRAWN.map((info) => <option key={info.kind} value={info.kind}>{kindName(info.kind)}</option>)}</select></label>
@@ -200,7 +232,7 @@ function InsertDiagram({ page, documents, onDrawn }: { page: string; documents: 
         </form>
       )}
       {problem && <p className="problem" role="alert">{problem}</p>}
-    </div>
+    </>
   );
 }
 
@@ -213,7 +245,7 @@ function draftAt(key: string): { base: number | null; content: string } | null {
   }
 }
 
-function PagePreview({ path, content, turn }: { path: string; content: string; turn: number }) {
+function PagePreview({ path, content, turn, pending }: { path: string; content: string; turn: number; pending: Pending }) {
   const settled = useDebounced(content, 300);
   const [html, setHtml] = useState("");
   const [error, setError] = useState("");
@@ -226,7 +258,7 @@ function PagePreview({ path, content, turn }: { path: string; content: string; t
     return () => { current = false; };
     // A diagram of the page was saved in its editor, so the page draws it again.
   }, [path, settled, turn]);
-  return error ? <p className="problem" role="alert">{t("The preview stopped: {error}", { error })}</p> : <PageBody html={html} />;
+  return error ? <p className="problem" role="alert">{t("The preview stopped: {error}", { error })}</p> : <PageBody html={html} pending={pending} />;
 }
 
 /** A story is built by the server, so it waits longer for the typing to stop than a diagram drawn here. */
@@ -235,23 +267,47 @@ function TextPreview({ kind, path, title, content }: { kind: Kind; path: string;
   return kind === "mermaid" ? <MermaidPreview title={title} content={settled} /> : <StoryView path={path} title={title} content={settled} />;
 }
 
-function ImagePick({ path, onPick }: { path: string; onPick: (base64: string) => void }) {
-  const [shown, setShown] = useState("");
+/** The extensions of the files that a page can carry: images and the other files the wiki keeps. */
+const ATTACHABLE = KINDS.filter((info) => isBytes(info.kind)).flatMap((info) => info.extensions).join(",");
+
+/** The name a screenshot gets in the clipboard, which says nothing: every one is called the same. */
+const NAMELESS = /^image\.\w+$/i;
+
+/**
+ * Where a file put in a page is kept: beside the page, under its own name. A picture that came
+ * from the clipboard is named after the page and the moment, and a name already taken gets a number.
+ */
+function placeOf(file: File, page: string, taken: ReadonlySet<string>): { path: string } | { problem: string } {
+  const extension = extensionOf(file.name).toLowerCase();
+  if (!isBytes(kindOf(file.name))) {
+    return { problem: t("{name} is not a kind of file the wiki keeps. It keeps {kinds}.", { name: file.name, kinds: ATTACHABLE.replaceAll(",", ", ") }) };
+  }
+  if (file.size > MAX_BYTES) return { problem: t("{name} has {size}. The wiki keeps a file of at most {most}.", { name: file.name, size: fileSize(file.size), most: fileSize(MAX_BYTES) }) };
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ").replaceAll(":", "");
+  const name = NAMELESS.test(file.name) ? `${nameOf(page)} ${stamp}` : file.name.slice(0, -extension.length).replace(/[\\/\[\]|#^:*?"<>]+/g, " ").replace(/\s+/g, " ").trim() || nameOf(page);
+  const folder = folderOf(page);
+  for (let count = 1; count < 1000; count++) {
+    const checked = checkPath(`${folder ? `${folder}/` : ""}${name}${count > 1 ? ` ${count}` : ""}${extension}`);
+    if ("problem" in checked) return { problem: `${file.name}: ${checked.problem}` };
+    if (!taken.has(checked.path.toLowerCase())) return { path: checked.path };
+  }
+  return { problem: t("{name} cannot be read.", { name: file.name }) };
+}
+
+/** An image or another file is chosen from the machine: the wiki has no editor for it. */
+function FilePick({ path, kind, onPick }: { path: string; kind: Kind; onPick: (base64: string) => void }) {
+  const [chosen, setChosen] = useState("");
+  const [problem, setProblem] = useState("");
   const pick = (file: File | undefined) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const url = String(reader.result);
-      setShown(url);
-      onPick(url.slice(url.indexOf(",") + 1));
-    };
-    reader.readAsDataURL(file);
+    base64(file).then((bytes) => { setChosen(bytes); setProblem(""); onPick(bytes); }, (reason: Error) => setProblem(reason.message));
   };
-  const extension = path.slice(path.lastIndexOf("."));
+  const extension = extensionOf(path);
   return (
     <div className="screen">
-      <label>{t("The image for {path}", { path })}<input type="file" accept={extension} onChange={(event) => pick(event.target.files?.[0])} /></label>
-      {shown && <img className="picture" alt={t("The chosen file")} src={shown} />}
+      <label>{kind === "image" ? t("The image for {path}", { path }) : t("The file for {path}", { path })}<input type="file" accept={extension} onChange={(event) => pick(event.target.files?.[0])} /></label>
+      {problem && <p className="problem" role="alert">{problem}</p>}
+      {chosen && (kind === "image" ? <img className="picture" alt={t("The chosen file")} src={`data:${IMAGE_TYPES[extension]};base64,${chosen}`} /> : <FileCard path={path} content={chosen} />)}
     </div>
   );
 }

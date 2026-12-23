@@ -13,6 +13,7 @@ import { merge } from "./merge.ts";
 import { mermaidProblem } from "./mermaid.ts";
 import { type Principal, atLeast, requireRole } from "./principals.ts";
 import type { Stories, StoryResult } from "./stories.ts";
+import { Files } from "./store.ts";
 
 export interface EditInput {
   action: "write" | "delete";
@@ -64,9 +65,13 @@ export class Wiki {
   /** Called after each publication, once it is saved. */
   onPublished: () => void = () => undefined;
 
-  constructor(db: Db, stories: Stories) {
+  /** The bytes of images and files, here or in a storage outside. */
+  readonly files: Files;
+
+  constructor(db: Db, stories: Stories, files: Files = new Files()) {
     this.db = db;
     this.stories = stories;
+    this.files = files;
   }
 
   // Reading
@@ -89,7 +94,7 @@ export class Wiki {
        where d.path_key = any($1) order by d.deleted, d.id desc limit 1`,
       [[fold(path), fold(`${path}.md`)]],
     );
-    if (document) return document;
+    if (document) return (await this.files.rows([document], "content"))[0] as Row;
     // A document that moved answers at the path it had.
     const [moved] = await this.db.query<{ path: string }>(
       `select d.path from revisions r join documents d on d.id = r.document_id
@@ -129,16 +134,31 @@ export class Wiki {
   }
 
   /** Every live document with its content, to leave as files. */
-  contents() {
-    return this.db.query<{ path: string; kind: Kind; content: string; updated_at: Date }>(
+  async contents() {
+    return this.files.rows(await this.db.query<{ path: string; kind: Kind; content: string; updated_at: Date }>(
       `select d.path, d.kind, r.content, r.created_at as updated_at from documents d join revisions r on r.id = d.current_revision_id
        where not d.deleted order by d.path_key`,
+    ), "content");
+  }
+
+  /**
+   * Move to the storage the images and files that are still in the database, from before the
+   * installation named one. The number of versions moved.
+   */
+  async moveToStorage(): Promise<number> {
+    if (!this.files.store) throw new WikiError(409, "The wiki has no storage of files. Set FILES_URL, FILES_KEY_ID and FILES_SECRET.");
+    const rows = await this.db.query<{ id: number; kind: string; content: string }>(
+      "select id, kind, content from revisions where kind in ('image', 'file') and content <> '' and content not like 'blob:sha256:%' order by id",
     );
+    for (const { id, kind, content } of rows) {
+      await this.db.query("update revisions set content = $2 where id = $1", [id, await this.files.keep(kind, content)]);
+    }
+    return rows.length;
   }
 
   /** What was published after a revision, in order, each with the path its document had before. */
-  revisionsAfter(id: number) {
-    return this.db.query(
+  async revisionsAfter(id: number) {
+    return this.files.rows(await this.db.query(
       `select r.id, r.action, r.path, r.kind, r.content, r.created_at, r.change_id as change, c.message, p.name as author,
          d.name as approved_by,
          (select b.path from revisions b where b.document_id = r.document_id and b.id < r.id and b.action = 'write' order by b.id desc limit 1) as before
@@ -146,7 +166,7 @@ export class Wiki {
        left join principals d on d.id = c.decided_by and d.id <> c.author_id
        where r.id > $1 order by r.id`,
       [id],
-    );
+    ), "content");
   }
 
   async revision(id: number) {
@@ -158,7 +178,7 @@ export class Wiki {
       [id],
     );
     if (!row) throw new WikiError(404, `There is no revision ${id}.`);
-    return row;
+    return (await this.files.rows([row], "content"))[0] as Row;
   }
 
   async search(input: string, limit = 20, hidden: readonly string[] = []) {
@@ -169,7 +189,7 @@ export class Wiki {
     return this.db.query<{ path: string; title: string; kind: Kind; tags: string[]; revision: number; snippet: string }>(
       `with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
-         case when $1 = '' or d.kind = 'image' then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
+         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.tags @> $3::text[] and ($1 = '' or d.search @@ q.query)
@@ -235,7 +255,7 @@ export class Wiki {
       const text = document.content ?? (await db.query<{ content: string }>(
         "select content from revisions where id = $1", [document.current_revision_id],
       ))[0]?.content;
-      if (text !== undefined) files.set(name, contentOf({ kind: kindOf(name) ?? "", content: text }));
+      if (text !== undefined) files.set(name, contentOf({ kind: kindOf(name) ?? "", content: await this.files.whole(kindOf(name), text) }));
     }
     return this.stories.build(content, files);
   }
@@ -344,6 +364,7 @@ export class Wiki {
        where e.change_id = $1 order by e.id`,
       [id],
     );
+    await this.files.rows(all, "content", "before", "read");
     // A document that moved into a closed folder takes its older versions with it.
     const open = (edit: Row) => [edit.path, edit.new_path ?? edit.path, edit.now_at ?? edit.path].every(sees);
     const edits = all.filter(open);
@@ -376,9 +397,9 @@ export class Wiki {
       "select id, path, path_key, title, kind, current_revision_id from documents where not deleted",
     );
     const byKey = new Map(live.map((one) => [one.path_key, one]));
-    const contents = new Map((await db.query<{ id: number; content: string }>(
-      "select id, content from revisions where id = any($1)", [edits.flatMap(({ path }) => byKey.get(fold(path))?.current_revision_id ?? [])],
-    )).map(({ id, content }) => [id, content]));
+    const contents = new Map((await this.files.rows(await db.query<{ id: number; kind: string; content: string }>(
+      "select id, kind, content from revisions where id = any($1)", [edits.flatMap(({ path }) => byKey.get(fold(path))?.current_revision_id ?? [])],
+    ), "content")).map(({ id, content }) => [id, content]));
     const after = new Map<number, Resolvable>(live.map((one) => [one.id, one]));
     const results: { edit: Edit; document: LiveDocument | null; extraction: Extraction | null; kind: Kind; content: string; current: string | null; report: EditReport }[] = [];
     const bases = await this.bases(db, edits);
@@ -470,9 +491,9 @@ export class Wiki {
 
   /** The versions that the authors of some edits had read. */
   private async bases(db: Queries, edits: readonly Edit[]) {
-    const rows = await db.query<{ id: number; document_id: number; action: string; content: string }>(
-      "select id, document_id, action, content from revisions where id = any($1)", [edits.flatMap(({ base_revision_id }) => base_revision_id ?? [])],
-    );
+    const rows = await this.files.rows(await db.query<{ id: number; document_id: number; action: string; kind: string; content: string }>(
+      "select id, document_id, action, kind, content from revisions where id = any($1)", [edits.flatMap(({ base_revision_id }) => base_revision_id ?? [])],
+    ), "content");
     return new Map(rows.map((row) => [row.id, row]));
   }
 
@@ -510,7 +531,7 @@ export class Wiki {
       const [revision] = await tx.query<{ id: number }>(
         `insert into revisions (document_id, change_id, action, path, kind, title, content)
          values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-        [documentId, id, edit.action, path, kind, title, content],
+        [documentId, id, edit.action, path, kind, title, await this.files.keep(kind, content)],
       );
       // The revision now holds the content; the edit keeps only where it went.
       await tx.query("update edits set content = null, revision_id = $1 where id = $2", [revision?.id, (edit as Row).id]);

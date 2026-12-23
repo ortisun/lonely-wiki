@@ -1,10 +1,11 @@
 // Documents in and out as files. The path of a document is the path of its file, so a folder of
 // Markdown and diagrams, such as a vault of Obsidian, comes in as it is.
-import { kindOf } from "@lonely-wiki/core/kinds";
+import { isBytes, kindOf } from "@lonely-wiki/core/kinds";
 import { checkPath } from "@lonely-wiki/core/paths";
 import { useRef, useState } from "react";
 
 import { type DocumentEntry, type Edit, type EditReport, type Me, post, submit } from "./api.ts";
+import { base64 } from "./bytes.ts";
 import { useAction, useTitle } from "./hooks.ts";
 import { go, pageUrl } from "./router.tsx";
 import { plural, t } from "./words.ts";
@@ -45,7 +46,7 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
       if ("problem" in checked) { ignored.push(`${inside}: ${kindOf(inside) ? checked.problem : t("not a kind the wiki keeps")}`); continue; }
       const known = current.get(checked.path.toLowerCase());
       edits.push({
-        action: "write", path: known?.path ?? checked.path, content: kindOf(checked.path) === "image" ? await base64(file) : await file.text(),
+        action: "write", path: known?.path ?? checked.path, content: isBytes(kindOf(checked.path)) ? await base64(file) : await file.text(),
         base_revision: known?.current_revision_id ?? null,
       });
     }
@@ -83,7 +84,7 @@ export function FilesScreen({ me, documents, onChanged }: { me: Me; documents: r
     <main className="screen">
       <h1>{t("Import and export")}</h1>
       <h2>{t("Export")}</h2>
-      <p>{t("One zip with every document at its path, as a file that its own tool opens: Markdown, LCL, Excalidraw, draw.io, BPMN and images. It holds the current versions, without the history.")}</p>
+      <p>{t("One zip with every document at its path, as a file that its own tool opens: Markdown, LCL, Excalidraw, draw.io, BPMN, Mermaid, images and files. It holds the current versions, without the history.")}</p>
       <p><a className="button" href="/api/export" download>{t("Download the wiki")}</a></p>
       {me.can.propose && <>
         <h2>{t("Import")}</h2>
@@ -133,13 +134,4 @@ function inBatches(edits: readonly Edit[]): Edit[][] {
     else { last.push(edit); size += length; }
   }
   return batches;
-}
-
-function base64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(reader.error ?? new Error(t("{name} cannot be read.", { name: file.name })));
-    reader.readAsDataURL(file);
-  });
 }
