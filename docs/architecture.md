@@ -131,7 +131,30 @@ The two answers stay apart on the screen, and an agent gets `found_by`. A docume
 
 ## In and out, as files
 
-The path of a document is the path of a file, and its content is the file; only an image is held in base64 and becomes bytes again.
+The path of a document is the path of a file, and its content is the file; only an image or another file of bytes is held in base64 and becomes bytes again.
+
+## Where the bytes are
+
+An image and a file that is not text are bytes. Without a storage they are in the database, in base64, beside the text of the other documents. When the installation names a bucket ([decision 7](decisions/0007-the-bytes-of-files-may-live-in-a-bucket.md)), `store.ts` sends them there at publication, and the version keeps a name in their place:
+
+```mermaid
+flowchart LR
+  save[A change is published] --> keep[Files.keep]
+  keep -->|the bytes, once for each fingerprint| bucket[(bucket<br/>sha256/ab/abcd…)]
+  keep -->|blob:sha256:abcd…| db[(revisions.content)]
+  read[A reading] --> whole[Files.whole]
+  db --> whole
+  bucket -->|checked against the fingerprint| whole
+  whole -->|base64, as before| rest[the rest of the wiki]
+```
+
+Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a version is written and `whole` where one is read, so the screens, the export, the mirror, the stories and the agents see the same content with or without a bucket.
+
+*   The name is the SHA-256 of the bytes. Two documents with the same picture share one object, and a wrong or changed object is refused when it is read.
+*   A proposal holds its bytes in the database. They go to the bucket when it is published, inside the same step that writes the version: when the bucket refuses, nothing is published and the person reads what it answered.
+*   The browser asks the wiki, never the bucket. The wiki keeps up to 64 MiB of what it read in memory.
+*   Nothing is deleted from the bucket, because the history may read any version.
+*   `node apps/server/src/main.ts --files-to-storage` moves there what the database held before the bucket was named. It can run twice.
 
 *   **Export** gives one zip of the current versions.
 *   **Import** reads a folder in the browser, asks `POST /api/check` what each file would do, and sends what is new or changed as changes of at most 100 documents. It deletes nothing. An edit that brings the content the wiki already has is left out of any change, so importing twice does nothing the second time.
