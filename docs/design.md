@@ -43,6 +43,10 @@ It is on every screen, in this order: the mark, the search, where things happen 
 
 Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
 
+## Code, formulas, notes and tasks
+
+Code in a page is colored with four colors and no more: the words of the language, the texts, the numbers and the names being defined. A comment is in the muted color and slanted. Each color reads on the ground of a block of code in both themes, with a contrast of at least 4.5 to 1. A formula keeps the letters of KaTeX, which every reader of mathematics knows, a little larger than the text around it, and a wide one scrolls inside its own line. A note at the foot is smaller and muted, under a divider. A task is an item without its bullet, with a box in its place.
+
 ## Editing a diagram where it is read
 
 A diagram is a document of its own, with its versions, and a page embeds it with `![[path]]`. Its editor still opens over the page, so nobody leaves what they were reading or writing.

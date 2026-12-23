@@ -228,7 +228,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.get("/api/comments", async (c) => {
     const path = c.req.query("path") ?? "";
     const [list, find] = await Promise.all([comments.of(c.get("view"), path), c.get("view").finder(path)]);
-    return c.json(list.map((one) => ({ ...one, html: renderPage(one.text, find).html })));
+    return c.json(list.map((one) => ({ ...one, html: renderPage(one.text, find, `c${one.id}`).html })));
   });
   app.post("/api/comments", async (c) => {
     const input = z.object({ path: z.string(), text: z.string(), reply_to: z.number().int().nullable().optional() }).parse(await c.req.json());

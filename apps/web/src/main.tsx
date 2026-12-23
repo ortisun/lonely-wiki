@@ -2,6 +2,7 @@ import "@fontsource-variable/ibm-plex-sans/wght.css";
 import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
+import "katex/dist/katex.min.css";
 import "./styles.css";
 import { folderOf } from "@lonely-wiki/core/kinds";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
