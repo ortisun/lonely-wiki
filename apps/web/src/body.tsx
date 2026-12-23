@@ -9,6 +9,7 @@ import { useApi } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
 import { pageUrl } from "./router.tsx";
+import { t } from "./words.ts";
 
 interface Place {
   node: HTMLElement;
@@ -55,7 +56,7 @@ export function PageBody({ html }: { html: string }) {
       <Html html={html} onPlaces={setPlaces} />
       {embeds.map((place, index) => createPortal(<Embed {...place} />, place.node, `${index}:${place.path}:${place.revision}`))}
       {written.map(({ node, source }, index) => createPortal(
-        <div className="figure"><DiagramView kind="mermaid" path="" title="Mermaid diagram" content={source} links={[]} /></div>, node, `written:${index}`,
+        <div className="figure"><DiagramView kind="mermaid" path="" title={t("Mermaid diagram")} content={source} links={[]} /></div>, node, `written:${index}`,
       ))}
     </>
   );
@@ -68,11 +69,11 @@ function Embed({ path, kind, title, revision }: Place) {
   if (kind === "image") return <a href={pageUrl(path)}><img className="picture" alt={title} src={`/raw/${revision}`} /></a>;
   return (
     <span className="figure">
-      {loaded.error ? <span className="problem">{title} could not be loaded: {loaded.error.message}</span>
-        : loaded.data ? <DiagramView {...loaded.data} /> : <span className="quiet diagram-wait">Loading {title}…</span>}
+      {loaded.error ? <span className="problem">{t("{title} could not be loaded: {error}", { title, error: loaded.error.message })}</span>
+        : loaded.data ? <DiagramView {...loaded.data} /> : <span className="quiet diagram-wait">{t("Loading {title}…", { title })}</span>}
       <span className="figure-line">
         <a href={pageUrl(path)}>{title}</a> <span className="quiet">{kindName(kind)}</span>
-        {inPlace && editsInPlace(kind) && <button type="button" className="quiet-button figure-edit" onClick={() => inPlace.open({ path })}><Icon name="edit" size={14} />Edit</button>}
+        {inPlace && editsInPlace(kind) && <button type="button" className="quiet-button figure-edit" onClick={() => inPlace.open({ path })}><Icon name="edit" size={14} />{t("Edit")}</button>}
       </span>
     </span>
   );

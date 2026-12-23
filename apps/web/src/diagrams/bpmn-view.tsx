@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { OutgoingLink } from "../api.ts";
 import { go } from "../router.tsx";
 import { useTheme } from "../theme.ts";
+import { t } from "../words.ts";
 import { addressIn } from "./links.ts";
 
 export const bpmnColors = (theme: string) =>
@@ -59,7 +60,7 @@ export default function BpmnView({ title, content, links }: { title: string; con
   }, [content, links, theme]);
   return (
     <>
-      {error && <p className="problem" role="alert">The process cannot be drawn: {error}</p>}
+      {error && <p className="problem" role="alert">{t("The process cannot be drawn: {error}", { error })}</p>}
       <div className="bpmn" ref={place} style={{ height }} role="group" aria-label={title} />
     </>
   );

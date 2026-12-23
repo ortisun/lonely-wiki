@@ -7,6 +7,7 @@ import { useApi, useTitle } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
 import { kindName, relationName } from "./kind-names.ts";
 import { go, pageUrl } from "./router.tsx";
+import { plural, rich, t } from "./words.ts";
 
 interface Node extends SimulationNodeDatum {
   id: number; path: string; title: string; kind: Graph["nodes"][number]["kind"]; degree: number; x: number; y: number;
@@ -96,7 +97,7 @@ export function GraphScreen({ center }: { center: string | null }) {
   const [steps, setSteps] = useState(2);
   const [relationChosen, setRelation] = useState("");
   const [active, setActive] = useState<number | null>(null);
-  useTitle("Graph");
+  useTitle(t("Graph"));
   const relations = useMemo(() => [...new Set(data?.edges.map((edge) => edge.relation))].sort(), [data]);
   const shown = useMemo(() => {
     if (!data) return null;
@@ -120,29 +121,29 @@ export function GraphScreen({ center }: { center: string | null }) {
   const named = many ? ([...(layout?.nodes ?? [])].sort((a, b) => b.degree - a.degree)[NAMED_WHEN_MANY - 1]?.degree ?? 0) : 0;
   const close = view[2] < box[2] * 0.55;
   const shownNode = active === null ? null : byId.get(active);
-  const linked = (id: number) => `links to ${counts.get(id)?.to.size ?? 0}, linked from ${counts.get(id)?.from.size ?? 0}`;
+  const linked = (id: number) => t("links to {to}, linked from {from}", { to: counts.get(id)?.to.size ?? 0, from: counts.get(id)?.from.size ?? 0 });
   return (
     <main className="graph-screen">
       <header>
         <div className="graph-title">
-          <h1>{centerTitle ? <>Around <a href={pageUrl(center ?? "")}>{centerTitle}</a></> : "Graph"}</h1>
-          {shown && <p className="quiet">{count(shown.nodes.length, "document")}, {count(shown.edges.length, "connection")}</p>}
+          <h1>{centerTitle ? rich("Around {title}", { title: <a href={pageUrl(center ?? "")}>{centerTitle}</a> }) : t("Graph")}</h1>
+          {shown && <p className="quiet">{plural(shown.nodes.length, "{count} document", "{count} documents")}, {plural(shown.edges.length, "{count} connection", "{count} connections")}</p>}
         </div>
         {centerTitle && (
-          <div className="segmented" role="group" aria-label="Steps from the document">
-            <span className="quiet">Steps</span>
+          <div className="segmented" role="group" aria-label={t("Steps from the document")}>
+            <span className="quiet">{t("Steps")}</span>
             {[1, 2, 3].map((one) => <button key={one} aria-pressed={steps === one} onClick={() => setSteps(one)}>{one}</button>)}
           </div>
         )}
-        <label>Relation <select value={relationChosen} onChange={(event) => setRelation(event.target.value)}>
-          <option value="">All</option>{relations.map((one) => <option key={one} value={one}>{relationName(one)}</option>)}</select></label>
-        {centerTitle && <a className="button" href="/graph">Whole wiki</a>}
+        <label>{t("Relation")} <select value={relationChosen} onChange={(event) => setRelation(event.target.value)}>
+          <option value="">{t("All")}</option>{relations.map((one) => <option key={one} value={one}>{relationName(one)}</option>)}</select></label>
+        {centerTitle && <a className="button" href="/graph">{t("Whole wiki")}</a>}
       </header>
       {error && <p className="problem" role="alert">{error.message}</p>}
-      {data && data.nodes.length === 0 && <p>The graph grows with the pages. <a href="/new">Write the first one</a>.</p>}
+      {data && data.nodes.length === 0 && <p>{rich("The graph grows with the pages. <link>Write the first one</link>.", { link: (words) => <a href="/new">{words}</a> })}</p>}
       {layout && layout.nodes.length > 0 && (
         <div className="graph-stage">
-          <svg ref={svg} className="graph" viewBox={view.join(" ")} role="group" aria-label="Documents and the links between them" {...pointer}>
+          <svg ref={svg} className="graph" viewBox={view.join(" ")} role="group" aria-label={t("Documents and the links between them")} {...pointer}>
             <defs>
               <marker id="arrow" viewBox="0 0 9 9" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" refX="9" refY="4.5" orient="auto-start-reverse"><path d="M0 0.5L9 4.5L0 8.5z" /></marker>
             </defs>
@@ -182,25 +183,25 @@ export function GraphScreen({ center }: { center: string | null }) {
               );
             })}
           </svg>
-          <ul className="graph-legend" aria-label="What the shapes and the lines mean">
-            <li><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="5" className="node-page" /></svg>Page</li>
-            <li><svg viewBox="-8 -8 16 16" aria-hidden="true"><rect x="-4.5" y="-4.5" width="9" height="9" className="node-diagram" /></svg>Diagram</li>
-            <li className="edge is-link"><svg viewBox="0 0 22 16" aria-hidden="true"><line x1="1" y1="8" x2="21" y2="8" /></svg>Link</li>
-            <li className="edge is-embed"><svg viewBox="0 0 22 16" aria-hidden="true"><line x1="1" y1="8" x2="21" y2="8" /></svg>Embed</li>
-            <li className="edge is-named"><svg viewBox="0 0 22 16" aria-hidden="true"><line x1="1" y1="8" x2="21" y2="8" /></svg>Named relation</li>
+          <ul className="graph-legend" aria-label={t("What the shapes and the lines mean")}>
+            <li><svg viewBox="-8 -8 16 16" aria-hidden="true"><circle r="5" className="node-page" /></svg>{t("Page")}</li>
+            <li><svg viewBox="-8 -8 16 16" aria-hidden="true"><rect x="-4.5" y="-4.5" width="9" height="9" className="node-diagram" /></svg>{t("Diagram")}</li>
+            <li className="edge is-link"><svg viewBox="0 0 22 16" aria-hidden="true"><line x1="1" y1="8" x2="21" y2="8" /></svg>{t("Link")}</li>
+            <li className="edge is-embed"><svg viewBox="0 0 22 16" aria-hidden="true"><line x1="1" y1="8" x2="21" y2="8" /></svg>{t("Embed")}</li>
+            <li className="edge is-named"><svg viewBox="0 0 22 16" aria-hidden="true"><line x1="1" y1="8" x2="21" y2="8" /></svg>{t("Named relation")}</li>
           </ul>
-          <div className="graph-zoom" role="group" aria-label="Zoom">
-            <button className="icon-button" aria-label="Zoom in" title="Zoom in" onClick={() => zoom(0.7)}><Icon name="plus" /></button>
-            <button className="icon-button" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(1 / 0.7)}><Icon name="minus" /></button>
-            <button className="icon-button" aria-label="Show the whole graph" title="Show the whole graph" onClick={fit}><Icon name="fit" /></button>
+          <div className="graph-zoom" role="group" aria-label={t("Zoom")}>
+            <button className="icon-button" aria-label={t("Zoom in")} title={t("Zoom in")} onClick={() => zoom(0.7)}><Icon name="plus" /></button>
+            <button className="icon-button" aria-label={t("Zoom out")} title={t("Zoom out")} onClick={() => zoom(1 / 0.7)}><Icon name="minus" /></button>
+            <button className="icon-button" aria-label={t("Show the whole graph")} title={t("Show the whole graph")} onClick={fit}><Icon name="fit" /></button>
           </div>
           {shownNode && (
             <aside className="graph-card" aria-hidden="true">
               <p className="kind"><KindMark kind={shownNode.kind} />{kindName(shownNode.kind)}</p>
               <p className="name">{shownNode.title}</p>
               <p className="quiet path">{shownNode.path}</p>
-              <p className="links"><span>Links to <strong>{counts.get(shownNode.id)?.to.size ?? 0}</strong></span><span>Linked from <strong>{counts.get(shownNode.id)?.from.size ?? 0}</strong></span></p>
-              <p className="quiet hint">Click opens it. Double-click shows what is around it.</p>
+              <p className="links"><span>{rich("Links to {count}", { count: <strong>{counts.get(shownNode.id)?.to.size ?? 0}</strong> })}</span><span>{rich("Linked from {count}", { count: <strong>{counts.get(shownNode.id)?.from.size ?? 0}</strong> })}</span></p>
+              <p className="quiet hint">{t("Click opens it. Double-click shows what is around it.")}</p>
             </aside>
           )}
         </div>
@@ -208,8 +209,6 @@ export function GraphScreen({ center }: { center: string | null }) {
     </main>
   );
 }
-
-const count = (many: number, one: string): string => `${many} ${one}${many === 1 ? "" : "s"}`;
 
 type Box = [number, number, number, number];
 

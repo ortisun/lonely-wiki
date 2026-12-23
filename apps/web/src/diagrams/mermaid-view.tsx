@@ -4,6 +4,7 @@ import mermaid from "mermaid";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useTheme } from "../theme.ts";
+import { t } from "../words.ts";
 
 type Drawn = { svg: string } | { problem: string };
 
@@ -33,10 +34,10 @@ export default function MermaidView({ title, content }: { title: string; content
   }, [id, content, theme, title]);
   return (
     <div ref={place} className="mermaid-place">
-      {!drawn ? <p className="quiet diagram-wait">Drawing the diagram…</p>
+      {!drawn ? <p className="quiet diagram-wait">{t("Drawing the diagram…")}</p>
         : "problem" in drawn ? (
           <div className="story-text">
-            <p className="problem">The diagram has an error, so it cannot be drawn.</p>
+            <p className="problem">{t("The diagram has an error, so it cannot be drawn.")}</p>
             <pre className="source">{drawn.problem}</pre>
           </div>
         ) : <div className="mermaid-drawing" dangerouslySetInnerHTML={{ __html: drawn.svg }} />}
