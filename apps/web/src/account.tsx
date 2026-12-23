@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import { type Me, get, post } from "./api.ts";
 import { useAction, useApi, useTitle } from "./hooks.ts";
+import { Mark } from "./icons.tsx";
 
 /** On the machine of whoever runs it, the address that the wiki prints is enough. */
 const here = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -26,7 +27,7 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
   };
   return (
     <main className="sign-in">
-      <h1>lonely-wiki</h1>
+      <h1><Mark size={26} />lonely-wiki</h1>
       {ways?.refused && <p className="problem" role="alert">{ways.refused}</p>}
       {ways?.provider && !given && <>
         <p><a className="button primary" href="/api/oidc/start">Sign in with your account</a></p>

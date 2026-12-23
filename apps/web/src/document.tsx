@@ -5,6 +5,7 @@ import { PageBody } from "./body.tsx";
 import { Comments } from "./comments.tsx";
 import { DiagramView } from "./diagrams/view.tsx";
 import { useAction, useApi, useTitle, when } from "./hooks.ts";
+import { Icon, KindMark } from "./icons.tsx";
 import { kindName, relationName } from "./kind-names.ts";
 import { editUrl, go, historyUrl, pageUrl } from "./router.tsx";
 
@@ -30,15 +31,16 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
     <main className={`screen document ${shown.kind === "page" ? "" : "wide"}`}>
       <article>
         <header className="document-head">
-          <p className="where">{shown.path}</p>
+          <Crumbs path={shown.path} />
           <h1>{shown.title}</h1>
-          <div className="actions">
-            {writable && <a className="button" href={editUrl(shown.path)}>Edit</a>}
-            {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}>History</a>}
-            <a className="button quiet-button" href={`/graph?around=${encodeURIComponent(shown.path)}`}>Graph</a>
+          <p className="byline"><span className="kind"><KindMark kind={shown.kind} />{kindName(shown.kind)}</span><span>Updated {when(shown.updated_at)} by {shown.author}</span></p>
+          <div className="toolbar">
+            {writable && <a className="button" href={editUrl(shown.path)}><Icon name="edit" />Edit</a>}
+            {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}><Icon name="history" />History</a>}
+            <a className="button quiet-button" href={`/graph?around=${encodeURIComponent(shown.path)}`}><Icon name="graph" />Graph</a>
             {writable && <>
-              <button className="quiet-button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? null : "move")}>Move</button>
-              <button className="quiet-button" aria-expanded={panel === "delete"} onClick={() => setPanel(panel === "delete" ? null : "delete")}>Delete</button>
+              <button className="quiet-button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? null : "move")}><Icon name="move" />Move</button>
+              <button className="quiet-button" aria-expanded={panel === "delete"} onClick={() => setPanel(panel === "delete" ? null : "delete")}><Icon name="trash" />Delete</button>
             </>}
           </div>
           {panel && <ChangePath key={panel} action={panel} document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
@@ -57,7 +59,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
         <Section title="Last change">
           <p>{shown.message}</p>
           <p className="quiet">{shown.author}, {when(shown.updated_at)}</p>
-          <p className="quiet">{kindName(shown.kind)}, revision {shown.revision}</p>
+          <p className="quiet">{me.visitor ? `Revision ${shown.revision}` : <a href={historyUrl(shown.path)}>Revision {shown.revision}</a>}</p>
         </Section>
         {shown.tags.length > 0 && (
           <Section title="Tags">
@@ -73,6 +75,16 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
 function withoutTitle({ html = "", headings, title }: WikiDocument): string {
   const first = headings?.[0];
   return first?.level === 1 && first.text === title ? html.replace(/^\s*<h1[^>]*>[\s\S]*?<\/h1>/, "") : html;
+}
+
+/** Where a document is: its folders, then its file. */
+export function Crumbs({ path }: { path: string }) {
+  const parts = path.split("/");
+  return (
+    <p className="where" aria-label={`At ${path}`}>
+      {parts.map((part, index) => <span key={index} className={index === parts.length - 1 ? "file" : "folder"}>{part}</span>)}
+    </p>
+  );
 }
 
 export const newUrl = (path = ""): string => `/new${path ? `?path=${encodeURIComponent(path)}` : ""}`;

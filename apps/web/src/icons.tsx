@@ -1,0 +1,59 @@
+// The icons of the wiki, drawn for it on a grid of 16: square ends and sharp corners, as the
+// mark of the product. An icon is decoration beside its words; a button of an icon alone
+// carries its name in `aria-label`.
+import type { Kind } from "@lonely-wiki/core/kinds";
+
+const PATHS = {
+  search: "M11.25 7a4.25 4.25 0 1 1-8.5 0 4.25 4.25 0 0 1 8.5 0z M10.2 10.2l3.3 3.3",
+  recent: "M13.75 8a5.75 5.75 0 1 1-11.5 0 5.75 5.75 0 0 1 11.5 0z M8 4.75V8l2.25 1.5",
+  review: "M2.75 3.25h10.5v9.5H2.75z M5.5 8.1l1.7 1.7 3.3-3.6",
+  graph: "M5.75 4a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 0 1 3.5 0z M13.75 5.5a1.75 1.75 0 1 1-3.5 0 1.75 1.75 0 0 1 3.5 0z M5.5 10.25h3.5v3.5H5.5z M5.7 4.35l4.6.85 M4.6 5.65l1.9 4.6 M11 7l-2.6 3.25",
+  upkeep: "M2.75 4.25h1.5 M2.75 8h1.5 M2.75 11.75h1.5 M6.75 4.25h6.5 M6.75 8h6.5 M6.75 11.75h6.5",
+  files: "M5 13V3.75 M2.5 6.25L5 3.75l2.5 2.5 M11 3v9.25 M8.5 9.75l2.5 2.5 2.5-2.5",
+  access: "M7.75 10.75a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z M7 9l5.75-5.75 M10.25 5.75L12 7.5",
+  plus: "M8 3.25v9.5 M3.25 8h9.5",
+  minus: "M3.25 8h9.5",
+  fit: "M2.75 6V2.75H6 M10 2.75h3.25V6 M13.25 10v3.25H10 M6 13.25H2.75V10",
+  chevron: "M6 3.75L10.25 8 6 12.25",
+  sun: "M10.75 8a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0z M8 1.5v1.75 M8 12.75v1.75 M1.5 8h1.75 M12.75 8h1.75 M3.4 3.4l1.25 1.25 M11.35 11.35l1.25 1.25 M3.4 12.6l1.25-1.25 M11.35 4.65L12.6 3.4",
+  moon: "M13.25 9.6A5.6 5.6 0 1 1 6.4 2.75a4.5 4.5 0 0 0 6.85 6.85z",
+  leave: "M6.5 2.75H3.25v10.5H6.5 M7 8h6 M10.75 5.5L13.25 8l-2.5 2.5",
+  enter: "M9.5 2.75h3.25v10.5H9.5 M3 8h6 M6.75 5.5L9.25 8l-2.5 2.5",
+  edit: "M3 13l.6-2.9 7.3-7.3 2.3 2.3-7.3 7.3z M9.4 4.3l2.3 2.3",
+  history: "M3.1 8a4.9 4.9 0 1 0 1.55-3.55 M2.75 2.5v2.75H5.5 M8 5.5V8l1.75 1.25",
+  move: "M2.75 8h10 M9.75 5L12.75 8l-3 3",
+  trash: "M3.25 4.5h9.5 M6.25 4.5V2.75h3.5V4.5 M4.5 4.5l.5 8.75h6l.5-8.75",
+  close: "M3.75 3.75l8.5 8.5 M12.25 3.75l-8.5 8.5",
+  menu: "M2.5 4.5h11 M2.5 8h11 M2.5 11.5h11",
+  open: "M6.5 3.25H3.25v9.5h9.5V9.5 M9 3.25h3.75V7 M12.5 3.5l-5 5",
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
+  return (
+    <svg className="icon" width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+/** The mark of a kind: a circle is a page and a square is a diagram, in the list, the graph and the mark of the wiki. */
+export function KindMark({ kind }: { kind: Kind }) {
+  return (
+    <svg className={`kind-mark ${kind === "page" ? "of-page" : "of-diagram"}`} width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+      {kind === "page" ? <circle cx="5" cy="5" r="3.25" /> : <rect x="1.5" y="1.5" width="7" height="7" />}
+    </svg>
+  );
+}
+
+/** The mark of the wiki: a page and a diagram, linked. */
+export function Mark({ size = 22 }: { size?: number }) {
+  return (
+    <svg className="mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M8 8v16h16" fill="none" stroke="currentColor" strokeWidth="3" />
+      <circle cx="8" cy="8" r="4.5" fill="currentColor" />
+      <rect x="20" y="20" width="8" height="8" fill="currentColor" />
+    </svg>
+  );
+}

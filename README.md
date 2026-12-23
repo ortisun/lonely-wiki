@@ -50,7 +50,7 @@ claude mcp add --transport http lonely-wiki http://127.0.0.1:4780/mcp --header "
 
 ## Work on it
 
-`pnpm check` runs the types, the tests and the build. [The architecture](docs/architecture.md) says where things are, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
+`pnpm check` runs the types, the tests and the build. [The architecture](docs/architecture.md) says where things are, [how the wiki looks](docs/design.md) gives the rules of the screens, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
 
 ## License
 
