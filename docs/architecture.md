@@ -99,7 +99,25 @@ A visitor gets a story by its path and never sends one, so nobody without access
 
 ## Closed folders
 
-Everyone with access reads everything, except the folders that the owner closes in **Access** and the people and agents named there. A folder closed inside another one is closed to whoever reads only the outer.
+Everyone with access reads everything, except the folders and the pages that the owner closes in **Access** and the people, agents and groups named there. A folder closed inside another one is closed to whoever reads only the outer.
+
+```mermaid
+flowchart LR
+  person["A person or an agent"] -- "is in" --> group["A group"]
+  rule["A rule<br/>read, or write"] -- "names" --> person
+  rule -- "names" --> group
+  rule -- "is about" --> folder["A folder<br/>people/"]
+  rule -- "or about" --> page["One document<br/>by its number"]
+```
+
+A rule (`closed_folders`, with `folder_readers` and `folder_groups`) is about a folder, kept as text, or about one document, kept by its number, so the rule goes with the document when it moves. A path has one rule. A rule has a mode:
+
+*   **`read`** closes: only the named read there. `principals.hidden` gives a request the folders and the pages that its user does not read, and `View` takes them out of every answer.
+*   **`write`** protects: everyone reads, and only the named change. `Principal.protected`, read with the session, lists what the user does not change. `mayPublish` answers no for a path under one of them, whatever the role, so the change is a proposal, and `Wiki.apply` refuses whoever publishes or approves a change with such a path, where the document is now too. A rule limits and never gives: someone it names still needs the role.
+
+Someone is named by a rule when it names them or a group (`groups`, `group_members`) that they are in. The owner is in no list and passes every rule. A group that is removed leaves its rules without it, so nothing opens.
+
+A rule for a document compares the whole path, and one for a folder compares the start (`covers`). The questions that filter in the database (the search, the upkeep) compare the start for both, so with a page `a.md` closed, a document named `a.md.md` is left out of those lists for the same readers. That hides more, never less.
 
 Every address of the API and every tool for agents reads through `View` (`view.ts`), made for the user of the request, and never through `Wiki`. `test/view.test.ts` asks each address as someone to whom a folder is closed. The rules:
 
@@ -108,6 +126,9 @@ Every address of the API and every tool for agents reads through `View` (`view.t
 *   A change shows the documents that the reader may see and counts the others. Its message is shown with them, so it should not tell what a closed page says. Only someone who reads the whole change decides it.
 *   A story cannot draw a hidden diagram, so a story in an open folder over a drawing in a closed one does not play for everyone.
 *   An edit inside a closed folder is refused with that reason. The name of the folder is not a secret; its content is.
+*   Whoever follows a closed folder or page is told of a change there only while a rule names them, by themselves or by a group, and a webhook is told nothing of it.
+
+`test/groups.test.ts` asks the addresses as five people for the groups, the rule of one page and the folders that only some change.
 
 The mirror in git, the database and the model of the search by meaning hold the whole wiki. Whoever reads the disk of the installation reads all of it.
 

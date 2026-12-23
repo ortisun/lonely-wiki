@@ -121,8 +121,11 @@ export class View {
     return this.wiki.changes(status, this.sees);
   }
 
-  change(id: number) {
-    return this.wiki.change(id, this.sees);
+  /** A change, with the document of it that only some people change, when the reader is not one of them. */
+  async change(id: number) {
+    const change = await this.wiki.change(id, this.sees);
+    const paths = (change.edits as { path: string; new_path: string | null }[]).flatMap((edit) => [edit.path, edit.new_path ?? edit.path]);
+    return Object.assign(change, { protected: protectedAmong(this.user, paths) ?? null });
   }
 
   check(edits: readonly EditInput[]) {
@@ -161,7 +164,6 @@ export class View {
   private async requireWhole(id: number): Promise<void> {
     const change = await this.change(id);
     if (change.closed) throw new WikiError(403, "This change also touches a folder that is closed to you. Someone who reads all of it decides.");
-    const kept = protectedAmong(this.user, (change.edits as { path: string; new_path: string | null }[]).flatMap((edit) => [edit.path, edit.new_path ?? edit.path]));
-    if (kept !== undefined) throw new WikiError(403, `Only some people change \`${kept}\`. One of them decides.`);
+    if (change.protected) throw new WikiError(403, `Only some people change \`${change.protected}\`. One of them decides.`);
   }
 }

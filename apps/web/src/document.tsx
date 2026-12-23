@@ -55,6 +55,9 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             <span className="kind"><KindMark kind={shown.kind} />{kindName(shown.kind)}</span>
             <span>{rich("Created by {who}, {when}", { who: <><strong>{shown.created_by}</strong>{agentMark(shown.created_by_kind)}</>, when: day(shown.created_at) })}</span>
             {shown.revisions !== 1 && <span>{rich("Last edited by {who}, {when}", { who: <strong>{shown.author}</strong>, when: day(shown.updated_at) })}</span>}
+            {(shown.limits?.read || shown.limits?.write) && <span className="limits"><Icon name="lock" size={14} />
+              {[shown.limits.read && t("Only some people read this"), shown.limits.write && t("Only some people change this")].filter(Boolean).join(". ")}
+              {me.can.manage && <>{" "}<a href="/access">{t("See the rule")}</a></>}</span>}
           </p>
           <div className="toolbar">
             {writable && (inPlace && editsInPlace(shown.kind)

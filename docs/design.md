@@ -167,6 +167,15 @@ A wiki is trusted while its pages are true, and nobody knows which ones still ar
 *   **The margin says how many times the document was opened in the last 30 days,** and the upkeep lists the ten opened most and, after 90 days of counting, what nobody opened. Before those 90 days the list says since when the wiki counts, instead of calling every page unread.
 *   **A count, never a name.** No screen says who opened a page, because the wiki does not keep it. The upkeep says so under the lists.
 
+## Groups and rules, in Access
+
+*   **Two sections, in the order of the work:** first **Groups**, then **Rules for folders and pages**, since a rule names groups. Each is a table of what exists over one form, as the rest of **Access**.
+*   **A rule is read as a sentence in its row:** the folder or the page, "Only these read it" or "Everyone reads it, only these change it", and who, starting with "the owner", who is in every rule.
+*   **The form asks one thing in the words of the effect,** not "read" and "write": "Only some read it. For the others it is as if it did not exist." and "Everyone reads it, and only some change it. The others propose, and one of these decides."
+*   **Removing a group asks once more, in the row, with a button that names the group,** and says what stays: "The rules that name it stay, without it." Removing a rule does not ask, since adding it again is one form.
+*   **A page under a rule says so beside its author,** with a lock: "Only some people read this", "Only some people change this". It does not say who; the owner gets **See the rule**, which opens **Access**.
+*   **Where a person may not publish, the screens offer what they can do.** The editor has **Propose** in place of **Publish**, and a proposal that someone else decides says "Only some people change `path`. One of them decides this proposal." in place of the buttons, so nobody presses a button to learn that it is refused.
+
 ## Following and notices
 
 A person chooses what they are told about, and reads it in one place.

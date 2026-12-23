@@ -97,6 +97,56 @@ The wiki keeps the recovery codes as fingerprints and cannot show them again. It
 
 **Access**, **Visitors**, **Let anyone read it** makes the wiki public. A visitor reads the pages and the diagrams, searches and opens the graph, and sees who created each page and who changed it last. They do not see the closed folders, the history, the comments or the proposals, and they change nothing.
 
+## Who reads and who changes a folder or a page
+
+Everyone with access reads every folder, and whoever publishes does it anywhere. The owner changes that for a folder or for one page with a rule, in **Access**. The owner reads and changes everything, whatever the rules say.
+
+### Make a group
+
+A group saves naming the same people in each rule, and keeps the rules right when the team changes.
+
+1.  Open **Access**. Under **Groups**, write the name of the group, such as `Payments team`.
+2.  Check who is in it, people and agents, and choose **Create the group**. The table shows the group with its members.
+
+**Change** brings the group back to the form, where you rename it or check other members. Whoever joins the group reads and changes what its rules say from that moment, and whoever leaves stops. **Remove** asks once more, with the name of the group on the button. The rules that named the group stay without it, so removing a group never opens anything.
+
+### Close a folder or a page
+
+1.  Under **Rules for folders and pages**, write the folder, such as `people/`, or the path of a page, such as `people/Salaries.md`. A page has to exist already.
+2.  Keep **Only some read it**.
+3.  Check the people, the agents and the groups that read it, and choose **Add the rule**.
+
+For everyone else the folder or the page is as if it did not exist: it is not in the list of documents, in the search, in the graph, in the history or in a notice, and a link to it looks like a link to a page that nobody wrote. A visitor never reads it. The rule of a page goes with the page when someone moves or renames it.
+
+### Let only some change a folder or a page
+
+1.  Write the folder or the page as above, and choose **Everyone reads it, and only some change it**.
+2.  Check who changes it, and choose **Add the rule**.
+
+Everyone still reads it. The page says **Only some people change this** beside its author. Someone whom the rule does not name, an editor too, gets **Propose** in place of **Publish** there, and the proposal is decided by one of the people of the rule. This covers editing, moving in or out, deleting and restoring an old version.
+
+A rule gives nobody more than their role: a person who only proposes still proposes in a folder whose rule names them, and a reader still only reads.
+
+### What a rule looks like to the others
+
+| Who | In a closed folder or page | Where only some change |
+|---|---|---|
+| The owner | Reads and changes | Reads and changes |
+| Someone the rule names, or in a group that it names | Reads, and changes as their role allows | Reads, and changes as their role allows |
+| Anyone else with access | Does not see that it exists | Reads, and proposes if their role allows |
+| A visitor | Does not see that it exists | Reads |
+
+A path has one rule. To have a folder that only some read and where fewer still publish, close the folder and add a second rule for a folder inside it or for its pages. **Change** brings a rule back to the form, and **Remove the rule** opens the folder or the page to everyone again.
+
+### When it refuses
+
+| What the wiki says | What to do |
+|---|---|
+| `The wiki has no document ...` | A rule for a page needs a page that exists. Check the path, or write a folder |
+| `Only some people change ... Propose the change instead.` | Choose **Propose**. One of the people of the rule decides |
+| `Only some people change ... One of them decides.` | You opened a proposal that touches such a page. Leave it to one of them, or ask the owner to add you to the rule |
+| `Another group is named ...` | Two groups cannot have the same name, whatever the capital letters |
+
 ## With an identity provider
 
 People can also sign in with the account they already have, at a provider of OpenID Connect such as Keycloak, Authentik, Google or Entra ID. Agents keep their tokens, and a password of the wiki keeps working.
