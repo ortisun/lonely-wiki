@@ -43,6 +43,18 @@ It is on every screen, in this order: the mark, the search, where things happen 
 
 Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
 
+## Editing a diagram where it is read
+
+A diagram is a document of its own, with its versions, and a page embeds it with `![[path]]`. Its editor still opens over the page, so nobody leaves what they were reading or writing.
+
+*   **Edit**, in the line under a figure and on the page of a diagram, opens the editor of its kind in a dialog: the canvas of Excalidraw, draw.io or BPMN, or the text of a story beside the story as it plays.
+*   **Publish** or **Propose** saves a version of the diagram and closes the dialog, and the page draws the new version. When the change waits for a review, a note says so with a link to it, since the page still shows the version of before.
+*   **Insert a diagram**, in the editor of a page, asks for the kind and a name. The diagram is saved in the folder of the page, and its embed goes where the cursor is, on lines of its own. A cursor that never left the start, or that is inside the properties at the top, puts the embed after them or at the end of the page.
+*   Escape closes the dialog only when nothing would be lost and the key was not pressed inside the drawing, where it belongs to the tool. A drawing that was not saved stays as a draft in the browser.
+*   While the dialog is open, the page under it answers nothing, and the focus returns to the button that opened it.
+
+An image is chosen as a file, so it keeps its own screen.
+
 ## The graph
 
 *   The stage is tinted, and the legend, the zoom and the card float over it.

@@ -1,8 +1,9 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
 
 import { type Backlink, type Me, type OutgoingLink, type WikiDocument, query, submit } from "./api.ts";
 import { PageBody } from "./body.tsx";
 import { Comments } from "./comments.tsx";
+import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
 import { DiagramView } from "./diagrams/view.tsx";
 import { day, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
@@ -10,7 +11,11 @@ import { kindName, relationName } from "./kind-names.ts";
 import { editUrl, go, historyUrl, pageUrl } from "./router.tsx";
 
 export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; onChanged: () => void }) {
-  const { data, error } = useApi<WikiDocument>(query("/document", { path }));
+  const { data, error, reload } = useApi<WikiDocument>(query("/document", { path }));
+  const inPlace = useContext(DiagramsInPlace);
+  const turn = inPlace?.turn ?? 0;
+  // A diagram of this page, or this diagram, was saved in the editor that opens over the page.
+  useEffect(() => { if (turn) reload(); }, [turn, reload]);
   const [panel, setPanel] = useState<"move" | "delete" | null>(null);
   const shown = data?.path === path || data?.path === `${path}.md` || (data && !error) ? data : null;
   useTitle(shown?.title ?? path);
@@ -39,7 +44,9 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             {shown.revisions !== 1 && <span>Last edited by <strong>{shown.author}</strong>, {day(shown.updated_at)}</span>}
           </p>
           <div className="toolbar">
-            {writable && <a className="button" href={editUrl(shown.path)}><Icon name="edit" />Edit</a>}
+            {writable && (inPlace && editsInPlace(shown.kind)
+              ? <button onClick={() => inPlace.open({ path: shown.path })}><Icon name="edit" />Edit</button>
+              : <a className="button" href={editUrl(shown.path)}><Icon name="edit" />Edit</a>)}
             {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}><Icon name="history" />History</a>}
             <a className="button quiet-button" href={`/graph?around=${encodeURIComponent(shown.path)}`}><Icon name="graph" />Graph</a>
             {writable && <>

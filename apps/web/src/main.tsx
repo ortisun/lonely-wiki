@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 
 import { ApiError, type Change, type DocumentEntry, type Me, get, remove } from "./api.ts";
 import { ChangeScreen, ChangesScreen } from "./changes.tsx";
+import { InPlaceDiagrams } from "./diagrams/dialog.tsx";
 import { DrawioAddress } from "./diagrams/drawio.tsx";
 import { Visiting } from "./diagrams/view.tsx";
 import { DocumentScreen } from "./document.tsx";
@@ -138,7 +139,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
           {!me.visitor && <button className="icon-button" aria-label={`Sign out ${me.name}`} title="Sign out" onClick={() => void remove("/session").then(() => location.assign("/"))}><Icon name="leave" /></button>}
         </div>
       </nav>
-      {screen()}
+      <InPlaceDiagrams me={me} documents={list} onChanged={changed}>{screen()}</InPlaceDiagrams>
     </div>
   );
 }

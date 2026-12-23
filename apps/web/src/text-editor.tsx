@@ -19,8 +19,11 @@ const look = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--on-accent)" },
 });
 
-export default function TextEditor({ content, label, plain, documents, onChange }: {
-  content: string; label: string; plain: boolean; documents: readonly DocumentEntry[]; onChange: (text: string) => void;
+export default function TextEditor({ content, label, plain, documents, handle, onChange }: {
+  content: string; label: string; plain: boolean; documents: readonly DocumentEntry[];
+  /** Filled while the editor lives, for a button outside it to write where the cursor is. */
+  handle?: { current: { insert: (text: string) => void } | null };
+  onChange: (text: string) => void;
 }) {
   const place = useRef<HTMLDivElement>(null);
   const report = useRef(onChange);
@@ -58,7 +61,28 @@ export default function TextEditor({ content, label, plain, documents, onChange 
       ],
     });
     view.focus();
-    return () => view.destroy();
+    if (handle) {
+      handle.current = {
+        insert: (text) => {
+          const all = view.state.doc.toString();
+          // A cursor that never left the start says nothing about where: the end of the page is the safe place.
+          let at = view.state.selection.main.from || all.length;
+          // The properties at the top of a page are not text, and an embed inside them would break them.
+          const properties = /^---\n[\s\S]*?\n---[ \t]*(?:\n|$)/.exec(all);
+          if (properties && at < properties[0].length) at = properties[0].length;
+          // On lines of its own, so that it is a figure and not a word of the paragraph around it.
+          const [before, after] = [all.slice(0, at), all.slice(at)];
+          const lead = before === "" || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
+          const trail = after === "" || after.startsWith("\n") ? "\n" : "\n\n";
+          view.dispatch({ changes: { from: at, insert: lead + text + trail }, selection: { anchor: at + lead.length + text.length + 1 }, scrollIntoView: true });
+          view.focus();
+        },
+      };
+    }
+    return () => {
+      if (handle) handle.current = null;
+      view.destroy();
+    };
   }, []);
   return <div className="text-editor" ref={place} />;
 }
