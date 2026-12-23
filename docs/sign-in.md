@@ -29,6 +29,18 @@ After ten wrong passwords for one email, the next tries wait until 15 minutes ha
 
 **Access**, **Visitors**, **Let anyone read it** makes the wiki public. A visitor reads the pages and the diagrams, searches and opens the graph, and sees who created each page and who changed it last. They do not see the closed folders, the history, the comments or the proposals, and they change nothing.
 
+A public wiki is also read by programs, and by a browser without scripts:
+
+*   **A search engine** reads each page that a visitor reads: its title, the start of its text as a description, its text and its links are in the HTML that the wiki sends. `/sitemap.xml` lists those pages with the day each one last changed, and `/robots.txt` names it and keeps crawlers out of the screens that are not documents.
+*   **A reader of feeds** follows `/feed.xml`: the last 50 published changes, each with the documents it touched, who published it, when, and its message. So the name of an author and the message of a change are public too. Write a message that can be read by anyone.
+*   **A closed folder is in none of them.** Its pages answer as a page that does not exist, and ask a search engine not to list them. A change that touches a closed folder and an open one shows only the open documents, without its message, which could tell what the closed page says.
+
+A wiki that is not public tells every crawler to stay out, has no sitemap and no feed, and marks every page `noindex`. `robots.txt` is a request that a polite crawler obeys, and it is not what protects the wiki: without **Let anyone read it**, nothing is sent to someone who did not sign in.
+
+When you make a public wiki private again, the wiki stops sending its pages at once. A search engine keeps what it copied until it reads the address again and finds `noindex`.
+
+Every document prints, for a visitor too: **Print**, among the actions of a document, opens the print dialog of the browser, where "Save as PDF" makes the PDF ([what paper shows](design.md#on-paper)).
+
 ## With an identity provider
 
 People can also sign in with the account they already have, at a provider of OpenID Connect such as Keycloak, Authentik, Google or Entra ID. Agents keep their tokens, and a password of the wiki keeps working.

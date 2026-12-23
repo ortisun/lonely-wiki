@@ -2,7 +2,7 @@
 // goes to the frame by a message and comes back the same way; the service stores nothing.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
-import { useTheme } from "../theme.ts";
+import { useScreenTheme, useTheme } from "../theme.ts";
 import { language, rich, t } from "../words.ts";
 import type { EditProps } from "./edit.tsx";
 
@@ -13,8 +13,17 @@ const COMMON = { embed: "1", proto: "json", spin: "1", stealth: "1", offline: "1
 function Frame({ content, title, editing, onChange }: { content: string; title: string; editing: boolean; onChange?: (xml: string) => void }) {
   const address = useContext(DrawioAddress);
   const frame = useRef<HTMLIFrameElement>(null);
-  const [theme] = useTheme();
+  // The frame draws for its theme and nothing outside can change what it drew. So a diagram that is
+  // read loads again in the light theme for the button Print, and the editor keeps the theme of the screen.
+  const onScreen = useScreenTheme();
+  const [onPaper] = useTheme();
+  const theme = editing ? onScreen : onPaper;
   const [ready, setReady] = useState(false);
+  // Which frame has drawn its diagram: the button Print waits for it.
+  const key = `${theme}:${editing ? "" : content}`;
+  const [drawn, setDrawn] = useState<string | null>(null);
+  const shown = useRef(key);
+  shown.current = key;
   const latest = useRef(content);
   const report = useRef(onChange);
   report.current = onChange;
@@ -36,6 +45,7 @@ function Frame({ content, title, editing, onChange }: { content: string; title: 
         send({ action: "load", xml: latest.current, autosave: editing ? 1 : 0, noExitBtn: 1, noSaveBtn: 1, saveAndExit: "0" });
         setReady(true);
       }
+      if (message.event === "load") setDrawn(shown.current);
       if ((message.event === "autosave" || message.event === "save") && message.xml) {
         latest.current = message.xml;
         report.current?.(message.xml);
@@ -56,8 +66,10 @@ function Frame({ content, title, editing, onChange }: { content: string; title: 
   return (
     <>
       {!ready && <p className="quiet diagram-wait">{t("Waiting for draw.io at {host}…", { host: new URL(address).host })}</p>}
-      <iframe key={`${theme}:${editing ? "" : content}`} ref={frame} title={title} className={editing ? "edit-canvas" : "drawio"}
+      <iframe key={key} ref={frame} title={title} className={editing ? "edit-canvas" : "drawio"} data-drawn={drawn === key ? "" : undefined}
         src={`${address.replace(/\/$/, "")}/?${options}`} />
+      {/* Printed from the menu of the browser in the dark theme, the frame has no time to load again, and what it drew for a dark ground does not read on paper. */}
+      {!editing && <p className="on-paper from-dark">{t("draw.io drew this diagram for the dark theme. The Print button of the document draws it for paper.")}</p>}
     </>
   );
 }

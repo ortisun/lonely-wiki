@@ -270,6 +270,12 @@ export const PT: Readonly<Record<string, string>> = {
   "The email was not sent: {problem} Give the address to {name} yourself.": "O e-mail não foi enviado: {problem} Entregue o endereço a {name} você mesmo.",
   "Send the address to sign in to this email": "Enviar o endereço de entrada para este e-mail",
 
+  // Printing a document
+  "Print": "Imprimir",
+  "This story plays on a screen, at {address}": "Esta história é reproduzida em uma tela, em {address}",
+  "draw.io drew this diagram for the dark theme. The Print button of the document draws it for paper.":
+    "O draw.io desenhou este diagrama para o tema escuro. O botão Imprimir do documento o desenha para o papel.",
+
   // Inserting a diagram in a page
   "Insert a diagram": "Inserir um diagrama",
   "How a payment is authorized": "Como um pagamento é autorizado",

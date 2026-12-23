@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { get } from "./api.ts";
+import { ApiError, get } from "./api.ts";
 import { locale } from "./words.ts";
 
 export interface Loaded<T> {
@@ -9,12 +9,48 @@ export interface Loaded<T> {
   reload: () => void;
 }
 
+// Answers asked for before the screens start, each used once. When the server sent a document
+// already drawn, the first screen is drawn whole from these, in the place of that drawing, so
+// that the reader sees one page and never a page, a blank and the page again.
+const early = new Map<string, unknown>();
+
+/**
+ * Ask the API before the screens start, and keep each answer for the screen that asks the
+ * same. Says whether the wiki answered the first question at all, with a yes or with a no.
+ */
+export async function ahead(...paths: readonly string[]): Promise<boolean> {
+  const statuses = await Promise.all(paths.map((path) => get<unknown>(path).then(
+    (data) => { early.set(path, data); return 200; },
+    (error: unknown) => (error instanceof ApiError ? error.status : 0),
+  )));
+  const first = statuses[0] ?? 0;
+  return first > 0 && first < 500;
+}
+
+/** An answer that came ahead, which is then forgotten: the next reading asks the wiki. */
+export function taken<T>(path: string | null): T | null {
+  const data = (path !== null && early.get(path)) || null;
+  if (path !== null) early.delete(path);
+  return data as T | null;
+}
+
+/** Forget what came ahead and no screen took, so that nothing old is shown later. */
+export function forget(): void {
+  early.clear();
+}
+
 /** Load an address of the API. The data of the address before stays until the next arrives. */
 export function useApi<T>(path: string | null): Loaded<T> {
-  const [state, setState] = useState<{ data: T | null; error: Error | null; path: string | null }>({ data: null, error: null, path: null });
+  const [state, setState] = useState<{ data: T | null; error: Error | null; path: string | null }>(() => ({ data: taken<T>(path), error: null, path: null }));
+  // What came ahead is the answer of this moment, so the first reading does not ask again.
+  const fresh = useRef(state.data !== null);
   const [turn, setTurn] = useState(0);
   useEffect(() => {
     if (path === null) return;
+    if (fresh.current) {
+      fresh.current = false;
+      return;
+    }
     let current = true;
     get<T>(path).then(
       (data) => current && setState({ data, error: null, path }),

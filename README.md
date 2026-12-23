@@ -10,6 +10,7 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Following.** A person follows a document, a folder or the whole wiki, and is told when someone else changes it or comments on it, in **Notices** and, when the installation sends email, in one message with what gathered. The author of a proposal is told what was decided.
 *   **Webhooks.** The wiki tells the address of another program when a change is published or proposed, a proposal is refused or someone comments, in a signed message ([how](docs/webhooks.md)).
 *   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in, and close folders to all but some.
+*   **Read by search engines, by feeds and on paper.** A public wiki sends each page as HTML that needs no script, with its title, a description and its own address, lists its pages in `/sitemap.xml` and tells its last changes in a feed at `/feed.xml`. Every document prints: **Print** opens the dialog of the browser, where "Save as PDF" makes the PDF.
 *   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
 *   **Two languages.** The screens speak English and Brazilian Portuguese. The language of the browser chooses the first time, and each person changes it in **Your account** or on the sign-in page. A document stays in the language it was written in.
 
@@ -39,7 +40,7 @@ Each prints the address to sign in. Open it once; the browser remembers. To get 
 | `EMBEDDINGS_URL`, `EMBEDDINGS_MODEL` | Search by meaning, with a model behind the address of OpenAI's format, such as `http://localhost:11434/v1` and `bge-m3` in Ollama. `EMBEDDINGS_KEY` goes as the key. **The text of every document goes to that address** | Search by words, and no text leaves the wiki |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | People also sign in with an identity provider, such as Keycloak, Google or Authentik | People sign in with an email and a password ([how](docs/sign-in.md)) |
 | `SMTP_URL`, `MAIL_FROM` | The server that sends the email of the wiki, such as `smtps://user:password@mail.example.com`, and who it comes from, such as `Wiki <wiki@example.com>`. The wiki then writes to whoever follows something, sends the address of a new person, and lets someone who forgot the password ask for a new address. `MAIL_WAIT_MINUTES` is how long a notice waits for others before the message, 5 when absent | The wiki sends no email. Notices are read in the wiki, and the owner gives each address by hand |
-| `WIKI_URL` | The address of the wiki as a browser opens it, which the identity provider sends people back to | `http://` with `HOST` and `PORT` |
+| `WIKI_URL` | The address of the wiki as a browser opens it. The identity provider sends people back to it, and a public wiki writes it in the canonical address of each page, in the sitemap and in the feed | `http://` with `HOST` and `PORT` |
 | `HOST`, `PORT` | Where it listens | `127.0.0.1`, `4780` |
 | `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, and the name of the first person | `data`, `owner` |
 

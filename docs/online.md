@@ -44,6 +44,15 @@ flowchart LR
 
 Only the proxy answers the internet. The database is in a network without a way out. The wiki runs as a user without rights, over a disk it cannot write, except its own volume and `/tmp`.
 
+The wiki knows its address as `WIKI_URL`, which this installation makes from `WIKI_HOST` in `.env`: `https://wiki.example.com`. When the owner [lets anyone read](sign-in.md#without-signing-in), the wiki writes that address in the canonical link of each page, in `/sitemap.xml` and in `/feed.xml`, so that a search engine and a reader of feeds get addresses that work from anywhere. If people reach the wiki by another name than `WIKI_HOST`, those addresses lead to the wrong place: keep the two equal. The test wiki of the example, started with `WIKI_URL=https://wiki.example.com` on port 4802, says:
+
+```console
+$ curl -s http://127.0.0.1:4802/robots.txt | tail -1
+Sitemap: https://wiki.example.com/sitemap.xml
+```
+
+The proxy needs no rule for it: `/robots.txt`, `/sitemap.xml` and `/feed.xml` are addresses of the wiki like the others.
+
 ## Backups
 
 The service `backup` writes one copy of the database a day in `deploy/backups` and keeps the last 14 (`BACKUPS_KEPT` in `.env`). A copy has everything: pages, versions, comments, people. **Those files are on the same disk as the wiki. Copy the folder to another machine**, for example with `rsync` from there, each day. A copy holds every closed folder too, so keep it as private as the wiki.

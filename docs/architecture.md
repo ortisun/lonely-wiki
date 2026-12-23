@@ -18,6 +18,7 @@ flowchart LR
 | `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
 | `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
+| `apps/server/src/public.ts` | What a public wiki sends to a reader without scripts: the page inside the shell of the screens, `robots.txt`, the sitemap and the feed ([what a reader without scripts gets](#what-a-reader-without-scripts-gets)) |
 | `apps/server/src/webhooks.ts` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
@@ -51,6 +52,8 @@ A visitor is the principal `VISITOR` of `principals.ts`. It is not in the databa
 
 A visitor gets a story by its path and never sends one, so nobody without access makes the server compile what they wrote. A visitor also never asks the model of the search by meaning, which can cost money.
 
+A program that runs no scripts, such as a search engine or a reader of feeds, is a visitor too. It gets the pages, the sitemap and the feed through the same `View` ([what a reader without scripts gets](#what-a-reader-without-scripts-gets)).
+
 ## Closed folders
 
 Everyone with access reads everything, except the folders that the owner closes in **Access** and the people and agents named there. A folder closed inside another one is closed to whoever reads only the outer.
@@ -64,6 +67,130 @@ Every address of the API and every tool for agents reads through `View` (`view.t
 *   An edit inside a closed folder is refused with that reason. The name of the folder is not a secret; its content is.
 
 The mirror in git, the database and the model of the search by meaning hold the whole wiki. Whoever reads the disk of the installation reads all of it.
+
+## What a reader without scripts gets
+
+The screens are drawn by a script. A search engine, the preview of a link in a chat and a browser without JavaScript run none, and would read an empty page. So for `/` and `/w/<path>` the server (`public.ts`) writes the document into the shell of the screens before it sends it.
+
+```mermaid
+flowchart TD
+  ask([GET / or /w/path]) --> public{Is the wiki public?}
+  public -->|no| shell[The plain shell,<br/>X-Robots-Tag: noindex]
+  public -->|yes| read{Does a visitor<br/>read this document?}
+  read -->|no: a closed folder, deleted,<br/>missing, only proposed| shell
+  read -->|yes| page[The shell with the page in it:<br/>title, description, canonical address,<br/>Open Graph, the link to the feed,<br/>and the text where the screens draw]
+  page --> still([Without scripts:<br/>the text stays, the links work])
+  page --> taken([With scripts: the screens ask the API,<br/>then draw over the text in one step])
+  shell --> before([With scripts:<br/>the screens start as before])
+```
+
+The rules, each with its reason:
+
+*   **The answer is what a visitor reads, whoever asks.** The server does not look at the cookie here. An answer that changed with the person could stay in a cache, or in the preview that a chat makes of a link, and show a closed page to someone else. A person who is signed in gets the screens a moment later, with everything they may see.
+*   **What a visitor does not read is the plain shell,** the same bytes as before, with `X-Robots-Tag: noindex`: a private wiki, a closed folder, a deleted or missing document, a proposal, and every screen that is not a document. The status stays 200, since the screens then show the sign-in or "Nothing is published here". The header keeps a search engine from listing an empty page.
+*   **The text is drawn by `renderPage`,** the function that draws it for the screens, so HTML in a page is text here too. The server adds no script and the security policy does not change: `test/public.test.ts` counts the `<script` of the answer and compares the policy.
+*   **A figure that needs a script is a link.** An embedded diagram or story is a line with its title, which leads to its document, and its kind. A block of code named `mermaid` is its source. An image is an `<img>` that loads, and a file is its name with a link to download it. The screens draw the real figure when they start.
+*   **A document that is not a page** has its title and the words that the search knows about it: the labels of a diagram, the text of a CSV. An image has its picture, which is also the `og:image` of the page.
+*   **The home page has one address.** `/` and `/w/Home.md` send the same text, and both name `/` as the canonical one, so a search engine does not list it twice.
+*   **The few words around the text** (the kind, "Created by", "Last edited by") follow the `Accept-Language` of the request, Portuguese or English, and the answer says `Vary: Accept-Language`. They are the sentences of the screens, and a test holds each one equal to its entry in `words.pt.ts`.
+
+The test wiki of the example, started with `WIKI_URL=https://wiki.example.com` on port 4802 and opened to visitors, sends this head for a page:
+
+```console
+$ curl -s http://127.0.0.1:4802/w/concepts/Issuer.md | grep -E "<title>|description|canonical|og:|alternate"
+    <title>Issuer · lonely-wiki</title>
+    <meta name="description" content="The bank that gave the card to the buyer. It answers each Authorization, and carries the risk when it says yes.">
+    <link rel="canonical" href="https://wiki.example.com/w/concepts/Issuer.md">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="lonely-wiki">
+    <meta property="og:title" content="Issuer">
+    <meta property="og:description" content="The bank that gave the card to the buyer. It answers each Authorization, and carries the risk when it says yes.">
+    <meta property="og:url" content="https://wiki.example.com/w/concepts/Issuer.md">
+    <link rel="alternate" type="application/atom+xml" title="lonely-wiki: the last changes" href="https://wiki.example.com/feed.xml">
+```
+
+A page of the closed folder `staff` answers the shell, and its text is nowhere in the answer:
+
+```console
+$ curl -s -o /dev/null -D - http://127.0.0.1:4802/w/staff/Pay.md | grep -iE "^HTTP|x-robots|cache"
+HTTP/1.1 200 OK
+cache-control: no-cache
+x-robots-tag: noindex
+```
+
+### How the screens take the place of the text
+
+The text sits inside `<div id="app">`, in the same elements and classes as the screen of a document, with an empty line where the actions go. The script of the screens (`main.tsx`) does not draw over it at once. It first asks the three answers that the screen of a document needs (`/api/me`, `/api/documents`, `/api/document`), keeps them (`ahead` in `hooks.ts`), and only then draws the whole screen in one step. So a person never sees the text leave and return.
+
+Measured in the headless browser on 2026-12-23, with each answer of the API held for half a second so that both states can be compared: as a visitor, at 1440 and at 390 pixels, in English and in Portuguese, and in the dark theme, the picture of the title, of the line under it and of the text is the same before and after, pixel by pixel, and the text starts at the same height (235.6 pixels on the wide screen, 239.5 on the phone). The browser reports no layout shift at that moment. It reports one of 0.0001 to 0.0007 some 40 milliseconds after the page arrives, when the font of the wiki replaces the one of the system.
+
+When the API does not answer, the text stays as the server drew it. That is the case of a search engine that runs scripts and obeys `robots.txt`, which keeps it out of `/api/`: it reads the page, not a message that the wiki does not answer. Until the screens start, a link is followed by the browser itself.
+
+### The sitemap, the feed and robots.txt
+
+| Address | A public wiki | A wiki that is not public |
+|---|---|---|
+| `/robots.txt` | Allows the pages, keeps crawlers out of `/api/`, `/mcp`, `/render/` and the screens that need a sign-in or are not documents, and names the sitemap | `Disallow: /` for every crawler |
+| `/sitemap.xml` | Every document that a visitor reads, with the day it last changed, 50,000 at most, which is the limit of the format | 404 |
+| `/feed.xml` | Atom 1.0: the last 50 published changes that touch a document a visitor reads | 404 |
+
+```console
+$ curl -s http://127.0.0.1:4802/robots.txt
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /mcp
+Disallow: /render/
+Disallow: /edit/
+Disallow: /history/
+Disallow: /changes/
+Disallow: /new
+Disallow: /search
+Disallow: /recent
+Disallow: /review
+Disallow: /graph
+Disallow: /notices
+Disallow: /upkeep
+Disallow: /files
+Disallow: /account
+Disallow: /access
+Disallow: /sign-in
+
+Sitemap: https://wiki.example.com/sitemap.xml
+$ curl -s http://127.0.0.1:4802/sitemap.xml | head -5
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://wiki.example.com/w/concepts/Acquirer.md</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://wiki.example.com/w/concepts/Authorization.md</loc><lastmod>2026-12-23</lastmod></url>
+  <url><loc>https://wiki.example.com/w/concepts/Clearing.md</loc><lastmod>2026-12-23</lastmod></url>
+```
+
+A test reads the screens that `main.tsx` knows and refuses one that `robots.txt` neither allows as a document nor keeps out, so a screen added later is not forgotten. `robots.txt` asks and does not lock: what keeps a page from a crawler is the `View`, not this file.
+
+An entry of the feed is a change: its title is the first document and how many others, then who published it, when, and the address of the first document. Its content lists each document, new or changed, with its link. The feed follows the rule of a webhook for a change that also touches a closed folder: it shows only the documents that are open and leaves the message out, since the message can tell what the closed page says. Here the first entry is a change that also wrote a page in the closed folder `staff`, so it has no `summary`:
+
+```console
+$ curl -s http://127.0.0.1:4802/feed.xml | head -17
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>https://wiki.example.com/</id>
+  <title>lonely-wiki: the last changes</title>
+  <updated>2026-12-23T21:32:28.355Z</updated>
+  <link rel="self" type="application/atom+xml" href="https://wiki.example.com/feed.xml"/>
+  <link rel="alternate" type="text/html" href="https://wiki.example.com/"/>
+  <generator>lonely-wiki</generator>
+  <entry>
+    <id>https://wiki.example.com/feed.xml#change-3</id>
+    <title>A long guide to print and 1 other document</title>
+    <updated>2026-12-23T21:32:28.355Z</updated>
+    <author><name>owner</name></author>
+    <link rel="alternate" type="text/html" href="https://wiki.example.com/w/guide/A%20long%20guide%20to%20print.md"/>
+    <content type="html">&lt;ul&gt;&lt;li&gt;&lt;a href=&quot;https://wiki.example.com/w/guide/A%20long%20guide%20to%20print.md&quot;&gt;A long guide to print&lt;/a&gt;, new&lt;/li&gt;&lt;li&gt;&lt;a href=&quot;https://wiki.example.com/w/guide/two-shapes.png&quot;&gt;two-shapes&lt;/a&gt;, new&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
+```
+
+The feed names each document by its title and its path of now, never by an old one: a title that was changed is text that was removed, which a visitor does not read. A deleted document is not in it. Every address is absolute and starts with `WIKI_URL`, since a reader of feeds and a search engine keep it apart from the page where they found it. The titles, the names and the messages are escaped where they are written, without the characters that XML refuses, and `test/public.test.ts` parses the sitemap and the feed with `fast-xml-parser` to prove it.
 
 ## Comments
 
@@ -202,6 +329,8 @@ Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a versi
 | XML with entities, and compressed draw.io pages that grow without end | Refused before parsing; 16 MiB at most |
 | Someone who guesses passwords | scrypt makes each try slow, and after ten wrong ones for an email it waits for the quarter of an hour to end. A wrong password and an unknown email get the same answer |
 | An address the owner named as a webhook | It gets no content of a document and nothing of a closed folder. The wiki follows no redirect from it and waits 10 seconds at most |
+| A title, a name or a message that goes into the head of a page, the sitemap or the feed | Escaped where it is written, and the characters that XML refuses are left out. A test parses the sitemap and the feed |
+| A crawler, or anyone who asks for a page without scripts | Gets what a visitor reads, whoever asks, and the plain shell for everything else. `robots.txt` only asks; the `View` is what refuses |
 | A write from another site | The cookie is `SameSite=Strict`, and the API checks the origin |
 | A page that gives orders to an agent | The agent is told that documents are information. What really limits it is its role: it proposes, and a person decides |
 

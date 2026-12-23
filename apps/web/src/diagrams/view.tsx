@@ -5,7 +5,8 @@ import { Component, type ReactNode, Suspense, createContext, lazy, useContext, u
 
 import { type OutgoingLink, type Story, get, post, query } from "../api.ts";
 import { Icon } from "../icons.tsx";
-import { useTheme } from "../theme.ts";
+import { pageUrl } from "../router.tsx";
+import { useScreenTheme } from "../theme.ts";
 import { locale, t } from "../words.ts";
 
 const ExcalidrawView = lazy(() => import("./excalidraw-view.tsx"));
@@ -92,7 +93,8 @@ export function MermaidPreview({ title, content }: { title: string; content: str
 }
 
 export function StoryView({ path, title, content }: { path: string; title: string; content: string }) {
-  const [theme] = useTheme();
+  // The theme of the screen: a story that changed its theme to be printed would start again.
+  const theme = useScreenTheme();
   const visiting = useContext(Visiting);
   const [story, setStory] = useState<Story | null>(null);
   const [error, setError] = useState("");
@@ -107,7 +109,13 @@ export function StoryView({ path, title, content }: { path: string; title: strin
   if (error) return <p className="problem" role="alert">{error}</p>;
   if (!story) return <p className="quiet diagram-wait">{t("Building the story…")}</p>;
   if (story.state === "ready") {
-    return <StoryFrame title={title} address={`/render/${story.hash}?theme=${theme}`} />;
+    return (
+      <>
+        <StoryFrame title={title} address={`/render/${story.hash}?theme=${theme}`} />
+        {/* A story is a frame that plays, which paper cannot do: there it is a line that says where it plays. */}
+        <p className="on-paper">{t("This story plays on a screen, at {address}", { address: location.origin + pageUrl(path) })}</p>
+      </>
+    );
   }
   return (
     <div className="story-text">

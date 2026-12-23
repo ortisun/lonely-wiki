@@ -15,15 +15,32 @@
   --sans: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #1e222a; --side: #15181e; --canvas: #15181e; --panel: #1e222a; --floating: #2a2f38;
-  --border: #737b8a; --line: #3b414c; --divider: #2e333d; --edge: #525a68;
-  --text: #e7e9ee; --muted: #a7aebb; --accent: #82aaf5; --accent-hover: #a1bff7; --on-accent: #0f1420;
-  --hover: #2a2f39; --selected: #26334d; --diagram: #2fbf9b;
-  --danger: #ff8f85; --warning: #f2c35a; --added: #1c3527; --removed: #43242a; --mark: #5a4a12;
-  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 45%);
-  --code-keyword: #c8a9f7; --code-string: #5fd0ad; --code-number: #f2c35a; --code-name: #9dbcf8;
+/* The dark theme is for a screen: paper is always light. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #1e222a; --side: #15181e; --canvas: #15181e; --panel: #1e222a; --floating: #2a2f38;
+    --border: #737b8a; --line: #3b414c; --divider: #2e333d; --edge: #525a68;
+    --text: #e7e9ee; --muted: #a7aebb; --accent: #82aaf5; --accent-hover: #a1bff7; --on-accent: #0f1420;
+    --hover: #2a2f39; --selected: #26334d; --diagram: #2fbf9b;
+    --danger: #ff8f85; --warning: #f2c35a; --added: #1c3527; --removed: #43242a; --mark: #5a4a12;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 45%);
+    --code-keyword: #c8a9f7; --code-string: #5fd0ad; --code-number: #f2c35a; --code-name: #9dbcf8;
+  }
+}
+/* Until the script of the screens chooses, and for a reader without scripts, the theme is the
+   one that the system asks for. The same values as above: a test holds the two equal. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --page: #1e222a; --side: #15181e; --canvas: #15181e; --panel: #1e222a; --floating: #2a2f38;
+    --border: #737b8a; --line: #3b414c; --divider: #2e333d; --edge: #525a68;
+    --text: #e7e9ee; --muted: #a7aebb; --accent: #82aaf5; --accent-hover: #a1bff7; --on-accent: #0f1420;
+    --hover: #2a2f39; --selected: #26334d; --diagram: #2fbf9b;
+    --danger: #ff8f85; --warning: #f2c35a; --added: #1c3527; --removed: #43242a; --mark: #5a4a12;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 45%);
+    --code-keyword: #c8a9f7; --code-string: #5fd0ad; --code-number: #f2c35a; --code-name: #9dbcf8;
+  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
@@ -132,6 +149,9 @@ a[aria-current] .of-page { stroke: var(--accent); stroke-width: 2px; }
 .toolbar .quiet-button { padding: 0 10px; color: var(--muted); }
 .toolbar .quiet-button:hover, .toolbar .quiet-button[aria-expanded="true"] { color: var(--text); }
 .toolbar > :first-child { margin-right: 4px; }
+/* The page that the server drew for whoever runs no script has no actions. Their line keeps
+   the height of one row of buttons, so that the text does not move when the screens start. */
+[data-prepared] .toolbar { min-height: 51px; }
 .margin { position: sticky; top: 24px; align-self: start; max-height: calc(100dvh - 48px); overflow-y: auto; padding-top: 6px; font-size: 13.5px; line-height: 1.5; }
 .margin section { margin-bottom: 26px; }
 .margin h2 { font-size: 12px; letter-spacing: 0.02em; color: var(--muted); margin: 0 0 8px; }
@@ -230,6 +250,10 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .picture { display: block; max-width: 100%; height: auto; }
 .diagram-wait { display: block; margin: 0; padding: 24px; }
 .sheet > .notice, .figure > .notice { border: 0; margin: 0; }
+/* The words of a diagram, where no script draws it. */
+.words { margin: 0; padding: 16px 20px; white-space: pre-line; overflow-wrap: anywhere; }
+/* What only paper shows, such as where a story plays. */
+.on-paper { display: none; }
 
 /* Editing */
 .editor { display: flex; flex-direction: column; height: 100dvh; }
@@ -426,4 +450,38 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+}
+
+/* On paper a document is a document: its title, who wrote it, its text and its figures, on the
+   whole width of the sheet. What only a screen uses stays out: the sidebar, the actions, every
+   button, the form of a comment, and what is known of the document at its side. */
+@media print {
+  @page { margin: 18mm 16mm; }
+  #sidebar, .menu-button, .toolbar, .margin, .toast, .overlay, .write, button, .button { display: none !important; }
+  .shell, .document, .document.wide { display: block; }
+  .screen { max-width: none; padding: 0; }
+  /* A story is a frame that plays. On paper it is the line that says where it plays. */
+  .story { display: none; }
+  .on-paper { display: block; margin: 0; padding: 12px 14px; overflow-wrap: anywhere; }
+  .on-paper.from-dark { display: none; }
+  /* Where the browser allows it, what is one thing is not cut across two sheets, and a heading stays with what it heads. */
+  .prose pre, .prose tr, .prose img, .prose blockquote, .embed, .mermaid-block, .sheet, .figure, figure, .file-card, .katex-display, .thread article { break-inside: avoid; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  /* What scrolls sideways on a screen is cut on paper, so a line of code wraps and a table is a table. */
+  .prose pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
+  .prose table { display: table; overflow: visible; }
+  .mermaid-drawing, .prose .katex-display, .scroll-x { overflow: visible; }
+  /* Paper follows no link, so an outside one says its address after its words, unless the words are the address. */
+  .prose a { color: inherit; }
+  .prose a[href^="http"]:not(.bare)::after { content: " (" attr(href) ")"; font-size: 0.85em; color: var(--muted); overflow-wrap: anywhere; }
+  /* The mark of bpmn.io inside a process is a picture, and the arrow that returns from a note leads nowhere on paper. */
+  .prose a.bjs-powered-by[href]:not(.bare)::after { content: none; }
+  .footnote-backref { display: none; }
+  /* Printed from the menu of the browser, a diagram drawn for the dark theme has no time to be drawn
+     again, so it keeps the ground of that theme, on which it reads. The button Print draws it for paper first. */
+  :root[data-theme="dark"] :is(.mermaid-drawing, .drawing, .bpmn) { background: #1e222a; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* The frame of draw.io is of another origin: its dark ground is not printed and nothing here can ask for it, so a line takes its place. */
+  :root[data-theme="dark"] iframe.drawio { display: none; }
+  :root[data-theme="dark"] .on-paper.from-dark { display: block; }
 }
