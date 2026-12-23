@@ -220,8 +220,9 @@ export class Wiki {
        and (l.to_id is null or not not exists (select 1 from unnest($1::text[]) h where starts_with(t.path_key, h)))
        group by l.target order by 2 desc, 1`, [hidden],
     );
+    // A template is copied, not read, so nobody is asked to link it.
     const unlinked = await this.db.query(
-      `select d.path, d.title, d.kind from documents d where not d.deleted
+      `select d.path, d.title, d.kind from documents d where not d.deleted and not starts_with(d.path_key, 'templates/')
        and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h))
        and not exists (select 1 from links l join documents s on s.id = l.from_id where l.to_id = d.id and l.from_id <> d.id
          and not exists (select 1 from unnest($1::text[]) h where starts_with(s.path_key, h))) order by d.path_key`, [hidden],
