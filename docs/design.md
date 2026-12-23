@@ -75,7 +75,7 @@ The code is `apps/web/src/words.ts`, and the Portuguese is `apps/web/src/words.p
 | Access | Acesso | proposer, reader | proponente, leitor |
 | Graph | Grafo | visitor, agent | visitante, agente |
 | Settings | Configurações | Favorite | Favorito |
-| logo, menu | logo, menu | | |
+| logo, menu | logo, menu | template | modelo |
 
 What is not translated: the content of a document, the name that the owner gives the wiki and the labels of its menu, the names of products and formats, the blank document that a new one starts from, and what the server says (see the known limits in [the roadmap](roadmap.md)). Excalidraw and draw.io are told the language and speak it. The palette of BPMN, the search of the text editor and the player of lonely-chart speak English.
 
@@ -121,6 +121,19 @@ What belongs to the wiki comes before what belongs to the product: the owner's l
 *   The sidebar lists the favorites of the person before the documents, in the order of their titles. The list answers the button at once.
 *   A deleted document, and one in a folder that was closed to the person, drop out of the list. The mark is kept, so the document comes back to the list if it is restored or the folder opens.
 *   Favorites belong to one person. Nobody sees those of another, and a visitor and an agent have none.
+
+## Templates
+
+A template is a document kept in the folder `templates/` at the top of the wiki: a page, or a diagram of any kind. It is an ordinary document, with versions, a history and a place in the search, and whoever may write improves it as any other.
+
+*   **New document** offers **Start from** when the wiki has a template of the chosen kind: the blank document, then each template by the name of its file. The new document starts with the content of the template. When no template is of that kind, the choice is not shown, so the screen is the same as before for a wiki without templates.
+*   **Three names are replaced, and nothing else:** `{{title}}` becomes the name of the new document, `{{date}}` today as `2026-12-23`, where the person is, and `{{author}}` the name of whoever creates it. Anything else between braces stays as it is written.
+*   A template is checked as every document of its kind, so it is a valid diagram with the three names still in it. That is true when a name stands where the format takes any text: between double quotes in a story or a sketch, in an attribute of a draw.io or BPMN diagram, and in a quoted label of Mermaid, `start["{{title}}"]`, since Mermaid reads a bare brace as a shape.
+*   In a diagram, a name is written as the format asks, so a name with `&` or a quote leaves the diagram whole.
+*   A template in a closed folder is offered only to who reads the folder.
+*   A page template is better without a title of its own: a page without one is called by the name of its file, and `{{title}}` as a title would show in the list of documents as it is written. The same happens to a diagram whose format carries a name, such as a BPMN process named `{{title}}`: the list shows the template under that text, while **Start from** always shows the name of the file.
+*   **Upkeep** does not list a template among the documents that nothing links to: a template is copied, not read.
+*   An image and a file have no template: they come from the machine of the person.
 
 ## A document
 

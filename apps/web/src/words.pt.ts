@@ -193,7 +193,7 @@ export const PT: Readonly<Record<string, string>> = {
 
   "The email of the wiki is not going out. It is tried again within a minute.": "O e-mail da wiki não está saindo. Ele é tentado de novo em até um minuto.",
 
-  // The wiki of its people: its name and logo, the menu of the owner and favorites
+  // The wiki of its people: its name and logo, the menu of the owner, favorites and templates
   "Settings": "Configurações",
   "Loading the settings…": "Carregando as configurações…",
   "Name and logo": "Nome e logo",
@@ -233,6 +233,12 @@ export const PT: Readonly<Record<string, string>> = {
   "Favorite": "Favorito",
   "Take this document out of your favorites": "Tirar este documento dos seus favoritos",
   "Keep this document at the top of your sidebar": "Manter este documento no topo da sua barra lateral",
+  "Start from": "Começar de",
+  "A blank document": "Um documento em branco",
+  "The template {name}": "O modelo {name}",
+  "It starts with the content of <link>{template}</link>. Where the template asks, it gets the name of the new document, today and your name.":
+    "Começa com o conteúdo de <link>{template}</link>. Onde o modelo pede, entram o nome do novo documento, a data de hoje e o seu nome.",
+  "The template {template} could not be read. {reason}": "Não foi possível ler o modelo {template}. {reason}",
 
   // The addresses of other programs
   "Webhooks": "Webhooks",

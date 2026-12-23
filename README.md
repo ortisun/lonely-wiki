@@ -10,7 +10,7 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Following.** A person follows a document, a folder or the whole wiki, and is told when someone else changes it or comments on it, in **Notices** and, when the installation sends email, in one message with what gathered. The author of a proposal is told what was decided.
 *   **Webhooks.** The wiki tells the address of another program when a change is published or proposed, a proposal is refused or someone comments, in a signed message ([how](docs/webhooks.md)).
 *   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in, and close folders to all but some.
-*   **Its own.** The owner gives the wiki a name and a logo, which replace "lonely-wiki" on the screens, and writes a menu of links for the top of the sidebar. Each person keeps favorites there.
+*   **Its own.** The owner gives the wiki a name and a logo, which replace "lonely-wiki" on the screens, and writes a menu of links for the top of the sidebar. Each person keeps favorites there. A document in the folder `templates/` is a template that **New document** starts from.
 *   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
 *   **Two languages.** The screens speak English and Brazilian Portuguese. The language of the browser chooses the first time, and each person changes it in **Your account** or on the sign-in page. A document stays in the language it was written in.
 

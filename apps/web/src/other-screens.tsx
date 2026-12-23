@@ -1,11 +1,12 @@
 import { KINDS, type Kind, extensionOf, kindOf, isBytes } from "@lonely-wiki/core/kinds";
 import { type FormEvent, useState } from "react";
 
-import { type Found, get, post, query, remove } from "./api.ts";
+import { type DocumentEntry, type Found, get, post, query, remove } from "./api.ts";
 import { useAction, useApi, useSettled, useTitle, when } from "./hooks.ts";
 import { agentMark, kindName, roleName } from "./kind-names.ts";
 import { newUrl } from "./document.tsx";
 import { editUrl, go, pageUrl } from "./router.tsx";
+import { templateName, templatesOf } from "./templates.ts";
 import { Webhooks } from "./webhooks.tsx";
 import { plural, rich, t } from "./words.ts";
 
@@ -53,8 +54,12 @@ function Marked({ text }: { text: string }) {
   })}</>;
 }
 
-export function NewScreen({ suggested }: { suggested: string }) {
+export function NewScreen({ suggested, documents }: { suggested: string; documents: readonly DocumentEntry[] }) {
   const [kind, setKind] = useState<Kind>(kindOf(suggested) ?? "page");
+  // A template is a document kept in `templates/`. The choice is one of this kind, or the blank document.
+  const templates = templatesOf(documents, kind);
+  const [chosen, setTemplate] = useState("");
+  const template = templates.find((one) => one.path === chosen)?.path ?? "";
   const known = kindOf(suggested);
   const [name, setName] = useState(known ? suggested.slice(0, -extensionOf(suggested).length) : suggested);
   const [wanted, setExtension] = useState(extensionOf(suggested));
@@ -69,7 +74,7 @@ export function NewScreen({ suggested }: { suggested: string }) {
     void run(async () => {
       const exists = await get<{ deleted: boolean }>(query("/document", { path })).then((found) => !found.deleted, () => false);
       if (exists) throw new Error(t("There is already a document at {path}.", { path }));
-      go(editUrl(path));
+      go(`${editUrl(path)}${template ? `?from=${encodeURIComponent(template)}` : ""}`);
     });
   };
   return (
@@ -83,10 +88,19 @@ export function NewScreen({ suggested }: { suggested: string }) {
           ))}
         </fieldset>
         {isBytes(kind) && <label>{t("Format")}<select value={extension} onChange={(event) => setExtension(event.target.value)}>{extensions.map((one) => <option key={one}>{one}</option>)}</select></label>}
+        {templates.length > 0 && (
+          <label>{t("Start from")}
+            <select value={template} onChange={(event) => setTemplate(event.target.value)}>
+              <option value="">{t("A blank document")}</option>
+              {templates.map((one) => <option key={one.path} value={one.path}>{t("The template {name}", { name: templateName(one.path) })}</option>)}
+            </select>
+          </label>
+        )}
         <label>{t("Name, with its folder")}
           <input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("payments/Authorization")} autoFocus spellCheck={false} />
         </label>
         {name.trim() && <p className="quiet">{rich("It will be at {path}.", { path: <code>{path}</code> })}</p>}
+        {template && <p className="quiet">{rich("It starts with the content of <link>{template}</link>. Where the template asks, it gets the name of the new document, today and your name.", { template, link: (words) => <a href={pageUrl(template)}>{words}</a> })}</p>}
         <div className="actions"><button className="primary" disabled={busy || !name.trim()}>{t("Start writing")}</button></div>
         {error && <p className="problem" role="alert">{error}</p>}
       </form>

@@ -70,7 +70,7 @@ The mirror in git, the database and the model of the search by meaning hold the 
 
 ## The wiki of its people
 
-The owner gives the wiki a name, a logo and a menu, and each person marks favorites.
+The owner gives the wiki a name, a logo and a menu, each person marks favorites, and a document in `templates/` is where a new one starts.
 
 ```mermaid
 flowchart LR
@@ -104,6 +104,7 @@ flowchart LR
     ```
 
 *   **Favorites** are rows of the table `favorites`, one for a person and a document. `GET /api/favorites` gives the numbers of the documents that the person marked, reads now and that are not deleted, and the sidebar finds them in the list of documents it already has. Only a person who signed in has them: the address refuses a visitor and an agent.
+*   **A template needs nothing of the server.** It is a document whose path starts with `templates/`, and the screens find it in the list of documents, which the `View` of the reader already filtered. **New document** opens the editor with `?from=templates/Decision.md`; the editor reads the template as any document, replaces `{{title}}`, `{{date}}` and `{{author}}` (`apps/web/src/templates.ts`), and the new document is saved by the same save as every other. The address is honored only for a template of the same kind as the new document. `Wiki.upkeep` leaves the folder out of the documents that nothing links to.
 
 ## Comments
 

@@ -99,9 +99,9 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
     switch (section) {
       case "": return documents.data === null && !documents.error ? null : home ? <DocumentScreen key={home} path={home} me={me} onChanged={changed} /> : me.visitor ? <main className="screen"><h1>{t("Welcome")}</h1><p>{t("This wiki has no first page yet. Its documents are in the list.")}</p></main> : <ChangesScreen status={null} />;
       case "w": return <DocumentScreen key={rest} path={rest} me={me} onChanged={changed} />;
-      case "edit": return <EditScreen key={rest} path={rest} me={me} documents={list} onChanged={changed} />;
+      case "edit": return <EditScreen key={rest} path={rest} from={search.get("from")} me={me} documents={list} onChanged={changed} />;
       case "history": return <HistoryScreen key={rest} path={rest} me={me} onChanged={changed} />;
-      case "new": return <NewScreen key={search.get("path") ?? ""} suggested={search.get("path") ?? ""} />;
+      case "new": return <NewScreen key={search.get("path") ?? ""} suggested={search.get("path") ?? ""} documents={list} />;
       case "search": return <SearchScreen words={words} meaning={me.meaning} />;
       case "recent": return <ChangesScreen key="recent" status={null} />;
       case "review": return <ChangesScreen key="review" status="proposed" />;
