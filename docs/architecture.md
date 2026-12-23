@@ -76,6 +76,23 @@ Every edit carries the revision its author read. When the document is at another
 
 A joined edit says so in the change, for a person and for an agent.
 
+## The text of a page
+
+A page is Markdown, and the server draws it as HTML (`markdown.ts`), so a page arrives drawn and every screen and every comment reads the same language.
+
+| What is written | What is drawn | By |
+|---|---|---|
+| ` ```ts ` and the code under it | The code colored by what each word is | highlight.js 11.13.0, BSD 3-Clause |
+| `$a^2$` in a line, `$$` around a block | A formula | KaTeX 0.19.1, MIT, found by `@vscode/markdown-it-katex` 1.1.2, MIT |
+| `text[^why]` and `[^why]: the note` | A number that leads to the note at the foot, and back | `markdown-it-footnote` 4.1.0, MIT |
+| `- [ ] to do`, `- [x] done` | A list of tasks with boxes | A rule of the wiki |
+| ` ```mermaid ` | A diagram | Mermaid, in the browser |
+
+*   **Code** is colored only when the block names a language that highlight.js knows. A block with no name or an unknown one stays plain: a guess would color text wrongly. The colors are four tokens of the wiki, light and dark.
+*   **A formula** is drawn by the server with the same KaTeX whose styles and fonts the screens load, and a test keeps the two versions equal: another version names its classes differently and the indexes fall out of place. `$5 and $10` is not a formula, since a formula does not close before a digit. A wrong formula is shown in the color of an error. KaTeX trusts no input, so a command that would write a link or HTML is refused.
+*   **A note** gets anchors of its own in each text, so a comment under a page does not answer to the numbers of the page.
+*   **A box of a task** cannot be changed on the page: a page changes by a new version.
+
 ## A story over the drawings of the wiki
 
 A story of lonely-chart can show a BPMN process, an Excalidraw sketch, a draw.io diagram, a Mermaid diagram or an image that is another document of the wiki, and tell it part by part. It names the file as the compiler asks: a path from its own folder that stays inside it, `source: authorization.bpmn`.

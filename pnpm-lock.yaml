@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@vscode/markdown-it-katex>katex': 0.19.1
+
 importers:
 
   .:
@@ -32,12 +35,18 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(zod@4.6.7)
+      '@vscode/markdown-it-katex':
+        specifier: 1.1.2
+        version: 1.1.2
       diff:
         specifier: 9.0.0
         version: 9.0.0
       fflate:
         specifier: 0.8.3
         version: 0.8.3
+      highlight.js:
+        specifier: 11.13.0
+        version: 11.13.0
       hono:
         specifier: 5.0.3
         version: 5.0.3
@@ -47,6 +56,9 @@ importers:
       markdown-it:
         specifier: 15.1.0
         version: 15.1.0
+      markdown-it-footnote:
+        specifier: 4.1.0
+        version: 4.1.0
       mermaid:
         specifier: 13.0.0
         version: 13.0.0
@@ -102,6 +114,9 @@ importers:
       diff:
         specifier: 9.0.0
         version: 9.0.0
+      katex:
+        specifier: 0.19.1
+        version: 0.19.1
       mermaid:
         specifier: 13.0.0
         version: 13.0.0
@@ -1236,6 +1251,9 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
+  '@vscode/markdown-it-katex@1.1.2':
+    resolution: {integrity: sha512-+4IIv5PgrmhKvW/3LpkpkGg257OViEhXkOOgCyj5KMsjsOfnRXkni8XAuuF9Ui5p3B8WnUovlDXAQNb8RJ/RaQ==}
+
   accepts@2.0.0:
     resolution: {integrity: sha512-5cvg6CtKwfgdmVqY1WIiXKc3Q1bkRqGLi+2W/6ao+6Y7gu/RCwRuAhGEzh5B4KlszSuTLgZYuqFqo5bImjNKng==}
     engines: {node: '>= 0.6'}
@@ -1331,6 +1349,10 @@ packages:
 
   codemirror@6.0.2:
     resolution: {integrity: sha512-VhydHotNW5w1UGK0Qj96BwSk/Zqbp9WbnyK2W/eVMv4QyF41INRGpjUhFJY7/uDNuudSc33a/PKr4iDqRduvHw==}
+
+  commander@15.1.0:
+    resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
+    engines: {node: '>=22.12.0'}
 
   commander@7.2.0:
     resolution: {integrity: sha512-QrWXB+ZQSVPmIWIhtEO9H+gwHaMGYiF5ChvoJ+K9ZGHG/sVsa6yiesAD1GC/x46sET00Xlwo1u49RVVVzvcSkw==}
@@ -1757,6 +1779,10 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
+  highlight.js@11.13.0:
+    resolution: {integrity: sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw==}
+    engines: {node: '>=20.0.0'}
+
   hono@4.13.27:
     resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
     engines: {node: '>=16.9.0'}
@@ -1870,6 +1896,10 @@ packages:
     resolution: {integrity: sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg==}
     hasBin: true
 
+  katex@0.19.1:
+    resolution: {integrity: sha512-jG8uKntjSEcm2EpQOh0XturpPuuC9r3Sq5HLHdsFdWZT27E672SF19QEi+of0/YeOy15lDgRhKvr5614uRrEfA==}
+    hasBin: true
+
   khroma@2.1.0:
     resolution: {integrity: sha512-Ls993zuzfayK269Svk9hzpeGUKob/sIgZzyHYdjQoAdQetRKpOLj+k/QQQ/6Qi0Yz65mlROrfd+Ev+1+7dz9Kw==}
 
@@ -1970,6 +2000,9 @@ packages:
 
   magic-string@1.5.0:
     resolution: {integrity: sha512-BwC5l3uC6a3G0/UsDKnicfm5ZMaXbvHxwxqMuAlJ4mhdEMgkYA/+1MhKTXEbhFYfbXfiaBUHHnf0Ye0r7mTXaw==}
+
+  markdown-it-footnote@4.1.0:
+    resolution: {integrity: sha512-k8Te+gc5NZgjTJvJQ9P26gGNaGD3YBmFdfJPdvvgLW5S4yoBAOH2FkLUzXkZQRLYi+5A+NnR2fCrv0w4Ozl4kQ==}
 
   markdown-it@15.1.0:
     resolution: {integrity: sha512-E6taz2PK9J4gjjLUWLEbUO3l6wnlxUMY4rD221N9SQgusthhVyumVewMFdH+qSnIvD6y4Gq5pcEpIhUCeVnsCQ==}
@@ -3681,6 +3714,10 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
+  '@vscode/markdown-it-katex@1.1.2':
+    dependencies:
+      katex: 0.19.1
+
   accepts@2.0.0:
     dependencies:
       mime-types: 3.0.2
@@ -3808,6 +3845,8 @@ snapshots:
       '@codemirror/search': 6.7.3
       '@codemirror/state': 6.7.6
       '@codemirror/view': 6.44.3
+
+  commander@15.1.0: {}
 
   commander@7.2.0: {}
 
@@ -4258,6 +4297,8 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
+  highlight.js@11.13.0: {}
+
   hono@4.13.27: {}
 
   hono@5.0.3: {}
@@ -4340,6 +4381,10 @@ snapshots:
     dependencies:
       commander: 8.3.0
 
+  katex@0.19.1:
+    dependencies:
+      commander: 15.1.0
+
   khroma@2.1.0: {}
 
   langium@3.3.1:
@@ -4418,6 +4463,8 @@ snapshots:
   magic-string@1.5.0:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  markdown-it-footnote@4.1.0: {}
 
   markdown-it@15.1.0:
     dependencies:

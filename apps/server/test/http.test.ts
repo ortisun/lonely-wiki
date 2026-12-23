@@ -1,4 +1,5 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -195,10 +196,44 @@ describe.skipIf(!config.lonelyChart)("stories, with the compiler of lonely-chart
     expect((await save({ action: "write", path: "bad.mmd", content: "flowchart LR\n a --> \n" })).status).toBe(422);
   });
 
+  it("colors code, draws formulas, numbers the notes and shows the tasks of a page", () => {
+    const draw = (text: string, id?: string) => renderPage(text, () => null, id).html;
+    const code = draw("```ts\nconst a: string = \"<script>\"; // why\n```\n\n```nothing-known\n<b>plain</b>\n```\n");
+    expect(code).toContain('<span class="hljs-keyword">const</span>');
+    expect(code).toContain('<span class="hljs-comment">// why</span>');
+    expect(code).toContain("&lt;script&gt;");
+    expect(code).toContain("&lt;b&gt;plain&lt;/b&gt;");
+    expect(code).not.toMatch(/<script|<b>/);
+
+    const math = draw("Area $a^2$ and price $5 and $10.\n\n$$\n\\frac{1}{2}\n$$\n");
+    expect(math.match(/class="katex"/g)).toHaveLength(2);
+    expect(math).toContain('class="katex-display"');
+    expect(math).toContain("price $5 and $10.");
+    // The server draws with the KaTeX whose styles the screens load: another version names its classes differently.
+    const versionOf = (from: string) => JSON.parse(readFileSync(createRequire(from).resolve("katex/package.json"), "utf8")).version;
+    const plugin = createRequire(import.meta.url).resolve("@vscode/markdown-it-katex");
+    expect(versionOf(plugin)).toBe(versionOf(join(import.meta.dirname, "../../web/package.json")));
+    // A formula that is wrong, or that asks for a link or a script, is shown and does nothing.
+    const hostile = draw("$\\href{javascript:alert(1)}{x}$ $\\frac{$ $\\htmlData{onclick=1}{x}$");
+    expect(hostile).not.toMatch(/<a\s|\shref=|\sonclick=|data-|<script/);
+
+    const notes = draw("The rule[^why] holds.\n\n[^why]: Because of the fee.\n", "c7");
+    expect(notes).toContain('class="footnote-ref"');
+    expect(notes).toContain('<section class="footnotes">');
+    expect(notes).toContain('id="fn-c7-1"');
+    expect(draw("The rule[^why] holds.\n\n[^why]: Because of the fee.\n")).toContain('id="fn1"');
+
+    const tasks = draw("- [ ] Ask the issuer\n- [x] Read the rule\n- A plain item\n- [x]no space\n");
+    expect(tasks).toContain('<li class="task"><input type="checkbox" disabled aria-label="To do"> Ask the issuer</li>');
+    expect(tasks).toContain('<li class="task"><input type="checkbox" disabled checked aria-label="Done"> Read the rule</li>');
+    expect(tasks).toContain("<li>A plain item</li>");
+    expect(tasks).toContain("<li>[x]no space</li>");
+  });
+
   it("draws a Mermaid diagram written in a page, and warns when it is wrong", async () => {
     const { html } = renderPage("Before\n\n```mermaid\nflowchart LR\n  a[\"<b>\"] --> b\n```\n\n```js\nlet a;\n```\n", () => null);
     expect(html).toContain('<div class="mermaid-block" data-source="flowchart LR\n  a[&quot;&lt;b&gt;&quot;] --&gt; b\n"></div>');
-    expect(html).toContain("<pre><code class=\"language-js\">let a;");
+    expect(html).toContain('<pre><code class="language-js">');
     const [good, bad] = await wiki.check([
       { action: "write", path: "good.md", content: "```mermaid\nsequenceDiagram\n  Shop->>Acquirer: authorize\n```\n" },
       { action: "write", path: "bad.md", content: "Text\n\n```mermaid\nflowchart LR\n a --> \n```\n" },

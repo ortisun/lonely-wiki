@@ -10,6 +10,8 @@
   --danger: #b42318; --warning: #8a5600; --added: #e3f3e7; --removed: #fbe6e3; --mark: #f6e7a8;
   /* Only what floats over the page has a shadow: a dialog, and the card of the graph. */
   --shadow: 0 1px 2px rgb(27 34 48 / 8%), 0 12px 32px rgb(27 34 48 / 14%);
+  /* The colors of code: four, each readable on the ground of a block of code. */
+  --code-keyword: #7a3e9d; --code-string: #00705a; --code-number: #8a5600; --code-name: #1b4fa8;
   --sans: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
@@ -21,6 +23,7 @@
   --hover: #2a2f39; --selected: #26334d; --diagram: #2fbf9b;
   --danger: #ff8f85; --warning: #f2c35a; --added: #1c3527; --removed: #43242a; --mark: #5a4a12;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 45%);
+  --code-keyword: #c8a9f7; --code-string: #5fd0ad; --code-number: #f2c35a; --code-name: #9dbcf8;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
@@ -170,6 +173,26 @@ a.missing { color: var(--danger); text-decoration: underline dashed; cursor: poi
 .prose :is(h1, h2, h3, h4)[id] { scroll-margin-top: 24px; }
 .prose pre { background: var(--side); border: 1px solid var(--divider); border-radius: 8px; padding: 14px 18px; overflow-x: auto; line-height: 1.55; }
 .prose :not(pre) > code { background: var(--hover); padding: 0.1em 0.35em; border-radius: 4px; }
+/* Code is colored by what a word is: a word of the language, a text, a number, a name being defined. */
+.prose pre code { font-size: 14px; }
+.hljs-comment, .hljs-quote, .hljs-meta { color: var(--muted); font-style: italic; }
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type, .hljs-tag, .hljs-name { color: var(--code-keyword); }
+.hljs-string, .hljs-regexp, .hljs-addition, .hljs-attribute, .hljs-symbol, .hljs-bullet { color: var(--code-string); }
+.hljs-number, .hljs-literal, .hljs-variable, .hljs-template-variable, .hljs-deletion { color: var(--code-number); }
+.hljs-title, .hljs-section, .hljs-attr, .hljs-selector-id, .hljs-selector-class { color: var(--code-name); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 600; }
+.prose .katex { font-size: 1.1em; }
+.prose .katex-display { margin: 1.25rem 0; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }
+.prose .katex-error { color: var(--danger); font-family: var(--mono); font-size: 0.9em; }
+.prose li.task { list-style: none; }
+.prose li.task > input, .prose li.task > p > input { margin: 0 8px 0 -22px; width: 14px; height: 14px; vertical-align: -1px; accent-color: var(--accent); }
+.prose .footnote-ref a { text-decoration: none; padding: 0 2px; font-size: 0.8em; }
+.prose .footnotes-sep { margin: 2.5rem 0 1rem; }
+.prose .footnotes { font-size: 14.5px; color: var(--muted); }
+.prose .footnotes ol { padding-left: 22px; }
+.prose .footnotes p { margin: 0.35rem 0; }
+.prose .footnote-backref { text-decoration: none; margin-left: 4px; }
 .prose table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 15.5px; }
 .prose :is(th, td) { text-align: left; padding: 9px 24px 9px 0; border-bottom: 1px solid var(--divider); vertical-align: top; }
 .prose th { font-size: 13px; color: var(--muted); border-bottom-color: var(--line); }
