@@ -1,6 +1,6 @@
-import { type ReactNode, useContext, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 
-import { type Backlink, type Me, type OutgoingLink, type WikiDocument, query, submit } from "./api.ts";
+import { type Backlink, type Comment, type Highlighted, type Me, type OutgoingLink, type WikiDocument, query, submit } from "./api.ts";
 import { PageBody } from "./body.tsx";
 import { Comments } from "./comments.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
@@ -9,6 +9,7 @@ import { day, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
 import { agentMark, kindName, relationName } from "./kind-names.ts";
 import { FollowButton } from "./notices.tsx";
+import { MyHighlights, PassageLayer } from "./passages.tsx";
 import { editUrl, go, historyUrl, pageUrl } from "./router.tsx";
 import { plural, rich, t } from "./words.ts";
 
@@ -21,6 +22,11 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   const [panel, setPanel] = useState<"move" | "delete" | null>(null);
   const shown = data?.path === path || data?.path === `${path}.md` || (data && !error) ? data : null;
   useTitle(shown?.title ?? path);
+  // What people said about the document, and what the reader highlighted in it. Both mark the text.
+  const said = useApi<Comment[]>(shown && !me.visitor ? query("/comments", { path: shown.path }) : null);
+  const highlighted = useApi<Highlighted>(shown?.kind === "page" && !me.visitor ? query("/highlights", { path: shown.path }) : null);
+  const [lost, setLost] = useState<readonly number[]>([]);
+  const onLost = useCallback((ids: readonly number[]) => setLost((now) => (now.join() === ids.join() ? now : ids)), []);
   if (error) {
     const missing = "status" in error && error.status === 404;
     return (
@@ -60,8 +66,10 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
           {panel && <ChangePath key={panel} action={panel} document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
           {shown.deleted && <p className="notice">{rich("This document was deleted. Its <link>history</link> can restore it.", { link: (words) => <a href={historyUrl(shown.path)}>{words}</a> })}</p>}
         </header>
-        {shown.kind === "page" ? <PageBody html={withoutTitle(shown)} /> : <div className="sheet"><DiagramView {...shown} /></div>}
-        {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} />}
+        {shown.kind !== "page" ? <div className="sheet"><DiagramView {...shown} /></div>
+          : me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} />
+            : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}><PageBody html={withoutTitle(shown)} /></PassageLayer>}
+        {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} said={said} lost={lost} />}
       </article>
       <aside className="margin" aria-label={t("About this document")}>
         <Connections links={shown.links} backlinks={shown.backlinks} />
@@ -70,6 +78,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             <ul>{shown.headings.map(({ id, text, level }) => <li key={id} data-level={level}><a href={`#${id}`}>{text}</a></li>)}</ul>
           </Section>
         )}
+        {highlighted.data && highlighted.data.mine.length > 0 && <Section title={t("Your highlights")}><MyHighlights highlighted={highlighted} /></Section>}
         <Section title={t("History")}>
           <dl className="facts">
             <dt>{t("Created")}</dt><dd>{shown.created_by}{agentMark(shown.created_by_kind)}<br /><span className="quiet">{when(shown.created_at)}</span></dd>

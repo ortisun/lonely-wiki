@@ -21,6 +21,7 @@ function sentence({ kind, by, title, path, more }: Notice): ReactNode {
     case "rejected": return rich("{who} refused your proposal", { who });
     case "comment": return rich("{who} commented on {document}", { who, document });
     case "reply": return rich("{who} answered your comment on {document}", { who, document });
+    case "mention": return rich("{who} mentioned you in a comment on {document}", { who, document });
   }
 }
 

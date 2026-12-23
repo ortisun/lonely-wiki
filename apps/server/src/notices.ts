@@ -6,9 +6,10 @@ import { fold } from "@lonely-wiki/core";
 
 import type { Db } from "./db.ts";
 import { WikiError } from "./errors.ts";
+import { mentioned } from "./mentions.ts";
 import type { Principal } from "./principals.ts";
 
-export type NoticeKind = "change" | "review" | "approved" | "rejected" | "comment" | "reply";
+export type NoticeKind = "change" | "review" | "approved" | "rejected" | "comment" | "reply" | "mention";
 
 export interface Notice {
   id: number;
@@ -51,7 +52,7 @@ function folderOf(input: string): string {
 
 const ROWS = `select n.id, n.kind, n.created_at, n.read_at is not null as read, n.more, n.change_id, n.comment_id,
     d.path, d.title, c.message, c.note, left(k.text, 300) as text,
-    case when n.kind in ('approved', 'rejected') then decider.name when n.kind in ('comment', 'reply') then commenter.name else author.name end as by
+    case when n.kind in ('approved', 'rejected') then decider.name when n.kind in ('comment', 'reply', 'mention') then commenter.name else author.name end as by
   from notices n
   left join documents d on d.id = n.document_id
   left join changes c on c.id = n.change_id
@@ -144,8 +145,8 @@ export class Notices {
 
   /** Tell whoever follows the document of a comment, and the person it answers. */
   async commented(id: number): Promise<void> {
-    const [comment] = await this.db.query<{ author_id: number; document_id: number; path: string; answers: number | null }>(
-      `select k.author_id, k.document_id, d.path,
+    const [comment] = await this.db.query<{ author_id: number; document_id: number; path: string; text: string; answers: number | null }>(
+      `select k.author_id, k.document_id, d.path, k.text,
         (select p.id from comments first join principals p on p.id = first.author_id
          where first.id = k.parent_id and p.kind = 'person' and p.revoked_at is null) as answers
        from comments k join documents d on d.id = k.document_id where k.id = $1`, [id],
@@ -157,6 +158,13 @@ export class Notices {
     }
     if (comment.answers !== null && comment.answers !== comment.author_id && (await this.reads(comment.answers, comment.path))) {
       given.set(comment.answers, { principal: comment.answers, kind: "reply", document: comment.document_id, more: 0 });
+    }
+    // A person named in the comment is told, following the document or not, and told once.
+    const people = await this.db.query<{ id: number; name: string }>("select id, name from principals where kind = 'person' and revoked_at is null");
+    for (const { id: principal } of mentioned(comment.text, people)) {
+      if (principal !== comment.author_id && (await this.reads(principal, comment.path))) {
+        given.set(principal, { principal, kind: "mention", document: comment.document_id, more: 0 });
+      }
     }
     await this.give([...given.values()], { comment: id });
   }

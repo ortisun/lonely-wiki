@@ -233,6 +233,25 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       last_error text
     )`,
   ],
+  [
+    // What a person highlights in a page, kept by its words and by the words around them.
+    `create table highlights (
+      id int generated always as identity primary key,
+      document_id int not null references documents,
+      principal_id int not null references principals,
+      quote text not null,
+      prefix text not null default '',
+      suffix text not null default '',
+      note text not null default '',
+      created_at timestamptz not null default now()
+    )`,
+    `create index highlights_document on highlights (document_id)`,
+    `create index highlights_person on highlights (principal_id)`,
+    // The passage that a conversation is about, on its first comment. Without one it is about the whole document.
+    `alter table comments add column quote text`,
+    `alter table comments add column prefix text`,
+    `alter table comments add column suffix text`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {
