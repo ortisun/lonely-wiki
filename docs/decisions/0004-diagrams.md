@@ -8,6 +8,7 @@ Accepted on 2026-12-15.
 | `.excalidraw` | `@excalidraw/excalidraw` | MIT |
 | `.bpmn` | `bpmn-js` | Like MIT, with one condition |
 | `.drawio` | draw.io, unmodified, as an optional service in a container | Apache 2.0 |
+| `.mmd` | Mermaid, drawn in the browser and edited as text ([decision 6](0006-mermaid-draws-its-own-diagrams.md)) | MIT |
 
 **Why.** A file leaves the wiki as it entered and opens in the original tool. The wiki adds only `[[links]]`, in places where each format already allows free text.
 

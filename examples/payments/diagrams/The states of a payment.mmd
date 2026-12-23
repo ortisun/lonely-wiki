@@ -1,0 +1,11 @@
+%% [[Authorization]] [[Clearing]] [[Settlement]]
+stateDiagram-v2
+  direction LR
+  [*] --> Authorized: the issuer approves
+  [*] --> Declined: the issuer refuses
+  Authorized --> Cleared: end of the day
+  Authorized --> Reversed: the shop cancels
+  Cleared --> Settled: the banks pay
+  Settled --> [*]
+  Declined --> [*]
+  Reversed --> [*]

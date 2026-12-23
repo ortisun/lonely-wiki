@@ -8,6 +8,7 @@ import { useTheme } from "../theme.ts";
 
 const ExcalidrawView = lazy(() => import("./excalidraw-view.tsx"));
 const BpmnView = lazy(() => import("./bpmn-view.tsx"));
+const MermaidView = lazy(() => import("./mermaid-view.tsx"));
 const DrawioView = lazy(() => import("./drawio.tsx").then((module) => ({ default: module.DrawioView })));
 
 /** A visitor sees only what is published, so the server takes the story from the wiki and not from them. */
@@ -33,14 +34,25 @@ export function DiagramView(props: DiagramProps) {
 
 function Drawn({ kind, path, title, content, links }: DiagramProps) {
   switch (kind) {
-    case "lonely-chart":
-    case "mermaid": return <StoryView path={path} title={title} content={content} />;
+    case "lonely-chart": return <StoryView path={path} title={title} content={content} />;
+    case "mermaid": return <MermaidView title={title} content={content} />;
     case "excalidraw": return <ExcalidrawView title={title} content={content} links={links} />;
     case "bpmn": return <BpmnView title={title} content={content} links={links} />;
     case "drawio": return <DrawioView title={title} content={content} />;
     case "image": return <img className="picture" alt={title} src={`data:${IMAGE_TYPES[extensionOf(path)]};base64,${content}`} />;
     case "page": return <pre className="source">{content}</pre>;
   }
+}
+
+/** A diagram of Mermaid as its text is written: the drawing stays while the next one is made. */
+export function MermaidPreview({ title, content }: { title: string; content: string }) {
+  return (
+    <Guard what={title}>
+      <Suspense fallback={<p className="quiet diagram-wait">Loading the diagram…</p>}>
+        <MermaidView title={title} content={content} />
+      </Suspense>
+    </Guard>
+  );
 }
 
 export function StoryView({ path, title, content }: { path: string; title: string; content: string }) {

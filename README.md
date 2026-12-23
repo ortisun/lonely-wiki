@@ -4,7 +4,7 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 
 *   **Versions.** Every save is a change with an author and a message. A page shows who created it, who edited it last and how many revisions it has. Any revision can be read, compared and restored, a deleted one too.
 *   **Linked subjects.** `[[Page]]` links, links back, relations with a name such as `depends-on`, and a graph. A shape inside a diagram links to a page as a word does.
-*   **Living diagrams.** Stories of [lonely-chart](https://github.com/ortisun/lonely-chart), Excalidraw, draw.io and BPMN, each with its own editor. A story is edited as text. The editor of a diagram opens over the page that shows it, and a page draws a new diagram without leaving its text.
+*   **Living diagrams.** Stories of [lonely-chart](https://github.com/ortisun/lonely-chart), Excalidraw, draw.io, BPMN and Mermaid, each with its own editor. Mermaid 13 draws every kind of diagram it knows, from a document of its own or from a block of code named `mermaid` in a page. A story is edited as text. The editor of a diagram opens over the page that shows it, and a page draws a new diagram without leaving its text.
 *   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in, and close folders to all but some.
 *   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
 

@@ -2,13 +2,15 @@
 // and a message, published at once or proposed for a review. Publishing adds revisions and
 // never alters one, so any version can be read, compared and restored.
 import {
-  type Extraction, type Kind, type Resolvable, Resolver, checkPath, extensionOf, extract, filesOfStory, fold, folderOf, kindOf, nameOf,
+  type Extraction, type Kind, type Resolvable, Resolver, checkPath, extensionOf, extract, filesOfStory, fold, folderOf, kindOf,
 } from "@lonely-wiki/core";
 
 import type { Db, Queries, Row } from "./db.ts";
 import { WikiError } from "./errors.ts";
 import { contentOf } from "./files.ts";
+import { mermaidOf } from "./markdown.ts";
 import { merge } from "./merge.ts";
+import { mermaidProblem } from "./mermaid.ts";
 import { type Principal, atLeast, requireRole } from "./principals.ts";
 import type { Stories, StoryResult } from "./stories.ts";
 
@@ -212,7 +214,7 @@ export class Wiki {
     return { resolver: new Resolver(documents, await formerPaths(db)), byId: new Map(documents.map((one) => [one.id, one])) };
   }
 
-  /** Build a story, or the story that shows a Mermaid diagram, with the documents it names. */
+  /** Build a story with the documents it names. */
   async story(path: string, content: string, sees: Sees = EVERYTHING): Promise<StoryResult> {
     const { resolver, byId } = await this.resolver(this.db, sees);
     return this.play(this.db, path, content, resolver, (id) => byId.get(id));
@@ -227,10 +229,6 @@ export class Wiki {
     find: (id: number) => { path: string; current_revision_id?: number; content?: string } | undefined,
   ): Promise<StoryResult> {
     const files = new Map<string, Buffer>();
-    if (kindOf(path) === "mermaid") {
-      files.set("diagram.mmd", Buffer.from(content));
-      return this.stories.build(storyOf(nameOf(path)), files);
-    }
     for (const name of filesOfStory(content)) {
       const document = find(resolver.resolve(name, path) ?? Number.NaN);
       if (!document || extensionOf(document.path) !== extensionOf(name)) continue;
@@ -450,10 +448,21 @@ export class Wiki {
         const id = resolver.resolve(target, report.path);
         if (id === null || !after.has(id)) report.warnings.push(`\`[[${target}]]\` names no document, or more than one.`);
       }
-      if ((kind === "lonely-chart" || kind === "mermaid") && !extraction.problems.length) {
+      if (kind === "lonely-chart" && !extraction.problems.length) {
         const story = await this.play(db, report.path, content, resolver, find);
         if (story.state === "refused") report.problems.push(story.diagnostics);
         else if (story.diagnostics) report.warnings.push(story.diagnostics);
+      }
+      if (kind === "mermaid") {
+        const problem = await mermaidProblem(content);
+        if (problem) report.problems.push(problem);
+      }
+      // A page stays a page with a diagram that does not draw, so its author is only told.
+      if (kind === "page") {
+        for (const diagram of mermaidOf(content)) {
+          const problem = await mermaidProblem(diagram);
+          if (problem) report.warnings.push(`A Mermaid diagram of this page cannot be drawn. ${problem}`);
+        }
       }
     }));
     return results;
@@ -577,11 +586,6 @@ export function walk({ nodes, edges }: Awaited<ReturnType<Wiki["graph"]>>, cente
 function join(kind: Kind, base: string, current: string, proposed: string | null): string | null {
   if (proposed === null || proposed === base) return current;
   return kind === "page" || kind === "lonely-chart" || kind === "mermaid" ? merge(base, current, proposed) : null;
-}
-
-/** The story that shows a Mermaid diagram alone, so one tool draws it everywhere. */
-function storyOf(title: string): string {
-  return `lcl: 1.0\ndocument: {id: diagram, title: ${JSON.stringify(title)}, language: en}\nmodel: {entities: [{id: diagram, title: ${JSON.stringify(title)}}]}\nviews: [{id: drawing, kind: mermaid, source: diagram.mmd}]\nstories: [{id: main, scenes: [{id: whole, title: ${JSON.stringify(title)}, view: drawing}]}]\n`;
 }
 
 /** The index of PostgreSQL holds at most 1 MB of words for a document. */

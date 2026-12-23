@@ -109,7 +109,7 @@ export class View {
   /** The story as it is published, for whoever may not ask to build another text. */
   async published(path: string) {
     const document = await this.read(path);
-    if (document.kind !== "lonely-chart" && document.kind !== "mermaid") throw new WikiError(404, `\`${path}\` is not a story.`);
+    if (document.kind !== "lonely-chart") throw new WikiError(404, `\`${path}\` is not a story.`);
     return this.story(document.path, document.content);
   }
 

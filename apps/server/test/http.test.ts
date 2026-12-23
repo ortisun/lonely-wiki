@@ -182,9 +182,33 @@ describe.skipIf(!config.lonelyChart)("stories, with the compiler of lonely-chart
     expect(after.state === "ready" && before.state === "ready" && after.hash !== before.hash).toBe(true);
   });
 
-  it("plays a Mermaid diagram alone, and a story written in XML", async () => {
-    expect((await wiki.story("a/flow.mmd", "flowchart LR\n a --> b\n")).state).toBe("ready");
+  it("takes a Mermaid diagram of any kind, and says where a wrong one is wrong", async () => {
+    const kinds = ["flowchart LR\n a --> b\n", "stateDiagram-v2\n [*] --> Authorized\n Authorized --> [*]\n", "classDiagram\n class Payment\n", "pie title Outcomes\n \"Approved\" : 92\n \"Declined\" : 8\n"];
+    const reports = await wiki.check(kinds.map((content, index) => ({ action: "write" as const, path: `kinds/${index}.mmd`, content })));
+    expect(reports.flatMap((one) => one.problems)).toEqual([]);
+    const [wrong, unknown] = await wiki.check([
+      { action: "write", path: "bad.mmd", content: "flowchart LR\n a --> \n" },
+      { action: "write", path: "what.mmd", content: "a drawing of something\n" },
+    ]);
+    expect(wrong?.problems.join()).toMatch(/line 2, column 8: Expected a node id/);
+    expect(unknown?.problems.join()).toMatch(/first line names the kind of diagram/);
     expect((await save({ action: "write", path: "bad.mmd", content: "flowchart LR\n a --> \n" })).status).toBe(422);
+  });
+
+  it("draws a Mermaid diagram written in a page, and warns when it is wrong", async () => {
+    const { html } = renderPage("Before\n\n```mermaid\nflowchart LR\n  a[\"<b>\"] --> b\n```\n\n```js\nlet a;\n```\n", () => null);
+    expect(html).toContain('<div class="mermaid-block" data-source="flowchart LR\n  a[&quot;&lt;b&gt;&quot;] --&gt; b\n"></div>');
+    expect(html).toContain("<pre><code class=\"language-js\">let a;");
+    const [good, bad] = await wiki.check([
+      { action: "write", path: "good.md", content: "```mermaid\nsequenceDiagram\n  Shop->>Acquirer: authorize\n```\n" },
+      { action: "write", path: "bad.md", content: "Text\n\n```mermaid\nflowchart LR\n a --> \n```\n" },
+    ]);
+    expect(good).toMatchObject({ problems: [], warnings: [] });
+    expect(bad?.problems).toEqual([]);
+    expect(bad?.warnings.join()).toMatch(/A Mermaid diagram of this page cannot be drawn.*line 2, column 8/s);
+  });
+
+  it("plays a story written in XML", async () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
   <!-- [[flow.mmd]] -->

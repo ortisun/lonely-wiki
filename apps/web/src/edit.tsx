@@ -7,7 +7,7 @@ import { PageBody } from "./body.tsx";
 import { Compare } from "./compare.tsx";
 import { DiagramEdit, hasCanvas } from "./diagrams/edit.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
-import { StoryView } from "./diagrams/view.tsx";
+import { MermaidPreview, StoryView } from "./diagrams/view.tsx";
 import { useAction, useDebounced, useTitle } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
@@ -158,7 +158,7 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
                 <TextEditor content={draft ?? opened.content} label={`The text of ${path}`} plain={kind !== "page"} documents={documents} handle={text} onChange={setContent} />
               </Suspense>
               <div className="preview" aria-label="Preview">
-                {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} /> : <StoryPreview path={path} title={opened.title} content={content} />}
+                {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
               </div>
             </div>
           )}
@@ -226,8 +226,10 @@ function PagePreview({ path, content, turn }: { path: string; content: string; t
   return error ? <p className="problem" role="alert">The preview stopped: {error}</p> : <PageBody html={html} />;
 }
 
-function StoryPreview({ path, title, content }: { path: string; title: string; content: string }) {
-  return <StoryView path={path} title={title} content={useDebounced(content, 500)} />;
+/** A story is built by the server, so it waits longer for the typing to stop than a diagram drawn here. */
+function TextPreview({ kind, path, title, content }: { kind: Kind; path: string; title: string; content: string }) {
+  const settled = useDebounced(content, kind === "mermaid" ? 200 : 500);
+  return kind === "mermaid" ? <MermaidPreview title={title} content={settled} /> : <StoryView path={path} title={title} content={settled} />;
 }
 
 function ImagePick({ path, onPick }: { path: string; onPick: (base64: string) => void }) {
