@@ -233,6 +233,30 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       last_error text
     )`,
   ],
+  [
+    // The second factor of a person: the key that the authenticator app shares with the wiki.
+    // It is on once a code confirmed it, which a new key waits an hour for, and the last step
+    // used refuses the same code twice.
+    `create table second_factors (
+      principal_id int primary key references principals,
+      secret text not null,
+      started_at timestamptz not null default now(),
+      confirmed_at timestamptz,
+      last_step int
+    )`,
+    `create table recovery_codes (
+      code_hash text primary key,
+      principal_id int not null references principals
+    )`,
+    `create index recovery_codes_of on recovery_codes (principal_id)`,
+    // What a browser holds between the password and the code. It is not a session.
+    `create table tickets (
+      token_hash text primary key,
+      principal_id int not null references principals,
+      expires_at timestamptz not null,
+      forgets_password boolean not null default false
+    )`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

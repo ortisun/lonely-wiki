@@ -6,6 +6,7 @@ import { checkPath, fold } from "@lonely-wiki/core";
 import type { Db, Queries } from "./db.ts";
 import { WikiError } from "./errors.ts";
 import { Brake, fingerprint, matches } from "./passwords.ts";
+import { base32, fromBase32, newRecoveryCodes, newSecret, otpauth, qr, stepOfCode, typed } from "./second-factor.ts";
 
 export const ROLES = ["reader", "proposer", "editor", "owner"] as const;
 export type Role = (typeof ROLES)[number];
@@ -26,6 +27,16 @@ const COLUMNS = "id, name, kind, role, publish_under";
 const hash = (token: string): string => createHash("sha256").update(token).digest("hex");
 const newToken = (): string => `lw_${randomBytes(32).toString("base64url")}`;
 
+/**
+ * What a sign-in gives: a session, or, for someone with a second factor, a ticket that only the
+ * code turns into one.
+ */
+export type Entry = { session: string } | { ticket: string };
+
+const WRONG_CODE = "This code is wrong. Type the six digits that the app shows now, or one of your recovery codes.";
+const TOO_LATE = "The sign-in took too long. Start again with your email and password.";
+const NO_KEY = "No key waits for a code, or it waited for more than an hour. Start turning the second factor on again.";
+
 export function atLeast(principal: Principal, role: Role): boolean {
   return ROLES.indexOf(principal.role) >= ROLES.indexOf(role);
 }
@@ -38,12 +49,20 @@ export function requireRole(principal: Principal, role: Role): void {
 
 export class Principals {
   private readonly db: Db;
-  private readonly brake = new Brake();
+  private readonly now: () => number;
+  private readonly brake: Brake;
   /** Three addresses by email in a quarter of an hour, for one email. */
-  private readonly asked = new Brake(3);
+  private readonly asked: Brake;
+  /** Wrong codes of the second factor, counted for each person as wrong passwords are. */
+  private readonly codes: Brake;
 
-  constructor(db: Db) {
+  /** `now` is the clock that the codes of the second factor and the brakes read. A test gives its own. */
+  constructor(db: Db, now: () => number = Date.now) {
     this.db = db;
+    this.now = now;
+    this.brake = new Brake(10, now);
+    this.asked = new Brake(3, now);
+    this.codes = new Brake(10, now, "Too many wrong codes for this account.");
   }
 
   async byToken(token: string): Promise<Principal | null> {
@@ -86,7 +105,8 @@ export class Principals {
     });
   }
 
-  async signInWithPassword(input: { email: string; password: string }): Promise<string> {
+  /** The first step for someone with a second factor, and the whole sign-in for anyone else. */
+  async signInWithPassword(input: { email: string; password: string }): Promise<Entry> {
     const address = input.email.trim().toLowerCase();
     this.brake.take(address);
     const [person] = await this.db.query<{ id: number; password_hash: string }>(
@@ -94,14 +114,133 @@ export class Principals {
     );
     if (!(await matches(input.password, person?.password_hash)) || !person) throw new WikiError(401, "The email or the password is wrong.");
     this.brake.forget(address);
-    return session(this.db, person.id);
+    return enter(this.db, person.id);
   }
 
-  async account(id: number): Promise<{ email: string | null; has_password: boolean; mail: "each" | "off"; language: "en" | "pt" }> {
-    const [row] = await this.db.query<{ email: string | null; has_password: boolean; mail: "each" | "off"; language: "en" | "pt" }>(
-      "select email, password_hash is not null as has_password, mail, language from principals where id = $1", [id],
+  /**
+   * The second step of a sign-in: the code of the app, or a recovery code, for the ticket that
+   * the first step gave. The ticket is spent with the code, so it makes one session.
+   */
+  async signInWithCode(ticket: string, code: string): Promise<string> {
+    const [waiting] = await this.db.query<{ principal_id: number; forgets_password: boolean }>(
+      `select t.principal_id, t.forgets_password from tickets t join principals p on p.id = t.principal_id
+       where t.token_hash = $1 and t.expires_at > now() and p.revoked_at is null`, [hash(ticket)],
     );
-    return row ?? { email: null, has_password: false, mail: "off", language: "en" };
+    if (!waiting) throw new WikiError(401, TOO_LATE);
+    await this.checkCode(waiting.principal_id, code, 401);
+    return this.db.transaction(async (tx) => {
+      const spent = await tx.query("delete from tickets where token_hash = $1 returning principal_id", [hash(ticket)]);
+      if (!spent.length) throw new WikiError(401, TOO_LATE);
+      // The ticket came from the address for a forgotten password, and now it is the person.
+      if (waiting.forgets_password) await forgetPassword(tx, waiting.principal_id);
+      return session(tx, waiting.principal_id);
+    });
+  }
+
+  /**
+   * Whether this is the code that the app shows now, or a recovery code that was not used. A
+   * wrong one counts for the person as a wrong password does, wherever it is typed, so six
+   * digits are not guessed. A right one is spent: the step of a code is remembered, and a
+   * recovery code is deleted.
+   */
+  private async checkCode(id: number, code: string, status: 401 | 403): Promise<void> {
+    const [factor] = await this.db.query<{ secret: string }>("select secret from second_factors where principal_id = $1 and confirmed_at is not null", [id]);
+    if (!factor) throw new WikiError(409, "The second factor is not on.");
+    const key = String(id);
+    this.codes.take(key);
+    const what = typed(code);
+    if ("app" in what) {
+      const step = stepOfCode(fromBase32(factor.secret), what.app, this.now());
+      if (step === null) throw new WikiError(status, WRONG_CODE);
+      // Written only when the step is later than the last one, so one code never passes twice, even at the same moment.
+      const later = await this.db.query(
+        "update second_factors set last_step = $2 where principal_id = $1 and confirmed_at is not null and coalesce(last_step, 0) < $2 returning principal_id", [id, step],
+      );
+      if (!later.length) throw new WikiError(status, "This code was used already. Wait for the app to show the next one.");
+    } else {
+      const used = await this.db.query("delete from recovery_codes where principal_id = $1 and code_hash = $2 returning principal_id", [id, hash(what.recovery)]);
+      if (!used.length) throw new WikiError(status, WRONG_CODE);
+    }
+    this.codes.forget(key);
+  }
+
+  /** A person who typed their password again: an open session is not enough to change how the account is protected. */
+  private async withPassword(user: Principal, current: string, needed: boolean): Promise<{ email: string | null }> {
+    const [row] = await this.db.query<{ email: string | null; password_hash: string | null }>("select email, password_hash from principals where id = $1 and kind = 'person'", [user.id]);
+    if (!row) throw new WikiError(403, "Only a person has a second factor.");
+    if (!row.password_hash && needed) throw new WikiError(409, "Choose a password first. The second factor is asked after it.");
+    if (row.password_hash) {
+      const key = `account ${user.id}`;
+      this.brake.take(key);
+      if (!(await matches(current, row.password_hash))) throw new WikiError(403, "The current password is wrong.");
+      this.brake.forget(key);
+    }
+    return { email: row.email };
+  }
+
+  /**
+   * Start turning the second factor on: a new key, as text and as the QR code that an app
+   * reads. Nothing is on until `confirmSecondFactor` gets a code, since the app may never have
+   * read it. The key waits an hour for that code, so one that was left behind confirms nothing
+   * later. `issuer` is the name of the wiki in the app, its address.
+   */
+  async startSecondFactor(user: Principal, input: { current: string; issuer: string }): Promise<{ secret: string; uri: string; qr: string[] }> {
+    const { email } = await this.withPassword(user, input.current, true);
+    const secret = newSecret();
+    const kept = await this.db.query(
+      `insert into second_factors (principal_id, secret) values ($1, $2)
+       on conflict (principal_id) do update set secret = excluded.secret, started_at = now(), last_step = null where second_factors.confirmed_at is null
+       returning principal_id`, [user.id, base32(secret)],
+    );
+    if (!kept.length) throw new WikiError(409, "The second factor is already on. To use another app, turn it off first.");
+    const uri = otpauth(secret, email ?? user.name, input.issuer);
+    return { secret: base32(secret), uri, qr: qr(uri) };
+  }
+
+  /** Turn the second factor on with a code of the app, and get the recovery codes, which are shown once. */
+  async confirmSecondFactor(user: Principal, code: string): Promise<string[]> {
+    const [pending] = await this.db.query<{ secret: string }>(
+      "select secret from second_factors where principal_id = $1 and confirmed_at is null and started_at > now() - interval '1 hour'", [user.id],
+    );
+    if (!pending) throw new WikiError(409, NO_KEY);
+    const key = String(user.id);
+    this.codes.take(key);
+    const what = typed(code);
+    const step = "app" in what ? stepOfCode(fromBase32(pending.secret), what.app, this.now()) : null;
+    if (step === null) throw new WikiError(403, "This code is wrong. Type the six digits that the app shows now. If it fails again, check that the clock of the phone is right.");
+    this.codes.forget(key);
+    const codes = newRecoveryCodes();
+    await this.db.transaction(async (tx) => {
+      // The step of this code is the last one used, so it does not sign in afterwards.
+      const on = await tx.query("update second_factors set confirmed_at = now(), last_step = $2 where principal_id = $1 and confirmed_at is null and secret = $3 returning principal_id", [user.id, step, pending.secret]);
+      if (!on.length) throw new WikiError(409, NO_KEY);
+      await keepRecoveryCodes(tx, user.id, codes);
+    });
+    return codes;
+  }
+
+  /** Turn the second factor off: the password, when there is one, and a code. */
+  async turnOffSecondFactor(user: Principal, input: { current?: string | undefined; code: string }): Promise<void> {
+    await this.withPassword(user, input.current ?? "", false);
+    await this.checkCode(user.id, input.code, 403);
+    await this.db.transaction((tx) => dropSecondFactor(tx, user.id));
+  }
+
+  /** Ten new recovery codes, for a code. The ones of before stop working. */
+  async renewRecoveryCodes(user: Principal, code: string): Promise<string[]> {
+    await this.checkCode(user.id, code, 403);
+    const codes = newRecoveryCodes();
+    await this.db.transaction((tx) => keepRecoveryCodes(tx, user.id, codes));
+    return codes;
+  }
+
+  async account(id: number): Promise<Account> {
+    const [row] = await this.db.query<Account>(
+      `select email, password_hash is not null as has_password, mail, language, ${HAS_FACTOR} as second_factor,
+        (select count(*)::int from recovery_codes r where r.principal_id = principals.id) as recovery_codes
+       from principals where id = $1`, [id],
+    );
+    return row ?? { email: null, has_password: false, mail: "off", language: "en", second_factor: false, recovery_codes: 0 };
   }
 
   /** Whether the wiki writes to a person about what they follow. Turning it on starts from now. */
@@ -148,19 +287,20 @@ export class Principals {
 
   /**
    * Sign in with an address that came by email. It works once. The password is forgotten here,
-   * and every other session ends: whoever reads the email of the person is the person.
+   * and every other session ends: whoever reads the email of the person is the person. With a
+   * second factor that is not enough, so the address gives a ticket and nothing changes before
+   * the code is right.
    */
-  async useReset(token: string): Promise<string | null> {
+  async useReset(token: string): Promise<Entry | null> {
     return this.db.transaction(async (tx) => {
       const [row] = await tx.query<{ principal_id: number }>(
         `delete from resets r using principals p where r.token_hash = $1 and r.expires_at > now()
          and p.id = r.principal_id and p.revoked_at is null returning r.principal_id`, [hash(token)],
       );
       if (!row) return null;
-      await tx.query("update principals set password_hash = null where id = $1", [row.principal_id]);
-      await tx.query("delete from sessions where principal_id = $1", [row.principal_id]);
-      await tx.query("delete from resets where principal_id = $1", [row.principal_id]);
-      return session(tx, row.principal_id);
+      const entry = await enter(tx, row.principal_id, true);
+      if ("session" in entry) await forgetPassword(tx, row.principal_id, entry.session);
+      return entry;
     });
   }
 
@@ -188,19 +328,23 @@ export class Principals {
          and not exists (select 1 from principals o where o.email = $4 and o.id <> $1) returning id`, [user.id, kept, hash(newToken()), address],
       );
       if (!rows.length) throw new WikiError(409, "Another person has this email.");
-      await tx.query("delete from sessions where principal_id = $1", [user.id]);
+      await signOut(tx, user.id);
       return session(tx, user.id);
     });
   }
 
-  /** A new address to sign in, for someone who lost the first or forgot the password. */
+  /**
+   * A new address to sign in, for someone who lost the first, forgot the password or lost the
+   * phone. The second factor goes off with the password: the owner vouches for the person.
+   */
   async renew(id: number): Promise<string> {
     const token = newToken();
     const rows = await this.db.query(
       "update principals set token_hash = $2, password_hash = null where id = $1 and kind = 'person' and role <> 'owner' and revoked_at is null returning id", [id, hash(token)],
     );
     if (!rows.length) throw new WikiError(404, "There is no such person with access.");
-    await this.db.query("delete from sessions where principal_id = $1", [id]);
+    await dropSecondFactor(this.db, id);
+    await signOut(this.db, id);
     return token;
   }
 
@@ -230,12 +374,12 @@ export class Principals {
        and not exists (select 1 from principals o where o.email = $2 and o.id <> $1) returning id`, [id, email(input)],
     );
     if (!rows.length) throw new WikiError(409, "Another person has this email, or this access is not an active person.");
-    await this.db.query("delete from sessions where principal_id = $1", [id]);
+    await signOut(this.db, id);
   }
 
   list() {
     return this.db.query(
-      `select ${COLUMNS}, email, password_hash is not null as has_password, created_at, revoked_at,
+      `select ${COLUMNS}, email, password_hash is not null as has_password, ${HAS_FACTOR} as second_factor, created_at, revoked_at,
         (select max(created_at) from tool_calls where principal_id = principals.id) as last_call
        from principals order by revoked_at nulls first, id`,
     );
@@ -302,14 +446,19 @@ export class Principals {
     if (!rows.length) throw new WikiError(404, "This folder is not closed.");
   }
 
-  /** The owner on the first run, or a new token for one who lost the password. Returns null when nothing was asked. */
+  /**
+   * The owner on the first run, or a new token for one who lost the password or the phone: the
+   * second factor goes off too, since whoever runs the server is the owner. Returns null when
+   * nothing was asked.
+   */
   async ownerToken(renew: boolean): Promise<string | null> {
     const [owner] = await this.db.query<{ id: number }>("select id from principals where role = 'owner' order by id limit 1");
     if (!owner) return (await this.create({ name: process.env.WIKI_OWNER ?? "owner", kind: "person", role: "owner" })).token;
     if (!renew) return null;
     const token = newToken();
     await this.db.query("update principals set token_hash = $1, password_hash = null where id = $2", [hash(token), owner.id]);
-    await this.db.query("delete from sessions where principal_id = $1", [owner.id]);
+    await dropSecondFactor(this.db, owner.id);
+    await signOut(this.db, owner.id);
     return token;
   }
 
@@ -325,6 +474,61 @@ export class Principals {
        from tool_calls c join principals p on p.id = c.principal_id order by c.id desc limit 100`,
     );
   }
+}
+
+/** What a person sees of their own account. */
+export interface Account {
+  email: string | null;
+  has_password: boolean;
+  mail: "each" | "off";
+  language: "en" | "pt";
+  /** Whether the wiki asks for a code after the password. */
+  second_factor: boolean;
+  /** How many recovery codes were not used. */
+  recovery_codes: number;
+}
+
+/** Whether a row of `principals` has a second factor that a code confirmed. */
+const HAS_FACTOR = "exists (select 1 from second_factors f where f.principal_id = principals.id and f.confirmed_at is not null)";
+
+/**
+ * What someone gets once the first proof is right: a session, or with a second factor a ticket
+ * for the code. The ticket lasts five minutes, the database keeps its fingerprint, and it is in
+ * a table that no other question reads, so it opens nothing but the step of the code.
+ */
+async function enter(db: Queries, id: number, forgetsPassword = false): Promise<Entry> {
+  const [factor] = await db.query("select 1 from second_factors where principal_id = $1 and confirmed_at is not null", [id]);
+  if (!factor) return { session: await session(db, id) };
+  const ticket = `lwt_${randomBytes(32).toString("base64url")}`;
+  await db.query("delete from tickets where expires_at < now()");
+  await db.query("insert into tickets (token_hash, principal_id, expires_at, forgets_password) values ($1, $2, now() + interval '5 minutes', $3)", [hash(ticket), id, forgetsPassword]);
+  return { ticket };
+}
+
+/** End every session of someone, and every sign-in of theirs that waits for a code. */
+async function signOut(db: Queries, id: number): Promise<void> {
+  await db.query("delete from sessions where principal_id = $1", [id]);
+  await db.query("delete from tickets where principal_id = $1", [id]);
+}
+
+/** What the address for a forgotten password does: no password, no other session, no other such address. */
+async function forgetPassword(db: Queries, id: number, keep = ""): Promise<void> {
+  await db.query("update principals set password_hash = null where id = $1", [id]);
+  await db.query("delete from sessions where principal_id = $1 and token_hash <> $2", [id, hash(keep)]);
+  await db.query("delete from tickets where principal_id = $1", [id]);
+  await db.query("delete from resets where principal_id = $1", [id]);
+}
+
+async function dropSecondFactor(db: Queries, id: number): Promise<void> {
+  await db.query("delete from recovery_codes where principal_id = $1", [id]);
+  await db.query("delete from second_factors where principal_id = $1", [id]);
+  await db.query("delete from tickets where principal_id = $1", [id]);
+}
+
+/** Only the fingerprints of the recovery codes are kept. The ones of before are gone. */
+async function keepRecoveryCodes(db: Queries, id: number, codes: readonly string[]): Promise<void> {
+  await db.query("delete from recovery_codes where principal_id = $1", [id]);
+  await db.query("insert into recovery_codes (code_hash, principal_id) select unnest($2::text[]), $1", [id, codes.map((code) => hash(code.replaceAll("-", "")))]);
 }
 
 async function session(db: Queries, id: number): Promise<string> {
