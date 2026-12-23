@@ -139,6 +139,13 @@ a[aria-current] .of-page { stroke: var(--accent); stroke-width: 2px; }
 .margin a:hover { text-decoration: underline; }
 .margin li[data-level="3"] { padding-left: 12px; }
 .margin li:is([data-level="4"], [data-level="5"], [data-level="6"]) { padding-left: 24px; }
+.byline strong { color: var(--text); font-weight: 500; }
+.facts { margin: 0 0 8px; }
+.facts dt { margin-top: 8px; color: var(--muted); font-size: 12.5px; }
+.facts dt:first-child { margin-top: 0; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+/* A word that marks one row among the others, such as the version that created a document. */
+.tag { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.6; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 a.missing { color: var(--danger); text-decoration: underline dashed; cursor: pointer; }
 

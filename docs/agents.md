@@ -20,7 +20,7 @@ An agent reads what a person with its access would read: the owner can close a f
 ## How one change goes
 
 1.  `search` for the subject, so the agent extends a page instead of writing a second one.
-2.  `read_document` for each page it will change. The answer has the revision.
+2.  `read_document` for each page it will change. The answer has the revision, who created the document and who changed it last.
 3.  `writing_guide` gives the format of a kind and a small valid example.
 4.  `check` says what would be refused. For a story of lonely-chart that is the compiler, with the line of each error, so the agent corrects it alone.
 5.  `propose_change` with the pages and diagrams that belong together.

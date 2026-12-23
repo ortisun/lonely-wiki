@@ -53,6 +53,16 @@ export class View {
     return (await this.wiki.backlinks(id)).filter(({ path }) => this.sees(path));
   }
 
+  /** Who wrote a document first and when, and how many versions of it this reader may see. */
+  async origin(document: Row) {
+    const seen = (await this.wiki.history(document.id)).filter((one) => this.sees(one.path));
+    const first = seen.at(-1);
+    return {
+      created_at: first?.created_at ?? document.updated_at, created_by: first?.author ?? document.author,
+      created_by_kind: first?.author_kind ?? "person", revisions: this.visitor ? null : seen.length,
+    };
+  }
+
   /** A version written while the document was in a closed folder stays closed after it moves out. */
   async history(path: string) {
     return (await this.wiki.history((await this.read(path)).id)).filter((one) => this.sees(one.path));

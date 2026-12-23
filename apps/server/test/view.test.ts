@@ -124,3 +124,31 @@ describe("a closed folder", () => {
     expect((await publish(eva, write("s.lcl", story))).status).toBe(422);
   });
 });
+
+describe("who made a document", () => {
+  it("is its first author, beside who changed it last and how many times it changed", async () => {
+    await publish(owner, write("a.md", "# A\n"));
+    const first = (await ask(owner, "/api/document?path=a.md")).json();
+    expect(first).toMatchObject({ created_by: "Ana", author: "Ana", revisions: 1 });
+    await publish(eva, write("a.md", "# A\n\nMore.\n", first.revision));
+    const now = (await ask(eva, "/api/document?path=a.md")).json();
+    expect(now).toMatchObject({ created_by: "Ana", created_by_kind: "person", created_at: first.updated_at, author: "Eva", revisions: 2 });
+  });
+
+  it("is told to a visitor, without the number of revisions", async () => {
+    await publish(owner, write("a.md", "# A\n"));
+    await ask(owner, "/api/visitors", { on: true });
+    const response = await app.request(`${base}/api/document?path=a.md`);
+    expect(await response.json()).toMatchObject({ created_by: "Ana", revisions: null });
+  });
+
+  it("counts only the versions that the reader may see", async () => {
+    await publish(owner, write("people/a.md", "# A\n"));
+    await close("people");
+    const { revision } = (await ask(owner, "/api/document?path=people/a.md")).json();
+    await publish(eva, write("b.md", "# B\n"));
+    await publish(owner, { action: "write", path: "people/a.md", new_path: "a.md", base_revision: revision });
+    expect((await ask(owner, "/api/document?path=a.md")).json()).toMatchObject({ revisions: 2 });
+    expect((await ask(eva, "/api/document?path=a.md")).json()).toMatchObject({ created_by: "Ana", revisions: 1 });
+  });
+});

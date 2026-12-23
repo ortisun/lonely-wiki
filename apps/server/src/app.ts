@@ -178,12 +178,13 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.get("/api/document", async (c) => {
     const view = c.get("view");
     const document = await view.read(c.req.query("path") ?? "");
-    const [links, backlinks, page] = await Promise.all([
+    const [links, backlinks, page, origin] = await Promise.all([
       view.outgoing(document.id), document.deleted ? [] : view.backlinks(document.id),
       document.kind === "page" ? view.finder(document.path).then((find) => renderPage(document.content, find)) : null,
+      view.origin(document),
     ]);
     const user = c.get("user");
-    return c.json({ ...document, ...page, links, backlinks, may_publish: mayPublish(user, [document.path]) });
+    return c.json({ ...document, ...page, ...origin, links, backlinks, may_publish: mayPublish(user, [document.path]) });
   });
   app.get("/api/history", async (c) => c.json(await c.get("view").history(c.req.query("path") ?? "")));
   app.get("/api/revisions/:id", async (c) => c.json(await c.get("view").revision(number(c.req.param("id")))));
