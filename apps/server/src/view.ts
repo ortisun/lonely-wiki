@@ -117,6 +117,11 @@ export class View {
     return this.wiki.story(path, content, this.sees);
   }
 
+  /** The last published changes as this reader may be told them: the feed of a public wiki. */
+  news(most?: number) {
+    return this.wiki.news(this.sees, most);
+  }
+
   changes(status?: string) {
     return this.wiki.changes(status, this.sees);
   }

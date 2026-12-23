@@ -18,6 +18,7 @@ import type { Mirror } from "./mirror.ts";
 import { Notices } from "./notices.ts";
 import type { Oidc } from "./oidc.ts";
 import { type Principal, type Principals, ROLES, VISITOR, atLeast, requireRole } from "./principals.ts";
+import { Public, languageOf } from "./public.ts";
 import { View } from "./view.ts";
 import { EVENTS, Webhooks } from "./webhooks.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
@@ -401,6 +402,18 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     });
   });
 
+  // What a crawler and a reader of feeds ask for. Each answers for a visitor, whoever asks.
+  const open = new Public(wiki, principals, address ?? "");
+  app.get("/robots.txt", async (c) => c.text(await open.robots(), 200, { "Cache-Control": "no-cache" }));
+  app.get("/sitemap.xml", async (c) => {
+    const sitemap = await open.sitemap();
+    return sitemap === null ? c.text("Not found", 404) : c.body(sitemap, 200, { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "no-cache" });
+  });
+  app.get("/feed.xml", async (c) => {
+    const feed = await open.feed();
+    return feed === null ? c.text("Not found", 404) : c.body(feed, 200, { "Content-Type": "application/atom+xml; charset=utf-8", "Cache-Control": "no-cache" });
+  });
+
   app.get("/*", async (c) => {
     const asked = normalize(decodeURIComponent(c.req.path)).replace(/^\/+/, "");
     const type = TYPES[extname(asked)];
@@ -414,7 +427,13 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     if (asked.startsWith("assets/") || asked.startsWith("excalidraw/")) return c.text("Not found", 404);
     const index = await readFile(join(web, "index.html"), "utf8").catch(() => null);
     if (!index) return c.text("The screens are not built. Run `pnpm build`.", 503);
-    return c.html(index, 200, { "Cache-Control": "no-cache" });
+    // A document of a public wiki goes drawn in the page, for whoever runs no script. The few
+    // words around it are in the language that the browser asks for first, as the screens are.
+    const document = asked === "" || asked.startsWith("w/")
+      ? await open.page(index, asked === "" ? null : asked.slice(2), languageOf(c.req.header("accept-language"))) : null;
+    if (document) return c.html(document, 200, { "Cache-Control": "no-cache", Vary: "Accept-Language" });
+    // The page of the screens alone says nothing, so no search engine keeps it.
+    return c.html(index, 200, { "Cache-Control": "no-cache", "X-Robots-Tag": "noindex" });
   });
 
   return app;

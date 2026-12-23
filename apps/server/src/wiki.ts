@@ -360,6 +360,39 @@ export class Wiki {
       .filter(({ paths }) => paths.length);
   }
 
+  /**
+   * The last published changes, for whoever reads only what is published now. Each one names
+   * the documents that `sees` allows and that still exist, under the title and the path they
+   * have now, since an older title is text that was removed. A change that also touches what
+   * `sees` hides comes without its message, which may speak of it.
+   */
+  async news(sees: Sees = EVERYTHING, most = 50) {
+    interface News { id: number; message: string | null; at: Date; author: string; documents: { path: string; title: string; kind: Kind; created: boolean }[] }
+    const found: News[] = [];
+    for (let offset = 0; found.length < most; offset += 200) {
+      const rows = await this.db.query<{ id: number; message: string; at: Date; author: string; action: string; was_at: string; path: string; title: string; kind: Kind; deleted: boolean; created: boolean }>(
+        `select c.id, c.message, c.at, p.name as author, r.action, r.path as was_at, d.path, d.title, d.kind, d.deleted,
+           not exists (select 1 from revisions b where b.document_id = r.document_id and b.id < r.id) as created
+         from (select id, message, author_id, coalesce(decided_at, created_at) as at from changes where status = 'published'
+           order by coalesce(decided_at, created_at) desc, id desc limit 200 offset $1) c
+         join principals p on p.id = c.author_id join revisions r on r.change_id = c.id join documents d on d.id = r.document_id
+         order by c.at desc, c.id desc, r.id`,
+        [offset],
+      );
+      if (!rows.length) break;
+      const changes = new Map<number, typeof rows>();
+      for (const row of rows) changes.set(row.id, [...(changes.get(row.id) ?? []), row]);
+      for (const [id, touched] of changes) {
+        // A version written in a closed folder stays closed after its document moves out.
+        const open = (row: (typeof rows)[number]) => sees(row.was_at) && sees(row.path);
+        const documents = touched.filter((row) => open(row) && !row.deleted && row.action === "write").map(({ path, title, kind, created }) => ({ path, title, kind, created }));
+        const [{ message, at, author }] = touched as [(typeof rows)[number]];
+        if (documents.length && found.length < most) found.push({ id, message: touched.every(open) ? message : null, at, author, documents });
+      }
+    }
+    return found;
+  }
+
   /** A change with the edits that `sees` allows. `closed` counts the others. */
   async change(id: number, sees: Sees = EVERYTHING): Promise<Row> {
     const [change] = await this.db.query(
