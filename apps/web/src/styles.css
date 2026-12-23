@@ -224,6 +224,26 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .problem code, .warning code { color: var(--text); }
 .element-note p { margin: 0; font-size: 14px; }
 
+.editor-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 16px; border-bottom: 1px solid var(--divider); background: var(--side); }
+.editor-tools form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.editor-tools label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.editor-tools label > :is(input, select) { display: block; width: auto; margin: 0; }
+.editor-tools label > input { width: 280px; max-width: 60vw; }
+.editor-tools .problem { flex-basis: 100%; margin: 0; }
+.editor-tools .quiet { font-size: 13px; }
+.figure-line .figure-edit { margin-left: auto; min-height: 26px; padding: 0 8px; color: var(--muted); }
+.figure-line .figure-edit:hover { color: var(--text); }
+
+/* The editor that opens over a page. It floats, so it has the shadow. */
+.overlay { position: fixed; inset: 0; z-index: 100; display: grid; padding: 24px; background: rgb(15 20 30 / 50%); }
+.dialog { display: flex; flex-direction: column; width: 100%; max-width: 1560px; min-height: 0; margin: 0 auto; border: 1px solid var(--line); border-radius: 10px; background: var(--page); box-shadow: var(--shadow); overflow: hidden; }
+.dialog:focus, .dialog .editor:focus { outline: none; }
+.dialog .editor { height: 100%; }
+.dialog-wait { padding: 24px 28px; }
+.dialog-wait .actions { margin-top: 16px; }
+.toast { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(720px, calc(100vw - 32px)); margin: 0; padding: 8px 8px 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--floating); box-shadow: var(--shadow); font-size: 14px; }
+.toast a { white-space: nowrap; }
+
 /* Lists, changes and comparison */
 .scroll-x { overflow-x: auto; }
 .list { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -332,6 +352,9 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
   .edit-sides { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .text-editor { border-right: 0; border-bottom: 1px solid var(--divider); }
   .preview { padding: 16px 20px 80px; }
+  .overlay { padding: 0; }
+  .dialog { border: 0; border-radius: 0; }
+  .toast { bottom: 76px; }
   .graph-screen header { padding: 12px 16px; }
   .graph-card { left: 12px; right: 12px; top: 12px; width: auto; }
   .graph-legend { left: 12px; bottom: 12px; max-width: calc(100% - 140px); }

@@ -1,16 +1,26 @@
-import { type Kind, kindOf, nameOf } from "@lonely-wiki/core/kinds";
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { KINDS, type Kind, folderOf, kindOf, nameOf } from "@lonely-wiki/core/kinds";
+import { checkPath } from "@lonely-wiki/core/paths";
+import { type FormEvent, Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { ApiError, type DocumentEntry, type EditReport, type FullRevision, type Me, type WikiDocument, get, post, query, submit } from "./api.ts";
 import { PageBody } from "./body.tsx";
 import { Compare } from "./compare.tsx";
 import { DiagramEdit, hasCanvas } from "./diagrams/edit.tsx";
+import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
 import { StoryView } from "./diagrams/view.tsx";
 import { useAction, useDebounced, useTitle } from "./hooks.ts";
+import { Icon } from "./icons.tsx";
+import { kindName } from "./kind-names.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
 import { blank } from "./templates.ts";
 
 const TextEditor = lazy(() => import("./text-editor.tsx"));
+
+/** What the text editor lets a button do: put a text where the cursor is. */
+export interface TextHandle { insert: (text: string) => void }
+
+/** What a save did: the change it made, whether it waits for a review, and what it was joined with. */
+export interface Saved { id: number; status: string; merged: string[] }
 
 interface Opened {
   content: string;
@@ -19,10 +29,10 @@ interface Opened {
   title: string;
 }
 
-export function EditScreen({ path, me, documents, onChanged }: { path: string; me: Me; documents: readonly DocumentEntry[]; onChanged: () => void }) {
+/** The document as it is now, or the blank one of its kind when nobody wrote it yet. */
+export function useOpened(path: string, mayPublish: boolean): { opened: Opened | null; problem: string; open: () => void } {
   const [opened, setOpened] = useState<Opened | null>(null);
   const [problem, setProblem] = useState("");
-  useTitle(`Edit ${nameOf(path)}`);
   const open = useCallback(() => {
     setProblem("");
     get<WikiDocument>(query("/document", { path })).then(
@@ -31,21 +41,36 @@ export function EditScreen({ path, me, documents, onChanged }: { path: string; m
         else setOpened({ content: found.content, revision: found.revision, may_publish: found.may_publish, title: found.title });
       },
       (reason: Error) => {
-        if (reason instanceof ApiError && reason.status === 404) setOpened({ content: blank(path), revision: null, may_publish: me.can.publish, title: nameOf(path) });
+        if (reason instanceof ApiError && reason.status === 404) setOpened({ content: blank(path), revision: null, may_publish: mayPublish, title: nameOf(path) });
         else setProblem(reason.message);
       },
     );
-  }, [path, me.can.publish]);
+  }, [path, mayPublish]);
   useEffect(open, [open]);
+  return { opened, problem, open };
+}
+
+export function EditScreen({ path, me, documents, onChanged }: { path: string; me: Me; documents: readonly DocumentEntry[]; onChanged: () => void }) {
+  const { opened, problem, open } = useOpened(path, me.can.publish);
+  useTitle(`Edit ${nameOf(path)}`);
   const kind = kindOf(path);
   if (!kind) return <main className="screen"><h1>The wiki does not know this kind of file</h1><p><code>{path}</code> needs an extension such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd.</p></main>;
   if (problem) return <main className="screen"><h1>The document could not be opened</h1><p>{problem}</p><button onClick={open}>Try again</button></main>;
   if (!opened) return <main className="screen"><p className="quiet">Opening {path}…</p></main>;
-  return <Editor key={`${path}:${opened.revision}`} path={path} kind={kind} opened={opened} documents={documents} onChanged={onChanged} />;
+  const isNew = opened.revision === null;
+  return (
+    <Editor key={`${path}:${opened.revision}`} path={path} kind={kind} opened={opened} documents={documents}
+      onSaved={(result) => { onChanged(); go(result.status === "proposed" || result.merged.length ? `/changes/${result.id}` : pageUrl(path)); }}
+      onClose={() => go(isNew ? "/recent" : pageUrl(path))} />
+  );
 }
 
-function Editor({ path, kind, opened, documents, onChanged }: {
-  path: string; kind: Kind; opened: Opened; documents: readonly DocumentEntry[]; onChanged: () => void;
+/**
+ * The editor of one document, with what saves it. On its own screen it fills the window; `within`
+ * a dialog it fills the dialog, and leaves the question of leaving the screen to whoever opened it.
+ */
+export function Editor({ path, kind, opened, documents, within = false, onSaved, onClose }: {
+  path: string; kind: Kind; opened: Opened; documents: readonly DocumentEntry[]; within?: boolean; onSaved: (saved: Saved) => void; onClose: () => void;
 }) {
   const draftKey = `lonely-wiki-draft:${path}`;
   const [left] = useState(() => draftAt(draftKey));
@@ -58,16 +83,18 @@ function Editor({ path, kind, opened, documents, onChanged }: {
   const [other, setOther] = useState<{ before: string; now: WikiDocument } | null>(null);
   const isNew = opened.revision === null;
   const changed = content !== opened.content;
+  const inPlace = useContext(DiagramsInPlace);
+  const text = useRef<TextHandle | null>(null);
   useEffect(() => {
-    setUnsaved(changed);
+    if (!within) setUnsaved(changed);
     try {
       if (changed) localStorage.setItem(draftKey, JSON.stringify({ base, content }));
       else localStorage.removeItem(draftKey);
     } catch {
       // The storage of the browser is full. The text is still on the screen, and leaving asks.
     }
-  }, [changed, content, draftKey, base]);
-  useEffect(() => () => setUnsaved(false), []);
+  }, [changed, content, draftKey, base, within]);
+  useEffect(() => () => { if (!within) setUnsaved(false); }, [within]);
   // What refused the last attempt may be what the person just corrected.
   useEffect(clear, [clear, content]);
 
@@ -82,17 +109,26 @@ function Editor({ path, kind, opened, documents, onChanged }: {
       throw reason;
     });
     localStorage.removeItem(draftKey);
-    setUnsaved(false);
-    onChanged();
-    go(result.status === "proposed" || result.merged.length ? `/changes/${result.id}` : pageUrl(path));
+    if (!within) setUnsaved(false);
+    onSaved(result);
   });
   const discard = () => {
     localStorage.removeItem(draftKey);
-    setUnsaved(false);
-    go(isNew ? "/recent" : pageUrl(path));
+    if (!within) setUnsaved(false);
+    onClose();
+  };
+  const Root = within ? "div" : "main";
+  const root = useRef<HTMLElement>(null);
+  // In a dialog the keys go to the editor at once, unless its text already took them.
+  useEffect(() => {
+    if (within && !root.current?.contains(document.activeElement)) root.current?.focus();
+  }, [within]);
+  // In a dialog, Escape closes it when nothing would be lost and the key was not for the drawing.
+  const escape = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape" && !changed && !(event.target as Element).closest(".edit-sides, .edit-split, .edit-canvas")) onClose();
   };
   return (
-    <main className="editor">
+    <Root className="editor" ref={root as React.Ref<HTMLDivElement>} tabIndex={within ? -1 : undefined} onKeyDown={within ? escape : undefined}>
       <form className="editor-bar" onSubmit={(event) => { event.preventDefault(); void save(opened.may_publish); }}>
         <h1>{isNew ? `New: ${path}` : path}</h1>
         <input aria-label="What changed and why" placeholder="What changed and why" value={message} maxLength={2000}
@@ -113,19 +149,55 @@ function Editor({ path, kind, opened, documents, onChanged }: {
         </section>
       )}
       {draft !== null && changed && <p className="notice">This is the draft you left in this browser.</p>}
+      {kind === "page" && inPlace && !within && <InsertDiagram page={path} documents={documents} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)} />}
       {hasCanvas(kind) ? <DiagramEdit kind={kind} content={draft ?? opened.content} onChange={setContent} />
         : kind === "image" ? <ImagePick path={path} onPick={setContent} />
           : (
             <div className="edit-sides">
               <Suspense fallback={<p className="quiet">Loading the editor…</p>}>
-                <TextEditor content={draft ?? opened.content} label={`The text of ${path}`} plain={kind !== "page"} documents={documents} onChange={setContent} />
+                <TextEditor content={draft ?? opened.content} label={`The text of ${path}`} plain={kind !== "page"} documents={documents} handle={text} onChange={setContent} />
               </Suspense>
               <div className="preview" aria-label="Preview">
-                {kind === "page" ? <PagePreview path={path} content={content} /> : <StoryPreview path={path} title={opened.title} content={content} />}
+                {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} /> : <StoryPreview path={path} title={opened.title} content={content} />}
               </div>
             </div>
           )}
-    </main>
+    </Root>
+  );
+}
+
+const DRAWN = KINDS.filter((info) => editsInPlace(info.kind));
+
+/** Draw a new diagram without leaving the page: it is saved beside the page, and the page gets its embed. */
+function InsertDiagram({ page, documents, onDrawn }: { page: string; documents: readonly DocumentEntry[]; onDrawn: (path: string) => void }) {
+  const inPlace = useContext(DiagramsInPlace);
+  const [open, setOpen] = useState(false);
+  const [kind, setKind] = useState<Kind>("lonely-chart");
+  const [name, setName] = useState("");
+  const [problem, setProblem] = useState("");
+  const folder = folderOf(page);
+  const draw = (event: FormEvent) => {
+    event.preventDefault();
+    const extension = DRAWN.find((info) => info.kind === kind)?.extensions[0] ?? "";
+    const checked = checkPath(`${folder ? `${folder}/` : ""}${name.trim()}${extension}`);
+    if ("problem" in checked) return setProblem(checked.problem);
+    if (documents.some((one) => one.path.toLowerCase() === checked.path.toLowerCase())) return setProblem(`\`${checked.path}\` exists already. Choose another name, or embed it with ![[${checked.path}]].`);
+    setProblem("");
+    inPlace?.open({ path: checked.path, onSaved: () => { onDrawn(checked.path); setOpen(false); setName(""); } });
+  };
+  return (
+    <div className="editor-tools">
+      {!open ? <button type="button" onClick={() => setOpen(true)}><Icon name="plus" />Insert a diagram</button> : (
+        <form onSubmit={draw}>
+          <label>Kind <select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>{DRAWN.map((info) => <option key={info.kind} value={info.kind}>{kindName(info.kind)}</option>)}</select></label>
+          <label>Name <input value={name} onChange={(event) => { setName(event.target.value); setProblem(""); }} required autoFocus spellCheck={false} placeholder="How a payment is authorized" /></label>
+          <button className="primary">Draw it</button>
+          <button type="button" className="quiet-button" onClick={() => { setOpen(false); setProblem(""); }}>Cancel</button>
+          <span className="quiet">Saved in {folder ? <code>{folder}/</code> : "the top folder"}, and embedded where the cursor is, or at the end of the page.</span>
+        </form>
+      )}
+      {problem && <p className="problem" role="alert">{problem}</p>}
+    </div>
   );
 }
 
@@ -138,7 +210,7 @@ function draftAt(key: string): { base: number | null; content: string } | null {
   }
 }
 
-function PagePreview({ path, content }: { path: string; content: string }) {
+function PagePreview({ path, content, turn }: { path: string; content: string; turn: number }) {
   const settled = useDebounced(content, 300);
   const [html, setHtml] = useState("");
   const [error, setError] = useState("");
@@ -149,7 +221,8 @@ function PagePreview({ path, content }: { path: string; content: string }) {
       (reason: Error) => current && setError(reason.message),
     );
     return () => { current = false; };
-  }, [path, settled]);
+    // A diagram of the page was saved in its editor, so the page draws it again.
+  }, [path, settled, turn]);
   return error ? <p className="problem" role="alert">The preview stopped: {error}</p> : <PageBody html={html} />;
 }
 
