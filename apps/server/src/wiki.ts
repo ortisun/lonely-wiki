@@ -89,7 +89,7 @@ export class Wiki {
 
   async read(path: string): Promise<Row> {
     const [document] = await this.db.query(
-      `select d.id, d.path, d.kind, d.title, d.tags, d.deleted, d.current_revision_id as revision, r.content,
+      `select d.id, d.path, d.kind, d.title, d.tags, d.deleted, d.current_revision_id as revision, d.review_on::text as review_on, r.content,
          r.created_at as updated_at, p.name as author, c.message
        from documents d join revisions r on r.id = d.current_revision_id
        join changes c on c.id = r.change_id join principals p on p.id = c.author_id
@@ -227,7 +227,20 @@ export class Wiki {
        and not exists (select 1 from links l join documents s on s.id = l.from_id where l.to_id = d.id and l.from_id <> d.id
          and not exists (select 1 from unnest($1::text[]) h where starts_with(s.path_key, h))) order by d.path_key`, [hidden],
     );
-    return { missing, unlinked };
+    // A page says in its front matter by which day someone reads it again. The ones whose day
+    // passed, or comes within two weeks, wait here, the latest first.
+    const review = await this.db.query<{ path: string; title: string; review_on: string; days: number }>(
+      `select d.path, d.title, d.review_on::text as review_on, (d.review_on - current_date)::int as days from documents d
+       where not d.deleted and d.review_on <= current_date + 14
+       and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h)) order by d.review_on, d.path_key limit 200`, [hidden],
+    );
+    // What nobody changed in a year, and that no day of review covers, may no longer be true.
+    const old = await this.db.query<{ path: string; title: string; kind: Kind; days: number }>(
+      `select d.path, d.title, d.kind, (current_date - r.created_at::date)::int as days from documents d join revisions r on r.id = d.current_revision_id
+       where not d.deleted and d.review_on is null and d.kind not in ('image', 'file') and r.created_at < now() - interval '365 days'
+       and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h)) order by r.created_at, d.path_key limit 50`, [hidden],
+    );
+    return { missing, unlinked, review, old };
   }
 
   async resolver(db: Queries = this.db, sees: Sees = EVERYTHING): Promise<{ resolver: Resolver; byId: Map<number, LiveDocument> }> {
@@ -552,12 +565,12 @@ export class Wiki {
       await tx.query("update edits set content = null, revision_id = $1 where id = $2", [revision?.id, (edit as Row).id]);
       await tx.query("delete from links where from_id = $1", [documentId]);
       await tx.query(
-        `update documents set path = $2, path_key = $3, kind = $4, title = $5, tags = $6, deleted = $7, current_revision_id = $8,
+        `update documents set path = $2, path_key = $3, kind = $4, title = $5, tags = $6, deleted = $7, current_revision_id = $8, review_on = $12::date,
            search = setweight(to_tsvector('simple', $9), 'A') || setweight(to_tsvector('portuguese', $5), 'A')
              || to_tsvector('portuguese', $10) || to_tsvector('english', $10) || to_tsvector('simple', $11)
          where id = $1`,
         [documentId, path, fold(path), kind, title, extraction?.tags ?? [], edit.action === "delete", revision?.id,
-          fold(`${title} ${(extraction?.tags ?? []).join(" ")}`), searchable(extraction?.text), fold(searchable(extraction?.text))],
+          fold(`${title} ${(extraction?.tags ?? []).join(" ")}`), searchable(extraction?.text), fold(searchable(extraction?.text)), extraction?.review ?? null],
       );
       for (const { target, relation } of extraction?.links ?? []) {
         await tx.query("insert into links (from_id, target, relation) values ($1, $2, $3)", [documentId, target, relation]);

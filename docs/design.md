@@ -74,6 +74,8 @@ The code is `apps/web/src/words.ts`, and the Portuguese is `apps/web/src/words.p
 | Sign in, Sign out | Entrar, Sair | owner, editor | dono, editor |
 | Access | Acesso | proposer, reader | proponente, leitor |
 | Graph | Grafo | visitor, agent | visitante, agente |
+| second factor | segundo fator | recovery code | código de recuperação |
+| authenticator app | aplicativo autenticador | phone | celular |
 | Settings | Configurações | Favorite | Favorito |
 | logo, menu | logo, menu | template | modelo |
 
@@ -139,6 +141,32 @@ A template is a document kept in the folder `templates/` at the top of the wiki:
 
 Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit, with **Follow** and **Favorite** among them. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
 
+## Highlights and words that a conversation is about
+
+A reader marks a page as a reader of books marks one, and a doubt is asked where it arises.
+
+*   **Selecting words of a page opens three actions under them:** Highlight, Add a note, Comment. They open under the selection, since a phone shows its own menu above it. Nothing opens for a selection of white space, and a selection of more than 2,000 characters is asked to be shorter.
+*   **Three marks, three shapes,** so that none depends on a color. The highlight of the reader is filled. Words that several people highlighted have a dotted line under them and a small number before them: how many people did. Words that a conversation is about have a solid line.
+*   **A highlight and its note are private.** The box that takes the note says so, and the one that takes a comment says that everyone who reads the page sees it. The two are told apart before the person writes, because a note written as if it were private and then shown would be a betrayal.
+*   **How many, never who.** A passage is underlined for everyone once three people highlighted it (the installation may choose another number, never fewer than two). The box of an underlined passage says how many did, offers **Highlight it too**, and names nobody.
+*   **A mark opens with a click, or with Enter when the keyboard is on it.** The keyboard stops once at each highlight, underlined passage and commented passage. The box takes the keyboard, and Escape closes it and returns the keyboard to the mark.
+*   **The margin lists the highlights of the reader in this page,** each a way to its mark without a pointer. A highlight whose words left the page stays in the list, says so, and can be removed: the note may still matter.
+*   **Highlights,** in the sidebar, is the notebook: every highlight of the person, document by document, with its note. Each one leads to its place in the page.
+*   **A conversation about some words opens with those words,** and **Show in the page** goes to them. When they are no longer in the page, the conversation says so and stays.
+*   **After an `@`, the field of a comment offers the names of the people,** since a name is written whole for the person to be told. The arrows choose, Enter or Tab takes the name, Escape closes the list. A mention is in heavier type in the comment.
+*   Selecting words needs a pointer, a finger, or the caret of the browser. A highlight is in the text of a page: a diagram has none.
+
+## A page that is read again, and how often it is opened
+
+A wiki is trusted while its pages are true, and nobody knows which ones still are. Two small things help.
+
+*   **A page may name the day by which someone reads it again.** **Review**, in the margin, shows the day and lets whoever writes set it, change it or take it away. The day is written in the front matter of the page as `review: 2027-03-01`, so it travels with the page in an export and an agent can set it.
+*   **When the day passes the page says so above its text:** "This page was to be read again by 11 Dec 2026. It may be out of date." A reader is told before reading, and whoever writes has **I read it again** beside the sentence, which sets the next day, six months ahead unless they choose another.
+*   **Setting the day is a change like any other.** It has an author in the history, a proposer proposes it, and whoever follows the page is told. The message of the change says the day.
+*   **Upkeep opens with what waits:** the pages to read again, the latest first, each with how late it is in words and in the color of a warning, then what nobody changed in a year and that no day covers.
+*   **The margin says how many times the document was opened in the last 30 days,** and the upkeep lists the ten opened most and, after 90 days of counting, what nobody opened. Before those 90 days the list says since when the wiki counts, instead of calling every page unread.
+*   **A count, never a name.** No screen says who opened a page, because the wiki does not keep it. The upkeep says so under the lists.
+
 ## Following and notices
 
 A person chooses what they are told about, and reads it in one place.
@@ -149,6 +177,21 @@ A person chooses what they are told about, and reads it in one place.
 *   **What you follow** lists the folders and the documents, each with **Stop following**, and takes a folder by its name or the whole wiki.
 *   **By email** says where the message goes and lets the person turn it off. Without a server of email, or without an email on the access, the screen says so and what to do.
 *   Nobody is told about what they did themselves, about a folder they do not read, or twice about one change.
+
+## The second factor
+
+A person adds the code of an authenticator app to their password, in **Your account**, and types it at the sign-in ([how it is used](sign-in.md#a-second-factor)).
+
+*   **It is offered where the password is.** The part **Second factor** is under the password in **Your account**, and only for someone who has a password: the code is asked after it. It says in one sentence what it protects against.
+*   **One step at a time.** The part shows a sentence and one button. The button opens what it needs: the password, then the QR code and the field for the code. **Cancel** closes it and leaves everything as it was.
+*   **Nothing is on until a code is right.** The wiki cannot know that the app read the key until the app proves it, and a factor that was on before that would lock the person out. The screen says so under the button.
+*   **The QR code is dark on light in both themes,** with a light margin of four modules. A camera reads nothing else, so this is the one place that does not follow the colors of the theme. It is an SVG of the page, 232 pixels wide, and the same key is under it as text in groups of four, for an app that cannot scan, for an app on the phone that shows the page, and for a screen reader. The groups are apart by a margin and not by spaces, so the key is copied whole.
+*   **What is shown once says so.** The recovery codes come in a block of their own, with where to keep them and that the wiki cannot show them again. **I kept them** closes it. The focus goes to the block, since the form that had it is gone.
+*   **Changing the protection asks for proof again.** Turning it on asks for the password, new recovery codes ask for a code, and turning it off asks for both. A browser left open is not enough for any of them. Turning it off is in the color of a deletion, since it removes a protection.
+*   **The sign-in asks one thing at a time.** After the password, the same card shows one field, for the code. **Use a recovery code** changes the field, **Start again** returns to the email and the password, and a sentence says what to do without the phone and without the codes.
+*   **A field for a code** is in the letters of code, offers the keyboard of digits on a phone when only digits fit, and tells the browser that it is a one-time code, so a password manager fills it and nothing remembers it.
+*   **A refusal says which one it is:** a wrong code, a code that was used already, a sign-in that took too long, or too many tries, each with what to do next.
+*   **In Access** the words **Second factor on** are under the email of a person who has it. It is said in words, never by a color or an icon alone.
 
 ## Code, formulas, notes and tasks
 

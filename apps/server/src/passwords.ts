@@ -47,10 +47,13 @@ export class Brake {
   private readonly wrong = new Map<string, { count: number; until: number }>();
   private readonly most: number;
   private readonly now: () => number;
+  private readonly said: string;
 
-  constructor(most = 10, now: () => number = Date.now) {
+  /** `said` is what the refusal says was tried too often, for a brake that is not on passwords. */
+  constructor(most = 10, now: () => number = Date.now, said = "Too many wrong passwords for this email.") {
     this.most = most;
     this.now = now;
+    this.said = said;
   }
 
   /** Count a try before it is checked, so that many at the same time count too. */
@@ -60,7 +63,7 @@ export class Brake {
     const kept = this.wrong.get(key);
     const entry = kept && kept.until > time ? kept : { count: 0, until: time + 15 * 60_000 };
     if (entry.count >= this.most) {
-      throw new WikiError(429, `Too many wrong passwords for this email. Try again in ${Math.ceil((entry.until - time) / 60_000)} minutes.`);
+      throw new WikiError(429, `${this.said} Try again in ${Math.ceil((entry.until - time) / 60_000)} minutes.`);
     }
     entry.count++;
     this.wrong.set(key, entry);

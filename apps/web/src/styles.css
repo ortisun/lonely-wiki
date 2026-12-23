@@ -325,6 +325,58 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .changes p, .results p { margin: 4px 0 0; font-size: 14px; }
 .paths { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
+
+/* A day of review that passed is said in words, and in the color of a warning. */
+.late { color: var(--warning); font-weight: 600; }
+.notice button { min-height: 28px; margin-left: 8px; }
+.results.counted { padding-left: 1.6em; }
+
+/* A passage of a page. The highlight of the reader is filled, what several people highlighted
+   has a dotted line and how many did, and words that a conversation is about have a solid
+   line: three shapes, so that none of them depends on a color. */
+.passages { position: relative; }
+mark.hl { background: none; cursor: pointer; scroll-margin: 96px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+mark.hl-mine { background: var(--mark); }
+mark.hl-popular { text-decoration: underline dotted var(--muted) 2px; text-underline-offset: 0.24em; }
+mark.hl-comment { box-shadow: inset 0 -2px 0 var(--border); }
+mark.hl[data-count]::before { content: attr(data-count); margin-right: 3px; font-size: 0.68em; font-weight: 600; color: var(--muted); vertical-align: super; line-height: 0; }
+mark.hl:hover, mark.hl:focus-visible { background: var(--selected); }
+mark.hl-mine:hover, mark.hl-mine:focus-visible { background: var(--mark); filter: saturate(1.5); }
+.passage-box { position: absolute; z-index: 6; width: min(340px, 100%); padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--floating); box-shadow: var(--shadow); font-size: 14px; line-height: 1.45; }
+.passage-box:focus { outline: none; }
+.passage-box p, .passage-box ul { margin: 0 0 8px; }
+.passage-box ul { padding: 0; list-style: none; }
+.passage-box li { padding: 2px 0; overflow-wrap: anywhere; }
+.passage-box blockquote { margin: 0 0 10px; padding-left: 10px; font-size: 13px; max-height: 5.8em; overflow: hidden; }
+.passage-box label { margin-bottom: 6px; }
+.passage-box .note, .highlights .note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.passage-box .problem { margin: 8px 0 0; }
+.passage-tools { display: flex; flex-wrap: wrap; gap: 6px; width: auto; max-width: 100%; padding: 6px; }
+.passage-tools button { min-height: 32px; padding: 0 10px; border-color: transparent; }
+.passage-tools p { margin: 4px 6px; }
+.mention-area { position: relative; display: block; }
+.mention-area textarea { display: block; margin-top: 5px; font-weight: 400; }
+.mention-area ul { position: absolute; z-index: 7; left: 0; top: 100%; min-width: 200px; max-width: 100%; margin: 4px 0 0; padding: 4px; list-style: none; border: 1px solid var(--line); border-radius: 8px; background: var(--floating); box-shadow: var(--shadow); font-weight: 400; }
+.mention-area li { padding: 6px 10px; border-radius: 5px; cursor: pointer; }
+.mention-area li[aria-selected="true"] { background: var(--selected); }
+.mention { font-weight: 600; }
+.thread .about { margin: 0 0 12px; padding-left: 12px; font-size: 14px; }
+.thread .about .quiet-button { min-height: 24px; padding: 0 8px; margin-left: 6px; }
+.thread .about .quiet { margin-left: 6px; }
+.my-highlights li { padding: 5px 0; }
+.my-highlights li > * { display: block; }
+.my-highlights button { min-height: 0; padding: 0; white-space: normal; text-align: left; font-weight: 400; font-size: inherit; color: var(--text); border-left: 3px solid var(--mark); padding-left: 8px; border-radius: 0; }
+.my-highlights button:hover { background: none; text-decoration: underline; }
+.my-highlights .note { padding-left: 11px; }
+.my-highlights .quiet .quiet-button { display: inline; border: 0; padding: 0; color: var(--accent); }
+.highlights section { margin-top: 32px; }
+.highlights section ul { list-style: none; margin: 0; padding: 0; }
+.highlights section li { padding: 14px 0; border-bottom: 1px solid var(--divider); }
+.highlights blockquote { margin: 0 0 8px; border-left: 3px solid var(--mark); color: var(--text); }
+.highlights blockquote a { color: inherit; text-decoration: none; }
+.highlights blockquote a:hover { text-decoration: underline; }
+.highlights li p { margin: 0 0 6px; }
+.highlights li .quiet-button { min-height: 24px; padding: 0 8px; margin-left: 8px; }
 .edit { margin-top: 32px; }
 .two-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 figure { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
@@ -410,6 +462,12 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
 /* The language of the screens: under who you are in the account, and under the form of the sign-in. */
 .language { margin: 20px 0; }
 .sign-in .language { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--divider); }
+/* The second factor. The QR code is dark on light in both themes: a camera reads nothing else. */
+.qr { display: block; width: 232px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+.secret-key span { display: inline-block; margin-right: 0.6em; }
+.code-field { font-family: var(--mono); letter-spacing: 0.04em; }
+.sign-in code { white-space: nowrap; }
+.recovery-codes { columns: 2; max-width: 340px; }
 
 @media (max-width: 1600px) {
   /* A diagram keeps the width, and what is known of it goes below. */

@@ -234,6 +234,61 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     )`,
   ],
   [
+    // What a person highlights in a page, kept by its words and by the words around them.
+    `create table highlights (
+      id int generated always as identity primary key,
+      document_id int not null references documents,
+      principal_id int not null references principals,
+      quote text not null,
+      prefix text not null default '',
+      suffix text not null default '',
+      note text not null default '',
+      created_at timestamptz not null default now()
+    )`,
+    `create index highlights_document on highlights (document_id)`,
+    `create index highlights_person on highlights (principal_id)`,
+    // The passage that a conversation is about, on its first comment. Without one it is about the whole document.
+    `alter table comments add column quote text`,
+    `alter table comments add column prefix text`,
+    `alter table comments add column suffix text`,
+  ],
+  [
+    // The day by which someone reads a page again, from its front matter.
+    `alter table documents add column review_on date`,
+    // How many times a document was opened on a day. Never who opened it.
+    `create table reads (
+      document_id int not null references documents,
+      day date not null,
+      views int not null default 0,
+      primary key (document_id, day)
+    )`,
+    `create index reads_day on reads (day)`,
+  ],
+  [
+    // The second factor of a person: the key that the authenticator app shares with the wiki.
+    // It is on once a code confirmed it, which a new key waits an hour for, and the last step
+    // used refuses the same code twice.
+    `create table second_factors (
+      principal_id int primary key references principals,
+      secret text not null,
+      started_at timestamptz not null default now(),
+      confirmed_at timestamptz,
+      last_step int
+    )`,
+    `create table recovery_codes (
+      code_hash text primary key,
+      principal_id int not null references principals
+    )`,
+    `create index recovery_codes_of on recovery_codes (principal_id)`,
+    // What a browser holds between the password and the code. It is not a session.
+    `create table tickets (
+      token_hash text primary key,
+      principal_id int not null references principals,
+      expires_at timestamptz not null,
+      forgets_password boolean not null default false
+    )`,
+  ],
+  [
     // A document that a person marked, for the list at the top of their sidebar.
     `create table favorites (
       principal_id int not null references principals,

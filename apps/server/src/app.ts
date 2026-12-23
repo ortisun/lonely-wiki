@@ -8,6 +8,9 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 
 import { Comments, mayComment } from "./comments.ts";
+import { Highlights } from "./highlights.ts";
+import { Reads } from "./reads.ts";
+import { markMentions } from "./mentions.ts";
 import { WikiError } from "./errors.ts";
 import { Favorites } from "./favorites.ts";
 import { zipOf } from "./files.ts";
@@ -25,6 +28,8 @@ import { EVENTS, Webhooks } from "./webhooks.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
 const COOKIE = "lonely_wiki";
+/** The ticket between the password and the code of the second factor. It goes only to the address that takes the code. */
+const TICKET = "lonely_wiki_code";
 const COMING_BACK = "lonely_wiki_sign_in";
 const REFUSED = "lonely_wiki_refused";
 /** What a visitor of a public wiki may ask for. Anything else answers as it does to a stranger. */
@@ -54,9 +59,13 @@ export interface AppOptions {
   mail?: Mail | undefined;
   /** The address of the wiki as a browser opens it, for the links of a message to another program. */
   address?: string | undefined;
+  /** How many people make a passage one that everyone sees underlined. Three when absent. */
+  popular?: number | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address, popular }: AppOptions) {
+  const highlights = new Highlights(wiki.db, popular);
+  const reads = new Reads(wiki.db);
   const hooks = new Webhooks(wiki.db, { address: address ?? "" });
   const comments = new Comments(wiki.db);
   const notices = new Notices(wiki.db);
@@ -128,17 +137,30 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 
   app.post("/api/session", async (c) => {
     const input = z.union([z.object({ token: z.string() }), z.object({ email: z.string().max(254), password: z.string().max(1000) })]).parse(await c.req.json());
-    let token = "token" in input ? input.token.trim() : await principals.signInWithPassword(input);
-    let user = await principals.byToken(token);
-    if (!user && "token" in input) {
-      // An address that came by email, for someone who forgot the password. It works once.
-      const fresh = await principals.useReset(token);
-      if (fresh) [token, user] = [fresh, await principals.byToken(fresh)];
+    let token = "token" in input ? input.token.trim() : "";
+    let user = token ? await principals.byToken(token) : null;
+    if (!user) {
+      // A password, or an address that came by email for someone who forgot it, which works once.
+      const entry = "token" in input ? await principals.useReset(token) : await principals.signInWithPassword(input);
+      if (entry && "ticket" in entry) {
+        // Someone with a second factor has no session yet: the browser holds a ticket for the code.
+        setCookie(c, TICKET, entry.ticket, { httpOnly: true, sameSite: "Strict", path: "/api/session", maxAge: 5 * 60, secure: overHttps(c.req) });
+        return c.json({ second_factor: true }, 202);
+      }
+      if (entry) [token, user] = [entry.session, await principals.byToken(entry.session)];
     }
     if (!user || user.kind !== "person") throw new WikiError(401, "This is not the token of a person with access.");
     const days = "token" in input ? 90 : 30;
     setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * days, secure: overHttps(c.req) });
     return c.json(user);
+  });
+  // The second step, for someone with a second factor: the code of the app, or a recovery code.
+  app.post("/api/session/code", async (c) => {
+    const { code } = z.object({ code: z.string().max(100) }).parse(await c.req.json());
+    const token = await principals.signInWithCode(getCookie(c, TICKET) ?? "", code);
+    deleteCookie(c, TICKET, { path: "/api/session" });
+    setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 30, secure: overHttps(c.req) });
+    return c.json(await principals.byToken(token));
   });
   // Why the last sign-in failed comes in a cookie, so that no link can put words on the screen.
   // The sign-in page also shows whose wiki this is: its name and its logo, and nothing else of it.
@@ -192,7 +214,9 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const bearer = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
     const token = bearer ?? getCookie(c, COOKIE);
     let user = token ? await principals.byToken(token) : null;
-    if (!user && c.req.method === "GET" && FOR_VISITORS.test(c.req.path) && await principals.isPublic()) user = VISITOR;
+    // A visitor reads, and tells the wiki that a page was opened, which says nothing about who opened it.
+    const open = c.req.method === "GET" ? FOR_VISITORS.test(c.req.path) : c.req.method === "POST" && c.req.path === "/api/read";
+    if (!user && open && await principals.isPublic()) user = VISITOR;
     if (!user) throw new WikiError(401, "Sign in first.");
     c.set("user", user);
     c.set("view", new View(wiki, user, await principals.hidden(user)));
@@ -225,6 +249,26 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const token = await principals.setPassword(c.get("user"), input);
     setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * 30, secure: overHttps(c.req) });
     return c.json({});
+  });
+
+  // The second factor of whoever signs in with a password. The secret and the recovery codes are answered once.
+  app.post("/api/account/second-factor/start", async (c) => {
+    const { current } = z.object({ current: z.string().max(1000) }).parse(await c.req.json());
+    // The app lists the code under the name that the person sees in the address of the wiki.
+    return c.json(await principals.startSecondFactor(person(c.get("user")), { current, issuer: new URL(c.req.url).hostname }));
+  });
+  app.post("/api/account/second-factor/confirm", async (c) => {
+    const { code } = z.object({ code: z.string().max(100) }).parse(await c.req.json());
+    return c.json({ recovery_codes: await principals.confirmSecondFactor(person(c.get("user")), code) });
+  });
+  app.post("/api/account/second-factor/off", async (c) => {
+    const input = z.object({ current: z.string().max(1000).optional(), code: z.string().max(100) }).parse(await c.req.json());
+    await principals.turnOffSecondFactor(person(c.get("user")), input);
+    return c.json({});
+  });
+  app.post("/api/account/second-factor/recovery-codes", async (c) => {
+    const { code } = z.object({ code: z.string().max(100) }).parse(await c.req.json());
+    return c.json({ recovery_codes: await principals.renewRecoveryCodes(person(c.get("user")), code) });
   });
 
   app.post("/api/account/mail", async (c) => {
@@ -264,12 +308,21 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const view = c.get("view");
     const document = await view.read(c.req.query("path") ?? "");
     const user = c.get("user");
-    const [links, backlinks, page, origin, follows] = await Promise.all([
+    const [links, backlinks, page, origin, follows, views] = await Promise.all([
       view.outgoing(document.id), document.deleted ? [] : view.backlinks(document.id),
       document.kind === "page" ? view.finder(document.path).then((find) => renderPage(document.content, find)) : null,
       view.origin(document), notices.follows(user, { id: document.id, path: document.path }),
+      // How many times it was opened is for the people of the wiki.
+      user.id === VISITOR.id ? null : reads.of(document.id),
     ]);
-    return c.json({ ...document, ...page, ...origin, links, backlinks, follows, may_publish: mayPublish(user, [document.path]) });
+    return c.json({ ...document, ...page, ...origin, links, backlinks, follows, views, may_publish: mayPublish(user, [document.path]) });
+  });
+  // The screen of a document says that it was opened. The answer of `/api/document` is also
+  // asked by an editor and by each diagram of a page, which are not readings.
+  app.post("/api/read", async (c) => {
+    const { path } = z.object({ path: z.string() }).parse(await c.req.json());
+    await reads.opened(c.get("view"), path);
+    return c.json({});
   });
   app.get("/api/history", async (c) => c.json(await c.get("view").history(c.req.query("path") ?? "")));
   app.get("/api/revisions/:id", async (c) => c.json(await c.get("view").revision(number(c.req.param("id")))));
@@ -288,7 +341,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.get("/api/search", async (c) => c.json(await c.get("view").search(c.req.query("q") ?? "")));
   app.get("/api/close", async (c) => c.json(await meaning?.search(c.req.query("q") ?? "", 10, c.get("view").hidden) ?? []));
   app.get("/api/graph", async (c) => c.json(await c.get("view").graph()));
-  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), comments: await comments.open(c.get("view")), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "", mail: mail?.problem ?? "" }));
+  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), comments: await comments.open(c.get("view")), reading: await reads.summary(c.get("view")), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "", mail: mail?.problem ?? "" }));
   app.get("/api/export", async (c) => c.body(await zipOf(await c.get("view").contents()), 200, {
     "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="wiki-${new Date().toISOString().slice(0, 10)}.zip"`,
   }));
@@ -312,12 +365,35 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 
   app.get("/api/comments", async (c) => {
     const path = c.req.query("path") ?? "";
-    const [list, find] = await Promise.all([comments.of(c.get("view"), path), c.get("view").finder(path)]);
-    return c.json(list.map((one) => ({ ...one, html: renderPage(one.text, find, `c${one.id}`).html })));
+    const [list, find, names] = await Promise.all([comments.of(c.get("view"), path), c.get("view").finder(path), principals.people()]);
+    return c.json(list.map((one) => ({ ...one, html: markMentions(renderPage(one.text, find, `c${one.id}`).html, names) })));
   });
   app.post("/api/comments", async (c) => {
-    const input = z.object({ path: z.string(), text: z.string(), reply_to: z.number().int().nullable().optional() }).parse(await c.req.json());
+    const input = z.object({ path: z.string(), text: z.string(), reply_to: z.number().int().nullable().optional(), passage: PASSAGE.nullable().optional() }).parse(await c.req.json());
     return c.json(await comments.add(c.get("view"), input));
+  });
+  // The names that a comment can mention: the people of the wiki, and never the agents.
+  app.get("/api/people", async (c) => {
+    person(c.get("user"));
+    return c.json(await principals.people());
+  });
+
+  app.get("/api/highlights", async (c) => {
+    const path = c.req.query("path");
+    return c.json(path === undefined ? await highlights.all(c.get("view")) : await highlights.of(c.get("view"), path));
+  });
+  app.post("/api/highlights", async (c) => {
+    const input = PASSAGE.extend({ path: z.string(), note: z.string().optional() }).parse(await c.req.json());
+    return c.json(await highlights.add(c.get("view"), input));
+  });
+  app.post("/api/highlights/:id", async (c) => {
+    const { note } = z.object({ note: z.string() }).parse(await c.req.json());
+    await highlights.note(c.get("user"), number(c.req.param("id")), note);
+    return c.json({});
+  });
+  app.delete("/api/highlights/:id", async (c) => {
+    await highlights.remove(c.get("user"), number(c.req.param("id")));
+    return c.json({});
   });
   app.post("/api/comments/:id/resolve", async (c) => {
     const { resolved } = z.object({ resolved: z.boolean() }).parse(await c.req.json());
@@ -465,6 +541,9 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 function overHttps(request: { url: string; header: (name: string) => string | undefined }): boolean {
   return new URL(request.url).protocol === "https:" || request.header("x-forwarded-proto") === "https";
 }
+
+/** The words of a page that a person chose, and the words around them. */
+const PASSAGE = z.object({ quote: z.string().max(20_000), prefix: z.string().max(200).optional(), suffix: z.string().max(200).optional() });
 
 function number(value: string): number {
   const result = Number(value);

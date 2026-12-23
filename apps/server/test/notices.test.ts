@@ -198,9 +198,9 @@ describe("mail", () => {
     expect(sent).toHaveLength(1);
     const token = /sign-in#(lw_\S+)/.exec(sent[0]?.text ?? "")?.[1] ?? "";
     // Asking for the address changes nothing: the password still opens the wiki.
-    expect(await principals.signInWithPassword({ email: "caio@example.com", password: "a long password of caio" })).toMatch(/^lw_/);
-    const session = await principals.useReset(token);
-    expect((await principals.byToken(session ?? ""))?.name).toBe("Caio Sá");
+    expect(await principals.signInWithPassword({ email: "caio@example.com", password: "a long password of caio" })).toEqual({ session: expect.stringMatching(/^lw_/) });
+    const entry = await principals.useReset(token);
+    expect((await principals.byToken(entry && "session" in entry ? entry.session : ""))?.name).toBe("Caio Sá");
     expect(await principals.useReset(token)).toBeNull();
     await expect(principals.signInWithPassword({ email: "caio@example.com", password: "a long password of caio" })).rejects.toThrow(/wrong/);
     // No more than three in a quarter of an hour for one email.

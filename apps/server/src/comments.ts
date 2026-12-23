@@ -1,7 +1,10 @@
 // What people and agents say about a document, beside it and outside its history. A comment
 // opens a conversation, replies join it, and it stays open until someone resolves it.
+import type { Passage } from "@lonely-wiki/core";
+
 import type { Db } from "./db.ts";
 import { WikiError } from "./errors.ts";
+import { pageText, passageIn } from "./highlights.ts";
 import { type Principal, atLeast } from "./principals.ts";
 import type { View } from "./view.ts";
 
@@ -11,6 +14,8 @@ export interface Comment {
   author: string;
   author_kind: "person" | "agent";
   text: string;
+  /** The words of the page that the conversation is about, on its first comment. */
+  passage: Passage | null;
   created_at: string;
   resolved_by: string | null;
   resolved_at: string | null;
@@ -36,13 +41,13 @@ export class Comments {
   async of(view: View, path: string): Promise<Comment[]> {
     const { id } = await view.read(path);
     const rows = await this.db.query(
-      `select c.id, c.parent_id as parent, p.name as author, p.kind as author_kind, c.author_id, c.text, c.created_at, r.name as resolved_by, c.resolved_at,
+      `select c.id, c.parent_id as parent, p.name as author, p.kind as author_kind, c.author_id, c.text, c.quote, c.prefix, c.suffix, c.created_at, r.name as resolved_by, c.resolved_at,
          exists (select 1 from comments a where a.parent_id = c.id) as answered
        from comments c join principals p on p.id = c.author_id left join principals r on r.id = c.resolved_by
        where c.document_id = $1 order by coalesce(c.parent_id, c.id), c.id`, [id],
     );
-    return rows.map(({ author_id, answered, ...row }) => ({
-      ...row, may_resolve: row.parent === null && mayResolve(view.user, author_id), may_remove: !answered && mayRemove(view.user, author_id),
+    return rows.map(({ author_id, answered, quote, prefix, suffix, ...row }) => ({
+      ...row, passage: quote === null ? null : { quote, prefix: prefix ?? "", suffix: suffix ?? "" }, may_resolve: row.parent === null && mayResolve(view.user, author_id), may_remove: !answered && mayRemove(view.user, author_id),
     }) as Comment);
   }
 
@@ -57,7 +62,11 @@ export class Comments {
     return rows.filter(({ path }) => view.sees(path));
   }
 
-  async add(view: View, input: { path: string; text: string; reply_to?: number | null | undefined }): Promise<{ id: number }> {
+  /**
+   * Comment on a document, answer a comment, or comment on a passage of a page: its words, and
+   * the words around them when the same words are in the page more than once.
+   */
+  async add(view: View, input: { path: string; text: string; reply_to?: number | null | undefined; passage?: { quote: string; prefix?: string | undefined; suffix?: string | undefined } | null | undefined }): Promise<{ id: number }> {
     if (!mayComment(view.user)) throw new WikiError(403, `${view.user.name} reads, and does not comment.`);
     const text = input.text.trim();
     if (!text || text.length > MOST_TEXT) throw new WikiError(400, `A comment needs 1 to ${MOST_TEXT.toLocaleString("en")} characters.`);
@@ -69,9 +78,12 @@ export class Comments {
       if (!row) throw new WikiError(404, `There is no comment ${input.reply_to} on \`${document.path}\`.`);
       parent = row.parent_id ?? row.id;
     }
+    // An answer is about what its conversation is about.
+    const passage = input.passage && !parent ? passageIn((await pageText(view, document.path)).text, document.path, input.passage) : null;
     const saved = await this.db.transaction(async (tx) => {
       const [row] = await tx.query<{ id: number }>(
-        "insert into comments (document_id, parent_id, author_id, text) values ($1, $2, $3, $4) returning id", [document.id, parent, view.user.id, text],
+        "insert into comments (document_id, parent_id, author_id, text, quote, prefix, suffix) values ($1, $2, $3, $4, $5, $6, $7) returning id",
+        [document.id, parent, view.user.id, text, passage?.quote ?? null, passage?.prefix ?? null, passage?.suffix ?? null],
       );
       // An answer to a conversation that was closed opens it again, or nobody would see it.
       if (parent) await tx.query("update comments set resolved_at = null, resolved_by = null where id = $1", [parent]);
