@@ -297,6 +297,32 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       primary key (principal_id, document_id)
     )`,
   ],
+  [
+    // A group of people and agents, which a rule names as it names one of them.
+    `create table groups (
+      id int generated always as identity primary key,
+      name text not null,
+      name_key text not null unique
+    )`,
+    `create table group_members (
+      group_id int not null references groups on delete cascade,
+      principal_id int not null references principals,
+      primary key (group_id, principal_id)
+    )`,
+    `create index group_members_of on group_members (principal_id)`,
+    // A rule is about a folder or about one document, which it follows when the document moves.
+    // It says who reads there (`read`, a closed folder) or who changes there (`write`).
+    `alter table closed_folders add column mode text not null default 'read' check (mode in ('read', 'write'))`,
+    `alter table closed_folders add column document_id int unique references documents`,
+    `alter table closed_folders alter column folder drop not null`,
+    `alter table closed_folders alter column folder_key drop not null`,
+    `alter table closed_folders add constraint closed_folders_about check ((folder_key is null) <> (document_id is null))`,
+    `create table folder_groups (
+      folder_id int not null references closed_folders on delete cascade,
+      group_id int not null references groups on delete cascade,
+      primary key (folder_id, group_id)
+    )`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

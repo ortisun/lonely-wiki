@@ -11,7 +11,7 @@ import { contentOf } from "./files.ts";
 import { mermaidOf } from "./markdown.ts";
 import { merge } from "./merge.ts";
 import { mermaidProblem } from "./mermaid.ts";
-import { type Principal, atLeast, requireRole } from "./principals.ts";
+import { type Principal, atLeast, covers, requireRole } from "./principals.ts";
 import type { Stories, StoryResult } from "./stories.ts";
 import { Files } from "./store.ts";
 
@@ -93,8 +93,9 @@ export class Wiki {
          r.created_at as updated_at, p.name as author, c.message
        from documents d join revisions r on r.id = d.current_revision_id
        join changes c on c.id = r.change_id join principals p on p.id = c.author_id
-       where d.path_key = any($1) order by d.deleted, d.id desc limit 1`,
-      [[fold(path), fold(`${path}.md`)]],
+       where d.path_key = any($1) order by d.deleted, d.path_key <> $2, d.id desc limit 1`,
+      // The path as it was asked comes before the same path with `.md`, when the wiki has both.
+      [[fold(path), fold(`${path}.md`)], fold(path)],
     );
     if (document) return (await this.files.rows([document], "content"))[0] as Row;
     // A document that moved answers at the path it had.
@@ -536,6 +537,9 @@ export class Wiki {
     if (!change) throw new WikiError(409, `The change ${id} is not waiting for a decision.`);
     const edits = await tx.query<Edit & { id: number }>("select * from edits where change_id = $1 order by id", [id]);
     const results = await this.examine(tx, edits, sees);
+    // Whoever publishes or approves is one of those who change every document of it, where it is now too.
+    const kept = protectedAmong(decider, results.flatMap(({ edit, document }) => [edit.path, edit.new_path ?? edit.path, document?.path ?? edit.path]));
+    if (kept !== undefined) throw new WikiError(403, `Only some people change \`${kept}\`. One of them decides.`);
     refuse(results.map(({ report }) => report));
     // Free the paths first, so that two documents can exchange theirs in one change.
     const moving = results.flatMap(({ edit, document }) => (document && edit.new_path ? [document.id] : []));
@@ -683,14 +687,23 @@ function requireReviewer(person: Principal): void {
   if (person.kind !== "person") throw new WikiError(403, "A person decides a proposal, not an agent.");
 }
 
+/** The first of some paths that only some people change, and this one is not among them. */
+export function protectedAmong(person: Principal, paths: readonly string[]): string | undefined {
+  return paths.find((path) => person.protected.some((rule) => covers(rule, fold(path))));
+}
+
 export function mayPublish(author: Principal, paths: readonly string[]): boolean {
+  if (protectedAmong(author, paths) !== undefined) return false;
   if (atLeast(author, "editor")) return true;
   return atLeast(author, "proposer") && paths.length > 0 && paths.every((path) =>
     author.publish_under.some((folder) => fold(`${folderOf(path)}/`).startsWith(fold(folder))));
 }
 
 function requirePublish(author: Principal, edits: readonly Edit[]): void {
-  if (mayPublish(author, edits.flatMap(({ path, new_path }) => (new_path ? [path, new_path] : [path])))) return;
+  const paths = edits.flatMap(({ path, new_path }) => (new_path ? [path, new_path] : [path]));
+  if (mayPublish(author, paths)) return;
+  const kept = protectedAmong(author, paths);
+  if (kept !== undefined) throw new WikiError(403, `Only some people change \`${kept}\`. Propose the change instead.`);
   const where = author.publish_under.length ? `only under ${author.publish_under.join(", ")}` : "nowhere without a review";
   throw new WikiError(403, `${author.name} may publish ${where}. Propose the change instead.`);
 }
