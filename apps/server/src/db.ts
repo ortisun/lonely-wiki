@@ -252,6 +252,18 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     `alter table comments add column prefix text`,
     `alter table comments add column suffix text`,
   ],
+  [
+    // The day by which someone reads a page again, from its front matter.
+    `alter table documents add column review_on date`,
+    // How many times a document was opened on a day. Never who opened it.
+    `create table reads (
+      document_id int not null references documents,
+      day date not null,
+      views int not null default 0,
+      primary key (document_id, day)
+    )`,
+    `create index reads_day on reads (day)`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {
