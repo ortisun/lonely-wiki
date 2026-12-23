@@ -38,6 +38,8 @@ export function useLocation(): { pathname: string; search: URLSearchParams; hash
 // One listener serves every link, those that React draws and those inside a page or a diagram.
 document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  // Before the screens start, a link of the page that the server drew is the browser's.
+  if (!listeners.size) return;
   const anchor = (event.target as Element).closest("a");
   const href = anchor?.getAttribute("href") ?? anchor?.getAttributeNS("http://www.w3.org/1999/xlink", "href");
   // A link that saves a file is the business of the browser, not a screen of the wiki.

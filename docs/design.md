@@ -139,7 +139,7 @@ A template is a document kept in the folder `templates/` at the top of the wiki:
 
 ## A document
 
-Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit, with **Follow** and **Favorite** among them. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
+Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit, with **Follow** and **Favorite** among them, and the last of them Print ([on paper](#on-paper)). The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
 
 ## Highlights and words that a conversation is about
 
@@ -175,6 +175,30 @@ A wiki is trusted while its pages are true, and nobody knows which ones still ar
 *   **Removing a group asks once more, in the row, with a button that names the group,** and says what stays: "The rules that name it stay, without it." Removing a rule does not ask, since adding it again is one form.
 *   **A page under a rule says so beside its author,** with a lock: "Only some people read this", "Only some people change this". It does not say who; the owner gets **See the rule**, which opens **Access**.
 *   **Where a person may not publish, the screens offer what they can do.** The editor has **Propose** in place of **Publish**, and a proposal that someone else decides says "Only some people change `path`. One of them decides this proposal." in place of the buttons, so nobody presses a button to learn that it is refused.
+
+## Before the screens start
+
+A public page arrives with its text already in it ([how](architecture.md#what-a-reader-without-scripts-gets)), and the screens draw over it a moment later. What a person sees in that moment follows these rules:
+
+*   **Everything is where it will be.** The name and the logo that the owner gave the wiki (or "lonely-wiki" and the mark), the folders and the file, the title, the line under it and the text are in the same elements, with the same classes, as the screen of a document. The line of the actions is empty and as tall as one row of them, 51 pixels, so the text does not move when the actions arrive.
+*   **Nothing is there that does nothing.** There is no search field, no list of documents and no button before the script that makes them work. A reader without scripts sees one quiet sentence in the sidebar, which says that the list, the search and the diagrams need JavaScript.
+*   **A figure is a line that leads to it.** A diagram or a story is its title, as a link to its document, and its kind. It has the frame of a figure, so the reader knows that something is drawn there.
+*   **The theme is the one of the system.** The choice of a person is kept in the browser and only a script reads it, so before the script the page follows `prefers-color-scheme`. Both blocks of dark tokens in `styles.css` hold the same values, and a test compares them.
+
+Two things still change when the screens start. A person who is signed in sees the actions fill the line, and on a phone, where they need three rows, the text goes down once. A person who chose a theme that is not the one of the system sees the system's first.
+
+## On paper
+
+Every document prints, from the menu of the browser or from **Print**, the last of the actions of a document. The button opens the print dialog of the browser, where "Save as PDF" makes the PDF. It is there for a visitor too, since printing changes nothing.
+
+*   **Paper is light.** The dark tokens are inside `@media screen`, so a sheet never gets a dark ground, which would spend ink and read badly.
+*   **What cannot be pressed is left out:** the sidebar, the actions, the buttons, the Menu button of a phone, the form of a comment and the column at the right. The comments themselves are printed, since they are text.
+*   **The text has the whole width** of the sheet, between margins of 18 and 16 millimeters.
+*   **What is one thing stays whole** where the browser allows it: a figure, an image, a row of a table, a block of code, a formula, a quotation, a comment. A heading stays with what it heads, and the head of a table returns on each sheet.
+*   **Nothing is cut at the side.** A long line of code wraps and a wide table is a table again, since paper does not scroll.
+*   **An outside link says its address** after its words, smaller and quieter, because paper follows no link. A link whose words are its address says it once. A link inside the wiki stays as its words: the address would only repeat the title.
+*   **A lonely-chart story is a line** that says where it plays. It is a frame that moves, and one still picture of it would tell little.
+*   **A diagram is drawn for paper first.** A diagram is drawn for its theme. In the dark theme, **Print** draws the page in the light one, waits for each diagram, opens the dialog, and returns to the dark theme when the dialog closes. Printed from the menu of the browser instead, there is no time to draw again: a diagram keeps the dark ground on which it reads, and a draw.io diagram, whose frame the wiki cannot ask for its ground, is a line that names the button.
 
 ## Following and notices
 

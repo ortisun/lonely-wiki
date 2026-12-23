@@ -6,9 +6,10 @@ import "katex/dist/katex.min.css";
 import "./styles.css";
 import { folderOf } from "@lonely-wiki/core/kinds";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
-import { ApiError, type Change, type DocumentEntry, type Me, type Notice, get, post, remove } from "./api.ts";
+import { ApiError, type Change, type DocumentEntry, type Me, type Notice, get, post, query, remove } from "./api.ts";
 import { Brand } from "./brand.tsx";
 import { ChangeScreen, ChangesScreen } from "./changes.tsx";
 import { InPlaceDiagrams } from "./diagrams/dialog.tsx";
@@ -20,7 +21,7 @@ import { FavoriteList, Favorites } from "./favorites.tsx";
 import { GraphScreen } from "./graph.tsx";
 import { HistoryScreen } from "./history.tsx";
 import { FilesScreen } from "./files.tsx";
-import { setWikiName, useApi } from "./hooks.ts";
+import { ahead, forget, setWikiName, taken, useApi } from "./hooks.ts";
 import { Icon, type IconName, KindMark } from "./icons.tsx";
 import { AccountScreen, SignIn } from "./account.tsx";
 import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-screens.tsx";
@@ -33,10 +34,12 @@ import { SettingsScreen } from "./settings.tsx";
 import { language, t } from "./words.ts";
 
 function App() {
-  const [me, setMe] = useState<Me | null>(null);
-  const [state, setState] = useState<"loading" | "out" | "in" | "failed">("loading");
+  const [me, setMe] = useState<Me | null>(() => taken<Me>("/me"));
+  const [state, setState] = useState<"loading" | "out" | "in" | "failed">(me ? "in" : "loading");
   const { pathname, search } = useLocation();
   useEffect(() => {
+    // The answer that came before the screens started says the name of the wiki too.
+    if (me) return setWikiName(me.wiki.name);
     get<Me>("/me").then((user) => { setWikiName(user.wiki.name); setMe(user); setState("in"); },
       (error: Error) => setState(error instanceof ApiError && error.status === 401 ? "out" : "failed"));
   }, []);
@@ -229,4 +232,25 @@ function Branch({ folder, current }: { folder: Folder; current: string }) {
   );
 }
 
-createRoot(document.getElementById("app") as HTMLElement).render(<App />);
+/**
+ * Start the screens. A public wiki sends a document already drawn, for whoever runs no script.
+ * That drawing stays on the screen until the screens have what they need to draw the same
+ * document whole, and they take its place in one step: nothing blinks and nothing moves.
+ */
+async function start(): Promise<void> {
+  const place = document.getElementById("app") as HTMLElement;
+  const drawn = place.querySelector<HTMLElement>("[data-prepared]");
+  if (!drawn) {
+    createRoot(place).render(<App />);
+    return;
+  }
+  const [section, rest] = split(location.pathname);
+  // The same questions that the first screen asks: who reads, the list, and the document.
+  const reached = await ahead("/me", "/documents", query("/document", { path: section === "w" ? rest : drawn.dataset.prepared ?? "" }));
+  // A wiki that does not answer leaves the text that came with the page, which is still read.
+  if (!reached) return;
+  flushSync(() => createRoot(place).render(<App />));
+  forget();
+}
+
+void start();

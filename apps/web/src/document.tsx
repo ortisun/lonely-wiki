@@ -13,6 +13,7 @@ import { FollowButton } from "./notices.tsx";
 import { MyHighlights, PassageLayer } from "./passages.tsx";
 import { ReviewPanel, calendarDay, isDue } from "./review.tsx";
 import { editUrl, go, historyUrl, pageUrl } from "./router.tsx";
+import { printOnPaper } from "./theme.ts";
 import { plural, rich, t } from "./words.ts";
 
 export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; onChanged: () => void }) {
@@ -71,6 +72,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
               <button className="quiet-button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? null : "move")}><Icon name="move" />{t("Move")}</button>
               <button className="quiet-button" aria-expanded={panel === "delete"} onClick={() => setPanel(panel === "delete" ? null : "delete")}><Icon name="trash" />{t("Delete")}</button>
             </>}
+            <button className="quiet-button" onClick={() => void printOnPaper()}><Icon name="print" />{t("Print")}</button>
           </div>
           {panel === "review" ? <ReviewPanel document={shown} onClose={() => setPanel(null)} onChanged={() => { reload(); onChanged(); }} />
             : panel && <ChangePath key={panel} action={panel} document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
