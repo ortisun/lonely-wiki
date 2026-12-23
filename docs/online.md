@@ -57,6 +57,19 @@ docker compose start wiki
 
 Restoring replaces what the database has. When the file does not fit, nothing changes.
 
+## Send email
+
+With a server of email, the wiki writes to whoever follows something, sends the address of a new person, and lets someone who forgot the password ask for a new address. Any provider of SMTP works. Write in `.env`:
+
+```bash
+SMTP_URL=smtps://user:password@mail.example.com      # smtps:// is TLS from the start, on port 465; smtp:// with port 587 starts plain and upgrades
+MAIL_FROM=Wiki <wiki@example.com>
+```
+
+Then `docker compose up -d wiki`. The log no longer says `the wiki sends no email`. To try it, give access to a person with your own email and leave the box to send checked.
+
+A character of the password that is not a letter or a digit is written as in an address: `@` is `%40`, `:` is `%3A`. When a message fails, **Upkeep** shows why.
+
 ## Keep the files in a bucket
 
 Images and attachments are in the database unless you name a bucket. With many of them, a bucket keeps the database small and its copies fast. Any service that speaks the language of S3 works.
@@ -107,6 +120,7 @@ The wiki changes its tables by itself when it starts. To go back to the version 
 | `password authentication failed` in the log | PostgreSQL keeps the password of its first start. Put that one back in `.env` |
 | A picture does not open, and the wiki says `The storage of files … answered 403` | The key does not read the bucket, or `FILES_REGION` is not the region of the bucket. The message carries what the service answered |
 | The wiki says `The storage of files … does not have this file any more` | The object was deleted in the bucket. Put it back from the copy of the bucket, under the same name |
+| **Upkeep** says `The email was not sent` | The reason follows it. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
 | You lost your password | `docker compose exec wiki node apps/server/src/main.ts --new-owner-address` writes a new address for the owner |
 
 ## Build somewhere else

@@ -16,7 +16,31 @@ export interface Me {
   meaning: boolean;
   /** Whether people sign in with an identity provider. */
   provider: boolean;
+  /** Whether the installation sends email, and whether this person wants it for what they follow. */
+  sends_mail: boolean;
+  mail: "each" | "off";
+  /** The language of the messages of the wiki to this person. */
+  language: "en" | "pt";
 }
+/** What a person was told: someone changed, proposed, decided or commented something they follow. */
+export interface Notice {
+  id: number;
+  kind: "change" | "review" | "approved" | "rejected" | "comment" | "reply";
+  created_at: string;
+  read: boolean;
+  path: string | null;
+  title: string | null;
+  /** How many other documents of the same change the person follows. */
+  more: number;
+  change_id: number | null;
+  message: string | null;
+  note: string | null;
+  /** The start of the comment, for a notice about one. */
+  text: string | null;
+  by: string;
+}
+/** What a person follows. A folder ends with `/`, and the empty one is the whole wiki. */
+export interface Following { documents: { id: number; path: string; title: string }[]; folders: string[] }
 export interface DocumentEntry { id: number; path: string; kind: Kind; title: string; tags: string[]; updated_at: string; author: string; current_revision_id: number }
 export interface OutgoingLink { target: string; relation: string; path: string | null; title: string | null; kind: Kind | null }
 export interface Backlink { path: string; title: string; kind: Kind; relations: string[] }
@@ -28,6 +52,8 @@ export interface WikiDocument extends Omit<DocumentEntry, "current_revision_id">
   links: OutgoingLink[];
   backlinks: Backlink[];
   may_publish: boolean;
+  /** Whether the reader follows the document itself, and the nearest folder they follow that holds it. */
+  follows: { document: boolean; folder: string | null };
   /** Who wrote the document first, and when. */
   created_at: string;
   created_by: string;

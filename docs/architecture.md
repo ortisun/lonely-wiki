@@ -17,6 +17,7 @@ flowchart LR
 | `packages/core` | What a document says, by kind: its title, words, links, tags and problems. It also checks paths and finds what a link names. It reads no file and no database |
 | `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
+| `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
 | `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
@@ -66,6 +67,33 @@ The mirror in git, the database and the model of the search by meaning hold the 
 ## Comments
 
 A comment belongs to a document, not to one of its versions, and follows it when it moves. The first one opens a conversation; an answer to a resolved one opens it again. Whoever reads a document as a person may comment on it, and an agent needs the role proposer. Its author or an editor resolves it. The text is Markdown drawn by the same code as a page, so raw HTML stays text. Comments do not go in the export or in the mirror.
+
+## Who is told
+
+A person follows a document, a folder or the whole wiki (`notices.ts`). After a change is published, proposed or refused, and after a comment, the wiki writes a notice for each person it concerns:
+
+```mermaid
+flowchart LR
+  wiki[wiki.ts<br/>a change is saved] -->|onChange| notices[notices.ts]
+  comments[comments.ts<br/>a comment is saved] -->|onAdded| notices
+  notices -->|one row a person| table[(notices)]
+  table --> screen[Notices, in the wiki]
+  table --> mail[mail.ts<br/>one message with what gathered]
+  mail -->|SMTP| server([the server of email of the installation])
+```
+
+| What happens | Who is told |
+|---|---|
+| A change is published | Whoever follows one of its documents, a folder above it or the whole wiki: one notice for the change, with how many other documents |
+| A change is proposed | Of those, the people who decide it: editors and the owner |
+| A proposal is published or refused by someone else | Its author |
+| A comment | Whoever follows the document, and the author of the comment it answers |
+
+*   Never the person who did it, never an agent, and never someone about a folder they do not read. The list is filtered again when it is read, since a folder can be closed afterwards.
+*   Whoever creates a document follows it. A change that creates more than 20 documents, such as an import, makes nobody follow them.
+*   The notice is written after the change is saved. If writing it fails, the change stays saved and the error goes to the log.
+*   **Email** (`mail.ts`) is off until the installation names a server. A notice waits five minutes for others, so ten saves are one message, in the language of the screens of the person. What the person read in the wiki meanwhile is not sent. A message that fails is tried again at the next turn, and **Upkeep** says why it failed. The same module sends the address of a new person and the address for someone who forgot the password, which works once and for half an hour.
+*   The password of the server of email is in `SMTP_URL`, in the environment, and is never written to the log or to the database.
 
 ## Two edits at the same time
 

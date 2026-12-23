@@ -35,6 +35,13 @@ export const config = {
     ? { url: process.env.EMBEDDINGS_URL, model: process.env.EMBEDDINGS_MODEL, key: process.env.EMBEDDINGS_KEY } : undefined,
   drawio: process.env.DRAWIO_URL,
   /**
+   * The server that sends the email of the wiki, such as `smtps://user:password@mail.example.com`,
+   * and who the messages come from. Both, or the wiki sends no email.
+   */
+  mail: process.env.SMTP_URL && process.env.MAIL_FROM
+    // A notice waits some minutes for others, so that ten saves are one message.
+    ? { url: process.env.SMTP_URL, from: process.env.MAIL_FROM, wait: Math.max(0, Number(process.env.MAIL_WAIT_MINUTES ?? 5) || 0) * 60_000 } : undefined,
+  /**
    * A bucket for the bytes of images and files, of S3 or of a service that speaks its language:
    * the address that reaches the bucket, the region (`auto` for R2) and a key that reads and
    * writes it. All three of address, key and secret, or the bytes stay in the database.

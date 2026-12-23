@@ -4,6 +4,7 @@ import { createApp } from "../src/app.ts";
 import { config } from "../src/config.ts";
 import { openDb } from "../src/db.ts";
 import { GUIDES } from "../src/guides.ts";
+import { Mail, type Message } from "../src/mail.ts";
 import { Brake, fingerprint, matches } from "../src/passwords.ts";
 import { Principals } from "../src/principals.ts";
 import { Stories } from "../src/stories.ts";
@@ -52,6 +53,78 @@ describe("passwords", () => {
     brake.take("leo@x.test");
     now = 15 * 60_000 + 1;
     brake.take("ana@x.test");
+  });
+});
+
+describe("following and email, over HTTP", () => {
+  it("follows, lists the notices, and counts them for the sidebar", async () => {
+    const owner = (await enter({ token: ownerToken })).cookie;
+    const { token } = await (await ask("POST", "/api/access", owner, { name: "Bia Reis", kind: "person", role: "editor", email: "bia@x.test" })).json();
+    const bia = (await enter({ token })).cookie;
+    await ask("POST", "/api/changes", owner, { message: "Start", publish: true, edits: [{ action: "write", path: "concepts/Clearing.md", content: "a" }] });
+    expect((await ask("POST", "/api/follow", bia, { folder: "concepts", on: true })).status).toBe(200);
+    const read = async (cookie: string) => (await ask("GET", "/api/document?path=concepts/Clearing.md", cookie)).json();
+    expect((await read(bia)).follows).toEqual({ document: false, folder: "concepts/" });
+    expect((await read(owner)).follows).toEqual({ document: true, folder: null });
+    await ask("POST", "/api/changes", owner, { message: "More", publish: true, edits: [{ action: "write", path: "concepts/Clearing.md", content: "b", base_revision: (await read(owner)).revision }] });
+    expect(await (await ask("GET", "/api/me", bia)).json()).toMatchObject({ notices: 1, sends_mail: false, mail: "each", language: "en" });
+    const [notice] = await (await ask("GET", "/api/notices", bia)).json();
+    expect(notice).toMatchObject({ kind: "change", path: "concepts/Clearing.md", by: "owner", message: "More", read: false });
+    await ask("POST", "/api/notices/read", bia, { ids: [notice.id] });
+    expect((await (await ask("GET", "/api/me", bia)).json()).notices).toBe(0);
+    expect(await (await ask("GET", "/api/following", bia)).json()).toEqual({ documents: [], folders: ["concepts/"] });
+    await ask("POST", "/api/follow", bia, { path: "concepts/Clearing.md", on: true });
+    await ask("POST", "/api/follow", bia, { folder: "concepts", on: false });
+    expect((await read(bia)).follows).toEqual({ document: true, folder: null });
+    await ask("POST", "/api/account/language", bia, { language: "pt" });
+    await ask("POST", "/api/account/mail", bia, { mail: "off" });
+    expect(await (await ask("GET", "/api/me", bia)).json()).toMatchObject({ mail: "off", language: "pt" });
+    // A visitor has no account, so it follows nothing.
+    await ask("POST", "/api/visitors", owner, { on: true });
+    expect((await ask("POST", "/api/follow", "", { folder: "", on: true })).status).toBe(401);
+  });
+
+  it("says that it sends no email when the installation named no server", async () => {
+    expect((await ask("POST", "/api/forgot", "", { email: "bia@x.test" })).status).toBe(404);
+    expect(await (await ask("GET", "/api/sign-in")).json()).toMatchObject({ mail: false });
+    const owner = (await enter({ token: ownerToken })).cookie;
+    expect((await ask("POST", "/api/access", owner, { name: "Bia Reis", kind: "person", role: "editor", email: "bia@x.test", send: true })).status).toBe(409);
+  });
+
+  it("sends the address of a new person, and one for who forgot the password", async () => {
+    const sent: Message[] = [];
+    const db = await openDb({});
+    principals = new Principals(db);
+    let failing = false;
+    const mail = new Mail(db, principals, {
+      address: base, wait: 0,
+      send: async (message) => { if (failing) throw new Error("The server of email refused the message."); sent.push(message); },
+    });
+    app = createApp({ wiki: new Wiki(db, new Stories({ cache: mkdtempSync(join(tmpdir(), "lw-test-")) })), principals, web: "/nowhere", mail });
+    const owner = (await enter({ token: (await principals.ownerToken(false)) as string })).cookie;
+    const made = await (await ask("POST", "/api/access", owner, { name: "Bia Reis", kind: "person", role: "editor", email: "bia@x.test", send: true })).json();
+    expect(made).toMatchObject({ sent: true });
+    const first = /sign-in#(lw_\S+)/.exec(sent[0]?.text ?? "")?.[1];
+    expect(first).toBe(made.token);
+    const bia = (await enter({ token: first })).cookie;
+    expect((await ask("POST", "/api/account", bia, { password: good })).status).toBe(200);
+    expect((await enter({ token: first })).status).toBe(401);
+
+    for (const email of ["bia@x.test", "nobody@x.test"]) expect(await (await ask("POST", "/api/forgot", "", { email })).json()).toEqual({});
+    expect(sent).toHaveLength(2);
+    const again = /sign-in#(lw_\S+)/.exec(sent[1]?.text ?? "")?.[1];
+    const back = await enter({ token: again });
+    expect(back.body).toMatchObject({ name: "Bia Reis" });
+    expect(await (await ask("GET", "/api/me", back.cookie)).json()).toMatchObject({ has_password: false, sends_mail: true });
+    expect((await enter({ token: again })).status).toBe(401);
+    expect((await enter({ email: "bia@x.test", password: good })).status).toBe(401);
+
+    // A message that fails leaves the address with the owner, who gives it another way.
+    failing = true;
+    const { principal } = made as { principal: { id: number } };
+    const renewed = await (await ask("POST", `/api/access/${principal.id}/renew`, owner, { send: true })).json();
+    expect(renewed).toMatchObject({ sent: false, mail_problem: "The server of email refused the message." });
+    expect((await enter({ token: renewed.token })).body).toMatchObject({ name: "Bia Reis" });
   });
 });
 

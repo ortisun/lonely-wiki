@@ -24,6 +24,8 @@ const MOST_TEXT = 10_000;
 export const mayComment = (user: Principal): boolean => user.kind === "person" || atLeast(user, "proposer");
 
 export class Comments {
+  /** Called after a comment is saved, for whoever tells people about it. */
+  onAdded: (id: number) => Promise<void> = async () => undefined;
   private readonly db: Db;
 
   constructor(db: Db) {
@@ -67,7 +69,7 @@ export class Comments {
       if (!row) throw new WikiError(404, `There is no comment ${input.reply_to} on \`${document.path}\`.`);
       parent = row.parent_id ?? row.id;
     }
-    return this.db.transaction(async (tx) => {
+    const saved = await this.db.transaction(async (tx) => {
       const [row] = await tx.query<{ id: number }>(
         "insert into comments (document_id, parent_id, author_id, text) values ($1, $2, $3, $4) returning id", [document.id, parent, view.user.id, text],
       );
@@ -75,6 +77,12 @@ export class Comments {
       if (parent) await tx.query("update comments set resolved_at = null, resolved_by = null where id = $1", [parent]);
       return row as { id: number };
     });
+    try {
+      await this.onAdded(saved.id);
+    } catch (error) {
+      console.error(`The notices of the comment ${saved.id} were not written:`, error);
+    }
+    return saved;
   }
 
   async resolve(view: View, id: number, resolved: boolean): Promise<void> {

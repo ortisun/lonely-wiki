@@ -262,6 +262,23 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .editor-tools .attach > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .editor-tools .attach:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* What a person was told. One that was not read has a mark at its side and heavier words. */
+.notices { list-style: none; padding: 0; margin: 16px 0 32px; border-top: 1px solid var(--divider); }
+.notices li { position: relative; padding: 12px 0 12px 18px; border-bottom: 1px solid var(--divider); }
+.notices li p { margin: 0; }
+.notices li p + p { margin-top: 2px; }
+.notices .unread::before { content: ""; position: absolute; left: 2px; top: 21px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.notices .unread > p:first-child { font-weight: 500; }
+.notice-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13.5px; }
+.notice-line .quiet-button { min-height: 26px; padding: 0 8px; font-size: 13px; color: var(--muted); }
+.following { list-style: none; padding: 0; margin: 12px 0 16px; border-top: 1px solid var(--divider); }
+.following li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; border-bottom: 1px solid var(--divider); }
+.following .quiet-button { min-height: 28px; padding: 0 8px; color: var(--muted); }
+.follow-folder { grid-template-columns: minmax(160px, 320px) auto auto; align-items: end; justify-content: start; margin-bottom: 32px; }
+.choices legend { padding: 0; margin-bottom: 6px; }
+.toolbar [aria-pressed="true"] { color: var(--accent); }
+@media (max-width: 560px) { .follow-folder { grid-template-columns: 1fr; } }
+
 /* A file that is not an image: what it is, and a way to save it. */
 .file-card { display: flex; align-items: center; gap: 12px; max-width: 560px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .file-mark { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 6px; background: var(--side); color: var(--muted); }

@@ -2,7 +2,7 @@
 
 ## Built
 
-Stories that play inside a page, in the embedded player of lonely-chart, and tell any drawing of the wiki; pages, six kinds of diagram and image, and attachments such as PDF and spreadsheets, with versions, comparison and restoring, each diagram edited over the page that shows it; Mermaid diagrams of every kind, as documents and inside the text of a page; colored code, formulas, notes at the foot and tasks in a page; who created each document and who edited it last; proposals and review, joined with what changed meanwhile; links, typed relations, links back, the graph and upkeep; search in Portuguese and English, and by meaning with a model of your own; access for people with a password or an identity provider, and for agents by token; reading without signing in, when the owner allows it; folders closed to everyone but some; comments; the bytes of images and files in a bucket of S3, R2 or a service like them, when the installation names one; export, import and a mirror in git; the tools for agents; the installation on a server, with HTTPS and backups; the screens in English and in Brazilian Portuguese, chosen by the browser and changed by each person.
+Stories that play inside a page, in the embedded player of lonely-chart, and tell any drawing of the wiki; pages, six kinds of diagram and image, and attachments such as PDF and spreadsheets, with versions, comparison and restoring, each diagram edited over the page that shows it; Mermaid diagrams of every kind, as documents and inside the text of a page; colored code, formulas, notes at the foot and tasks in a page; who created each document and who edited it last; proposals and review, joined with what changed meanwhile; links, typed relations, links back, the graph and upkeep; search in Portuguese and English, and by meaning with a model of your own; access for people with a password or an identity provider, and for agents by token; reading without signing in, when the owner allows it; folders closed to everyone but some; comments; following a document, a folder or the whole wiki, with notices in the wiki and by email; an address by email for a new person and for a forgotten password; the bytes of images and files in a bucket of S3, R2 or a service like them, when the installation names one; export, import and a mirror in git; the tools for agents; the installation on a server, with HTTPS and backups; the screens in English and in Brazilian Portuguese, chosen by the browser and changed by each person.
 
 ## Next
 
@@ -15,7 +15,8 @@ Nothing is promised. What use shows comes next: the first weeks with real pages 
 *   An image or a file has at most 6 MiB, which is 8 MiB with its encoding. A larger one is refused.
 *   A file is downloaded, not opened: the wiki shows no PDF and no spreadsheet inside a page.
 *   The search by meaning was tested with a stand-in for the model, and the sign-in with a stand-in for the provider. Neither was tried with a real service yet.
-*   The wiki sends no email. The owner sends the address to a new person, or to one who forgot the password.
+*   The email was tested against a stand-in for the server of email, on the same machine. It was not tried with a real one yet.
+*   An agent is told nothing: it reads the wiki when it is asked to.
 *   A public page is drawn in the browser, so a search engine that runs no scripts does not read it.
 *   The installation for a server was tested on one machine with ARM, with certificates of its own. It was not tried yet on a server with a public name, nor on x86-64.
 *   Comments are not in the export or in the mirror.

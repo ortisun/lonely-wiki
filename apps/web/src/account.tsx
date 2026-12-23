@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { type Me, get, post } from "./api.ts";
 import { useAction, useApi, useTitle } from "./hooks.ts";
@@ -9,6 +9,8 @@ import { language, languages, setLanguage, t } from "./words.ts";
 /** On the machine of whoever runs it, the address that the wiki prints is enough. */
 const here = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 
+const givenToken = (): string => (location.pathname === "/sign-in" ? location.hash.slice(1) : "");
+
 export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: (me: Me, next: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,9 +18,16 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
   const [byToken, setByToken] = useState(false);
   const { busy, error, run, clear } = useAction();
   useTitle(t("Sign in"));
-  const { data: ways } = useApi<{ provider: boolean; refused: string }>("/sign-in");
+  const { data: ways } = useApi<{ provider: boolean; mail: boolean; refused: string }>("/sign-in");
+  const [forgot, setForgot] = useState(false);
   // The token is after `#`, which a browser never sends, so it stays out of every log.
-  const [given] = useState(() => (location.pathname === "/sign-in" ? location.hash.slice(1) : ""));
+  const [given, setGiven] = useState(givenToken);
+  // An address pasted in a tab that already shows this page changes only what is after `#`.
+  useEffect(() => {
+    const read = () => setGiven(givenToken());
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, []);
   const enter = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
@@ -48,11 +57,39 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
         </div>
         {error && <p className="problem" role="alert">{error}</p>}
       </form>
-      {!given && <p className="quiet">{t("The first time, open the address that the owner of the wiki sent you. If you forgot the password, ask them for a new one.")}</p>}
+      {!given && ways?.mail && (forgot ? <Forgot email={email} onClose={() => setForgot(false)} />
+        : <p><button type="button" className="quiet-button" onClick={() => setForgot(true)}>{t("Forgot the password?")}</button></p>)}
+      {!given && <p className="quiet">{ways?.mail ? t("The first time, open the address that the owner of the wiki sent you.") : t("The first time, open the address that the owner of the wiki sent you. If you forgot the password, ask them for a new one.")}</p>}
       {!given && <p className="quiet">{t("If this wiki is yours and new, its log has the address to sign in.")}</p>}
       {visitor && <p><a href="/">{t("Read without signing in")}</a></p>}
       <LanguageSwitch />
     </main>
+  );
+}
+
+/**
+ * An address to sign in, sent to the email of whoever forgot the password. The answer is the
+ * same for an email that has access and for one that has none, so nobody learns who is here.
+ */
+function Forgot({ email: typed, onClose }: { email: string; onClose: () => void }) {
+  const [email, setEmail] = useState(typed);
+  const [asked, setAsked] = useState(false);
+  const { busy, error, run } = useAction();
+  const ask = (event: FormEvent) => {
+    event.preventDefault();
+    void run(async () => { await post("/forgot", { email }); setAsked(true); });
+  };
+  if (asked) return <p className="panel" role="status">{t("If {email} has access to this wiki, a message is on its way. The address in it signs you in once, within half an hour, and then you choose a new password.", { email })}</p>;
+  return (
+    <form className="panel stack" onSubmit={ask}>
+      <h2>{t("Forgot the password?")}</h2>
+      <label>{t("Your email in this wiki")}<input type="email" required autoComplete="username" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+      <div className="actions">
+        <button className="primary" disabled={busy}>{t("Send me an address to sign in")}</button>
+        <button type="button" className="quiet-button" onClick={onClose}>{t("Cancel")}</button>
+      </div>
+      {error && <p className="problem" role="alert">{error}</p>}
+    </form>
   );
 }
 
@@ -106,7 +143,9 @@ function LanguageSwitch() {
     <div className="segmented language" role="group" aria-label={t("Language")}>
       <span className="quiet">{t("Language")}</span>
       {languages.map(({ code, name, tag }) => (
-        <button key={code} type="button" lang={tag} aria-pressed={language === code} onClick={() => setLanguage(code)}>{name}</button>
+        <button key={code} type="button" lang={tag} aria-pressed={language === code}
+          // The wiki writes its messages in the same language. Whoever is not signed in is told nothing, and that is fine.
+          onClick={() => void post("/account/language", { language: code }).catch(() => undefined).finally(() => setLanguage(code))}>{name}</button>
       ))}
     </div>
   );
