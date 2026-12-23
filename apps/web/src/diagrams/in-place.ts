@@ -1,5 +1,6 @@
 // A diagram is edited where it is read: its editor opens over the page, and closes back to it.
 // Whoever may not propose has no such editor, and the value is null.
+import { isBytes } from "@lonely-wiki/core/kinds";
 import { createContext } from "react";
 
 export interface InPlaceRequest {
@@ -17,5 +18,5 @@ export interface InPlace {
 
 export const DiagramsInPlace = createContext<InPlace | null>(null);
 
-/** The kinds with an editor that opens over a page. An image is chosen as a file, on its own screen. */
-export const editsInPlace = (kind: string): boolean => kind !== "page" && kind !== "image";
+/** The kinds with an editor that opens over a page. An image or another file is chosen from the machine, on its own screen. */
+export const editsInPlace = (kind: string): boolean => kind !== "page" && !isBytes(kind);

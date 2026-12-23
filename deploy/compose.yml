@@ -32,6 +32,10 @@ services:
       EMBEDDINGS_URL: ${EMBEDDINGS_URL:-}
       EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-}
       EMBEDDINGS_KEY: ${EMBEDDINGS_KEY:-}
+      FILES_URL: ${FILES_URL:-}
+      FILES_REGION: ${FILES_REGION:-auto}
+      FILES_KEY_ID: ${FILES_KEY_ID:-}
+      FILES_SECRET: ${FILES_SECRET:-}
     volumes: ["wiki:/data"]
     # It compiles stories that people write, so it keeps no right it does not use.
     read_only: true

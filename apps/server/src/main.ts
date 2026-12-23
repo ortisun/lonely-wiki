@@ -15,6 +15,7 @@ import { Mirror } from "./mirror.ts";
 import { Oidc } from "./oidc.ts";
 import { Principals } from "./principals.ts";
 import { Stories } from "./stories.ts";
+import { Files, s3 } from "./store.ts";
 import { Wiki } from "./wiki.ts";
 
 const example = process.argv.includes("--example");
@@ -27,7 +28,13 @@ if (process.argv.includes("--new-owner-address")) {
   process.exit(0);
 }
 const stories = new Stories({ command: config.lonelyChart, cache: join(data, "stories") });
-const wiki = new Wiki(db, stories);
+const files = new Files(config.files && s3(config.files));
+const wiki = new Wiki(db, stories, files);
+if (process.argv.includes("--files-to-storage")) {
+  console.log(`Moved ${await wiki.moveToStorage()} versions of images and files to ${files.store?.name}.`);
+  await db.close();
+  process.exit(0);
+}
 const mirror = config.mirror && !example ? new Mirror(wiki, { folder: config.mirror, push: config.mirrorPush }) : undefined;
 const meaning = config.embeddings ? new Meaning(db, config.embeddings) : undefined;
 const mail = config.mail ? new Mail(db, principals, { send: smtp(config.mail.url, config.mail.from), address: config.address }) : undefined;
@@ -47,6 +54,7 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: config.hos
   if (!stories.available) console.log("The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.");
   if (!config.drawio) console.log("DRAWIO_URL is not set: draw.io diagrams show their words only.");
   if (!mail) console.log("SMTP_URL and MAIL_FROM are not set: the wiki sends no email.");
+  if (files.store) console.log(`Images and files are kept at ${files.store.name}.`);
 });
 
 server.on("error", (error: NodeJS.ErrnoException) => {

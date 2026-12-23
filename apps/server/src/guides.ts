@@ -1,7 +1,7 @@
 // What an agent needs to write each kind of document. Each example is checked by a test.
 import type { Kind } from "@lonely-wiki/core";
 
-export const GUIDES: Readonly<Record<Exclude<Kind, "image">, { how: string; example: string }>> = {
+export const GUIDES: Readonly<Record<Exclude<Kind, "image" | "file">, { how: string; example: string }>> = {
   page: {
     how: "Markdown, with optional YAML front matter. `[[Page]]` links, `[[Page|words]]` links with other words, `![[diagram.lcl]]` embeds a document. A key of the front matter whose value is a quoted link is a typed relation. A block of code named `mermaid` is drawn as a Mermaid diagram, and one that names its language is colored. `$a^2$` is a formula, `[^1]` with `[^1]: text` is a note at the foot, `- [ ]` and `- [x]` are tasks. Raw HTML is shown as text.",
     example: '---\ntitle: Authorization\ntags: [payments]\npart-of: "[[Payment cycle]]"\n---\nThe issuer answers in two seconds. Then comes [[Settlement|the settlement]].\n\n![[payment-cycle.bpmn]]\n',

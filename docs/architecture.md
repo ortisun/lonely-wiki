@@ -19,6 +19,7 @@ flowchart LR
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
+| `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
 
 ## How a save works
 
@@ -131,7 +132,32 @@ The two answers stay apart on the screen, and an agent gets `found_by`. A docume
 
 ## In and out, as files
 
-The path of a document is the path of a file, and its content is the file; only an image is held in base64 and becomes bytes again.
+The path of a document is the path of a file, and its content is the file; only an image or another file of bytes is held in base64 and becomes bytes again.
+
+A file that is not an image has the kind `file`: `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp`, `.csv`, `.txt` and `.zip`. The wiki checks that the first bytes are those of the format the name says: a PDF starts with `%PDF-`, the office formats and a zip with the mark of a zip, and a CSV or a text file is UTF-8 without a zero byte. The words of a CSV and of a text file go to the search. `GET /raw/<revision>` gives the bytes, always as a download and never as a page of the wiki: the answer says `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, under a security policy that runs nothing.
+
+## Where the bytes are
+
+An image and a file that is not text are bytes. Without a storage they are in the database, in base64, beside the text of the other documents. When the installation names a bucket ([decision 7](decisions/0007-the-bytes-of-files-may-live-in-a-bucket.md)), `store.ts` sends them there at publication, and the version keeps a name in their place:
+
+```mermaid
+flowchart LR
+  save[A change is published] --> keep[Files.keep]
+  keep -->|the bytes, once for each fingerprint| bucket[(bucket<br/>sha256/ab/abcd…)]
+  keep -->|blob:sha256:abcd…| db[(revisions.content)]
+  read[A reading] --> whole[Files.whole]
+  db --> whole
+  bucket -->|checked against the fingerprint| whole
+  whole -->|base64, as before| rest[the rest of the wiki]
+```
+
+Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a version is written and `whole` where one is read, so the screens, the export, the mirror, the stories and the agents see the same content with or without a bucket.
+
+*   The name is the SHA-256 of the bytes. Two documents with the same picture share one object, and a wrong or changed object is refused when it is read.
+*   A proposal holds its bytes in the database. They go to the bucket when it is published, inside the same step that writes the version: when the bucket refuses, nothing is published and the person reads what it answered.
+*   The browser asks the wiki, never the bucket. The wiki keeps up to 64 MiB of what it read in memory.
+*   Nothing is deleted from the bucket, because the history may read any version.
+*   `node apps/server/src/main.ts --files-to-storage` moves there what the database held before the bucket was named. It can run twice.
 
 *   **Export** gives one zip of the current versions.
 *   **Import** reads a folder in the browser, asks `POST /api/check` what each file would do, and sends what is new or changed as changes of at most 100 documents. It deletes nothing. An edit that brings the content the wiki already has is left out of any change, so importing twice does nothing the second time.
@@ -142,6 +168,7 @@ The path of a document is the path of a file, and its content is the file; only 
 | What | What stops it |
 |---|---|
 | HTML in a page | Shown as text. The security policy of the screens also refuses inline scripts |
+| A file that says it is a PDF and is HTML, or a script | Its first bytes must be those of its format, and it is only ever given as a download, with a type the browser may not guess again |
 | A story, which runs its own script | An isolated frame with an origin of its own: no cookie, no access to the wiki |
 | XML with entities, and compressed draw.io pages that grow without end | Refused before parsing; 16 MiB at most |
 | Someone who guesses passwords | scrypt makes each try slow, and after ten wrong ones for an email it waits for the quarter of an hour to end. A wrong password and an unknown email get the same answer |

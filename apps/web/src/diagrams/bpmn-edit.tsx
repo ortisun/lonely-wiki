@@ -5,6 +5,7 @@ import Modeler from "bpmn-js/lib/Modeler";
 import { useEffect, useRef, useState } from "react";
 
 import { useTheme } from "../theme.ts";
+import { t } from "../words.ts";
 import { bpmnColors } from "./bpmn-view.tsx";
 import type { EditProps } from "./edit.tsx";
 
@@ -58,16 +59,16 @@ export default function BpmnEdit({ content, onChange }: EditProps) {
   };
   return (
     <div className="edit-split">
-      {error && <p className="problem" role="alert">The process cannot be opened: {error}</p>}
+      {error && <p className="problem" role="alert">{t("The process cannot be opened: {error}", { error })}</p>}
       <div className="edit-canvas bpmn-edit" ref={place} />
       <div className="element-note">
         {selected ? (
           <label>
-            Documentation of {selected.name || "the selected element"}
+            {selected.name ? t("Documentation of {name}", { name: selected.name }) : t("Documentation of the selected element")}
             <textarea rows={2} value={selected.documentation} onChange={(event) => document(event.target.value)}
-              placeholder="What it does. [[Page]] links it to a page." />
+              placeholder={t("What it does. [[Page]] links it to a page.")} />
           </label>
-        ) : <p className="quiet">Select an element to describe it and link it to a page.</p>}
+        ) : <p className="quiet">{t("Select an element to describe it and link it to a page.")}</p>}
       </div>
     </div>
   );

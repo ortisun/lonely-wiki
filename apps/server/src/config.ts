@@ -39,5 +39,12 @@ export const config = {
    * and who the messages come from. Both, or the wiki sends no email.
    */
   mail: process.env.SMTP_URL && process.env.MAIL_FROM ? { url: process.env.SMTP_URL, from: process.env.MAIL_FROM } : undefined,
+  /**
+   * A bucket for the bytes of images and files, of S3 or of a service that speaks its language:
+   * the address that reaches the bucket, the region (`auto` for R2) and a key that reads and
+   * writes it. All three of address, key and secret, or the bytes stay in the database.
+   */
+  files: process.env.FILES_URL && process.env.FILES_KEY_ID && process.env.FILES_SECRET
+    ? { url: process.env.FILES_URL, region: process.env.FILES_REGION || "auto", keyId: process.env.FILES_KEY_ID, secret: process.env.FILES_SECRET } : undefined,
   web: join(root, "apps/web/dist"),
 };

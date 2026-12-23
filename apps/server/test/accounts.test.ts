@@ -190,6 +190,21 @@ describe("a visitor", () => {
     expect((await ask("GET", "/api/me")).status).toBe(401);
   });
 
+  it("gives a file as a download, never as a page of the wiki", async () => {
+    const owner = (await enter({ token: ownerToken })).cookie;
+    const pdf = Buffer.from("%PDF-1.7\n%%EOF\n", "latin1").toString("base64");
+    await write(owner, [{ action: "write", path: "rules/Fees 2026.pdf", content: pdf }]);
+    const file = await (await ask("GET", `/api/document?path=${encodeURIComponent("rules/Fees 2026.pdf")}`, owner)).json();
+    const raw = await ask("GET", `/raw/${file.revision}`, owner);
+    expect(raw.status).toBe(200);
+    expect(raw.headers.get("content-type")).toBe("application/pdf");
+    expect(raw.headers.get("content-disposition")).toBe("attachment; filename*=UTF-8''Fees%202026.pdf");
+    expect(raw.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(raw.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
+    expect(Buffer.from(await raw.arrayBuffer()).toString("latin1")).toBe("%PDF-1.7\n%%EOF\n");
+    expect((await ask("GET", `/raw/${file.revision}`)).status).toBe(401);
+  });
+
   it("reads what is published now, outside the closed folders, and only that", async () => {
     const owner = (await enter({ token: ownerToken })).cookie;
     await write(owner, [{ action: "write", path: "Home.md", content: "old secret" }, { action: "write", path: "staff/Pay.md", content: "salary" }, { action: "write", path: "Gone.md", content: "gone" }, { action: "write", path: "a.png", content: png }]);

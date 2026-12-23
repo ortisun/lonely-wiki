@@ -3,6 +3,8 @@ import { type FormEvent, useState } from "react";
 import { type Comment, post, query, remove } from "./api.ts";
 import { PageBody } from "./body.tsx";
 import { useAction, useApi, when } from "./hooks.ts";
+import { agentMark } from "./kind-names.ts";
+import { t } from "./words.ts";
 
 /** The conversations about a document, the open ones first and the resolved ones folded. */
 export function Comments({ path, mayComment }: { path: string; mayComment: boolean }) {
@@ -13,12 +15,12 @@ export function Comments({ path, mayComment }: { path: string; mayComment: boole
   const thread = (one: Comment) => <Thread key={one.id} path={path} first={one} replies={data?.filter((reply) => reply.parent === one.id) ?? []} mayComment={mayComment} onChanged={reload} />;
   if (!data && !error) return null;
   return (
-    <section className="comments" aria-label="Comments">
-      <h2>Comments</h2>
+    <section className="comments" aria-label={t("Comments")}>
+      <h2>{t("Comments")}</h2>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {open.map(thread)}
-      {mayComment && <Write label="Comment on this document" path={path} onSent={reload} />}
-      {resolved.length > 0 && <details><summary>{resolved.length} resolved</summary>{resolved.map(thread)}</details>}
+      {mayComment && <Write label={t("Comment on this document")} path={path} onSent={reload} />}
+      {resolved.length > 0 && <details><summary>{t("{count} resolved", { count: resolved.length })}</summary>{resolved.map(thread)}</details>}
     </section>
   );
 }
@@ -30,16 +32,16 @@ function Thread({ path, first, replies, mayComment, onChanged }: { path: string;
     <div className="thread" id={`comment-${first.id}`}>
       {[first, ...replies].map((one) => (
         <article key={one.id} className={one.parent ? "reply" : ""}>
-          <p className="quiet"><strong>{one.author}</strong>{one.author_kind === "agent" && " (agent)"}, {when(one.created_at)}
-            {one.may_remove && <button className="quiet-button" disabled={busy} onClick={() => void run(async () => { await remove(`/comments/${one.id}`); onChanged(); })}>Remove</button>}</p>
+          <p className="quiet"><strong>{one.author}</strong>{agentMark(one.author_kind)}, {when(one.created_at)}
+            {one.may_remove && <button className="quiet-button" disabled={busy} onClick={() => void run(async () => { await remove(`/comments/${one.id}`); onChanged(); })}>{t("Remove")}</button>}</p>
           <PageBody html={one.html} />
         </article>
       ))}
-      {first.resolved_at && <p className="quiet">Resolved by {first.resolved_by}, {when(first.resolved_at)}</p>}
-      {answering ? <Write label={`Answer ${first.author}`} path={path} replyTo={first.id} onSent={() => { setAnswering(false); onChanged(); }} onCancel={() => setAnswering(false)} /> : (
+      {first.resolved_at && <p className="quiet">{t("Resolved by {name}, {when}", { name: first.resolved_by ?? "", when: when(first.resolved_at) })}</p>}
+      {answering ? <Write label={t("Answer {author}", { author: first.author })} path={path} replyTo={first.id} onSent={() => { setAnswering(false); onChanged(); }} onCancel={() => setAnswering(false)} /> : (
         <div className="actions">
-          {mayComment && <button onClick={() => setAnswering(true)}>Answer</button>}
-          {first.may_resolve && <button disabled={busy} onClick={() => void run(async () => { await post(`/comments/${first.id}/resolve`, { resolved: !first.resolved_at }); onChanged(); })}>{first.resolved_at ? "Open again" : "Resolve"}</button>}
+          {mayComment && <button onClick={() => setAnswering(true)}>{t("Answer")}</button>}
+          {first.may_resolve && <button disabled={busy} onClick={() => void run(async () => { await post(`/comments/${first.id}/resolve`, { resolved: !first.resolved_at }); onChanged(); })}>{first.resolved_at ? t("Open again") : t("Resolve")}</button>}
         </div>
       )}
       {error && <p className="problem" role="alert">{error}</p>}
@@ -56,11 +58,11 @@ function Write({ label, path, replyTo, onSent, onCancel }: { label: string; path
   };
   return (
     <form className="write" onSubmit={send}>
-      <label>{label}<textarea rows={3} value={text} maxLength={10_000} autoFocus={Boolean(replyTo)} placeholder="Markdown, and [[links]]" onChange={(event) => setText(event.target.value)}
+      <label>{label}<textarea rows={3} value={text} maxLength={10_000} autoFocus={Boolean(replyTo)} placeholder={t("Markdown, and [[links]]")} onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) send(); }} /></label>
       <div className="actions">
-        <button disabled={busy || !text.trim()}>{replyTo ? "Answer" : "Comment"}</button>
-        {onCancel && <button type="button" className="quiet-button" onClick={onCancel}>Cancel</button>}
+        <button disabled={busy || !text.trim()}>{replyTo ? t("Answer") : t("Comment")}</button>
+        {onCancel && <button type="button" className="quiet-button" onClick={onCancel}>{t("Cancel")}</button>}
       </div>
       {error && <p className="problem" role="alert">{error}</p>}
     </form>
