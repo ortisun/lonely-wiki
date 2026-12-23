@@ -2,7 +2,7 @@
 
 A wiki where pages and diagrams are the same kind of thing: both have versions, both link to each other, and an agent can read and propose both.
 
-*   **Versions.** Every save is a change with an author and a message. Any revision can be read, compared and restored, a deleted one too.
+*   **Versions.** Every save is a change with an author and a message. A page shows who created it, who edited it last and how many revisions it has. Any revision can be read, compared and restored, a deleted one too.
 *   **Linked subjects.** `[[Page]]` links, links back, relations with a name such as `depends-on`, and a graph. A shape inside a diagram links to a page as a word does.
 *   **Living diagrams.** Stories of [lonely-chart](https://github.com/ortisun/lonely-chart), Excalidraw, draw.io and BPMN, each with its own editor. A story is edited as text.
 *   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in, and close folders to all but some.

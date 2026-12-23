@@ -41,7 +41,7 @@ It is on every screen, in this order: the mark, the search, where things happen 
 
 ## A document
 
-Above the title, the folders and the file. Under it, the kind and who changed it last. Then the actions, the first of them Edit. The connections, the headings and the last change are at the right, and go below the text when the screen is narrow.
+Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
 
 ## The graph
 

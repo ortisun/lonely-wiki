@@ -75,3 +75,6 @@ export function useTitle(title: string): void {
 
 const formatter = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 export const when = (value: string): string => formatter.format(new Date(value));
+const days = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+/** The day alone, where the hour would be noise. */
+export const day = (value: string): string => days.format(new Date(value));

@@ -18,6 +18,8 @@ export function HistoryScreen({ path, me, onChanged }: { path: string; me: Me; o
   if (error) return <main className="screen"><h1>The history could not be loaded</h1><p>{error.message}</p></main>;
   if (!revisions) return <main className="screen"><p className="quiet">Loading the history…</p></main>;
   const live = document.data && !document.data.deleted;
+  const first = revisions.at(-1);
+  const authors = [...new Set(revisions.map((one) => one.author))];
   const restore = (id: number) => run(async () => {
     await post(`/revisions/${id}/restore`);
     onChanged();
@@ -26,6 +28,12 @@ export function HistoryScreen({ path, me, onChanged }: { path: string; me: Me; o
   return (
     <main className="screen wide-screen">
       <h1>History of {live ? <a href={pageUrl(path)}>{title}</a> : title}</h1>
+      {first && (
+        <p className="byline">
+          <span>Created by <strong>{first.author}</strong>{first.author_kind === "agent" && " (agent)"}, {when(first.created_at)}</span>
+          <span>{revisions.length === 1 ? "1 revision" : `${revisions.length} revisions`} by {authors.length === 1 ? "one author" : `${authors.length} authors`}</span>
+        </p>
+      )}
       <p className="quiet">Choose two revisions to compare. Restoring one adds a revision, so nothing is lost.</p>
       {failure && <p className="problem" role="alert">{failure}</p>}
       <div className="scroll-x">
@@ -35,7 +43,7 @@ export function HistoryScreen({ path, me, onChanged }: { path: string; me: Me; o
             <tr key={one.id}>
               <td><input type="radio" name="before" aria-label={`Compare from revision ${one.id}`} checked={from === one.id} disabled={one.id >= to} onChange={() => setPair([one.id, to])} /></td>
               <td><input type="radio" name="after" aria-label={`Compare to revision ${one.id}`} checked={to === one.id} disabled={one.id <= from} onChange={() => setPair([from, one.id])} /></td>
-              <td><a href={`/changes/${one.change}`}>{one.message}</a>{one.action === "delete" && <span className="quiet"> (deleted)</span>}</td>
+              <td><a href={`/changes/${one.change}`}>{one.message}</a>{one.action === "delete" && <span className="quiet"> (deleted)</span>}{one === first && <span className="tag">Created</span>}</td>
               <td>{one.author}{one.author_kind === "agent" && <span className="quiet"> (agent)</span>}{one.approved_by && <span className="quiet">, approved by {one.approved_by}</span>}</td>
               <td className="date">{when(one.created_at)}</td>
               <td>{me.can.publish && one.action === "write" && (index > 0 || !live) && <button disabled={busy} onClick={() => void restore(one.id)}>Restore</button>}</td>

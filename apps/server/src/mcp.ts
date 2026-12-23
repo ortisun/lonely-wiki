@@ -71,13 +71,13 @@ export async function handleMcp(request: Request, view: View, principals: Princi
       .filter((one) => !folder || one.path.startsWith(`${folder.replace(/^\/+|\/+$/g, "")}/`))
       .map(({ path, title, kind, tags, updated_at }) => ({ path, title, kind, tags, updated_at })));
 
-  tool("read_document", "Read a document: its content, its revision, its links, what links to it, and its open comments.", { path }, false,
+  tool("read_document", "Read a document: its content, its revision, who created it and who changed it last, its links, what links to it, and its open comments.", { path }, false,
     async ({ path }) => {
       const { id, content, kind, ...document } = await view.read(path);
-      const [links, linked_from, said] = await Promise.all([view.outgoing(id), view.backlinks(id), comments.of(view, document.path)]);
+      const [links, linked_from, said, origin] = await Promise.all([view.outgoing(id), view.backlinks(id), comments.of(view, document.path), view.origin({ id, ...document })]);
       const open = new Set(said.filter((one) => one.parent === null && !one.resolved_at).map((one) => one.id));
       return {
-        ...document, kind,
+        ...document, ...origin, kind,
         content: kind === "image" ? "(an image, not shown here)" : content.slice(0, MOST_TEXT),
         truncated: content.length > MOST_TEXT,
         links: links.map(({ target, relation, path }) => ({ target, relation, path: path ?? null })),

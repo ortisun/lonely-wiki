@@ -18,7 +18,7 @@ After ten wrong passwords for one email, the next tries wait until 15 minutes ha
 
 ## Without signing in
 
-**Access**, **Visitors**, **Let anyone read it** makes the wiki public. A visitor reads the pages and the diagrams, searches and opens the graph. They do not see the closed folders, the history, the comments or the proposals, and they change nothing.
+**Access**, **Visitors**, **Let anyone read it** makes the wiki public. A visitor reads the pages and the diagrams, searches and opens the graph, and sees who created each page and who changed it last. They do not see the closed folders, the history, the comments or the proposals, and they change nothing.
 
 ## With an identity provider
 

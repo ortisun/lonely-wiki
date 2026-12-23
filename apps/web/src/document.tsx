@@ -4,7 +4,7 @@ import { type Backlink, type Me, type OutgoingLink, type WikiDocument, query, su
 import { PageBody } from "./body.tsx";
 import { Comments } from "./comments.tsx";
 import { DiagramView } from "./diagrams/view.tsx";
-import { useAction, useApi, useTitle, when } from "./hooks.ts";
+import { day, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
 import { kindName, relationName } from "./kind-names.ts";
 import { editUrl, go, historyUrl, pageUrl } from "./router.tsx";
@@ -33,7 +33,11 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
         <header className="document-head">
           <Crumbs path={shown.path} />
           <h1>{shown.title}</h1>
-          <p className="byline"><span className="kind"><KindMark kind={shown.kind} />{kindName(shown.kind)}</span><span>Updated {when(shown.updated_at)} by {shown.author}</span></p>
+          <p className="byline">
+            <span className="kind"><KindMark kind={shown.kind} />{kindName(shown.kind)}</span>
+            <span>Created by <strong>{shown.created_by}</strong>{shown.created_by_kind === "agent" && " (agent)"}, {day(shown.created_at)}</span>
+            {shown.revisions !== 1 && <span>Last edited by <strong>{shown.author}</strong>, {day(shown.updated_at)}</span>}
+          </p>
           <div className="toolbar">
             {writable && <a className="button" href={editUrl(shown.path)}><Icon name="edit" />Edit</a>}
             {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}><Icon name="history" />History</a>}
@@ -56,10 +60,13 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             <ul>{shown.headings.map(({ id, text, level }) => <li key={id} data-level={level}><a href={`#${id}`}>{text}</a></li>)}</ul>
           </Section>
         )}
-        <Section title="Last change">
-          <p>{shown.message}</p>
-          <p className="quiet">{shown.author}, {when(shown.updated_at)}</p>
-          <p className="quiet">{me.visitor ? `Revision ${shown.revision}` : <a href={historyUrl(shown.path)}>Revision {shown.revision}</a>}</p>
+        <Section title="History">
+          <dl className="facts">
+            <dt>Created</dt><dd>{shown.created_by}{shown.created_by_kind === "agent" && " (agent)"}<br /><span className="quiet">{when(shown.created_at)}</span></dd>
+            <dt>Last edited</dt><dd>{shown.author}<br /><span className="quiet">{when(shown.updated_at)}</span></dd>
+            <dt>Last change</dt><dd>{shown.message}</dd>
+          </dl>
+          {shown.revisions !== null && <p><a href={historyUrl(shown.path)}>{shown.revisions === 1 ? "1 revision" : `All ${shown.revisions} revisions`}</a></p>}
         </Section>
         {shown.tags.length > 0 && (
           <Section title="Tags">

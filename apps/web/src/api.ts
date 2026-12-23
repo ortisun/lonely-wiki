@@ -26,6 +26,12 @@ export interface WikiDocument extends Omit<DocumentEntry, "current_revision_id">
   links: OutgoingLink[];
   backlinks: Backlink[];
   may_publish: boolean;
+  /** Who wrote the document first, and when. */
+  created_at: string;
+  created_by: string;
+  created_by_kind: "person" | "agent";
+  /** How many versions the reader may see. Null for a visitor, who sees only the current one. */
+  revisions: number | null;
   html?: string;
   headings?: { level: number; text: string; id: string }[];
 }

@@ -244,7 +244,7 @@ function Visitors({ on, onChanged }: { on: boolean; onChanged: () => void }) {
       <h2>Visitors</h2>
       <p>{on ? "This wiki is public. Anyone who has its address reads what is published, except the closed folders."
         : "Only the people and agents with access read this wiki."}</p>
-      <p className="quiet">A visitor sees the pages, the diagrams, the search and the graph, with the name of who changed each page last. They do not see the history, the comments or the proposals.</p>
+      <p className="quiet">A visitor sees the pages, the diagrams, the search and the graph, with the names of who created each page and who changed it last. They do not see the history, the comments or the proposals.</p>
       <div className="actions"><button disabled={busy} onClick={() => void run(async () => { await post("/visitors", { on: !on }); onChanged(); })}>{on ? "Close it to visitors" : "Let anyone read it"}</button></div>
       {error && <p className="problem" role="alert">{error}</p>}
     </section>
