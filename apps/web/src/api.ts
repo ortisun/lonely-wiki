@@ -1,5 +1,7 @@
 import type { Kind } from "@lonely-wiki/core/kinds";
 
+import { t } from "./words.ts";
+
 export interface Me {
   name: string;
   role: string;
@@ -78,10 +80,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       ...(method === "GET" ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body ?? {}) }),
     });
   } catch {
-    throw new ApiError(0, "The wiki does not answer. Check that its server is running, then try again.");
+    throw new ApiError(0, t("The wiki does not answer. Check that its server is running, then try again."));
   }
   const answer = (await response.json().catch(() => null)) as { error?: string; details?: unknown } | null;
-  if (!response.ok) throw new ApiError(response.status, answer?.error ?? `The wiki answered ${response.status}.`, answer?.details);
+  if (!response.ok) throw new ApiError(response.status, answer?.error ?? t("The wiki answered {status}.", { status: response.status }), answer?.details);
   return answer as T;
 }
 
