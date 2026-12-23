@@ -48,5 +48,7 @@ export const config = {
    */
   files: process.env.FILES_URL && process.env.FILES_KEY_ID && process.env.FILES_SECRET
     ? { url: process.env.FILES_URL, region: process.env.FILES_REGION || "auto", keyId: process.env.FILES_KEY_ID, secret: process.env.FILES_SECRET } : undefined,
+  /** How many people make a passage one that everyone sees underlined. Never fewer than two. */
+  popular: Math.max(2, Math.floor(Number(process.env.POPULAR_HIGHLIGHTS)) || 3),
   web: join(root, "apps/web/dist"),
 };

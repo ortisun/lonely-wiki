@@ -130,7 +130,7 @@ The wiki changes its tables by itself when it starts. To go back to the version 
 | A picture does not open, and the wiki says `The storage of files … answered 403` | The key does not read the bucket, or `FILES_REGION` is not the region of the bucket. The message carries what the service answered |
 | The wiki says `The storage of files … does not have this file any more` | The object was deleted in the bucket. Put it back from the copy of the bucket, under the same name |
 | **Upkeep** says `The email was not sent` | The reason follows it. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
-| You lost your password | `docker compose exec wiki node apps/server/src/main.ts --new-owner-address` writes a new address for the owner |
+| You lost your password, or the phone with your second factor | `docker compose exec wiki node apps/server/src/main.ts --new-owner-address` writes a new address for the owner. It forgets the password and turns the second factor off |
 
 ## Build somewhere else
 

@@ -20,7 +20,7 @@ export const exampleEdits = (): EditInput[] =>
 /** Fill an empty wiki with the example, and leave one proposal of an agent to review. */
 export async function fill(wiki: Wiki, principals: Principals): Promise<void> {
   if ((await wiki.changes()).length) return;
-  const [owner] = await wiki.db.query("select id, name, kind, role, publish_under from principals where role = 'owner' limit 1");
+  const [owner] = await wiki.db.query("select id, name, kind, role, publish_under, '{}'::text[] as protected from principals where role = 'owner' limit 1");
   const { principal: agent } = await principals.create({ name: "example-agent", kind: "agent", role: "proposer" });
   await wiki.submit(owner as never, { message: "Add the example about card payments", publish: true, edits: exampleEdits() });
   const page = await wiki.read("concepts/Authorization.md");

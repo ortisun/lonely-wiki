@@ -11,7 +11,7 @@ import { contentOf } from "./files.ts";
 import { mermaidOf } from "./markdown.ts";
 import { merge } from "./merge.ts";
 import { mermaidProblem } from "./mermaid.ts";
-import { type Principal, atLeast, requireRole } from "./principals.ts";
+import { type Principal, atLeast, covers, requireRole } from "./principals.ts";
 import type { Stories, StoryResult } from "./stories.ts";
 import { Files } from "./store.ts";
 
@@ -89,12 +89,13 @@ export class Wiki {
 
   async read(path: string): Promise<Row> {
     const [document] = await this.db.query(
-      `select d.id, d.path, d.kind, d.title, d.tags, d.deleted, d.current_revision_id as revision, r.content,
+      `select d.id, d.path, d.kind, d.title, d.tags, d.deleted, d.current_revision_id as revision, d.review_on::text as review_on, r.content,
          r.created_at as updated_at, p.name as author, c.message
        from documents d join revisions r on r.id = d.current_revision_id
        join changes c on c.id = r.change_id join principals p on p.id = c.author_id
-       where d.path_key = any($1) order by d.deleted, d.id desc limit 1`,
-      [[fold(path), fold(`${path}.md`)]],
+       where d.path_key = any($1) order by d.deleted, d.path_key <> $2, d.id desc limit 1`,
+      // The path as it was asked comes before the same path with `.md`, when the wiki has both.
+      [[fold(path), fold(`${path}.md`)], fold(path)],
     );
     if (document) return (await this.files.rows([document], "content"))[0] as Row;
     // A document that moved answers at the path it had.
@@ -220,13 +221,29 @@ export class Wiki {
        and (l.to_id is null or not not exists (select 1 from unnest($1::text[]) h where starts_with(t.path_key, h)))
        group by l.target order by 2 desc, 1`, [hidden],
     );
+    // A template is copied, not read, so nobody is asked to link it.
     const unlinked = await this.db.query(
-      `select d.path, d.title, d.kind from documents d where not d.deleted
+      `select d.path, d.title, d.kind from documents d where not d.deleted and not starts_with(d.path_key, 'templates/')
        and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h))
        and not exists (select 1 from links l join documents s on s.id = l.from_id where l.to_id = d.id and l.from_id <> d.id
          and not exists (select 1 from unnest($1::text[]) h where starts_with(s.path_key, h))) order by d.path_key`, [hidden],
     );
-    return { missing, unlinked };
+    // A page says in its front matter by which day someone reads it again. The ones whose day
+    // passed, or comes within two weeks, wait here, the latest first.
+    const review = await this.db.query<{ path: string; title: string; review_on: string; days: number }>(
+      `select d.path, d.title, d.review_on::text as review_on, (d.review_on - current_date)::int as days from documents d
+       where not d.deleted and d.review_on <= current_date + 14
+       and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h)) order by d.review_on, d.path_key limit 200`, [hidden],
+    );
+    // What nobody changed in a year, and that no day of review covers, may no longer be true.
+    // A template is not read as a page, and is right for as long as it is used.
+    const old = await this.db.query<{ path: string; title: string; kind: Kind; days: number }>(
+      `select d.path, d.title, d.kind, (current_date - r.created_at::date)::int as days from documents d join revisions r on r.id = d.current_revision_id
+       where not d.deleted and d.review_on is null and d.kind not in ('image', 'file') and r.created_at < now() - interval '365 days'
+       and not starts_with(d.path_key, 'templates/')
+       and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h)) order by r.created_at, d.path_key limit 50`, [hidden],
+    );
+    return { missing, unlinked, review, old };
   }
 
   async resolver(db: Queries = this.db, sees: Sees = EVERYTHING): Promise<{ resolver: Resolver; byId: Map<number, LiveDocument> }> {
@@ -553,6 +570,9 @@ export class Wiki {
     if (!change) throw new WikiError(409, `The change ${id} is not waiting for a decision.`);
     const edits = await tx.query<Edit & { id: number }>("select * from edits where change_id = $1 order by id", [id]);
     const results = await this.examine(tx, edits, sees);
+    // Whoever publishes or approves is one of those who change every document of it, where it is now too.
+    const kept = protectedAmong(decider, results.flatMap(({ edit, document }) => [edit.path, edit.new_path ?? edit.path, document?.path ?? edit.path]));
+    if (kept !== undefined) throw new WikiError(403, `Only some people change \`${kept}\`. One of them decides.`);
     refuse(results.map(({ report }) => report));
     // Free the paths first, so that two documents can exchange theirs in one change.
     const moving = results.flatMap(({ edit, document }) => (document && edit.new_path ? [document.id] : []));
@@ -584,12 +604,12 @@ export class Wiki {
       await tx.query("update edits set content = null, revision_id = $1 where id = $2", [revision?.id, (edit as Row).id]);
       await tx.query("delete from links where from_id = $1", [documentId]);
       await tx.query(
-        `update documents set path = $2, path_key = $3, kind = $4, title = $5, tags = $6, deleted = $7, current_revision_id = $8,
+        `update documents set path = $2, path_key = $3, kind = $4, title = $5, tags = $6, deleted = $7, current_revision_id = $8, review_on = $12::date,
            search = setweight(to_tsvector('simple', $9), 'A') || setweight(to_tsvector('portuguese', $5), 'A')
              || to_tsvector('portuguese', $10) || to_tsvector('english', $10) || to_tsvector('simple', $11)
          where id = $1`,
         [documentId, path, fold(path), kind, title, extraction?.tags ?? [], edit.action === "delete", revision?.id,
-          fold(`${title} ${(extraction?.tags ?? []).join(" ")}`), searchable(extraction?.text), fold(searchable(extraction?.text))],
+          fold(`${title} ${(extraction?.tags ?? []).join(" ")}`), searchable(extraction?.text), fold(searchable(extraction?.text)), extraction?.review ?? null],
       );
       for (const { target, relation } of extraction?.links ?? []) {
         await tx.query("insert into links (from_id, target, relation) values ($1, $2, $3)", [documentId, target, relation]);
@@ -700,14 +720,23 @@ function requireReviewer(person: Principal): void {
   if (person.kind !== "person") throw new WikiError(403, "A person decides a proposal, not an agent.");
 }
 
+/** The first of some paths that only some people change, and this one is not among them. */
+export function protectedAmong(person: Principal, paths: readonly string[]): string | undefined {
+  return paths.find((path) => person.protected.some((rule) => covers(rule, fold(path))));
+}
+
 export function mayPublish(author: Principal, paths: readonly string[]): boolean {
+  if (protectedAmong(author, paths) !== undefined) return false;
   if (atLeast(author, "editor")) return true;
   return atLeast(author, "proposer") && paths.length > 0 && paths.every((path) =>
     author.publish_under.some((folder) => fold(`${folderOf(path)}/`).startsWith(fold(folder))));
 }
 
 function requirePublish(author: Principal, edits: readonly Edit[]): void {
-  if (mayPublish(author, edits.flatMap(({ path, new_path }) => (new_path ? [path, new_path] : [path])))) return;
+  const paths = edits.flatMap(({ path, new_path }) => (new_path ? [path, new_path] : [path]));
+  if (mayPublish(author, paths)) return;
+  const kept = protectedAmong(author, paths);
+  if (kept !== undefined) throw new WikiError(403, `Only some people change \`${kept}\`. Propose the change instead.`);
   const where = author.publish_under.length ? `only under ${author.publish_under.join(", ")}` : "nowhere without a review";
   throw new WikiError(403, `${author.name} may publish ${where}. Propose the change instead.`);
 }

@@ -9,6 +9,9 @@ export interface Me {
   visitor: boolean;
   email: string | null;
   has_password: boolean;
+  /** Whether the wiki asks for a code of an authenticator app after the password, and how many recovery codes are left. */
+  second_factor: boolean;
+  recovery_codes: number;
   can: { propose: boolean; publish: boolean; manage: boolean; comment: boolean };
   drawio: string | null;
   stories: boolean;
@@ -21,11 +24,25 @@ export interface Me {
   mail: "each" | "off";
   /** The language of the messages of the wiki to this person. */
   language: "en" | "pt";
+  /** What the owner made of the wiki: its name, its logo and the links of the sidebar that this reader may open. */
+  wiki: { name: string; logo: string | null; menu: MenuLink[] };
+}
+/** A link of the menu of the owner: to a document of the wiki, or to an outside address. */
+export type MenuLink = { label: string; path: string; kind: Kind } | { label: string; url: string };
+/** What the owner edits in Settings, with what is wrong with each choice. */
+export interface WikiSettings {
+  name: string;
+  /** The image chosen as the logo, and why it is not shown: its folder is closed, or it was deleted. */
+  logo: { path: string; problem: "closed" | "gone" | null } | null;
+  menu: { label: string; to: string; missing: boolean }[];
+  /** The images of the wiki. One in a closed folder cannot be the logo. */
+  images: { path: string; closed: boolean }[];
+  limits: { name: number; links: number; label: number };
 }
 /** What a person was told: someone changed, proposed, decided or commented something they follow. */
 export interface Notice {
   id: number;
-  kind: "change" | "review" | "approved" | "rejected" | "comment" | "reply";
+  kind: "change" | "review" | "approved" | "rejected" | "comment" | "reply" | "mention";
   created_at: string;
   read: boolean;
   path: string | null;
@@ -52,8 +69,14 @@ export interface WikiDocument extends Omit<DocumentEntry, "current_revision_id">
   links: OutgoingLink[];
   backlinks: Backlink[];
   may_publish: boolean;
+  /** Whether a rule lets only some read the document, and whether one lets only some change it. Null for a visitor. */
+  limits: { read: boolean; write: boolean } | null;
   /** Whether the reader follows the document itself, and the nearest folder they follow that holds it. */
   follows: { document: boolean; folder: string | null };
+  /** How many times it was opened in the last thirty days. Null for a visitor. */
+  views: number | null;
+  /** The day by which someone reads a page again, as `2027-03-01`, when the page names one. */
+  review_on: string | null;
   /** Who wrote the document first, and when. */
   created_at: string;
   created_by: string;
@@ -73,13 +96,24 @@ export interface Change {
   note: string; author: string; author_kind: "person" | "agent"; decided_by: string | null; paths: string[];
   /** How many documents of the change are in folders closed to whoever reads. */
   closed?: number;
+  /** A document of the change that only some people change, when whoever reads is not one of them. */
+  protected?: string | null;
 }
 export interface ChangeEdit {
   id: number; action: "write" | "delete"; path: string; new_path: string | null; kind: Kind;
   before: string | null; after: string | null; merged: boolean; problems: string[]; warnings: string[];
 }
+/** Some words of a page, and the words around them that tell them from the same words elsewhere. */
+export interface Passage { quote: string; prefix: string; suffix: string }
+/** What a person highlighted, and the note about it. `found` says whether the words are still in the page. */
+export interface Highlight extends Passage { id: number; note: string; created_at: string; found: boolean }
+/** The highlights of the reader in a page, and the passages that at least `least` people highlighted. */
+export interface Highlighted { mine: Highlight[]; popular: (Passage & { people: number })[]; least: number }
+export interface HighlightedDocument { path: string; title: string; highlights: { id: number; quote: string; note: string; created_at: string }[] }
 export interface Comment {
   id: number; parent: number | null; author: string; author_kind: "person" | "agent"; text: string; html: string; created_at: string;
+  /** The words of the page that the conversation is about, on its first comment. */
+  passage: Passage | null;
   resolved_by: string | null; resolved_at: string | null; may_resolve: boolean; may_remove: boolean;
 }
 export interface EditReport { path: string; does: "create" | "edit" | "move" | "delete" | "nothing"; problems: string[]; warnings: string[]; conflict?: number }

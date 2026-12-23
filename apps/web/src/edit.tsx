@@ -13,7 +13,7 @@ import { useAction, useDebounced, useTitle } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
-import { blank } from "./templates.ts";
+import { blank, fill, isTemplate } from "./templates.ts";
 import { rich, t } from "./words.ts";
 
 const TextEditor = lazy(() => import("./text-editor.tsx"));
@@ -31,29 +31,39 @@ interface Opened {
   title: string;
 }
 
-/** The document as it is now, or the blank one of its kind when nobody wrote it yet. */
-export function useOpened(path: string, mayPublish: boolean): { opened: Opened | null; problem: string; open: () => void } {
+/**
+ * The document as it is now. When nobody wrote it yet, the blank one of its kind, or the content
+ * of the template that `from` names, with the name of the new document, today and its author.
+ */
+export function useOpened(path: string, mayPublish: boolean, from?: { template: string; author: string }): { opened: Opened | null; problem: string; open: () => void } {
   const [opened, setOpened] = useState<Opened | null>(null);
   const [problem, setProblem] = useState("");
+  const template = from && isTemplate(from.template) && kindOf(from.template) === kindOf(path) ? from.template : "";
+  const author = from?.author ?? "";
   const open = useCallback(() => {
     setProblem("");
+    const start = (): Promise<string> => (template
+      ? get<WikiDocument>(query("/document", { path: template })).then((found) => fill(found.content, path, { author }),
+        (reason: Error) => { throw new Error(t("The template {template} could not be read. {reason}", { template, reason: reason.message })); })
+      : Promise.resolve(blank(path)));
     get<WikiDocument>(query("/document", { path })).then(
       (found) => {
         if (found.deleted) setOpened({ content: found.content || blank(path), revision: null, may_publish: found.may_publish, title: found.title });
         else setOpened({ content: found.content, revision: found.revision, may_publish: found.may_publish, title: found.title });
       },
       (reason: Error) => {
-        if (reason instanceof ApiError && reason.status === 404) setOpened({ content: blank(path), revision: null, may_publish: mayPublish, title: nameOf(path) });
-        else setProblem(reason.message);
+        if (reason instanceof ApiError && reason.status === 404) {
+          start().then((content) => setOpened({ content, revision: null, may_publish: mayPublish, title: nameOf(path) }), (failed: Error) => setProblem(failed.message));
+        } else setProblem(reason.message);
       },
     );
-  }, [path, mayPublish]);
+  }, [path, mayPublish, template, author]);
   useEffect(open, [open]);
   return { opened, problem, open };
 }
 
-export function EditScreen({ path, me, documents, onChanged }: { path: string; me: Me; documents: readonly DocumentEntry[]; onChanged: () => void }) {
-  const { opened, problem, open } = useOpened(path, me.can.publish);
+export function EditScreen({ path, from, me, documents, onChanged }: { path: string; from?: string | null; me: Me; documents: readonly DocumentEntry[]; onChanged: () => void }) {
+  const { opened, problem, open } = useOpened(path, me.can.publish, from ? { template: from, author: me.name } : undefined);
   useTitle(t("Edit {name}", { name: nameOf(path) }));
   const kind = kindOf(path);
   if (!kind) return <main className="screen"><h1>{t("The wiki does not know this kind of file")}</h1><p>{rich("{path} needs an extension such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd.", { path: <code>{path}</code> })}</p></main>;

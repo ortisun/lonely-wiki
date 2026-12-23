@@ -61,8 +61,10 @@ export function ChangeScreen({ id, me, onChanged }: { id: string; me: Me; onChan
       {Boolean(change.closed) && <p className="notice">{plural(change.closed ?? 0,
         "One more document of this change is in a folder that is closed to you. Someone who reads all of it decides.",
         "{count} more documents of this change are in a folder that is closed to you. Someone who reads all of it decides.")}</p>}
+      {change.status === "proposed" && me.can.publish && !change.closed && change.protected && (
+        <p className="notice">{rich("Only some people change {path}. One of them decides this proposal.", { path: <code>{change.protected}</code> })}</p>)}
       {change.note && <blockquote>{change.note}</blockquote>}
-      {change.status === "proposed" && me.can.publish && !change.closed && (
+      {change.status === "proposed" && me.can.publish && !change.closed && !change.protected && (
         <form className="panel" onSubmit={(event) => event.preventDefault()}>
           <label>{t("A note for {author}", { author: change.author })}<textarea rows={2} value={note} maxLength={2000} onChange={(event) => setNote(event.target.value)} /></label>
           <div className="actions">

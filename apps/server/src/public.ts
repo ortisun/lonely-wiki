@@ -44,7 +44,7 @@ export function languageOf(accept: string | undefined): Language {
 }
 
 /** The screens that are not a document. A crawler stays out: they need a sign-in, or a script. */
-const SCREENS = ["/edit/", "/history/", "/changes/", "/new", "/search", "/recent", "/review", "/graph", "/notices", "/upkeep", "/files", "/account", "/access", "/sign-in"];
+const SCREENS = ["/edit/", "/history/", "/changes/", "/new", "/search", "/recent", "/review", "/graph", "/notices", "/highlights", "/upkeep", "/files", "/account", "/access", "/settings", "/sign-in"];
 
 /** The most addresses that one sitemap holds, by its protocol. */
 const MOST_ADDRESSES = 50_000;
@@ -61,7 +61,11 @@ const MARK = '<svg class="mark" width="22" height="22" viewBox="0 0 32 32" aria-
 const OF_PAGE = '<svg class="kind-mark of-page" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.25"/></svg>';
 const OF_DIAGRAM = '<svg class="kind-mark of-diagram" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7"/></svg>';
 
-const FEED_TITLE = "lonely-wiki: the last changes";
+/** What the wiki is called when its owner gave it no name. */
+const PRODUCT = "lonely-wiki";
+const feedTitle = (name: string): string => `${name}: the last changes`;
+/** The name that the owner gave the wiki and the address of its logo, as a visitor may see them. */
+export type Brand = (open: View) => Promise<{ name: string; logo: string | null }>;
 const isHome = (path: string): boolean => path.toLowerCase() === "home.md";
 
 export class Public {
@@ -69,11 +73,13 @@ export class Public {
   private readonly principals: Principals;
   /** The address of the wiki as a browser opens it, without a last slash. */
   private readonly address: string;
+  private readonly brand: Brand;
 
-  constructor(wiki: Wiki, principals: Principals, address: string) {
+  constructor(wiki: Wiki, principals: Principals, address: string, brand: Brand = async () => ({ name: "", logo: null })) {
     this.wiki = wiki;
     this.principals = principals;
     this.address = address;
+    this.brand = brand;
   }
 
   /** The wiki as a visitor reads it, or null while the owner did not open it. */
@@ -113,18 +119,21 @@ export class Public {
     const described = (find ? wordsOf(document.content, find, title) : extract(kind, document.path, document.content).text.replace(/\s+/g, " ").trim().slice(0, 200))
       || `${kindName(kind)}, ${document.path}`;
     const url = this.urlOf(document.path);
+    // The name and the logo that the owner chose, which the sidebar of the screens shows too.
+    const brand = await this.brand(view);
+    const site = brand.name || PRODUCT;
     const picture = kind === "image" ? `/raw/${document.revision}` : /<img class="picture"[^>]* src="(\/raw\/\d+)"/.exec(body)?.[1];
     const head = [
-      `<title>${text(title)} · lonely-wiki</title>`,
+      `<title>${text(title)} · ${text(site)}</title>`,
       `<meta name="description" content="${text(described)}">`,
       `<link rel="canonical" href="${text(url)}">`,
       '<meta property="og:type" content="article">',
-      '<meta property="og:site_name" content="lonely-wiki">',
+      `<meta property="og:site_name" content="${text(site)}">`,
       `<meta property="og:title" content="${text(title)}">`,
       `<meta property="og:description" content="${text(described)}">`,
       `<meta property="og:url" content="${text(url)}">`,
       ...(picture ? [`<meta property="og:image" content="${text(this.address + picture)}">`] : []),
-      `<link rel="alternate" type="application/atom+xml" title="${FEED_TITLE}" href="${text(this.address)}/feed.xml">`,
+      `<link rel="alternate" type="application/atom+xml" title="${text(feedTitle(site))}" href="${text(this.address)}/feed.xml">`,
     ].join("\n    ");
     // The screens write the day as a piece of text of its own. The comment splits the text here in the same
     // place, so that the letters fall on the same pixels when the screens take over.
@@ -137,7 +146,7 @@ export class Public {
     // The same elements and classes as the screen of a document, so that the screens take the
     // place of this without anything moving. The actions need a script: their line is empty.
     const drawn = `<div class="shell" data-prepared="${text(document.path)}">`
-      + `<nav id="sidebar" aria-label="Wiki"><a class="brand" href="/">${MARK}lonely-wiki</a>`
+      + `<nav id="sidebar" aria-label="Wiki"><a class="brand" href="/">${brand.logo ? `<img class="logo" src="${text(brand.logo)}" alt="">` : MARK}<span class="brand-name">${text(site)}</span></a>`
       + `<noscript><p class="quiet">${say("This is the text of the page. The list of documents, the search and the diagrams need JavaScript.", language)}</p></noscript></nav>`
       + `<main class="screen document${kind === "page" ? "" : " wide"}"><article><header class="document-head">`
       + `<p class="where">${parts.map((part, index) => `<span class="${index === parts.length - 1 ? "file" : "folder"}">${text(part)}</span>`).join("")}</p><h1>${text(title)}</h1>`
@@ -194,6 +203,7 @@ export class Public {
     const view = await this.visitor();
     if (!view) return null;
     const news = await view.news(50);
+    const site = (await this.brand(view)).name || PRODUCT;
     const entries = news.map(({ id, message, at, author, documents }) => {
       const [first] = documents as [(typeof documents)[number]];
       const others = documents.length - 1;
@@ -218,7 +228,7 @@ export class Public {
       '<?xml version="1.0" encoding="UTF-8"?>',
       '<feed xmlns="http://www.w3.org/2005/Atom">',
       `  <id>${text(this.address)}/</id>`,
-      `  <title>${FEED_TITLE}</title>`,
+      `  <title>${text(feedTitle(site))}</title>`,
       `  <updated>${(latest ? new Date(latest.at) : new Date()).toISOString()}</updated>`,
       `  <link rel="self" type="application/atom+xml" href="${text(this.address)}/feed.xml"/>`,
       `  <link rel="alternate" type="text/html" href="${text(this.address)}/"/>`,

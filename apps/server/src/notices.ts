@@ -6,9 +6,10 @@ import { fold } from "@lonely-wiki/core";
 
 import type { Db } from "./db.ts";
 import { WikiError } from "./errors.ts";
-import type { Principal } from "./principals.ts";
+import { mentioned } from "./mentions.ts";
+import { type Principal, covers } from "./principals.ts";
 
-export type NoticeKind = "change" | "review" | "approved" | "rejected" | "comment" | "reply";
+export type NoticeKind = "change" | "review" | "approved" | "rejected" | "comment" | "reply" | "mention";
 
 export interface Notice {
   id: number;
@@ -51,7 +52,7 @@ function folderOf(input: string): string {
 
 const ROWS = `select n.id, n.kind, n.created_at, n.read_at is not null as read, n.more, n.change_id, n.comment_id,
     d.path, d.title, c.message, c.note, left(k.text, 300) as text,
-    case when n.kind in ('approved', 'rejected') then decider.name when n.kind in ('comment', 'reply') then commenter.name else author.name end as by
+    case when n.kind in ('approved', 'rejected') then decider.name when n.kind in ('comment', 'reply', 'mention') then commenter.name else author.name end as by
   from notices n
   left join documents d on d.id = n.document_id
   left join changes c on c.id = n.change_id
@@ -96,7 +97,7 @@ export class Notices {
 
   /** Everything a person follows, without what they do not read now. */
   async followed(user: Principal, hidden: readonly string[]): Promise<Followed> {
-    const sees = (path: string): boolean => !hidden.some((folder) => fold(path).startsWith(folder));
+    const sees = (path: string): boolean => !hidden.some((rule) => covers(rule, fold(path)));
     const documents = await this.db.query<{ id: number; path: string; title: string }>(
       "select d.id, d.path, d.title from follows f join documents d on d.id = f.document_id where f.principal_id = $1 and not d.deleted order by d.path_key", [user.id],
     );
@@ -144,8 +145,8 @@ export class Notices {
 
   /** Tell whoever follows the document of a comment, and the person it answers. */
   async commented(id: number): Promise<void> {
-    const [comment] = await this.db.query<{ author_id: number; document_id: number; path: string; answers: number | null }>(
-      `select k.author_id, k.document_id, d.path,
+    const [comment] = await this.db.query<{ author_id: number; document_id: number; path: string; text: string; answers: number | null }>(
+      `select k.author_id, k.document_id, d.path, k.text,
         (select p.id from comments first join principals p on p.id = first.author_id
          where first.id = k.parent_id and p.kind = 'person' and p.revoked_at is null) as answers
        from comments k join documents d on d.id = k.document_id where k.id = $1`, [id],
@@ -158,6 +159,13 @@ export class Notices {
     if (comment.answers !== null && comment.answers !== comment.author_id && (await this.reads(comment.answers, comment.path))) {
       given.set(comment.answers, { principal: comment.answers, kind: "reply", document: comment.document_id, more: 0 });
     }
+    // A person named in the comment is told, following the document or not, and told once.
+    const people = await this.db.query<{ id: number; name: string }>("select id, name from principals where kind = 'person' and revoked_at is null");
+    for (const { id: principal } of mentioned(comment.text, people)) {
+      if (principal !== comment.author_id && (await this.reads(principal, comment.path))) {
+        given.set(principal, { principal, kind: "mention", document: comment.document_id, more: 0 });
+      }
+    }
     await this.give([...given.values()], { comment: id });
   }
 
@@ -167,7 +175,7 @@ export class Notices {
     const rows = await this.db.query<Notice>(
       `${ROWS} where n.principal_id = $1 ${only === "to mail" ? "and n.read_at is null and n.mailed_at is null" : ""} order by n.id desc limit 100`, [user.id],
     );
-    return rows.filter(({ path }) => path === null || !hidden.some((folder) => fold(path).startsWith(folder)));
+    return rows.filter(({ path }) => path === null || !hidden.some((rule) => covers(rule, fold(path))));
   }
 
   async unread(user: Principal, hidden: readonly string[]): Promise<number> {
@@ -230,7 +238,12 @@ export class Notices {
   }
 
   private closed(): Promise<Closed[]> {
-    return this.db.query<Closed>("select f.folder_key, array(select r.principal_id from folder_readers r where r.folder_id = f.id) as readers from closed_folders f");
+    // What is closed, each with whom it names, by themselves or by a group. A page is where it is now.
+    return this.db.query<Closed>(
+      `select coalesce(d.path_key, f.folder_key) as folder_key, array(select r.principal_id from folder_readers r where r.folder_id = f.id
+         union select m.principal_id from folder_groups g join group_members m on m.group_id = g.group_id where g.folder_id = f.id) as readers
+       from closed_folders f left join documents d on d.id = f.document_id where f.mode = 'read'`,
+    );
   }
 }
 
@@ -247,5 +260,5 @@ interface Closed {
 }
 
 function sees(closed: readonly Closed[], principal: number, role: string, key: string): boolean {
-  return role === "owner" || !closed.some((folder) => key.startsWith(folder.folder_key) && !folder.readers.includes(principal));
+  return role === "owner" || !closed.some((folder) => covers(folder.folder_key, key) && !folder.readers.includes(principal));
 }

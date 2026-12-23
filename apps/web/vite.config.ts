@@ -45,5 +45,5 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [react(), localFonts()],
   build: { chunkSizeWarningLimit: 4000 },
-  server: { proxy: Object.fromEntries(["/api", "/render", "/raw"].map((path) => [path, toServer])) },
+  server: { proxy: Object.fromEntries(["/api", "/render", "/raw", "/logo"].map((path) => [path, toServer])) },
 });

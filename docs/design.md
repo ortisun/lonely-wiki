@@ -31,6 +31,8 @@ A page of text is 16.5 pixels with lines of 1.7. The controls are 14 pixels. A s
 
 The mark of the wiki is a circle and a square joined by a line: a page and a diagram, linked. The same two shapes are everywhere a kind is shown. A circle is a page and a square is a diagram, in the list of documents, in the line under a title and in the graph.
 
+A wiki whose owner chose a logo shows it where the mark stands, at the height of the mark, in the sidebar and on the sign-in page ([the name, the logo and the menu](#the-name-the-logo-and-the-menu)). The two shapes stay everywhere a kind is shown.
+
 ## Icons
 
 The icons are drawn for the wiki on a grid of 16, with square ends, as the mark. An icon stands beside its words. A button with an icon alone has its name in `aria-label` and in `title`.
@@ -72,8 +74,12 @@ The code is `apps/web/src/words.ts`, and the Portuguese is `apps/web/src/words.p
 | Sign in, Sign out | Entrar, Sair | owner, editor | dono, editor |
 | Access | Acesso | proposer, reader | proponente, leitor |
 | Graph | Grafo | visitor, agent | visitante, agente |
+| second factor | segundo fator | recovery code | código de recuperação |
+| authenticator app | aplicativo autenticador | phone | celular |
+| Settings | Configurações | Favorite | Favorito |
+| logo, menu | logo, menu | template | modelo |
 
-What is not translated: the content of a document, the names of products and formats, the blank document that a new one starts from, and what the server says (see the known limits in [the roadmap](roadmap.md)). Excalidraw and draw.io are told the language and speak it. The palette of BPMN, the search of the text editor and the player of lonely-chart speak English.
+What is not translated: the content of a document, the name that the owner gives the wiki and the labels of its menu, the names of products and formats, the blank document that a new one starts from, and what the server says (see the known limits in [the roadmap](roadmap.md)). Excalidraw and draw.io are told the language and speak it. The palette of BPMN, the search of the text editor and the player of lonely-chart speak English.
 
 `apps/web/test/words.test.ts` reads the source of the screens and refuses a sentence without its Portuguese, an entry that no screen says, and an entry whose names between braces or tags differ from those of its key. It finds a sentence by its place, so the first argument of `t` and `rich`, and the two forms of `plural`, are written there between double quotes, never as a variable.
 
@@ -81,11 +87,94 @@ A third language enters in three places: its code in the type `Language` and its
 
 ## The sidebar
 
-It is on every screen, in this order: the mark, the search, where things happen (recent changes, review, notices, graph), the documents, what the owner and the editors manage, and who is signed in. The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. On a phone it opens from the Menu button at the thumb, and Escape closes it.
+It is on every screen, in this order:
+
+1.  **The mark and the name.** The logo and the name that the owner chose, or the mark and "lonely-wiki". It leads to the first page.
+2.  **The search.**
+3.  **Where things happen:** recent changes, review, notices and the graph.
+4.  **The menu of the owner.** The links written in **Settings**, without a heading, since their labels are the owner's words. A link to a document carries the shape of its kind, and one to an outside address the icon of a way out.
+5.  **Favorites.** The documents that the person marked, in the order of their titles. The group is not there while the person has none, since an empty heading would say nothing.
+6.  **The documents,** as a tree of folders.
+7.  **Manage:** upkeep, import and export, and for the owner access and settings.
+8.  **Who is signed in,** the theme and the way out.
+
+What belongs to the wiki comes before what belongs to the product: the owner's links and the person's favorites stand above the tree, because they are the few places that someone chose, and the tree is everything.
+
+*   The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. A document that is in the menu, in the favorites and in the tree is marked in the three.
+*   The menu, the favorites and the documents scroll as one, between what is above and below them, so a long list of favorites does not push the documents out of the window.
+*   On a phone the sidebar opens from the Menu button at the thumb, the whole of it scrolls as one page, and Escape closes it.
+
+## The name, the logo and the menu
+
+**Settings**, under **Manage**, is for the owner alone. It holds what makes the wiki belong to its people, and saves all of it with one button.
+
+*   **The name** replaces "lonely-wiki" in the sidebar, on the sign-in page and in the title of the tab, and has at most 60 characters. Without one the wiki is called lonely-wiki.
+*   **The logo** is an image that is a document of the wiki (`.png`, `.jpg`, `.jpeg`, `.gif` or `.webp`), chosen in a list of them, so it has versions as any document has. A line under the list shows the name and the logo as the sidebar will.
+*   **Both are public, and the screen says so beside them.** The sign-in page shows them to someone who is not signed in, even in a wiki that is not public. So an image in a closed folder cannot be chosen: the list names it with "(in a closed folder)" and does not let it be picked. When the folder of the logo is closed afterwards, or the image is deleted, the wiki shows its mark again, and **Settings** says why and what to do.
+*   **The menu** is a list of at most 12 links, so that the sidebar stays a sidebar. Each has a label of at most 40 characters and goes to a document of the wiki or to an outside address that starts with `https://`. One field takes both: a path of the wiki has no colon, so the two cannot be confused, and the field suggests the documents while the owner types.
+*   **The order is changed with two buttons, Move up and Move down,** and a link leaves with Remove. They are buttons and not something to drag, so the keyboard and a phone do the same as a mouse. The focus follows the link that moved, a screen reader is told its new place, and at an end of the list the button that still works takes the focus.
+*   **A link to a document that a reader does not read is not shown to that reader:** one in a closed folder, to whoever is not named there and to a visitor. The link is kept by the document and not by its path, so it follows a document that moves. When the document is deleted nobody sees the link, and **Settings** says so on its line.
+*   **An outside link opens in a new tab,** says so to a screen reader, and tells the other site nothing about the page it came from.
+*   What the server refuses is said under the button with the number and the label of the link, such as "Link 4, Old: an outside address starts with `https://`."
+
+## Favorites
+
+*   **Favorite**, among the actions of a document, is a star. It is an outline until the person marks the document and solid after, and the button is pressed for a screen reader, so the state is a shape and not a color.
+*   The sidebar lists the favorites of the person before the documents, in the order of their titles. The list answers the button at once.
+*   A deleted document, and one in a folder that was closed to the person, drop out of the list. The mark is kept, so the document comes back to the list if it is restored or the folder opens.
+*   Favorites belong to one person. Nobody sees those of another, and a visitor and an agent have none.
+
+## Templates
+
+A template is a document kept in the folder `templates/` at the top of the wiki: a page, or a diagram of any kind. It is an ordinary document, with versions, a history and a place in the search, and whoever may write improves it as any other.
+
+*   **New document** offers **Start from** when the wiki has a template of the chosen kind: the blank document, then each template by the name of its file. The new document starts with the content of the template. When no template is of that kind, the choice is not shown, so the screen is the same as before for a wiki without templates.
+*   **Three names are replaced, and nothing else:** `{{title}}` becomes the name of the new document, `{{date}}` today as `2026-12-23`, where the person is, and `{{author}}` the name of whoever creates it. Anything else between braces stays as it is written.
+*   A template is checked as every document of its kind, so it is a valid diagram with the three names still in it. That is true when a name stands where the format takes any text: between double quotes in a story or a sketch, in an attribute of a draw.io or BPMN diagram, and in a quoted label of Mermaid, `start["{{title}}"]`, since Mermaid reads a bare brace as a shape.
+*   In a diagram, a name is written as the format asks, so a name with `&` or a quote leaves the diagram whole.
+*   A template in a closed folder is offered only to who reads the folder.
+*   A page template is better without a title of its own: a page without one is called by the name of its file, and `{{title}}` as a title would show in the list of documents as it is written. The same happens to a diagram whose format carries a name, such as a BPMN process named `{{title}}`: the list shows the template under that text, while **Start from** always shows the name of the file.
+*   **Upkeep** does not list a template among the documents that nothing links to: a template is copied, not read.
+*   An image and a file have no template: they come from the machine of the person.
 
 ## A document
 
-Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit and the last of them Print ([on paper](#on-paper)). The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
+Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit, with **Follow** and **Favorite** among them, and the last of them Print ([on paper](#on-paper)). The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
+
+## Highlights and words that a conversation is about
+
+A reader marks a page as a reader of books marks one, and a doubt is asked where it arises.
+
+*   **Selecting words of a page opens three actions under them:** Highlight, Add a note, Comment. They open under the selection, since a phone shows its own menu above it. Nothing opens for a selection of white space, and a selection of more than 2,000 characters is asked to be shorter.
+*   **Three marks, three shapes,** so that none depends on a color. The highlight of the reader is filled. Words that several people highlighted have a dotted line under them and a small number before them: how many people did. Words that a conversation is about have a solid line.
+*   **A highlight and its note are private.** The box that takes the note says so, and the one that takes a comment says that everyone who reads the page sees it. The two are told apart before the person writes, because a note written as if it were private and then shown would be a betrayal.
+*   **How many, never who.** A passage is underlined for everyone once three people highlighted it (the installation may choose another number, never fewer than two). The box of an underlined passage says how many did, offers **Highlight it too**, and names nobody.
+*   **A mark opens with a click, or with Enter when the keyboard is on it.** The keyboard stops once at each highlight, underlined passage and commented passage. The box takes the keyboard, and Escape closes it and returns the keyboard to the mark.
+*   **The margin lists the highlights of the reader in this page,** each a way to its mark without a pointer. A highlight whose words left the page stays in the list, says so, and can be removed: the note may still matter.
+*   **Highlights,** in the sidebar, is the notebook: every highlight of the person, document by document, with its note. Each one leads to its place in the page.
+*   **A conversation about some words opens with those words,** and **Show in the page** goes to them. When they are no longer in the page, the conversation says so and stays.
+*   **After an `@`, the field of a comment offers the names of the people,** since a name is written whole for the person to be told. The arrows choose, Enter or Tab takes the name, Escape closes the list. A mention is in heavier type in the comment.
+*   Selecting words needs a pointer, a finger, or the caret of the browser. A highlight is in the text of a page: a diagram has none.
+
+## A page that is read again, and how often it is opened
+
+A wiki is trusted while its pages are true, and nobody knows which ones still are. Two small things help.
+
+*   **A page may name the day by which someone reads it again.** **Review**, in the margin, shows the day and lets whoever writes set it, change it or take it away. The day is written in the front matter of the page as `review: 2027-03-01`, so it travels with the page in an export and an agent can set it.
+*   **When the day passes the page says so above its text:** "This page was to be read again by 11 Dec 2026. It may be out of date." A reader is told before reading, and whoever writes has **I read it again** beside the sentence, which sets the next day, six months ahead unless they choose another.
+*   **Setting the day is a change like any other.** It has an author in the history, a proposer proposes it, and whoever follows the page is told. The message of the change says the day.
+*   **Upkeep opens with what waits:** the pages to read again, the latest first, each with how late it is in words and in the color of a warning, then what nobody changed in a year and that no day covers.
+*   **The margin says how many times the document was opened in the last 30 days,** and the upkeep lists the ten opened most and, after 90 days of counting, what nobody opened. Before those 90 days the list says since when the wiki counts, instead of calling every page unread.
+*   **A count, never a name.** No screen says who opened a page, because the wiki does not keep it. The upkeep says so under the lists.
+
+## Groups and rules, in Access
+
+*   **Two sections, in the order of the work:** first **Groups**, then **Rules for folders and pages**, since a rule names groups. Each is a table of what exists over one form, as the rest of **Access**.
+*   **A rule is read as a sentence in its row:** the folder or the page, "Only these read it" or "Everyone reads it, only these change it", and who, starting with "the owner", who is in every rule.
+*   **The form asks one thing in the words of the effect,** not "read" and "write": "Only some read it. For the others it is as if it did not exist." and "Everyone reads it, and only some change it. The others propose, and one of these decides."
+*   **Removing a group asks once more, in the row, with a button that names the group,** and says what stays: "The rules that name it stay, without it." Removing a rule does not ask, since adding it again is one form.
+*   **A page under a rule says so beside its author,** with a lock: "Only some people read this", "Only some people change this". It does not say who; the owner gets **See the rule**, which opens **Access**.
+*   **Where a person may not publish, the screens offer what they can do.** The editor has **Propose** in place of **Publish**, and a proposal that someone else decides says "Only some people change `path`. One of them decides this proposal." in place of the buttons, so nobody presses a button to learn that it is refused.
 
 ## Before the screens start
 
@@ -121,6 +210,21 @@ A person chooses what they are told about, and reads it in one place.
 *   **What you follow** lists the folders and the documents, each with **Stop following**, and takes a folder by its name or the whole wiki.
 *   **By email** says where the message goes and lets the person turn it off. Without a server of email, or without an email on the access, the screen says so and what to do.
 *   Nobody is told about what they did themselves, about a folder they do not read, or twice about one change.
+
+## The second factor
+
+A person adds the code of an authenticator app to their password, in **Your account**, and types it at the sign-in ([how it is used](sign-in.md#a-second-factor)).
+
+*   **It is offered where the password is.** The part **Second factor** is under the password in **Your account**, and only for someone who has a password: the code is asked after it. It says in one sentence what it protects against.
+*   **One step at a time.** The part shows a sentence and one button. The button opens what it needs: the password, then the QR code and the field for the code. **Cancel** closes it and leaves everything as it was.
+*   **Nothing is on until a code is right.** The wiki cannot know that the app read the key until the app proves it, and a factor that was on before that would lock the person out. The screen says so under the button.
+*   **The QR code is dark on light in both themes,** with a light margin of four modules. A camera reads nothing else, so this is the one place that does not follow the colors of the theme. It is an SVG of the page, 232 pixels wide, and the same key is under it as text in groups of four, for an app that cannot scan, for an app on the phone that shows the page, and for a screen reader. The groups are apart by a margin and not by spaces, so the key is copied whole.
+*   **What is shown once says so.** The recovery codes come in a block of their own, with where to keep them and that the wiki cannot show them again. **I kept them** closes it. The focus goes to the block, since the form that had it is gone.
+*   **Changing the protection asks for proof again.** Turning it on asks for the password, new recovery codes ask for a code, and turning it off asks for both. A browser left open is not enough for any of them. Turning it off is in the color of a deletion, since it removes a protection.
+*   **The sign-in asks one thing at a time.** After the password, the same card shows one field, for the code. **Use a recovery code** changes the field, **Start again** returns to the email and the password, and a sentence says what to do without the phone and without the codes.
+*   **A field for a code** is in the letters of code, offers the keyboard of digits on a phone when only digits fit, and tells the browser that it is a one-time code, so a password manager fills it and nothing remembers it.
+*   **A refusal says which one it is:** a wrong code, a code that was used already, a sign-in that took too long, or too many tries, each with what to do next.
+*   **In Access** the words **Second factor on** are under the email of a person who has it. It is said in words, never by a color or an icon alone.
 
 ## Code, formulas, notes and tasks
 

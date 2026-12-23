@@ -7,10 +7,15 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Linked subjects.** `[[Page]]` links, links back, relations with a name such as `depends-on`, and a graph. A shape inside a diagram links to a page as a word does.
 *   **Living diagrams.** Stories of [lonely-chart](https://github.com/ortisun/lonely-chart), Excalidraw, draw.io, BPMN and Mermaid, each with its own editor. Mermaid 13 draws every kind of diagram it knows, from a document of its own or from a block of code named `mermaid` in a page. A story is edited as text. The editor of a diagram opens over the page that shows it, and a page draws a new diagram without leaving its text.
 *   **Files.** A page carries images and attachments: PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text and zip. Paste a picture or drop a file in the text, and it is saved with the page, with its own versions. The words of a CSV or a text file are searched. The bytes can live in a bucket of S3 or R2.
+*   **Highlights.** A person selects words of a page and highlights them, with a note or without one, as in a reader of books. The highlight is theirs alone. Once three people highlighted the same words, everyone sees them underlined with how many did, and never who. A comment can be about some words too, and `@` with a name tells that person.
+*   **Kept true.** A page names the day by which someone reads it again. When the day passes, the page says that it may be out of date, and **Upkeep** lists it, with what nobody changed in a year. The wiki also counts how many times each document was opened, and never who opened it, so the upkeep shows what is read most and what nobody opens.
 *   **Following.** A person follows a document, a folder or the whole wiki, and is told when someone else changes it or comments on it, in **Notices** and, when the installation sends email, in one message with what gathered. The author of a proposal is told what was decided.
 *   **Webhooks.** The wiki tells the address of another program when a change is published or proposed, a proposal is refused or someone comments, in a signed message ([how](docs/webhooks.md)).
-*   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in, and close folders to all but some.
+*   **Public or private.** People sign in with an email and a password, or with an identity provider. The owner can let anyone read without signing in.
 *   **Read by search engines, by feeds and on paper.** A public wiki sends each page as HTML that needs no script, with its title, a description and its own address, lists its pages in `/sitemap.xml` and tells its last changes in a feed at `/feed.xml`. Every document prints: **Print** opens the dialog of the browser, where "Save as PDF" makes the PDF.
+*   **Groups and rules.** The owner puts people and agents in groups, closes a folder or one page to all but some, and lets only some change a folder that everyone reads. The others propose there, and one of those people decides ([how](docs/sign-in.md#who-reads-and-who-changes-a-folder-or-a-page)).
+*   **A second factor.** Whoever signs in with a password can add the code of an authenticator app, with recovery codes for a lost phone. The owner sees who has it on ([how](docs/sign-in.md#a-second-factor)).
+*   **Its own.** The owner gives the wiki a name and a logo, which replace "lonely-wiki" on the screens, and writes a menu of links for the top of the sidebar. Each person keeps favorites there. A document in the folder `templates/` is a template that **New document** starts from.
 *   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
 *   **Two languages.** The screens speak English and Brazilian Portuguese. The language of the browser chooses the first time, and each person changes it in **Your account** or on the sign-in page. A document stays in the language it was written in.
 
@@ -28,7 +33,7 @@ pnpm example   # a wiki about card payments, kept apart in data/example
 pnpm start     # your own wiki
 ```
 
-Each prints the address to sign in. Open it once; the browser remembers. To get another one, run `pnpm start --sign-in`.
+Each prints the address to sign in. Open it once; the browser remembers. To get another one, run `pnpm start --sign-in`, which also forgets the password and the second factor of the owner.
 
 | Variable | What it does | Without it |
 |---|---|---|
@@ -40,6 +45,7 @@ Each prints the address to sign in. Open it once; the browser remembers. To get 
 | `EMBEDDINGS_URL`, `EMBEDDINGS_MODEL` | Search by meaning, with a model behind the address of OpenAI's format, such as `http://localhost:11434/v1` and `bge-m3` in Ollama. `EMBEDDINGS_KEY` goes as the key. **The text of every document goes to that address** | Search by words, and no text leaves the wiki |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | People also sign in with an identity provider, such as Keycloak, Google or Authentik | People sign in with an email and a password ([how](docs/sign-in.md)) |
 | `SMTP_URL`, `MAIL_FROM` | The server that sends the email of the wiki, such as `smtps://user:password@mail.example.com`, and who it comes from, such as `Wiki <wiki@example.com>`. The wiki then writes to whoever follows something, sends the address of a new person, and lets someone who forgot the password ask for a new address. `MAIL_WAIT_MINUTES` is how long a notice waits for others before the message, 5 when absent | The wiki sends no email. Notices are read in the wiki, and the owner gives each address by hand |
+| `POPULAR_HIGHLIGHTS` | How many people must highlight the same words for everyone to see them underlined. Never fewer than 2 | 3 |
 | `WIKI_URL` | The address of the wiki as a browser opens it. The identity provider sends people back to it, and a public wiki writes it in the canonical address of each page, in the sitemap and in the feed | `http://` with `HOST` and `PORT` |
 | `HOST`, `PORT` | Where it listens | `127.0.0.1`, `4780` |
 | `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, and the name of the first person | `data`, `owner` |

@@ -1,11 +1,14 @@
 import { KINDS, type Kind, extensionOf, kindOf, isBytes } from "@lonely-wiki/core/kinds";
 import { type FormEvent, useState } from "react";
 
-import { type Found, get, post, query, remove } from "./api.ts";
+import { type DocumentEntry, type Found, get, post, query, remove } from "./api.ts";
 import { useAction, useApi, useSettled, useTitle, when } from "./hooks.ts";
 import { agentMark, kindName, roleName } from "./kind-names.ts";
 import { newUrl } from "./document.tsx";
 import { editUrl, go, pageUrl } from "./router.tsx";
+import { calendarDay } from "./review.tsx";
+import { type Group, Groups, type Rule, Rules } from "./rules.tsx";
+import { templateName, templatesOf } from "./templates.ts";
 import { Webhooks } from "./webhooks.tsx";
 import { plural, rich, t } from "./words.ts";
 
@@ -53,8 +56,12 @@ function Marked({ text }: { text: string }) {
   })}</>;
 }
 
-export function NewScreen({ suggested }: { suggested: string }) {
+export function NewScreen({ suggested, documents }: { suggested: string; documents: readonly DocumentEntry[] }) {
   const [kind, setKind] = useState<Kind>(kindOf(suggested) ?? "page");
+  // A template is a document kept in `templates/`. The choice is one of this kind, or the blank document.
+  const templates = templatesOf(documents, kind);
+  const [chosen, setTemplate] = useState("");
+  const template = templates.find((one) => one.path === chosen)?.path ?? "";
   const known = kindOf(suggested);
   const [name, setName] = useState(known ? suggested.slice(0, -extensionOf(suggested).length) : suggested);
   const [wanted, setExtension] = useState(extensionOf(suggested));
@@ -69,7 +76,7 @@ export function NewScreen({ suggested }: { suggested: string }) {
     void run(async () => {
       const exists = await get<{ deleted: boolean }>(query("/document", { path })).then((found) => !found.deleted, () => false);
       if (exists) throw new Error(t("There is already a document at {path}.", { path }));
-      go(editUrl(path));
+      go(`${editUrl(path)}${template ? `?from=${encodeURIComponent(template)}` : ""}`);
     });
   };
   return (
@@ -83,10 +90,19 @@ export function NewScreen({ suggested }: { suggested: string }) {
           ))}
         </fieldset>
         {isBytes(kind) && <label>{t("Format")}<select value={extension} onChange={(event) => setExtension(event.target.value)}>{extensions.map((one) => <option key={one}>{one}</option>)}</select></label>}
+        {templates.length > 0 && (
+          <label>{t("Start from")}
+            <select value={template} onChange={(event) => setTemplate(event.target.value)}>
+              <option value="">{t("A blank document")}</option>
+              {templates.map((one) => <option key={one.path} value={one.path}>{t("The template {name}", { name: templateName(one.path) })}</option>)}
+            </select>
+          </label>
+        )}
         <label>{t("Name, with its folder")}
           <input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("payments/Authorization")} autoFocus spellCheck={false} />
         </label>
         {name.trim() && <p className="quiet">{rich("It will be at {path}.", { path: <code>{path}</code> })}</p>}
+        {template && <p className="quiet">{rich("It starts with the content of <link>{template}</link>. Where the template asks, it gets the name of the new document, today and your name.", { template, link: (words) => <a href={pageUrl(template)}>{words}</a> })}</p>}
         <div className="actions"><button className="primary" disabled={busy || !name.trim()}>{t("Start writing")}</button></div>
         {error && <p className="problem" role="alert">{error}</p>}
       </form>
@@ -101,7 +117,15 @@ interface Upkeep {
   missing: { target: string; wanted_by: number; sources: string[] }[];
   comments: { id: number; path: string; title: string; author: string; text: string; created_at: string; replies: number }[];
   unlinked: { path: string; title: string; kind: Kind }[];
+  /** The pages whose day of review passed or comes within two weeks. `days` is negative for a day that passed. */
+  review: { path: string; title: string; review_on: string; days: number }[];
+  /** What nobody changed in a year and that no day of review covers. */
+  old: { path: string; title: string; days: number }[];
+  reading: { since: string | null; most: { path: string; title: string; views: number }[]; unopened: { path: string; title: string }[] | null };
 }
+
+/** How far the day of a review is. */
+const due = (days: number): string => (days < 0 ? plural(-days, "{count} day late", "{count} days late") : days === 0 ? t("today") : plural(days, "in {count} day", "in {count} days"));
 
 export function UpkeepScreen() {
   const { data, error } = useApi<Upkeep>("/upkeep");
@@ -114,6 +138,14 @@ export function UpkeepScreen() {
       {data?.meaning && <p className="problem" role="alert">{t("The search by meaning is behind. It is tried again after the next change.")} {data.meaning}</p>}
       {data?.mail && <p className="problem" role="alert">{t("The email of the wiki is not going out. It is tried again within a minute.")} {data.mail}</p>}
       {data && <>
+        <h2>{t("To read again")}</h2>
+        {data.review.length ? <ul className="results">{data.review.map(({ path, title, review_on, days }) => (
+          <li key={path}><a href={pageUrl(path)}>{title}</a> <span className={days < 0 ? "late" : "quiet"}>{due(days)}</span> <span className="quiet">{calendarDay(review_on)}</span></li>
+        ))}</ul> : <p className="quiet">{t("No page waits to be read again. A page names its day under Review, beside its text.")}</p>}
+        <h2>{t("Not changed in a year")}</h2>
+        {data.old.length ? <ul className="results">{data.old.map(({ path, title, days }) => (
+          <li key={path}><a href={pageUrl(path)}>{title}</a> <span className="quiet">{plural(days, "{count} day", "{count} days")}</span></li>
+        ))}</ul> : <p className="quiet">{t("Everything was changed within a year, or has a day to be read again.")}</p>}
         <h2>{t("Open comments")}</h2>
         {data.comments.length ? <ul className="results">{data.comments.map((one) => (
           <li key={one.id}><a href={`${pageUrl(one.path)}#comment-${one.id}`}>{one.title}</a> <span className="quiet">{one.author}, {when(one.created_at)}{one.replies > 0 && `, ${plural(one.replies, "{count} answer", "{count} answers")}`}</span><p>{one.text}</p></li>
@@ -130,16 +162,27 @@ export function UpkeepScreen() {
         <h2>{t("Nothing links to these")}</h2>
         {data.unlinked.length ? <ul className="results">{data.unlinked.map(({ path, title }) => <li key={path}><a href={pageUrl(path)}>{title}</a> <span className="quiet">{path}</span></li>)}</ul>
           : <p className="quiet">{t("Every document has a link to it.")}</p>}
+        <h2>{t("Opened most, in the last 30 days")}</h2>
+        {data.reading.most.length ? <ol className="results counted">{data.reading.most.map(({ path, title, views }) => (
+          <li key={path}><a href={pageUrl(path)}>{title}</a> <span className="quiet">{plural(views, "{count} time", "{count} times")}</span></li>
+        ))}</ol> : <p className="quiet">{t("Nobody opened a document in the last 30 days.")}</p>}
+        <h2>{t("Not opened in 90 days")}</h2>
+        {data.reading.unopened === null ? <p className="quiet">{data.reading.since
+          ? t("The wiki counts since {day}. This list starts after 90 days of counting.", { day: calendarDay(data.reading.since) }) : t("The wiki counted nothing yet. This list starts after 90 days of counting.")}</p>
+          : data.reading.unopened.length ? <ul className="results">{data.reading.unopened.map(({ path, title }) => <li key={path}><a href={pageUrl(path)}>{title}</a> <span className="quiet">{path}</span></li>)}</ul>
+            : <p className="quiet">{t("Every document was opened in the last 90 days.")}</p>}
+        <p className="quiet">{t("The wiki counts how many times a document was opened, and never who opened it.")}</p>
       </>}
     </main>
   );
 }
 
 interface Access {
-  principals: { id: number; name: string; kind: "person" | "agent"; role: string; email: string | null; has_password: boolean; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
+  principals: { id: number; name: string; kind: "person" | "agent"; role: string; email: string | null; has_password: boolean; second_factor: boolean; publish_under: string[]; created_at: string; revoked_at: string | null; last_call: string | null }[];
   /** Whether anyone who opens the address reads the wiki. */
   visitors: boolean;
-  closed: { id: number; folder: string; readers: number[] }[];
+  closed: Rule[];
+  groups: Group[];
   calls: { id: number; name: string; tool: string; input: string; failed: boolean; created_at: string }[];
 }
 
@@ -209,10 +252,11 @@ export function AccessScreen({ provider, sendsMail }: { provider: boolean; sends
               <td>{one.revoked_at ? t("revoked {when}", { when: when(one.revoked_at) }) : ROLE_WORDS[one.role]}</td>
               <td>{one.role === "editor" || one.role === "owner" ? t("everywhere") : one.publish_under.join(", ") || t("nowhere")}</td>
               <td>{one.kind === "person" && !one.revoked_at && (one.role === "owner" && !provider ? one.email ?? <a href="/account">{t("Choose a password")}</a>
-                : <EmailOf key={one.email} id={one.id} name={one.name} email={one.email ?? ""} onChanged={reload} />)}</td>
+                : <EmailOf key={one.email} id={one.id} name={one.name} email={one.email ?? ""} onChanged={reload} />)}
+                {one.second_factor && !one.revoked_at && <div className="quiet">{t("Second factor on")}</div>}</td>
               <td className="date">{one.last_call ? when(one.last_call) : t("never")}</td>
               <td>{!one.revoked_at && one.role !== "owner" && <div className="actions">
-                {one.kind === "person" && <button disabled={busy} title={t("Ends the sessions and the password, and gives a new address to sign in")} onClick={() => void run(async () => {
+                {one.kind === "person" && <button disabled={busy} title={one.second_factor ? t("Ends the sessions, the password and the second factor, and gives a new address to sign in") : t("Ends the sessions and the password, and gives a new address to sign in")} onClick={() => void run(async () => {
                   // With an email and a wiki that sends it, the new address goes to the person at once.
                   const mailed = sendsMail && Boolean(one.email);
                   const { token, sent, mail_problem } = await post<{ token: string; sent?: boolean; mail_problem?: string }>(`/access/${one.id}/renew`, mailed ? { send: true } : {});
@@ -226,7 +270,8 @@ export function AccessScreen({ provider, sendsMail }: { provider: boolean; sends
           ))}</tbody>
         </table></div>
         <Visitors on={data.visitors} onChanged={reload} />
-        <ClosedFolders access={data} onChanged={reload} />
+        <Groups people={data.principals} groups={data.groups} onChanged={reload} />
+        <Rules people={data.principals} groups={data.groups} rules={data.closed} onChanged={reload} />
         <Webhooks />
         <h2>{t("What the agents did")}</h2>
         {data.calls.length ? <div className="scroll-x"><table className="list">
@@ -264,47 +309,6 @@ function Visitors({ on, onChanged }: { on: boolean; onChanged: () => void }) {
       <p className="quiet">{t("A visitor sees the pages, the diagrams, the search and the graph, with the names of who created each page and who changed it last. They do not see the history, the comments or the proposals.")}</p>
       <div className="actions"><button disabled={busy} onClick={() => void run(async () => { await post("/visitors", { on: !on }); onChanged(); })}>{on ? t("Close it to visitors") : t("Let anyone read it")}</button></div>
       {error && <p className="problem" role="alert">{error}</p>}
-    </section>
-  );
-}
-
-/** Everyone reads every folder, except the ones closed here. */
-function ClosedFolders({ access, onChanged }: { access: Access; onChanged: () => void }) {
-  const [folder, setFolder] = useState("");
-  const [readers, setReaders] = useState<readonly number[]>([]);
-  const { busy, error, run } = useAction();
-  const others = access.principals.filter((one) => !one.revoked_at && one.role !== "owner");
-  const names = (ids: readonly number[]) => others.filter((one) => ids.includes(one.id)).map((one) => one.name).join(", ");
-  const editing = access.closed.some((one) => one.folder === folder);
-  const save = (event: FormEvent) => {
-    event.preventDefault();
-    void run(async () => { await post("/closed", { folder, readers }); setFolder(""); setReaders([]); onChanged(); });
-  };
-  return (
-    <section aria-label={t("Closed folders")}>
-      <h2>{t("Closed folders")}</h2>
-      <p>{t("Everyone who reads the wiki reads every folder, except the ones closed here. The owner reads all of them, and a visitor none.")}</p>
-      {access.closed.length > 0 && <div className="scroll-x"><table className="list">
-        <thead><tr><th>{t("Folder")}</th><th>{t("Who reads it")}</th><th><span className="hidden">{t("Actions")}</span></th></tr></thead>
-        <tbody>{access.closed.map((one) => (
-          <tr key={one.id}><td><code>{one.folder}</code></td><td>{[t("the owner"), names(one.readers)].filter(Boolean).join(", ")}</td>
-            <td><div className="actions">
-              <button disabled={busy} onClick={() => { setFolder(one.folder); setReaders(one.readers); }}>{t("Change|verb")}</button>
-              <button disabled={busy} onClick={() => void run(async () => { await remove(`/closed/${one.id}`); onChanged(); })}>{t("Open to everyone")}</button>
-            </div></td></tr>
-        ))}</tbody>
-      </table></div>}
-      <form className="panel stack" onSubmit={save}>
-        <label>{t("Folder to close")}<input required value={folder} onChange={(event) => setFolder(event.target.value)} placeholder={t("people/salaries")} spellCheck={false} /></label>
-        {others.length > 0 && <fieldset><legend>{t("Who reads it, besides the owner")}</legend>
-          {others.map((one) => (
-            <label className="choice" key={one.id}><input type="checkbox" checked={readers.includes(one.id)}
-              onChange={(event) => setReaders(event.target.checked ? [...readers, one.id] : readers.filter((id) => id !== one.id))} /> {one.name}{one.kind === "agent" && <span className="quiet">{t("(agent)")}</span>}</label>
-          ))}
-        </fieldset>}
-        <div className="actions"><button disabled={busy}>{editing ? t("Save who reads it") : t("Close the folder")}</button></div>
-        {error && <p className="problem" role="alert">{error}</p>}
-      </form>
     </section>
   );
 }

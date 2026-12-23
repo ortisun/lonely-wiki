@@ -1,18 +1,23 @@
 import { type FormEvent, useState } from "react";
 
-import { type Comment, post, query, remove } from "./api.ts";
+import { type Comment, post, remove } from "./api.ts";
 import { PageBody } from "./body.tsx";
-import { useAction, useApi, when } from "./hooks.ts";
+import { type Loaded, useAction, when } from "./hooks.ts";
 import { agentMark } from "./kind-names.ts";
+import { MentionArea } from "./mention-area.tsx";
+import { excerpt, showMark } from "./passages.tsx";
 import { t } from "./words.ts";
 
-/** The conversations about a document, the open ones first and the resolved ones folded. */
-export function Comments({ path, mayComment }: { path: string; mayComment: boolean }) {
-  const { data, error, reload } = useApi<Comment[]>(query("/comments", { path }));
+/**
+ * The conversations about a document, the open ones first and the resolved ones folded. `lost`
+ * has the conversations about words that are no longer in the page.
+ */
+export function Comments({ path, mayComment, said, lost }: { path: string; mayComment: boolean; said: Loaded<Comment[]>; lost: readonly number[] }) {
+  const { data, error, reload } = said;
   const first = data?.filter((one) => one.parent === null) ?? [];
   const open = first.filter((one) => !one.resolved_at);
   const resolved = first.filter((one) => one.resolved_at);
-  const thread = (one: Comment) => <Thread key={one.id} path={path} first={one} replies={data?.filter((reply) => reply.parent === one.id) ?? []} mayComment={mayComment} onChanged={reload} />;
+  const thread = (one: Comment) => <Thread key={one.id} path={path} first={one} lost={lost.includes(one.id)} replies={data?.filter((reply) => reply.parent === one.id) ?? []} mayComment={mayComment} onChanged={reload} />;
   if (!data && !error) return null;
   return (
     <section className="comments" aria-label={t("Comments")}>
@@ -25,11 +30,18 @@ export function Comments({ path, mayComment }: { path: string; mayComment: boole
   );
 }
 
-function Thread({ path, first, replies, mayComment, onChanged }: { path: string; first: Comment; replies: readonly Comment[]; mayComment: boolean; onChanged: () => void }) {
+function Thread({ path, first, lost, replies, mayComment, onChanged }: { path: string; first: Comment; lost: boolean; replies: readonly Comment[]; mayComment: boolean; onChanged: () => void }) {
   const [answering, setAnswering] = useState(false);
   const { busy, error, run } = useAction();
   return (
     <div className="thread" id={`comment-${first.id}`}>
+      {first.passage && (
+        <blockquote className="about">
+          {excerpt(first.passage.quote, 240)}
+          {!first.resolved_at && (lost ? <span className="quiet">{t("These words are no longer in the page.")}</span>
+            : <button className="quiet-button" onClick={() => showMark(`[data-comments~="${first.id}"]`)}>{t("Show in the page")}</button>)}
+        </blockquote>
+      )}
       {[first, ...replies].map((one) => (
         <article key={one.id} className={one.parent ? "reply" : ""}>
           <p className="quiet"><strong>{one.author}</strong>{agentMark(one.author_kind)}, {when(one.created_at)}
@@ -58,7 +70,7 @@ function Write({ label, path, replyTo, onSent, onCancel }: { label: string; path
   };
   return (
     <form className="write" onSubmit={send}>
-      <label>{label}<textarea rows={3} value={text} maxLength={10_000} autoFocus={Boolean(replyTo)} placeholder={t("Markdown, and [[links]]")} onChange={(event) => setText(event.target.value)}
+      <label>{label}<MentionArea rows={3} value={text} maxLength={10_000} autoFocus={Boolean(replyTo)} placeholder={t("Markdown, [[links]], and @ to mention a person")} onChange={setText}
         onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) send(); }} /></label>
       <div className="actions">
         <button disabled={busy || !text.trim()}>{replyTo ? t("Answer") : t("Comment")}</button>

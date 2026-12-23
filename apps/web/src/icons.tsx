@@ -27,17 +27,26 @@ const PATHS = {
   menu: "M2.5 4.5h11 M2.5 8h11 M2.5 11.5h11",
   open: "M6.5 3.25H3.25v9.5h9.5V9.5 M9 3.25h3.75V7 M12.5 3.5l-5 5",
   bell: "M4.25 11V7.25a3.75 3.75 0 0 1 7.5 0V11l1.25 1.5H3z M6.75 14h2.5",
+  highlight: "M9.75 2.75l3.5 3.5-5.5 5.5H4.25v-3.5z M2.5 14h11",
+  note: "M3.25 2.75h9.5v6.5l-3.5 3.5h-6z M9.25 12.75v-3.5h3.5",
+  comment: "M2.75 3.25h10.5v7.5H8l-3 2.5v-2.5H2.75z",
   file: "M3.75 2.25h5.5l3 3v8.5h-8.5z M9.25 2.25v3h3",
   download: "M8 2.75v7.5 M5 7.5l3 3 3-3 M3 13.25h10",
   print: "M4.75 5.75v-3h6.5v3 M4.75 11.25h-2v-5.5h10.5v5.5h-2 M4.75 9.25h6.5v4h-6.5z",
   attach: "M12.6 7.4l-4.9 4.9a2.6 2.6 0 0 1-3.7-3.7l5.3-5.3a1.75 1.75 0 0 1 2.5 2.5L6.6 11a.9.9 0 0 1-1.25-1.25L9.9 5.2",
+  star: "M8 2.65l1.47 3.73 4 .24-3.09 2.55 1 3.88L8 10.9l-3.38 2.15 1-3.88-3.09-2.55 4-.24z",
+  settings: "M2.75 5h3.5 M10.25 5h3 M2.75 11h2 M9.25 11h4 M6.75 3.25h3.5v3.5h-3.5z M5.25 9.25h3.5v3.5h-3.5z",
+  lock: "M3.75 7.25h8.5v6h-8.5z M5.5 7.25V5.25a2.5 2.5 0 0 1 5 0v2",
+  up: "M8 12.75v-9.5 M4.25 7L8 3.25 11.75 7",
+  down: "M8 3.25v9.5 M4.25 9L8 12.75 11.75 9",
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
+/** `filled` draws the shape solid: a state that is on, told by the shape and not by a color. */
+export function Icon({ name, size = 16, filled = false }: { name: IconName; size?: number; filled?: boolean }) {
   return (
-    <svg className="icon" width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" aria-hidden="true">
+    <svg className="icon" width={size} height={size} viewBox="0 0 16 16" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>
   );

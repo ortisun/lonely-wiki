@@ -1,9 +1,10 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { type Me, get, post } from "./api.ts";
-import { useAction, useApi, useTitle } from "./hooks.ts";
-import { Mark } from "./icons.tsx";
+import { Brand } from "./brand.tsx";
+import { setWikiName, useAction, useApi, useTitle } from "./hooks.ts";
 import { roleName } from "./kind-names.ts";
+import { CodeStep, SecondFactor } from "./second-factor.tsx";
 import { language, languages, setLanguage, t } from "./words.ts";
 
 /** On the machine of whoever runs it, the address that the wiki prints is enough. */
@@ -18,27 +19,49 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
   const [byToken, setByToken] = useState(false);
   const { busy, error, run, clear } = useAction();
   useTitle(t("Sign in"));
-  const { data: ways } = useApi<{ provider: boolean; mail: boolean; refused: string }>("/sign-in");
+  // The name and the logo of the wiki come with the ways to sign in: they are public, as this page is.
+  const { data: ways, error: silent } = useApi<{ provider: boolean; mail: boolean; refused: string; name: string; logo: string | null }>("/sign-in");
+  useEffect(() => { if (ways) setWikiName(ways.name); }, [ways]);
   const [forgot, setForgot] = useState(false);
   // The token is after `#`, which a browser never sends, so it stays out of every log.
   const [given, setGiven] = useState(givenToken);
+  // The password was right and the account has a second factor: the code is still to come.
+  const [code, setCode] = useState(false);
   // An address pasted in a tab that already shows this page changes only what is after `#`.
   useEffect(() => {
     const read = () => setGiven(givenToken());
     addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);
   }, []);
+  const signedIn = async () => {
+    const me = await get<Me>("/me");
+    onSignedIn(me, given && !me.has_password && !ways?.provider && !here && (me.email || me.can.manage) ? "/account" : "/");
+  };
   const enter = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
-      await post("/session", given || byToken ? { token: given || token } : { email, password });
-      const me = await get<Me>("/me");
-      onSignedIn(me, given && !me.has_password && !ways?.provider && !here && (me.email || me.can.manage) ? "/account" : "/");
+      const answer = await post<{ second_factor?: boolean }>("/session", given || byToken ? { token: given || token } : { email, password });
+      if (answer.second_factor) setCode(true);
+      else await signedIn();
     });
   };
+  // An address that came by email is spent by now, so starting again is with the email and the password.
+  const again = () => {
+    setCode(false);
+    setPassword("");
+    if (given) history.replaceState(null, "", "/sign-in");
+    setGiven("");
+  };
+  if (code) return (
+    <main className="sign-in">
+      <h1><Brand name={ways?.name ?? ""} logo={ways?.logo ?? null} size={26} /></h1>
+      <CodeStep onSignedIn={signedIn} onCancel={again} />
+      <LanguageSwitch />
+    </main>
+  );
   return (
     <main className="sign-in">
-      <h1><Mark size={26} />lonely-wiki</h1>
+      <h1>{ways || silent ? <Brand name={ways?.name ?? ""} logo={ways?.logo ?? null} size={26} /> : <span className="brand-name">&nbsp;</span>}</h1>
       {ways?.refused && <p className="problem" role="alert">{ways.refused}</p>}
       {ways?.provider && !given && <>
         <p><a className="button primary" href="/api/oidc/start">{t("Sign in with your account")}</a></p>
@@ -130,6 +153,7 @@ export function AccountScreen({ me, onMe }: { me: Me; onMe: (me: Me) => void }) 
           {saved && <p role="status">{t("The password is saved.")}</p>}
         </form>
       )}
+      {(me.has_password || me.second_factor) && <SecondFactor me={me} onMe={onMe} />}
     </main>
   );
 }

@@ -97,6 +97,9 @@ pre.problem { white-space: pre-wrap; overflow-wrap: anywhere; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
 .brand:hover { color: var(--text); }
 .mark { flex: none; color: var(--accent); }
+/* The logo that the owner chose stands where the mark stands, at its height. */
+.logo { flex: none; width: auto; height: 24px; max-width: 112px; object-fit: contain; }
+.brand-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .search { position: relative; }
 .search .icon { position: absolute; left: 10px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search input { padding-left: 32px; padding-right: 54px; }
@@ -114,7 +117,12 @@ pre.problem { white-space: pre-wrap; overflow-wrap: anywhere; }
 .group-name { display: flex; justify-content: space-between; align-items: center; min-height: 26px; margin: 0 0 2px; padding: 0 2px 0 8px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 #sidebar .group a.add { gap: 4px; min-height: 24px; padding: 0 7px; color: var(--accent); font-weight: 500; letter-spacing: 0; }
 #sidebar .group a.add .icon { color: inherit; }
-.tree { flex: 1; min-height: 0; overflow-y: auto; }
+/* What is the wiki's own scrolls as one: the menu of the owner, the favorites of the person, the documents. */
+.sidebar-own { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+.sidebar-own > .group { flex: none; }
+/* A mark of 10 beside an icon of 16 keeps the same column. */
+.own-menu .kind-mark, .favorites .kind-mark { margin: 0 3px; }
+.favorites ul { list-style: none; margin: 0; padding: 0; }
 .tree ul { list-style: none; margin: 0; padding: 0; }
 .tree ul ul { margin-left: 13px; padding-left: 6px; border-left: 1px solid var(--divider); }
 #sidebar summary { cursor: pointer; list-style: none; color: var(--muted); font-weight: 500; gap: 7px; }
@@ -341,6 +349,58 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .changes p, .results p { margin: 4px 0 0; font-size: 14px; }
 .paths { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
+
+/* A day of review that passed is said in words, and in the color of a warning. */
+.late { color: var(--warning); font-weight: 600; }
+.notice button { min-height: 28px; margin-left: 8px; }
+.results.counted { padding-left: 1.6em; }
+
+/* A passage of a page. The highlight of the reader is filled, what several people highlighted
+   has a dotted line and how many did, and words that a conversation is about have a solid
+   line: three shapes, so that none of them depends on a color. */
+.passages { position: relative; }
+mark.hl { background: none; cursor: pointer; scroll-margin: 96px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+mark.hl-mine { background: var(--mark); }
+mark.hl-popular { text-decoration: underline dotted var(--muted) 2px; text-underline-offset: 0.24em; }
+mark.hl-comment { box-shadow: inset 0 -2px 0 var(--border); }
+mark.hl[data-count]::before { content: attr(data-count); margin-right: 3px; font-size: 0.68em; font-weight: 600; color: var(--muted); vertical-align: super; line-height: 0; }
+mark.hl:hover, mark.hl:focus-visible { background: var(--selected); }
+mark.hl-mine:hover, mark.hl-mine:focus-visible { background: var(--mark); filter: saturate(1.5); }
+.passage-box { position: absolute; z-index: 6; width: min(340px, 100%); padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--floating); box-shadow: var(--shadow); font-size: 14px; line-height: 1.45; }
+.passage-box:focus { outline: none; }
+.passage-box p, .passage-box ul { margin: 0 0 8px; }
+.passage-box ul { padding: 0; list-style: none; }
+.passage-box li { padding: 2px 0; overflow-wrap: anywhere; }
+.passage-box blockquote { margin: 0 0 10px; padding-left: 10px; font-size: 13px; max-height: 5.8em; overflow: hidden; }
+.passage-box label { margin-bottom: 6px; }
+.passage-box .note, .highlights .note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.passage-box .problem { margin: 8px 0 0; }
+.passage-tools { display: flex; flex-wrap: wrap; gap: 6px; width: auto; max-width: 100%; padding: 6px; }
+.passage-tools button { min-height: 32px; padding: 0 10px; border-color: transparent; }
+.passage-tools p { margin: 4px 6px; }
+.mention-area { position: relative; display: block; }
+.mention-area textarea { display: block; margin-top: 5px; font-weight: 400; }
+.mention-area ul { position: absolute; z-index: 7; left: 0; top: 100%; min-width: 200px; max-width: 100%; margin: 4px 0 0; padding: 4px; list-style: none; border: 1px solid var(--line); border-radius: 8px; background: var(--floating); box-shadow: var(--shadow); font-weight: 400; }
+.mention-area li { padding: 6px 10px; border-radius: 5px; cursor: pointer; }
+.mention-area li[aria-selected="true"] { background: var(--selected); }
+.mention { font-weight: 600; }
+.thread .about { margin: 0 0 12px; padding-left: 12px; font-size: 14px; }
+.thread .about .quiet-button { min-height: 24px; padding: 0 8px; margin-left: 6px; }
+.thread .about .quiet { margin-left: 6px; }
+.my-highlights li { padding: 5px 0; }
+.my-highlights li > * { display: block; }
+.my-highlights button { min-height: 0; padding: 0; white-space: normal; text-align: left; font-weight: 400; font-size: inherit; color: var(--text); border-left: 3px solid var(--mark); padding-left: 8px; border-radius: 0; }
+.my-highlights button:hover { background: none; text-decoration: underline; }
+.my-highlights .note { padding-left: 11px; }
+.my-highlights .quiet .quiet-button { display: inline; border: 0; padding: 0; color: var(--accent); }
+.highlights section { margin-top: 32px; }
+.highlights section ul { list-style: none; margin: 0; padding: 0; }
+.highlights section li { padding: 14px 0; border-bottom: 1px solid var(--divider); }
+.highlights blockquote { margin: 0 0 8px; border-left: 3px solid var(--mark); color: var(--text); }
+.highlights blockquote a { color: inherit; text-decoration: none; }
+.highlights blockquote a:hover { text-decoration: underline; }
+.highlights li p { margin: 0 0 6px; }
+.highlights li .quiet-button { min-height: 24px; padding: 0 8px; margin-left: 8px; }
 .edit { margin-top: 32px; }
 .two-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 figure { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
@@ -411,9 +471,27 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
 .sign-in { max-width: 420px; margin: 12vh auto 48px; padding: 28px 28px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .sign-in h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; letter-spacing: -0.01em; margin-bottom: 20px; }
 .sign-in .quiet { font-size: 13.5px; }
+.sign-in h1 .logo { height: 32px; max-width: 160px; }
+
+/* Settings: the name and the logo, and the menu of the owner */
+.brand-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.brand-preview .brand { min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.menu-links { margin: 0; padding-left: 24px; }
+.menu-links:empty { display: none; }
+.menu-links li { padding: 12px 0; border-top: 1px solid var(--divider); }
+.menu-links li::marker { color: var(--muted); font-size: 14px; }
+.menu-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 8px 12px; align-items: end; }
+.menu-link .actions { gap: 2px; margin: 0; }
+.menu-link .problem { grid-column: 1 / -1; margin: 0; }
 /* The language of the screens: under who you are in the account, and under the form of the sign-in. */
 .language { margin: 20px 0; }
 .sign-in .language { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--divider); }
+/* The second factor. The QR code is dark on light in both themes: a camera reads nothing else. */
+.qr { display: block; width: 232px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+.secret-key span { display: inline-block; margin-right: 0.6em; }
+.code-field { font-family: var(--mono); letter-spacing: 0.04em; }
+.sign-in code { white-space: nowrap; }
+.recovery-codes { columns: 2; max-width: 340px; }
 
 @media (max-width: 1600px) {
   /* A diagram keeps the width, and what is known of it goes below. */
@@ -428,7 +506,10 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
   .shell { display: block; }
   /* The menu floats over the page, at the thumb. */
   .menu-button { display: inline-flex; position: fixed; right: 16px; bottom: 16px; z-index: 30; min-height: 44px; padding: 0 16px; box-shadow: var(--shadow); }
-  #sidebar { display: none; position: fixed; inset: 0; z-index: 20; height: auto; padding-bottom: 76px; border: 0; }
+  #sidebar { display: none; position: fixed; inset: 0; z-index: 20; height: auto; padding-bottom: 76px; border: 0; overflow-y: auto; }
+  /* On a phone the whole menu scrolls as one page, so the documents are not left a slit. */
+  #sidebar > * { flex: none; }
+  .sidebar-own { overflow: visible; }
   #sidebar .group a, #sidebar summary, #sidebar .tree a { min-height: 44px; }
   .icon-button { width: 44px; min-height: 44px; }
   .menu-open #sidebar { display: flex; }
@@ -447,10 +528,14 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
   .graph-legend { left: 12px; bottom: 12px; max-width: calc(100% - 140px); }
   .graph-zoom { right: 12px; bottom: 76px; }
   .sign-in { margin: 24px 16px; }
+  .menu-link { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* A rule of access, said beside who wrote the document. */
+.byline .limits { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 
 /* On paper a document is a document: its title, who wrote it, its text and its figures, on the
    whole width of the sheet. What only a screen uses stays out: the sidebar, the actions, every

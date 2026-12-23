@@ -137,6 +137,26 @@ describe("a public page", () => {
     await plain("/w/Home.md");
   });
 
+  it("carries the name and the logo that the owner gave the wiki, in the page and in the feed", async () => {
+    await start();
+    await open();
+    const plain = (await page("/w/concepts/Clearing")).html;
+    expect(plain).toContain('<span class="brand-name">lonely-wiki</span></a>');
+    expect(plain).toContain('<svg class="mark"');
+    const saved = await ask("POST", "/api/settings", owner, { name: "Payments & <cards>", logo: "concepts/card.png", menu: [] });
+    expect(saved.status).toBe(200);
+    const { html } = await page("/w/concepts/Clearing");
+    expect(html).toContain("<title>Clearing &amp; settlement · Payments &amp; &lt;cards&gt;</title>");
+    expect(html).toContain('<meta property="og:site_name" content="Payments &amp; &lt;cards&gt;">');
+    expect(html).toContain('title="Payments &amp; &lt;cards&gt;: the last changes" href="https://wiki.example.com/feed.xml">');
+    expect(html).toMatch(/<a class="brand" href="\/"><img class="logo" src="\/logo\?v=\d+" alt=""><span class="brand-name">Payments &amp; &lt;cards&gt;<\/span><\/a>/);
+    expect(html).not.toContain('<svg class="mark"');
+    expect(parse(await (await ask("GET", "/feed.xml")).text()).feed.title).toBe("Payments & <cards>: the last changes");
+    // A logo in a folder that was closed afterwards is not shown, and the mark returns.
+    await close("concepts/card.png");
+    expect((await page("/w/concepts/Clearing")).html).toContain('<a class="brand" href="/"><svg class="mark"');
+  });
+
   it("carries its title, its description, its address, Open Graph, the feed and its text", async () => {
     await start();
     await open();
