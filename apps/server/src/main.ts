@@ -40,7 +40,7 @@ const meaning = config.embeddings ? new Meaning(db, config.embeddings) : undefin
 const mail = config.mail ? new Mail(db, principals, { send: smtp(config.mail.url, config.mail.from), address: config.address, wait: config.mail.wait }) : undefined;
 const follow = () => { void mirror?.sync(); void meaning?.sync(); };
 wiki.onPublished = follow;
-const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror, meaning, mail, address: config.address, oidc: config.oidc && new Oidc(principals, config.oidc) });
+const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror, meaning, mail, address: config.address, popular: config.popular, oidc: config.oidc && new Oidc(principals, config.oidc) });
 // A notice waits some minutes for others, so the email is looked at every minute.
 if (mail) setInterval(() => void mail.sync(), 60_000).unref();
 const token = await principals.ownerToken(process.argv.includes("--sign-in"));

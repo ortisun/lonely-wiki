@@ -83,7 +83,7 @@ export async function handleMcp(request: Request, view: View, principals: Princi
         truncated: content.length > MOST_TEXT,
         links: links.map(({ target, relation, path }) => ({ target, relation, path: path ?? null })),
         linked_from,
-        comments: said.filter((one) => open.has(one.parent ?? one.id)).map(({ id, parent, author, text, created_at }) => ({ id, reply_to: parent, author, text, created_at })),
+        comments: said.filter((one) => open.has(one.parent ?? one.id)).map(({ id, parent, author, text, passage, created_at }) => ({ id, reply_to: parent, author, text, ...(passage ? { quote: passage.quote } : {}), created_at })),
       };
     });
 
@@ -121,9 +121,12 @@ export async function handleMcp(request: Request, view: View, principals: Princi
         return { ...result, could_publish: mayPublish(agent, inputs.flatMap((one) => [one.path, one.new_path ?? one.path])), next };
       });
 
-    tool("comment", "Comment on a document, or answer a comment on it. For a question or a doubt; to change the text, propose a change.",
-      { path, text: z.string().describe("Markdown, with [[links]]"), reply_to: z.number().int().optional().describe("The id of the comment it answers") }, true,
-      ({ path, text, reply_to }) => comments.add(view, { path, text, reply_to }));
+    tool("comment", "Comment on a document, on some words of a page, or answer a comment. For a question or a doubt; to change the text, propose a change. `@` and the name of a person tells that person.",
+      {
+        path, text: z.string().describe("Markdown, with [[links]]"), reply_to: z.number().int().optional().describe("The id of the comment it answers"),
+        quote: z.string().max(2000).optional().describe("The exact words of the page that a new comment is about, as a reader sees them. The page shows them marked."),
+      }, true,
+      ({ path, text, reply_to, quote }) => comments.add(view, { path, text, reply_to, passage: quote ? { quote } : null }));
 
     tool("get_change", "The state of a change: waiting, published or rejected, with the note of the reviewer.",
       { id: z.number().int() }, false, async ({ id }) => {

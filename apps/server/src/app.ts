@@ -8,6 +8,8 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { z } from "zod";
 
 import { Comments, mayComment } from "./comments.ts";
+import { Highlights } from "./highlights.ts";
+import { markMentions } from "./mentions.ts";
 import { WikiError } from "./errors.ts";
 import { zipOf } from "./files.ts";
 import type { Mail } from "./mail.ts";
@@ -52,9 +54,12 @@ export interface AppOptions {
   mail?: Mail | undefined;
   /** The address of the wiki as a browser opens it, for the links of a message to another program. */
   address?: string | undefined;
+  /** How many people make a passage one that everyone sees underlined. Three when absent. */
+  popular?: number | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address, popular }: AppOptions) {
+  const highlights = new Highlights(wiki.db, popular);
   const hooks = new Webhooks(wiki.db, { address: address ?? "" });
   const comments = new Comments(wiki.db);
   const notices = new Notices(wiki.db);
@@ -284,12 +289,35 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 
   app.get("/api/comments", async (c) => {
     const path = c.req.query("path") ?? "";
-    const [list, find] = await Promise.all([comments.of(c.get("view"), path), c.get("view").finder(path)]);
-    return c.json(list.map((one) => ({ ...one, html: renderPage(one.text, find, `c${one.id}`).html })));
+    const [list, find, names] = await Promise.all([comments.of(c.get("view"), path), c.get("view").finder(path), principals.people()]);
+    return c.json(list.map((one) => ({ ...one, html: markMentions(renderPage(one.text, find, `c${one.id}`).html, names) })));
   });
   app.post("/api/comments", async (c) => {
-    const input = z.object({ path: z.string(), text: z.string(), reply_to: z.number().int().nullable().optional() }).parse(await c.req.json());
+    const input = z.object({ path: z.string(), text: z.string(), reply_to: z.number().int().nullable().optional(), passage: PASSAGE.nullable().optional() }).parse(await c.req.json());
     return c.json(await comments.add(c.get("view"), input));
+  });
+  // The names that a comment can mention: the people of the wiki, and never the agents.
+  app.get("/api/people", async (c) => {
+    person(c.get("user"));
+    return c.json(await principals.people());
+  });
+
+  app.get("/api/highlights", async (c) => {
+    const path = c.req.query("path");
+    return c.json(path === undefined ? await highlights.all(c.get("view")) : await highlights.of(c.get("view"), path));
+  });
+  app.post("/api/highlights", async (c) => {
+    const input = PASSAGE.extend({ path: z.string(), note: z.string().optional() }).parse(await c.req.json());
+    return c.json(await highlights.add(c.get("view"), input));
+  });
+  app.post("/api/highlights/:id", async (c) => {
+    const { note } = z.object({ note: z.string() }).parse(await c.req.json());
+    await highlights.note(c.get("user"), number(c.req.param("id")), note);
+    return c.json({});
+  });
+  app.delete("/api/highlights/:id", async (c) => {
+    await highlights.remove(c.get("user"), number(c.req.param("id")));
+    return c.json({});
   });
   app.post("/api/comments/:id/resolve", async (c) => {
     const { resolved } = z.object({ resolved: z.boolean() }).parse(await c.req.json());
@@ -423,6 +451,9 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 function overHttps(request: { url: string; header: (name: string) => string | undefined }): boolean {
   return new URL(request.url).protocol === "https:" || request.header("x-forwarded-proto") === "https";
 }
+
+/** The words of a page that a person chose, and the words around them. */
+const PASSAGE = z.object({ quote: z.string().max(20_000), prefix: z.string().max(200).optional(), suffix: z.string().max(200).optional() });
 
 function number(value: string): number {
   const result = Number(value);
