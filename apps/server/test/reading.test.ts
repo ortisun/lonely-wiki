@@ -63,8 +63,8 @@ describe("the day a page is reviewed by", () => {
   });
 
   it("puts in the upkeep what nobody changed in a year and has no day of review", async () => {
-    await write("Start", page("Old.md"), page("Older.mmd", "flowchart LR\n  a --> b\n"), page("Kept.md", `---\nreview: ${day(200)}\n---\nx`), page("New.md"), page("board/Old.md"));
-    for (const [path, days] of [["Old.md", 400], ["Older.mmd", 500], ["Kept.md", 600], ["New.md", 300], ["board/Old.md", 700]] as const) await aged(path, days);
+    await write("Start", page("Old.md"), page("Older.mmd", "flowchart LR\n  a --> b\n"), page("Kept.md", `---\nreview: ${day(200)}\n---\nx`), page("New.md"), page("board/Old.md"), page("templates/Decision.md"));
+    for (const [path, days] of [["Old.md", 400], ["Older.mmd", 500], ["Kept.md", 600], ["New.md", 300], ["board/Old.md", 700], ["templates/Decision.md", 800]] as const) await aged(path, days);
     expect((await wiki.upkeep(["board/"])).old.map(({ path, days }) => [path, days])).toEqual([["Older.mmd", 500], ["Old.md", 400]]);
   });
 });

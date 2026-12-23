@@ -214,7 +214,7 @@ The screen of a document tells the server that it was opened (`POST /api/read`),
 *   A number older than 400 days is deleted. The margin of a document and the upkeep read the last 30 and 90 days.
 *   A visitor is not told the numbers.
 
-The day by which a page is read again is the key `review` of its front matter (`packages/core/src/review.ts`). `wiki.ts` keeps it in `documents.review_on` when it saves the page, and refuses a value that is not a day of the calendar, so a typing mistake does not become a review that never comes. `upkeep` lists the pages whose day passed or comes within two weeks, and what nobody changed in a year and that no day covers. Both lists leave out the folders that the reader does not read.
+The day by which a page is read again is the key `review` of its front matter (`packages/core/src/review.ts`). `wiki.ts` keeps it in `documents.review_on` when it saves the page, and refuses a value that is not a day of the calendar, so a typing mistake does not become a review that never comes. `upkeep` lists the pages whose day passed or comes within two weeks, and what nobody changed in a year and that no day covers. Both lists leave out the folders that the reader does not read. A document in `templates/` is in neither the list of what nobody changed nor the list of what nobody opened: a template is copied, not read.
 
 ## Two edits at the same time
 

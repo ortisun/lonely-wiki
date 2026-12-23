@@ -235,9 +235,11 @@ export class Wiki {
        and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h)) order by d.review_on, d.path_key limit 200`, [hidden],
     );
     // What nobody changed in a year, and that no day of review covers, may no longer be true.
+    // A template is not read as a page, and is right for as long as it is used.
     const old = await this.db.query<{ path: string; title: string; kind: Kind; days: number }>(
       `select d.path, d.title, d.kind, (current_date - r.created_at::date)::int as days from documents d join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.review_on is null and d.kind not in ('image', 'file') and r.created_at < now() - interval '365 days'
+       and not starts_with(d.path_key, 'templates/')
        and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h)) order by r.created_at, d.path_key limit 50`, [hidden],
     );
     return { missing, unlinked, review, old };
