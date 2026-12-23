@@ -288,6 +288,15 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       forgets_password boolean not null default false
     )`,
   ],
+  [
+    // A document that a person marked, for the list at the top of their sidebar.
+    `create table favorites (
+      principal_id int not null references principals,
+      document_id int not null references documents,
+      created_at timestamptz not null default now(),
+      primary key (principal_id, document_id)
+    )`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

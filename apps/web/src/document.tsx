@@ -5,6 +5,7 @@ import { PageBody } from "./body.tsx";
 import { Comments } from "./comments.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
 import { DiagramView } from "./diagrams/view.tsx";
+import { FavoriteButton } from "./favorites.tsx";
 import { day, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
 import { agentMark, kindName, relationName } from "./kind-names.ts";
@@ -62,6 +63,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}><Icon name="history" />{t("History")}</a>}
             <a className="button quiet-button" href={`/graph?around=${encodeURIComponent(shown.path)}`}><Icon name="graph" />{t("Graph")}</a>
             {!me.visitor && !shown.deleted && <FollowButton path={shown.path} follows={shown.follows} onChanged={reload} />}
+            {!me.visitor && !shown.deleted && <FavoriteButton id={shown.id} path={shown.path} />}
             {writable && <>
               <button className="quiet-button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? null : "move")}><Icon name="move" />{t("Move")}</button>
               <button className="quiet-button" aria-expanded={panel === "delete"} onClick={() => setPanel(panel === "delete" ? null : "delete")}><Icon name="trash" />{t("Delete")}</button>

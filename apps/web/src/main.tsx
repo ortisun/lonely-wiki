@@ -9,17 +9,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import { ApiError, type Change, type DocumentEntry, type Me, type Notice, get, post, remove } from "./api.ts";
+import { Brand } from "./brand.tsx";
 import { ChangeScreen, ChangesScreen } from "./changes.tsx";
 import { InPlaceDiagrams } from "./diagrams/dialog.tsx";
 import { DrawioAddress } from "./diagrams/drawio.tsx";
 import { Visiting } from "./diagrams/view.tsx";
 import { DocumentScreen } from "./document.tsx";
 import { EditScreen } from "./edit.tsx";
+import { FavoriteList, Favorites } from "./favorites.tsx";
 import { GraphScreen } from "./graph.tsx";
 import { HistoryScreen } from "./history.tsx";
 import { FilesScreen } from "./files.tsx";
-import { useApi } from "./hooks.ts";
-import { Icon, type IconName, KindMark, Mark } from "./icons.tsx";
+import { setWikiName, useApi } from "./hooks.ts";
+import { Icon, type IconName, KindMark } from "./icons.tsx";
 import { AccountScreen, SignIn } from "./account.tsx";
 import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-screens.tsx";
 import { go, pageUrl, useLocation } from "./router.tsx";
@@ -27,6 +29,7 @@ import { useTheme } from "./theme.ts";
 import { roleName } from "./kind-names.ts";
 import { NoticesScreen } from "./notices.tsx";
 import { HighlightsScreen } from "./passages.tsx";
+import { SettingsScreen } from "./settings.tsx";
 import { language, t } from "./words.ts";
 
 function App() {
@@ -34,7 +37,7 @@ function App() {
   const [state, setState] = useState<"loading" | "out" | "in" | "failed">("loading");
   const { pathname, search } = useLocation();
   useEffect(() => {
-    get<Me>("/me").then((user) => { setMe(user); setState("in"); },
+    get<Me>("/me").then((user) => { setWikiName(user.wiki.name); setMe(user); setState("in"); },
       (error: Error) => setState(error instanceof ApiError && error.status === 401 ? "out" : "failed"));
   }, []);
   if (state === "loading") return null;
@@ -54,6 +57,10 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
   const documents = useApi<DocumentEntry[]>("/documents");
   const waiting = useApi<Change[]>(me.visitor ? null : "/changes?status=proposed");
   const notices = useApi<Notice[]>(me.visitor ? null : "/notices");
+  const marked = useApi<number[]>(me.visitor ? null : "/favorites");
+  const favorites = useMemo(() => (me.visitor ? null : { ids: new Set(marked.data ?? []), reload: marked.reload }), [me.visitor, marked.data, marked.reload]);
+  // The tab carries the name that the owner gave the wiki.
+  useEffect(() => setWikiName(me.wiki.name), [me.wiki.name]);
   // The messages of the wiki come in the language of the screens of the person.
   useEffect(() => {
     if (!me.visitor && me.language !== language) void post("/account/language", { language }).catch(() => undefined);
@@ -63,7 +70,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
   const menu = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const words = pathname === "/search" ? (search.get("q") ?? "") : "";
-  const changed = useCallback(() => { documents.reload(); waiting.reload(); notices.reload(); }, [documents.reload, waiting.reload, notices.reload]);
+  const changed = useCallback(() => { documents.reload(); waiting.reload(); notices.reload(); marked.reload(); }, [documents.reload, waiting.reload, notices.reload, marked.reload]);
   const list = documents.data ?? [];
 
   useEffect(() => setOpen(false), [pathname]);
@@ -87,13 +94,15 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
 
   const [section = "", rest = ""] = split(pathname);
   const home = list.find((one) => one.path.toLowerCase() === "home.md")?.path;
+  /** The document on the screen, for the places of the sidebar that lead to it. */
+  const current = section === "w" || section === "edit" || section === "history" ? rest : section === "" ? (home ?? "") : "";
   const screen = () => {
     switch (section) {
       case "": return documents.data === null && !documents.error ? null : home ? <DocumentScreen key={home} path={home} me={me} onChanged={changed} /> : me.visitor ? <main className="screen"><h1>{t("Welcome")}</h1><p>{t("This wiki has no first page yet. Its documents are in the list.")}</p></main> : <ChangesScreen status={null} />;
       case "w": return <DocumentScreen key={rest} path={rest} me={me} onChanged={changed} />;
-      case "edit": return <EditScreen key={rest} path={rest} me={me} documents={list} onChanged={changed} />;
+      case "edit": return <EditScreen key={rest} path={rest} from={search.get("from")} me={me} documents={list} onChanged={changed} />;
       case "history": return <HistoryScreen key={rest} path={rest} me={me} onChanged={changed} />;
-      case "new": return <NewScreen key={search.get("path") ?? ""} suggested={search.get("path") ?? ""} />;
+      case "new": return <NewScreen key={search.get("path") ?? ""} suggested={search.get("path") ?? ""} documents={list} />;
       case "search": return <SearchScreen words={words} meaning={me.meaning} />;
       case "recent": return <ChangesScreen key="recent" status={null} />;
       case "review": return <ChangesScreen key="review" status="proposed" />;
@@ -105,6 +114,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "notices": return <NoticesScreen me={me} notices={notices} onMe={onMe} />;
       case "highlights": return <HighlightsScreen />;
       case "access": return <AccessScreen provider={me.provider} sendsMail={me.sends_mail} />;
+      case "settings": return <SettingsScreen documents={list} onMe={onMe} />;
       default: return <main className="screen"><h1>{t("Nothing is at this address")}</h1><p><a href="/">{t("Go to the first page")}</a></p></main>;
     }
   };
@@ -113,10 +123,10 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
   );
   const unread = notices.data?.filter((one) => !one.read).length ?? 0;
   return (
-    <div className={`shell ${open ? "menu-open" : ""}`}>
+    <Favorites value={favorites}><div className={`shell ${open ? "menu-open" : ""}`}>
       <button ref={menu} className="menu-button" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} />{open ? t("Close") : t("Menu")}</button>
       <nav id="sidebar" aria-label={t("Wiki")}>
-        <a className="brand" href="/"><Mark />lonely-wiki</a>
+        <a className="brand" href="/"><Brand name={me.wiki.name} logo={me.wiki.logo} /></a>
         <div className="search">
           <Icon name="search" />
           <input ref={field} type="search" aria-label={t("Search the wiki")} placeholder={t("Search")} key={pathname === "/search" ? "searching" : "idle"} defaultValue={words} autoFocus={pathname === "/search"}
@@ -130,10 +140,22 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
           {!me.visitor && link("/highlights", t("Highlights"), "highlight")}
           {link("/graph", t("Graph"), "graph")}
         </div>
-        <div className="group tree">
-          <p className="group-name">{t("Documents")} {me.can.propose && <a className="add" href="/new"><Icon name="plus" size={14} />{t("New")}</a>}</p>
-          {documents.error && <p className="problem">{documents.error.message}</p>}
-          {documents.data && <Tree documents={list} current={section === "w" || section === "edit" || section === "history" ? rest : section === "" ? (home ?? "") : ""} />}
+        {/* What is the wiki's own scrolls as one: the menu of the owner, the favorites of the person, the documents. */}
+        <div className="sidebar-own">
+          {me.wiki.menu.length > 0 && (
+            <div className="group own-menu" role="group" aria-label={t("Links of this wiki")}>
+              {me.wiki.menu.map((one, index) => ("url" in one
+                // The server keeps only an address over HTTPS, and the screen checks it again.
+                ? one.url.startsWith("https://") && <a key={index} href={one.url} target="_blank" rel="noreferrer noopener"><Icon name="open" /><span>{one.label}</span><span className="hidden">{t("(opens in a new tab)")}</span></a>
+                : <a key={index} href={pageUrl(one.path)} aria-current={one.path === current ? "page" : undefined}><KindMark kind={one.kind} /><span>{one.label}</span></a>))}
+            </div>
+          )}
+          <FavoriteList documents={list} current={current} />
+          <div className="group tree">
+            <p className="group-name">{t("Documents")} {me.can.propose && <a className="add" href="/new"><Icon name="plus" size={14} />{t("New")}</a>}</p>
+            {documents.error && <p className="problem">{documents.error.message}</p>}
+            {documents.data && <Tree documents={list} current={current} />}
+          </div>
         </div>
         {!me.visitor && (
           <div className="group">
@@ -141,6 +163,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
             {link("/upkeep", t("Upkeep"), "upkeep")}
             {link("/files", t("Import and export"), "files")}
             {me.can.manage && link("/access", t("Access"), "access")}
+            {me.can.manage && link("/settings", t("Settings"), "settings")}
           </div>
         )}
         <div className="foot">
@@ -155,7 +178,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
         </div>
       </nav>
       <InPlaceDiagrams me={me} documents={list} onChanged={changed}>{screen()}</InPlaceDiagrams>
-    </div>
+    </div></Favorites>
   );
 }
 

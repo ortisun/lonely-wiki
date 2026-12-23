@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { get } from "./api.ts";
 import { locale } from "./words.ts";
@@ -68,10 +68,29 @@ export function useDebounced<T>(value: T, delay: number): T {
   return settled;
 }
 
+/** How a wiki is called until its owner gives it a name. */
+export const PRODUCT = "lonely-wiki";
+
+let wikiName = "";
+const titles = new Set<() => void>();
+
+/** The name that the owner gave the wiki, for the title of the tab. The shell and the sign-in page tell it. */
+export function setWikiName(name: string): void {
+  if (name === wikiName) return;
+  wikiName = name;
+  for (const listener of titles) listener();
+}
+
+const listen = (listener: () => void) => {
+  titles.add(listener);
+  return () => void titles.delete(listener);
+};
+
 export function useTitle(title: string): void {
+  const wiki = useSyncExternalStore(listen, () => wikiName) || PRODUCT;
   useEffect(() => {
-    document.title = title ? `${title} · lonely-wiki` : "lonely-wiki";
-  }, [title]);
+    document.title = title ? `${title} · ${wiki}` : wiki;
+  }, [title, wiki]);
 }
 
 const formatter = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });

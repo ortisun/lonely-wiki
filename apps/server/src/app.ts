@@ -12,6 +12,7 @@ import { Highlights } from "./highlights.ts";
 import { Reads } from "./reads.ts";
 import { markMentions } from "./mentions.ts";
 import { WikiError } from "./errors.ts";
+import { Favorites } from "./favorites.ts";
 import { zipOf } from "./files.ts";
 import type { Mail } from "./mail.ts";
 import { renderPage } from "./markdown.ts";
@@ -21,6 +22,7 @@ import type { Mirror } from "./mirror.ts";
 import { Notices } from "./notices.ts";
 import type { Oidc } from "./oidc.ts";
 import { type Principal, type Principals, ROLES, VISITOR, atLeast, requireRole } from "./principals.ts";
+import { Settings } from "./settings.ts";
 import { View } from "./view.ts";
 import { EVENTS, Webhooks } from "./webhooks.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
@@ -67,6 +69,10 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   const hooks = new Webhooks(wiki.db, { address: address ?? "" });
   const comments = new Comments(wiki.db);
   const notices = new Notices(wiki.db);
+  const settings = new Settings(wiki.db);
+  const favorites = new Favorites(wiki.db);
+  /** The wiki as a visitor sees it, which is how the name and the logo are public: no closed folder. */
+  const open = async () => new View(wiki, VISITOR, await principals.hidden(VISITOR));
   // Whoever follows a document is told at once, and the email gathers what was told.
   wiki.onChange = async (id, what) => {
     await notices.changed(id, what);
@@ -157,10 +163,23 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     return c.json(await principals.byToken(token));
   });
   // Why the last sign-in failed comes in a cookie, so that no link can put words on the screen.
-  app.get("/api/sign-in", (c) => {
+  // The sign-in page also shows whose wiki this is: its name and its logo, and nothing else of it.
+  app.get("/api/sign-in", async (c) => {
     const refused = getCookie(c, REFUSED) ?? "";
     if (refused) deleteCookie(c, REFUSED, { path: "/api/sign-in" });
-    return c.json({ provider: Boolean(oidc), mail: Boolean(mail), refused });
+    return c.json({ provider: Boolean(oidc), mail: Boolean(mail), refused, ...(await settings.brand(await open())) });
+  });
+  // The logo, for anyone: the sign-in page shows it before a session exists. The address names
+  // no document, so it gives this one image and never another.
+  app.get("/logo", async (c) => {
+    const logo = await settings.logo(await open());
+    if (!logo) throw new WikiError(404, "This wiki has no logo.");
+    const tag = `"${logo.revision}"`;
+    const headers = { ETag: tag, "Cache-Control": "no-cache" };
+    if (c.req.header("if-none-match") === tag) return c.body(null, 304, headers);
+    return c.body(new Uint8Array(logo.bytes), 200, {
+      ...headers, "Content-Type": logo.type, "Content-Security-Policy": "default-src 'none'; sandbox", "X-Content-Type-Options": "nosniff",
+    });
   });
   app.post("/api/forgot", async (c) => {
     if (!mail) throw new WikiError(404, "This wiki sends no email. Ask its owner for a new address to sign in.");
@@ -221,6 +240,8 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
       can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner"), comment: !visitor && mayComment(user) },
       // A question by meaning goes to a model that may cost money, so a visitor does not ask it.
       drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning) && !visitor, provider: Boolean(oidc),
+      // The name, the logo and the menu of the owner, so that the shell asks once.
+      wiki: await settings.shown(c.get("view"), await open()),
     });
   });
   app.post("/api/account", async (c) => {
@@ -273,6 +294,13 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const user = person(c.get("user"));
     const what = input.path === undefined ? { folder: input.folder ?? "" } : { document: (await c.get("view").read(input.path)).id as number };
     await (input.on ? notices.follow(user, what) : notices.unfollow(user, what));
+    return c.json({});
+  });
+  app.get("/api/favorites", async (c) => c.json(await favorites.of(person(c.get("user")), c.get("view"))));
+  app.post("/api/favorite", async (c) => {
+    const { path, on } = z.object({ path: z.string(), on: z.boolean() }).parse(await c.req.json());
+    const user = person(c.get("user"));
+    await favorites.set(user, await c.get("view").read(path), on);
     return c.json({});
   });
   app.get("/api/documents", async (c) => c.json(await c.get("view").list()));
@@ -386,6 +414,20 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     requireRole(c.get("user"), "owner");
     const { on } = z.object({ on: z.boolean() }).parse(await c.req.json());
     await principals.setPublic(on);
+    return c.json({});
+  });
+  // The name, the logo and the menu of the wiki. Only the owner sets them.
+  app.get("/api/settings", async (c) => {
+    requireRole(c.get("user"), "owner");
+    return c.json(await settings.forOwner(c.get("view"), await open()));
+  });
+  app.post("/api/settings", async (c) => {
+    requireRole(c.get("user"), "owner");
+    const input = z.object({
+      name: z.string().max(1000), logo: z.string().max(1000).nullable(),
+      menu: z.array(z.object({ label: z.string().max(1000), to: z.string().max(4000) })).max(100),
+    }).parse(await c.req.json());
+    await settings.save(input, c.get("view"), await open());
     return c.json({});
   });
   app.post("/api/access/:id/renew", async (c) => {

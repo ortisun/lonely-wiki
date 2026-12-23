@@ -82,7 +82,7 @@ export class Reads {
     const counted = since !== null && since <= dayOf(at, QUIET);
     const unopened = counted ? await this.db.query<{ path: string; title: string }>(
       `select d.path, d.title from documents d join revisions v on v.id = d.current_revision_id
-       where not d.deleted and d.kind not in ('image', 'file') and v.created_at < $2::date
+       where not d.deleted and d.kind not in ('image', 'file') and v.created_at < $2::date and not starts_with(d.path_key, 'templates/')
        and not exists (select 1 from reads r where r.document_id = d.id and r.day > $1) order by d.path_key limit 200`, [dayOf(at, QUIET), dayOf(at, QUIET)],
     ) : null;
     return {
