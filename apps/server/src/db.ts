@@ -186,6 +186,40 @@ const MIGRATIONS: readonly (readonly string[])[] = [
     `alter table principals add column password_hash text`,
     `create table settings (key text primary key, value text not null)`,
   ],
+  [
+    // A person follows a document, or a folder: `concepts/`, and the empty text for the whole wiki.
+    `create table follows (
+      id int generated always as identity primary key,
+      principal_id int not null references principals,
+      document_id int references documents,
+      folder text,
+      folder_key text,
+      created_at timestamptz not null default now(),
+      check ((document_id is null) <> (folder_key is null))
+    )`,
+    `create unique index follows_document on follows (principal_id, document_id) where document_id is not null`,
+    `create unique index follows_folder on follows (principal_id, folder_key) where folder_key is not null`,
+    `create table notices (
+      id int generated always as identity primary key,
+      principal_id int not null references principals,
+      kind text not null,
+      document_id int references documents,
+      more int not null default 0,
+      change_id int references changes,
+      comment_id int references comments on delete cascade,
+      created_at timestamptz not null default now(),
+      read_at timestamptz,
+      mailed_at timestamptz
+    )`,
+    `create index notices_of on notices (principal_id, id desc)`,
+    `alter table principals add column mail text not null default 'each' check (mail in ('each', 'off'))`,
+    `alter table principals add column language text not null default 'en' check (language in ('en', 'pt'))`,
+    `create table resets (
+      token_hash text primary key,
+      principal_id int not null references principals,
+      expires_at timestamptz not null
+    )`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

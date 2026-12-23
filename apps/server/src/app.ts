@@ -10,10 +10,12 @@ import { z } from "zod";
 import { Comments, mayComment } from "./comments.ts";
 import { WikiError } from "./errors.ts";
 import { zipOf } from "./files.ts";
+import type { Mail } from "./mail.ts";
 import { renderPage } from "./markdown.ts";
 import { handleMcp } from "./mcp.ts";
 import type { Meaning } from "./meaning.ts";
 import type { Mirror } from "./mirror.ts";
+import { Notices } from "./notices.ts";
 import type { Oidc } from "./oidc.ts";
 import { type Principal, type Principals, ROLES, VISITOR, atLeast, requireRole } from "./principals.ts";
 import { View } from "./view.ts";
@@ -45,10 +47,22 @@ export interface AppOptions {
   mirror?: Mirror | undefined;
   meaning?: Meaning | undefined;
   oidc?: Oidc | undefined;
+  /** The sender of email, when the installation named a server for it. */
+  mail?: Mail | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail }: AppOptions) {
   const comments = new Comments(wiki.db);
+  const notices = new Notices(wiki.db);
+  // Whoever follows a document is told at once, and the email gathers what was told.
+  wiki.onChange = async (id, what) => {
+    await notices.changed(id, what);
+    void mail?.sync();
+  };
+  comments.onAdded = async (id) => {
+    await notices.commented(id);
+    void mail?.sync();
+  };
   const app = new Hono<{ Variables: { user: Principal; view: View } }>();
   const drawioOrigin = drawio ? new URL(drawio).origin : "";
   // Only this server, and the draw.io of the installation in a frame: opening a page never
@@ -102,8 +116,13 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
 
   app.post("/api/session", async (c) => {
     const input = z.union([z.object({ token: z.string() }), z.object({ email: z.string().max(254), password: z.string().max(1000) })]).parse(await c.req.json());
-    const token = "token" in input ? input.token.trim() : await principals.signInWithPassword(input);
-    const user = await principals.byToken(token);
+    let token = "token" in input ? input.token.trim() : await principals.signInWithPassword(input);
+    let user = await principals.byToken(token);
+    if (!user && "token" in input) {
+      // An address that came by email, for someone who forgot the password. It works once.
+      const fresh = await principals.useReset(token);
+      if (fresh) [token, user] = [fresh, await principals.byToken(fresh)];
+    }
     if (!user || user.kind !== "person") throw new WikiError(401, "This is not the token of a person with access.");
     const days = "token" in input ? 90 : 30;
     setCookie(c, COOKIE, token, { httpOnly: true, sameSite: "Strict", path: "/", maxAge: 60 * 60 * 24 * days, secure: overHttps(c.req) });
@@ -113,7 +132,13 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.get("/api/sign-in", (c) => {
     const refused = getCookie(c, REFUSED) ?? "";
     if (refused) deleteCookie(c, REFUSED, { path: "/api/sign-in" });
-    return c.json({ provider: Boolean(oidc), refused });
+    return c.json({ provider: Boolean(oidc), mail: Boolean(mail), refused });
+  });
+  app.post("/api/forgot", async (c) => {
+    if (!mail) throw new WikiError(404, "This wiki sends no email. Ask its owner for a new address to sign in.");
+    const { email } = z.object({ email: z.string().max(254) }).parse(await c.req.json());
+    await mail.forgot(email);
+    return c.json({});
   });
   app.get("/api/oidc/start", async (c) => {
     if (!oidc) throw new WikiError(404, "This wiki has no identity provider.");
@@ -162,6 +187,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const visitor = user.id === VISITOR.id;
     return c.json({
       ...user, ...(await principals.account(user.id)), visitor,
+      notices: visitor ? 0 : await notices.unread(user, c.get("view").hidden), sends_mail: Boolean(mail),
       can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner"), comment: !visitor && mayComment(user) },
       // A question by meaning goes to a model that may cost money, so a visitor does not ask it.
       drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning) && !visitor, provider: Boolean(oidc),
@@ -174,17 +200,42 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     return c.json({});
   });
 
+  app.post("/api/account/mail", async (c) => {
+    const { mail: setting } = z.object({ mail: z.enum(["each", "off"]) }).parse(await c.req.json());
+    await principals.setMail(person(c.get("user")), setting);
+    return c.json({});
+  });
+  app.post("/api/account/language", async (c) => {
+    const { language } = z.object({ language: z.enum(["en", "pt"]) }).parse(await c.req.json());
+    await principals.setLanguage(person(c.get("user")), language);
+    return c.json({});
+  });
+  app.get("/api/notices", async (c) => c.json(await notices.of(c.get("user"), c.get("view").hidden)));
+  app.post("/api/notices/read", async (c) => {
+    const { ids } = z.object({ ids: z.array(z.number().int()).max(100).optional() }).parse(await c.req.json());
+    await notices.read(c.get("user"), ids);
+    return c.json({});
+  });
+  app.get("/api/following", async (c) => c.json(await notices.followed(c.get("user"), c.get("view").hidden)));
+  // A document by its path, or a folder: `concepts/`, and the empty text for the whole wiki.
+  app.post("/api/follow", async (c) => {
+    const input = z.object({ path: z.string().optional(), folder: z.string().max(400).optional(), on: z.boolean() }).parse(await c.req.json());
+    const user = person(c.get("user"));
+    const what = input.path === undefined ? { folder: input.folder ?? "" } : { document: (await c.get("view").read(input.path)).id as number };
+    await (input.on ? notices.follow(user, what) : notices.unfollow(user, what));
+    return c.json({});
+  });
   app.get("/api/documents", async (c) => c.json(await c.get("view").list()));
   app.get("/api/document", async (c) => {
     const view = c.get("view");
     const document = await view.read(c.req.query("path") ?? "");
-    const [links, backlinks, page, origin] = await Promise.all([
+    const user = c.get("user");
+    const [links, backlinks, page, origin, follows] = await Promise.all([
       view.outgoing(document.id), document.deleted ? [] : view.backlinks(document.id),
       document.kind === "page" ? view.finder(document.path).then((find) => renderPage(document.content, find)) : null,
-      view.origin(document),
+      view.origin(document), notices.follows(user, { id: document.id, path: document.path }),
     ]);
-    const user = c.get("user");
-    return c.json({ ...document, ...page, ...origin, links, backlinks, may_publish: mayPublish(user, [document.path]) });
+    return c.json({ ...document, ...page, ...origin, links, backlinks, follows, may_publish: mayPublish(user, [document.path]) });
   });
   app.get("/api/history", async (c) => c.json(await c.get("view").history(c.req.query("path") ?? "")));
   app.get("/api/revisions/:id", async (c) => c.json(await c.get("view").revision(number(c.req.param("id")))));
@@ -203,7 +254,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.get("/api/search", async (c) => c.json(await c.get("view").search(c.req.query("q") ?? "")));
   app.get("/api/close", async (c) => c.json(await meaning?.search(c.req.query("q") ?? "", 10, c.get("view").hidden) ?? []));
   app.get("/api/graph", async (c) => c.json(await c.get("view").graph()));
-  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), comments: await comments.open(c.get("view")), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "" }));
+  app.get("/api/upkeep", async (c) => c.json({ ...(await c.get("view").upkeep()), comments: await comments.open(c.get("view")), mirror: mirror?.problem ?? "", meaning: meaning?.problem ?? "", mail: mail?.problem ?? "" }));
   app.get("/api/export", async (c) => c.body(await zipOf(await c.get("view").contents()), 200, {
     "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="wiki-${new Date().toISOString().slice(0, 10)}.zip"`,
   }));
@@ -257,14 +308,23 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   });
   app.post("/api/access/:id/renew", async (c) => {
     requireRole(c.get("user"), "owner");
-    return c.json({ token: await principals.renew(number(c.req.param("id"))) });
+    const { send } = z.object({ send: z.boolean().optional() }).parse(await c.req.json().catch(() => ({})));
+    const id = number(c.req.param("id"));
+    const token = await principals.renew(id);
+    if (send) await post(mail, id, token, c.get("user"));
+    return c.json({ token });
   });
   app.post("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");
     const input = z.object({
       name: z.string(), kind: z.enum(["person", "agent"]), role: z.enum(ROLES).exclude(["owner"]), publish_under: z.array(z.string()).default([]), email: z.string().optional(),
+      /** Send the address to sign in to the email of the person. */
+      send: z.boolean().optional(),
     }).parse(await c.req.json());
-    return c.json(await principals.create(input));
+    const { send, ...person } = input;
+    const created = await principals.create(person);
+    if (send) await post(mail, created.principal.id, created.token, c.get("user"));
+    return c.json(created);
   });
   app.post("/api/access/:id/email", async (c) => {
     requireRole(c.get("user"), "owner");
@@ -338,4 +398,20 @@ function number(value: string): number {
   const result = Number(value);
   if (!Number.isInteger(result) || result < 1 || result > 2_147_483_647) throw new WikiError(400, `\`${value}\` is not a number of the wiki.`);
   return result;
+}
+
+/** Only a person who signed in has an account: not a visitor, and not an agent. */
+function person(user: Principal): Principal {
+  if (user.id === VISITOR.id || user.kind !== "person") throw new WikiError(403, "Only a person who signed in does this.");
+  return user;
+}
+
+/** Send to a person the address that signs them in. The owner asked for it, so a failure is said. */
+async function post(mail: Mail | undefined, id: number, token: string, by: Principal): Promise<void> {
+  if (!mail) throw new WikiError(409, "This wiki sends no email. Give the address to the person yourself.");
+  try {
+    await mail.invite(id, token, by);
+  } catch (error) {
+    throw new WikiError(502, `The address was made, and the email was not sent: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }

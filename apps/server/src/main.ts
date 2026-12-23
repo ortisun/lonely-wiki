@@ -9,6 +9,7 @@ import { createApp } from "./app.ts";
 import { config } from "./config.ts";
 import { openDb } from "./db.ts";
 import { fill } from "./example.ts";
+import { Mail, smtp } from "./mail.ts";
 import { Meaning } from "./meaning.ts";
 import { Mirror } from "./mirror.ts";
 import { Oidc } from "./oidc.ts";
@@ -29,9 +30,12 @@ const stories = new Stories({ command: config.lonelyChart, cache: join(data, "st
 const wiki = new Wiki(db, stories);
 const mirror = config.mirror && !example ? new Mirror(wiki, { folder: config.mirror, push: config.mirrorPush }) : undefined;
 const meaning = config.embeddings ? new Meaning(db, config.embeddings) : undefined;
+const mail = config.mail ? new Mail(db, principals, { send: smtp(config.mail.url, config.mail.from), address: config.address }) : undefined;
 const follow = () => { void mirror?.sync(); void meaning?.sync(); };
 wiki.onPublished = follow;
-const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror, meaning, oidc: config.oidc && new Oidc(principals, config.oidc) });
+const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror, meaning, mail, oidc: config.oidc && new Oidc(principals, config.oidc) });
+// A notice waits five minutes for others, so the email is looked at every minute.
+if (mail) setInterval(() => void mail.sync(), 60_000).unref();
 const token = await principals.ownerToken(process.argv.includes("--sign-in"));
 if (example) await fill(wiki, principals);
 
@@ -42,6 +46,7 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: config.hos
   if (token) console.log(`Sign in as the owner: ${address}/sign-in#${token}`);
   if (!stories.available) console.log("The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.");
   if (!config.drawio) console.log("DRAWIO_URL is not set: draw.io diagrams show their words only.");
+  if (!mail) console.log("SMTP_URL and MAIL_FROM are not set: the wiki sends no email.");
 });
 
 server.on("error", (error: NodeJS.ErrnoException) => {

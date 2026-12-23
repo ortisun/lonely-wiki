@@ -39,6 +39,8 @@ export function requireRole(principal: Principal, role: Role): void {
 export class Principals {
   private readonly db: Db;
   private readonly brake = new Brake();
+  /** Three addresses by email in a quarter of an hour, for one email. */
+  private readonly asked = new Brake(3);
 
   constructor(db: Db) {
     this.db = db;
@@ -95,9 +97,71 @@ export class Principals {
     return session(this.db, person.id);
   }
 
-  async account(id: number): Promise<{ email: string | null; has_password: boolean }> {
-    const [row] = await this.db.query<{ email: string | null; has_password: boolean }>("select email, password_hash is not null as has_password from principals where id = $1", [id]);
-    return row ?? { email: null, has_password: false };
+  async account(id: number): Promise<{ email: string | null; has_password: boolean; mail: "each" | "off"; language: "en" | "pt" }> {
+    const [row] = await this.db.query<{ email: string | null; has_password: boolean; mail: "each" | "off"; language: "en" | "pt" }>(
+      "select email, password_hash is not null as has_password, mail, language from principals where id = $1", [id],
+    );
+    return row ?? { email: null, has_password: false, mail: "off", language: "en" };
+  }
+
+  /** Whether the wiki writes to a person about what they follow. Turning it on starts from now. */
+  async setMail(user: Principal, mail: "each" | "off"): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.query("update principals set mail = $2 where id = $1", [user.id, mail]);
+      await tx.query("update notices set mailed_at = now() where principal_id = $1 and mailed_at is null", [user.id]);
+    });
+  }
+
+  /** The language of the screens of a person, so that a message comes in the same one. */
+  async setLanguage(user: Principal, language: "en" | "pt"): Promise<void> {
+    await this.db.query("update principals set language = $2 where id = $1", [user.id, language]);
+  }
+
+  /** A person with access and an email, for a message. */
+  async reachable(id: number): Promise<{ name: string; email: string; language: "en" | "pt" } | null> {
+    const [row] = await this.db.query<{ name: string; email: string; language: "en" | "pt" }>(
+      "select name, email, language from principals where id = $1 and kind = 'person' and revoked_at is null and email is not null", [id],
+    );
+    return row ?? null;
+  }
+
+  /**
+   * An address that signs in once, within half an hour, for the person of an email. Asking for
+   * it changes nothing, or anyone could close the access of another by typing their email.
+   */
+  async reset(input: string): Promise<{ token: string; name: string; email: string; language: "en" | "pt" } | null> {
+    const address = input.trim().toLowerCase();
+    try {
+      this.asked.take(address);
+    } catch {
+      return null;
+    }
+    const [person] = await this.db.query<{ id: number; name: string; email: string; language: "en" | "pt" }>(
+      "select id, name, email, language from principals where email = $1 and kind = 'person' and revoked_at is null", [address],
+    );
+    if (!person) return null;
+    const token = newToken();
+    await this.db.query("delete from resets where expires_at < now()");
+    await this.db.query("insert into resets (token_hash, principal_id, expires_at) values ($1, $2, now() + interval '30 minutes')", [hash(token), person.id]);
+    return { token, name: person.name, email: person.email, language: person.language };
+  }
+
+  /**
+   * Sign in with an address that came by email. It works once. The password is forgotten here,
+   * and every other session ends: whoever reads the email of the person is the person.
+   */
+  async useReset(token: string): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx.query<{ principal_id: number }>(
+        `delete from resets r using principals p where r.token_hash = $1 and r.expires_at > now()
+         and p.id = r.principal_id and p.revoked_at is null returning r.principal_id`, [hash(token)],
+      );
+      if (!row) return null;
+      await tx.query("update principals set password_hash = null where id = $1", [row.principal_id]);
+      await tx.query("delete from sessions where principal_id = $1", [row.principal_id]);
+      await tx.query("delete from resets where principal_id = $1", [row.principal_id]);
+      return session(tx, row.principal_id);
+    });
   }
 
   /**

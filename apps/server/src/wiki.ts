@@ -63,6 +63,8 @@ export class Wiki {
   readonly stories: Stories;
   /** Called after each publication, once it is saved. */
   onPublished: () => void = () => undefined;
+  /** Called after a change is published, proposed or refused, for whoever tells people about it. */
+  onChange: (id: number, what: "published" | "proposed" | "rejected") => Promise<void> = async () => undefined;
 
   constructor(db: Db, stories: Stories) {
     this.db = db;
@@ -274,6 +276,7 @@ export class Wiki {
       return { id, status: input.publish ? "published" : "proposed", merged };
     });
     if (input.publish) this.onPublished();
+    await this.tell(saved.id, input.publish ? "published" : "proposed");
     return saved;
   }
 
@@ -285,6 +288,16 @@ export class Wiki {
       await this.apply(tx, id, person, note, sees);
     });
     this.onPublished();
+    await this.tell(id, "published");
+  }
+
+  /** The change is saved already: a notice that fails must not look like a save that failed. */
+  private async tell(id: number, what: "published" | "proposed" | "rejected"): Promise<void> {
+    try {
+      await this.onChange(id, what);
+    } catch (error) {
+      console.error(`The notices of the change ${id} were not written:`, error);
+    }
   }
 
   async reject(person: Principal, id: number, note = ""): Promise<void> {
@@ -295,6 +308,7 @@ export class Wiki {
       [id, person.id, note.trim()],
     );
     if (!rows.length) throw new WikiError(409, `The change ${id} is not waiting for a decision.`);
+    await this.tell(id, "rejected");
   }
 
   async restore(author: Principal, revisionId: number, sees: Sees = EVERYTHING) {

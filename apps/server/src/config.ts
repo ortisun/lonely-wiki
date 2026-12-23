@@ -34,5 +34,10 @@ export const config = {
   embeddings: process.env.EMBEDDINGS_URL && process.env.EMBEDDINGS_MODEL
     ? { url: process.env.EMBEDDINGS_URL, model: process.env.EMBEDDINGS_MODEL, key: process.env.EMBEDDINGS_KEY } : undefined,
   drawio: process.env.DRAWIO_URL,
+  /**
+   * The server that sends the email of the wiki, such as `smtps://user:password@mail.example.com`,
+   * and who the messages come from. Both, or the wiki sends no email.
+   */
+  mail: process.env.SMTP_URL && process.env.MAIL_FROM ? { url: process.env.SMTP_URL, from: process.env.MAIL_FROM } : undefined,
   web: join(root, "apps/web/dist"),
 };
