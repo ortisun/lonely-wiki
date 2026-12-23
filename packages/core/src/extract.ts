@@ -5,7 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { XMLParser } from "fast-xml-parser";
 import { parse as parseYaml } from "yaml";
 
-import { IMAGE_TYPES, type Kind, extensionOf, kindOf, nameOf } from "./kinds.ts";
+import { FILE_TYPES, IMAGE_TYPES, type Kind, extensionOf, kindOf, nameOf } from "./kinds.ts";
 import { type Link, linksInText, uniqueLinks } from "./links.ts";
 
 export interface Extraction {
@@ -50,6 +50,7 @@ const EXTRACTORS: Record<Kind, (content: string, found: Extraction, path: string
   bpmn: fromBpmn,
   mermaid: fromMermaid,
   image: fromImage,
+  file: fromFile,
 };
 
 // Pages
@@ -308,4 +309,40 @@ function fromImage(content: string, found: Extraction, path: string): void {
   if (!SIGNATURES[type]?.(Buffer.from(content, "base64"))) {
     throw new Error(`The content is not an image of the type ${type}, in base64.`);
   }
+}
+
+// Files, held as base64
+
+const ZIPPED = (bytes: Buffer): boolean => bytes.subarray(0, 4).equals(Buffer.from("504b0304", "hex"));
+/** Text is whatever reads as UTF-8 and has no byte that only a program writes. */
+const TEXT = (bytes: Buffer): boolean => !bytes.includes(0) && readable(bytes) !== null;
+
+const FILE_SIGNATURES: Readonly<Record<string, (bytes: Buffer) => boolean>> = {
+  ".pdf": (bytes) => bytes.subarray(0, 5).toString("latin1") === "%PDF-",
+  ".docx": ZIPPED, ".xlsx": ZIPPED, ".pptx": ZIPPED, ".odt": ZIPPED, ".ods": ZIPPED, ".odp": ZIPPED, ".zip": ZIPPED,
+  ".csv": TEXT, ".txt": TEXT,
+};
+
+function readable(bytes: Buffer): string | null {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A file is what its name says, by the first bytes that each format always has. The wiki does
+ * not open it. A table or a text is also read, so that the search finds its words.
+ */
+function fromFile(content: string, found: Extraction, path: string): void {
+  if (content.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(content)) {
+    throw new Error("The content of a file is its bytes, in base64.");
+  }
+  const extension = extensionOf(path);
+  const bytes = Buffer.from(content, "base64");
+  if (!FILE_SIGNATURES[extension]?.(bytes)) {
+    throw new Error(`The content is not a file of the type ${FILE_TYPES[extension]}.`);
+  }
+  if (extension === ".csv" || extension === ".txt") found.text = readable(bytes) ?? "";
 }

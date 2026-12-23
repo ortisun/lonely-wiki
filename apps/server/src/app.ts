@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import { IMAGE_TYPES, extensionOf } from "@lonely-wiki/core";
+import { FILE_TYPES, IMAGE_TYPES, extensionOf } from "@lonely-wiki/core";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -304,10 +304,16 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   });
   app.get("/raw/:revision", async (c) => {
     const revision = await c.get("view").revision(number(c.req.param("revision")));
-    const type = IMAGE_TYPES[extensionOf(revision.path)];
-    if (revision.kind !== "image" || !type) throw new WikiError(404, "This revision is not an image.");
+    const extension = extensionOf(revision.path);
+    const type = revision.kind === "image" ? IMAGE_TYPES[extension] : revision.kind === "file" ? FILE_TYPES[extension] : undefined;
+    if (!type) throw new WikiError(404, "This revision is not an image or a file.");
+    // An image is shown inside a page. A file is only ever saved: the browser does not open it
+    // as a page of the wiki, whatever is inside it.
+    const name = revision.path.slice(revision.path.lastIndexOf("/") + 1);
     return c.body(Buffer.from(revision.content, "base64"), 200, {
       "Content-Type": type, "Cache-Control": "private, max-age=31536000, immutable", "Content-Security-Policy": "default-src 'none'; sandbox",
+      "X-Content-Type-Options": "nosniff",
+      ...(revision.kind === "file" ? { "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } : {}),
     });
   });
 

@@ -169,7 +169,7 @@ export class Wiki {
     return this.db.query<{ path: string; title: string; kind: Kind; tags: string[]; revision: number; snippet: string }>(
       `with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
-         case when $1 = '' or d.kind = 'image' then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
+         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.tags @> $3::text[] and ($1 = '' or d.search @@ q.query)

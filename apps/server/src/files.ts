@@ -1,11 +1,12 @@
 // The documents as files: the path of a document is already the path of a file, and its content
-// is already the file, apart from an image, which the wiki holds in base64.
+// is already the file, apart from an image and a file, which the wiki holds in base64.
+import { isBytes } from "@lonely-wiki/core";
 import { type Zippable, zip } from "fflate";
 
 import type { Wiki } from "./wiki.ts";
 
 export function contentOf({ kind, content }: { kind: string; content: string }): Buffer {
-  return Buffer.from(content, kind === "image" ? "base64" : "utf8");
+  return Buffer.from(content, isBytes(kind) ? "base64" : "utf8");
 }
 
 /** Every document that a viewer may read, in one zip. */

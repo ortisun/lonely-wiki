@@ -43,6 +43,37 @@ describe("the export", () => {
   });
 });
 
+describe("a file that is not an image", () => {
+  const bytes = (text: string) => Buffer.from(text, "latin1").toString("base64");
+  const PDF = bytes("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n");
+  const SHEET = bytes("PK\u0003\u0004 a workbook, zipped");
+  const TABLE = Buffer.from("bank;fee\nAcquirer Norte;0,8\n").toString("base64");
+
+  it("is kept as its bytes, with versions, in the export and in the search when it is text", async () => {
+    await publish("Attach", { action: "write", path: "rules/Fees 2026.pdf", content: PDF }, { action: "write", path: "rules/fees.xlsx", content: SHEET }, { action: "write", path: "rules/fees.csv", content: TABLE });
+    expect(await wiki.read("rules/Fees 2026.pdf")).toMatchObject({ kind: "file", title: "Fees 2026", content: PDF });
+    const entries = unzipSync(await zipOf(await wiki.contents()));
+    expect(Buffer.from(entries["rules/Fees 2026.pdf"] as Uint8Array).toString("latin1")).toMatch(/^%PDF-1\.7/);
+    expect((await wiki.search("Norte")).map((one) => one.path)).toEqual(["rules/fees.csv"]);
+    const { revision } = await wiki.read("rules/fees.csv");
+    await publish("New fee", { action: "write", path: "rules/fees.csv", content: Buffer.from("bank;fee\nAcquirer Sul;0,9\n").toString("base64"), base_revision: revision });
+    expect((await wiki.history((await wiki.read("rules/fees.csv")).id)).length).toBe(2);
+  });
+
+  it("is refused when its bytes are not what its name says", async () => {
+    const reports = await wiki.check([
+      { action: "write", path: "a.pdf", content: PIXEL },
+      { action: "write", path: "b.docx", content: PDF },
+      { action: "write", path: "c.csv", content: "bank;fee" },
+      { action: "write", path: "d.txt", content: bytes("a\u0000b") },
+    ]);
+    expect(reports.map((one) => one.problems.length > 0)).toEqual([true, true, true, true]);
+    await expect(wiki.check([{ action: "write", path: "e.exe", content: PDF }])).rejects.toThrow(/extension of a known kind/);
+    expect(reports[0]?.problems.join()).toMatch(/not a file of the type application\/pdf/);
+    expect(reports[2]?.problems.join()).toMatch(/in base64/);
+  });
+});
+
 describe("an import over what exists", () => {
   it("says what each file does, and leaves out what is the same", async () => {
     await publish("Fill", { action: "write", path: "a.md", content: "a" }, { action: "write", path: "b.md", content: "b" });

@@ -1,7 +1,7 @@
 // The kinds of document of the wiki. The extension of the path decides the kind, so that a
 // folder of exported files opens in any other tool. This module runs in the browser too.
 
-export type Kind = "page" | "lonely-chart" | "excalidraw" | "drawio" | "bpmn" | "mermaid" | "image";
+export type Kind = "page" | "lonely-chart" | "excalidraw" | "drawio" | "bpmn" | "mermaid" | "image" | "file";
 
 export interface KindInfo {
   kind: Kind;
@@ -18,7 +18,11 @@ export const KINDS: readonly KindInfo[] = [
   { kind: "bpmn", extensions: [".bpmn"], label: "BPMN process" },
   { kind: "mermaid", extensions: [".mmd"], label: "Mermaid diagram" },
   { kind: "image", extensions: [".png", ".jpg", ".jpeg", ".gif", ".webp"], label: "Image" },
+  { kind: "file", extensions: [".pdf", ".docx", ".xlsx", ".pptx", ".odt", ".ods", ".odp", ".csv", ".txt", ".zip"], label: "File" },
 ];
+
+/** An image and a file are bytes, which the wiki holds in base64. Every other kind is text. */
+export const isBytes = (kind: string | null): boolean => kind === "image" || kind === "file";
 
 export const IMAGE_TYPES: Readonly<Record<string, string>> = {
   ".png": "image/png",
@@ -26,6 +30,20 @@ export const IMAGE_TYPES: Readonly<Record<string, string>> = {
   ".jpeg": "image/jpeg",
   ".gif": "image/gif",
   ".webp": "image/webp",
+};
+
+/** What a file is, for the program that opens it after the download. */
+export const FILE_TYPES: Readonly<Record<string, string>> = {
+  ".pdf": "application/pdf",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".odt": "application/vnd.oasis.opendocument.text",
+  ".ods": "application/vnd.oasis.opendocument.spreadsheet",
+  ".odp": "application/vnd.oasis.opendocument.presentation",
+  ".csv": "text/csv",
+  ".txt": "text/plain",
+  ".zip": "application/zip",
 };
 
 export function extensionOf(path: string): string {
