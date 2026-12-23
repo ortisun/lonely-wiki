@@ -13,4 +13,6 @@ Accepted on 2026-12-15.
 
 **The condition of bpmn-js.** Its license forbids removing or covering the bpmn.io mark on a drawn diagram. The wiki leaves room for it and gives it a light ground in the dark theme. Whoever changes `bpmn-view.tsx` keeps both.
 
+**Fonts of the wiki.** IBM Plex Sans and IBM Plex Mono, under the SIL Open Font License 1.1, come from the packages of Fontsource and are served by the wiki ([how the wiki looks](../design.md)).
+
 **Fonts of Excalidraw.** It names a public server as the second source of each font. The build replaces that address, and stops if a new version writes it in another way.

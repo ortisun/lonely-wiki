@@ -1,3 +1,7 @@
+import "@fontsource-variable/ibm-plex-sans/wght.css";
+import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./styles.css";
 import { folderOf } from "@lonely-wiki/core/kinds";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,6 +17,7 @@ import { GraphScreen } from "./graph.tsx";
 import { HistoryScreen } from "./history.tsx";
 import { FilesScreen } from "./files.tsx";
 import { useApi } from "./hooks.ts";
+import { Icon, type IconName, KindMark, Mark } from "./icons.tsx";
 import { AccountScreen, SignIn } from "./account.tsx";
 import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-screens.tsx";
 import { go, pageUrl, useLocation } from "./router.tsx";
@@ -90,41 +95,56 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       default: return <main className="screen"><h1>Nothing is at this address</h1><p><a href="/">Go to the first page</a></p></main>;
     }
   };
-  const link = (to: string, label: string, extra?: string) => (
-    <a href={to} aria-current={pathname === to ? "page" : undefined}>{label}{extra && <strong> {extra}</strong>}</a>
+  const link = (to: string, label: string, icon: IconName, count?: number) => (
+    <a href={to} aria-current={pathname === to ? "page" : undefined}><Icon name={icon} /><span>{label}</span>{count ? <strong className="count" aria-label={`${count} waiting`}>{count}</strong> : null}</a>
   );
   return (
     <div className={`shell ${open ? "menu-open" : ""}`}>
-      <button ref={menu} className="menu-button" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(!open)}>{open ? "Close" : "Menu"}</button>
+      <button ref={menu} className="menu-button" aria-expanded={open} aria-controls="sidebar" onClick={() => setOpen(!open)}><Icon name={open ? "close" : "menu"} />{open ? "Close" : "Menu"}</button>
       <nav id="sidebar" aria-label="Wiki">
-        <a className="brand" href="/">lonely-wiki</a>
-        <input ref={field} type="search" aria-label="Search the wiki" placeholder="Search (⌘K)" key={pathname === "/search" ? "searching" : "idle"} defaultValue={words} autoFocus={pathname === "/search"}
-          onChange={(event) => go(`/search?q=${encodeURIComponent(event.target.value)}`, { replace: pathname === "/search" })} />
+        <a className="brand" href="/"><Mark />lonely-wiki</a>
+        <div className="search">
+          <Icon name="search" />
+          <input ref={field} type="search" aria-label="Search the wiki" placeholder="Search" key={pathname === "/search" ? "searching" : "idle"} defaultValue={words} autoFocus={pathname === "/search"}
+            onChange={(event) => go(`/search?q=${encodeURIComponent(event.target.value)}`, { replace: pathname === "/search" })} />
+          <kbd aria-hidden="true">{SHORTCUT}</kbd>
+        </div>
         <div className="group">
-          {!me.visitor && link("/recent", "Recent changes")}
-          {!me.visitor && link("/review", "Review", waiting.data?.length ? String(waiting.data.length) : undefined)}
-          {link("/graph", "Graph")}
-          {!me.visitor && link("/upkeep", "Upkeep")}
-          {!me.visitor && link("/files", "Import and export")}
+          {!me.visitor && link("/recent", "Recent changes", "recent")}
+          {!me.visitor && link("/review", "Review", "review", waiting.data?.length)}
+          {link("/graph", "Graph", "graph")}
         </div>
         <div className="group tree">
-          <p className="group-name">Documents {me.can.propose && <a className="add" href="/new">New</a>}</p>
+          <p className="group-name">Documents {me.can.propose && <a className="add" href="/new"><Icon name="plus" size={14} />New</a>}</p>
           {documents.error && <p className="problem">{documents.error.message}</p>}
           {documents.data && <Tree documents={list} current={section === "w" || section === "edit" || section === "history" ? rest : section === "" ? (home ?? "") : ""} />}
         </div>
-        <div className="group foot">
-          {me.can.manage && link("/access", "Access")}
-          <button className="quiet-button" onClick={toggleTheme}>{theme === "dark" ? "Light theme" : "Dark theme"}</button>
-          {me.visitor ? link("/sign-in", "Sign in") : <>
-            {link("/account", "Your account")}
-            <button className="quiet-button" onClick={() => void remove("/session").then(() => location.assign("/"))}>Sign out {me.name}</button>
-          </>}
+        {!me.visitor && (
+          <div className="group">
+            <p className="group-name">Manage</p>
+            {link("/upkeep", "Upkeep", "upkeep")}
+            {link("/files", "Import and export", "files")}
+            {me.can.manage && link("/access", "Access", "access")}
+          </div>
+        )}
+        <div className="foot">
+          {me.visitor ? <a className="who" href="/sign-in"><span className="avatar"><Icon name="enter" /></span><span className="who-name">Sign in</span></a> : (
+            <a className="who" href="/account" aria-current={pathname === "/account" ? "page" : undefined} title="Your account">
+              <span className="avatar" aria-hidden="true">{me.name.slice(0, 1).toUpperCase()}</span>
+              <span className="who-name">{me.name}<small>{me.role}</small></span>
+            </a>
+          )}
+          <button className="icon-button" onClick={toggleTheme} aria-label={theme === "dark" ? "Light theme" : "Dark theme"} title={theme === "dark" ? "Light theme" : "Dark theme"}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
+          {!me.visitor && <button className="icon-button" aria-label={`Sign out ${me.name}`} title="Sign out" onClick={() => void remove("/session").then(() => location.assign("/"))}><Icon name="leave" /></button>}
         </div>
       </nav>
       {screen()}
     </div>
   );
 }
+
+/** The keys that open the search, as this machine names them. */
+const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318K" : "Ctrl K";
 
 /** The first part of an address, and the rest as the path it encodes. */
 function split(pathname: string): [string, string] {
@@ -161,10 +181,10 @@ function Branch({ folder, current }: { folder: Folder; current: string }) {
   return (
     <ul>
       {[...folder.folders.values()].map((child) => (
-        <li key={child.path}><details open={current.startsWith(`${child.path}/`) || !current.includes("/")}><summary>{child.name}</summary><Branch folder={child} current={current} /></details></li>
+        <li key={child.path}><details open={current.startsWith(`${child.path}/`) || !current.includes("/")}><summary><Icon name="chevron" size={12} />{child.name}</summary><Branch folder={child} current={current} /></details></li>
       ))}
       {folder.documents.map(({ path, title, kind }) => (
-        <li key={path}><a href={pageUrl(path)} aria-current={path === current ? "page" : undefined} className={kind === "page" ? "" : "is-diagram"}>{title}</a></li>
+        <li key={path}><a href={pageUrl(path)} aria-current={path === current ? "page" : undefined}><KindMark kind={kind} /><span>{title}</span></a></li>
       ))}
     </ul>
   );
