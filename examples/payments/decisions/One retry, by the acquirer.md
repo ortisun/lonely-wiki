@@ -18,6 +18,12 @@ The request carries the number that makes the second one recognizable[^number]:
 }
 ```
 
+## What the first week showed
+
+The shop stopped its own retry on the fifth of November. The figures of each day are in the file:
+
+![[decisions/Retries in the first week.csv]]
+
 ## Before this is in use
 
 - [x] The acquirer keeps the number for a day

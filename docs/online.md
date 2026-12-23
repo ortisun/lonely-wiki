@@ -39,6 +39,7 @@ flowchart LR
   wiki --> postgres[(postgres)]
   backup[backup] --> postgres
   backup --> files[deploy/backups]
+  wiki -.->|when you name one| bucket[(a bucket of S3 or R2)]
 ```
 
 Only the proxy answers the internet. The database is in a network without a way out. The wiki runs as a user without rights, over a disk it cannot write, except its own volume and `/tmp`.
@@ -55,6 +56,50 @@ docker compose start wiki
 ```
 
 Restoring replaces what the database has. When the file does not fit, nothing changes.
+
+## Send email
+
+With a server of email, the wiki writes to whoever follows something, sends the address of a new person, and lets someone who forgot the password ask for a new address. Any provider of SMTP works. Write in `.env`:
+
+```bash
+SMTP_URL=smtps://user:password@mail.example.com      # smtps:// is TLS from the start, on port 465; smtp:// with port 587 starts plain and upgrades
+MAIL_FROM=Wiki <wiki@example.com>
+```
+
+Then `docker compose up -d wiki`. The log no longer says `the wiki sends no email`. To try it, give access to a person with your own email and leave the box to send checked.
+
+A character of the password that is not a letter or a digit is written as in an address: `@` is `%40`, `:` is `%3A`. When a message fails, **Upkeep** shows why.
+
+## Keep the files in a bucket
+
+Images and attachments are in the database unless you name a bucket. With many of them, a bucket keeps the database small and its copies fast. Any service that speaks the language of S3 works.
+
+1.  Create a private bucket, and a key that reads and writes only that bucket.
+2.  Write the settings in `.env`:
+
+    | Service | `FILES_URL` | `FILES_REGION` |
+    |---|---|---|
+    | Cloudflare R2 | `https://<account>.r2.cloudflarestorage.com/<bucket>` | `auto` |
+    | Amazon S3 | `https://<bucket>.s3.<region>.amazonaws.com` | the region, such as `eu-west-1` |
+    | Backblaze B2 | `https://s3.<region>.backblazeb2.com/<bucket>` | the region, such as `us-west-004` |
+    | MinIO, of your own | `https://minio.example.com/<bucket>` | `us-east-1` |
+
+    `FILES_KEY_ID` and `FILES_SECRET` are the two halves of the key. A path after the bucket, such as `…/<bucket>/wiki`, is a folder inside it.
+3.  Start the wiki again and read the log. It says `Images and files are kept at <address>`.
+
+    ```bash
+    docker compose up -d wiki
+    docker compose logs wiki
+    ```
+4.  Move there what the database already had. It can run again: it moves only what is left.
+
+    ```bash
+    docker compose exec wiki node apps/server/src/main.ts --files-to-storage
+    ```
+
+From then on the wiki reads the bucket and gives each file to the browser. The bucket stays private, and nobody gets an address of it.
+
+**The copy of the database no longer has the files.** Turn on the versions of the bucket, or copy it to another place, as you copy `deploy/backups`. The wiki never deletes from the bucket, because an old version may read any file. If you take the settings away, the files that went to the bucket cannot be read until you put them back.
 
 ## Update
 
@@ -73,6 +118,9 @@ The wiki changes its tables by itself when it starts. To go back to the version 
 | The browser says that the certificate is not valid | `docker compose logs proxy`. Usually a name does not point to the server yet, or the port 80 is closed |
 | The wiki does not answer | `docker compose ps` and `docker compose logs wiki`. `https://wiki.example.com/health` answers `ok` when the wiki and its database work |
 | `password authentication failed` in the log | PostgreSQL keeps the password of its first start. Put that one back in `.env` |
+| A picture does not open, and the wiki says `The storage of files … answered 403` | The key does not read the bucket, or `FILES_REGION` is not the region of the bucket. The message carries what the service answered |
+| The wiki says `The storage of files … does not have this file any more` | The object was deleted in the bucket. Put it back from the copy of the bucket, under the same name |
+| **Upkeep** says `The email was not sent` | The reason follows it. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
 | You lost your password | `docker compose exec wiki node apps/server/src/main.ts --new-owner-address` writes a new address for the owner |
 
 ## Build somewhere else

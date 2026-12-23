@@ -9,10 +9,19 @@ If you lose the password, start the server once with `--sign-in`. It forgets the
 ## Everyone else
 
 1.  In **Access**, give access to the person, with their email. The wiki shows an address once.
-2.  Send it only to them. It signs in whoever opens it.
+2.  Send it only to them. It signs in whoever opens it. When the wiki sends email, leave **Send the address to sign in to this email** checked and the wiki sends it for you.
 3.  They choose a password, and the address stops working.
 
-A password has at least 12 characters. A session lasts 30 days. Changing the password ends the sessions in other browsers. When someone forgets it, **Reset the password** in **Access** ends their sessions and gives a new address to send. The wiki sends no email itself.
+A password has at least 12 characters. A session lasts 30 days. Changing the password ends the sessions in other browsers.
+
+## When someone forgets the password
+
+What happens depends on whether the installation sends email (`SMTP_URL` and `MAIL_FROM`, in [the settings](../README.md#start-on-your-machine)).
+
+*   **With email.** The sign-in page has **Forgot the password?**. The person writes their email and gets a message with an address that signs in once, within half an hour. After it they choose a new password. The old password works until the address is used, so asking for someone else changes nothing for them. The page answers the same for an email with access and for one without, and one email gets at most three such messages in a quarter of an hour.
+*   **Without email.** **Reset the password** in **Access** ends their sessions and gives a new address, which the owner sends.
+
+**Reset the password** also sends the new address by email when it can. If the message fails, the address is on the screen with the reason, and the owner sends it another way.
 
 After ten wrong passwords for one email, the next tries wait until 15 minutes have passed since the first. Sessions that are open keep working.
 

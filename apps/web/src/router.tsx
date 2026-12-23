@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { t } from "./words.ts";
+
 const listeners = new Set<() => void>();
 let unsaved = false;
 
@@ -7,7 +9,7 @@ let unsaved = false;
 export function setUnsaved(value: boolean): void {
   unsaved = value;
 }
-const mayLeave = (): boolean => !unsaved || window.confirm("Leave without saving what you wrote?");
+const mayLeave = (): boolean => !unsaved || window.confirm(t("Leave without saving what you wrote?"));
 
 export function go(to: string, options: { replace?: boolean } = {}): void {
   if (!mayLeave()) return;
@@ -38,7 +40,8 @@ document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const anchor = (event.target as Element).closest("a");
   const href = anchor?.getAttribute("href") ?? anchor?.getAttributeNS("http://www.w3.org/1999/xlink", "href");
-  if (!href?.startsWith("/") || href.startsWith("//") || href.startsWith("/api/")) return;
+  // A link that saves a file is the business of the browser, not a screen of the wiki.
+  if (!href?.startsWith("/") || href.startsWith("//") || href.startsWith("/api/") || anchor?.hasAttribute("download")) return;
   event.preventDefault();
   go(href);
 });

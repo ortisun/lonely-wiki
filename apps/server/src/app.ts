@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import { IMAGE_TYPES, extensionOf } from "@lonely-wiki/core";
+import { FILE_TYPES, IMAGE_TYPES, extensionOf } from "@lonely-wiki/core";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
@@ -316,9 +316,9 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     requireRole(c.get("user"), "owner");
     const { send } = z.object({ send: z.boolean().optional() }).parse(await c.req.json().catch(() => ({})));
     const id = number(c.req.param("id"));
+    if (send && !mail) throw new WikiError(409, NO_MAIL);
     const token = await principals.renew(id);
-    if (send) await post(mail, id, token, c.get("user"));
-    return c.json({ token });
+    return c.json({ token, ...(send ? await post(mail, id, token, c.get("user")) : {}) });
   });
   app.post("/api/access", async (c) => {
     requireRole(c.get("user"), "owner");
@@ -328,9 +328,9 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
       send: z.boolean().optional(),
     }).parse(await c.req.json());
     const { send, ...person } = input;
+    if (send && !mail) throw new WikiError(409, NO_MAIL);
     const created = await principals.create(person);
-    if (send) await post(mail, created.principal.id, created.token, c.get("user"));
-    return c.json(created);
+    return c.json({ ...created, ...(send ? await post(mail, created.principal.id, created.token, c.get("user")) : {}) });
   });
   app.post("/api/access/:id/email", async (c) => {
     requireRole(c.get("user"), "owner");
@@ -388,10 +388,16 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   });
   app.get("/raw/:revision", async (c) => {
     const revision = await c.get("view").revision(number(c.req.param("revision")));
-    const type = IMAGE_TYPES[extensionOf(revision.path)];
-    if (revision.kind !== "image" || !type) throw new WikiError(404, "This revision is not an image.");
+    const extension = extensionOf(revision.path);
+    const type = revision.kind === "image" ? IMAGE_TYPES[extension] : revision.kind === "file" ? FILE_TYPES[extension] : undefined;
+    if (!type) throw new WikiError(404, "This revision is not an image or a file.");
+    // An image is shown inside a page. A file is only ever saved: the browser does not open it
+    // as a page of the wiki, whatever is inside it.
+    const name = revision.path.slice(revision.path.lastIndexOf("/") + 1);
     return c.body(Buffer.from(revision.content, "base64"), 200, {
       "Content-Type": type, "Cache-Control": "private, max-age=31536000, immutable", "Content-Security-Policy": "default-src 'none'; sandbox",
+      "X-Content-Type-Options": "nosniff",
+      ...(revision.kind === "file" ? { "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } : {}),
     });
   });
 
@@ -430,12 +436,17 @@ function person(user: Principal): Principal {
   return user;
 }
 
-/** Send to a person the address that signs them in. The owner asked for it, so a failure is said. */
-async function post(mail: Mail | undefined, id: number, token: string, by: Principal): Promise<void> {
-  if (!mail) throw new WikiError(409, "This wiki sends no email. Give the address to the person yourself.");
+const NO_MAIL = "This wiki sends no email. Give the address to the person yourself.";
+
+/**
+ * Send to a person the address that signs them in. The address is made already, so a message
+ * that fails is said beside it and the owner still has the address to give.
+ */
+async function post(mail: Mail | undefined, id: number, token: string, by: Principal): Promise<{ sent: boolean; mail_problem?: string }> {
   try {
-    await mail.invite(id, token, by);
+    await mail?.invite(id, token, by);
+    return { sent: true };
   } catch (error) {
-    throw new WikiError(502, `The address was made, and the email was not sent: ${error instanceof Error ? error.message : String(error)}`);
+    return { sent: false, mail_problem: error instanceof Error ? error.message : String(error) };
   }
 }

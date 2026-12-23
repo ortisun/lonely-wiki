@@ -38,8 +38,8 @@ const WORDS: Readonly<Record<string, Readonly<Record<Language, string>>>> = {
   more: { en: " and {count} other documents", pt: " e mais {count} documentos" },
   many: { en: "{count} notices from the wiki", pt: "{count} avisos da wiki" },
   why: {
-    en: "You get this message because you follow these documents in the wiki at {address}. To stop these messages, open {address}/account.",
-    pt: "Você recebe esta mensagem porque segue estes documentos na wiki em {address}. Para não receber mais, abra {address}/account.",
+    en: "You get this message because you follow these documents in the wiki at {address}. To stop these messages, open {address}/notices.",
+    pt: "Você recebe esta mensagem porque segue estes documentos na wiki em {address}. Para não receber mais, abra {address}/notices.",
   },
   inviteSubject: { en: "{by} gave you access to the wiki", pt: "{by} deu a você acesso à wiki" },
   invite: {
@@ -49,7 +49,7 @@ const WORDS: Readonly<Record<string, Readonly<Record<Language, string>>>> = {
   forgotSubject: { en: "An address to sign in to the wiki", pt: "Um endereço para entrar na wiki" },
   forgot: {
     en: "{name}, someone asked for a way to sign in to the wiki at {address} with your email. This address signs you in once, within half an hour, and then you choose a new password. If it was not you, do nothing: your password still works.\n\n{link}",
-    pt: "{name}, alguém pediu um jeito de entrar na wiki em {address} com o seu email. Este endereço abre a wiki uma vez, dentro de meia hora, e depois você escolhe uma senha nova. Se não foi você, não faça nada: a sua senha continua valendo.\n\n{link}",
+    pt: "{name}, alguém pediu um jeito de entrar na wiki em {address} com o seu e-mail. Este endereço abre a wiki uma vez, dentro de meia hora, e depois você escolhe uma senha nova. Se não foi você, não faça nada: a sua senha continua valendo.\n\n{link}",
   },
 };
 
@@ -69,6 +69,7 @@ export class Mail {
   private readonly address: string;
   private readonly wait: number;
   private working = false;
+  private asked = false;
 
   /** `wait` is how long a notice waits for others, in milliseconds, so that ten saves are one message. */
   constructor(db: Db, principals: Principals, options: { send: Send; address: string; wait?: number }) {
@@ -82,7 +83,11 @@ export class Mail {
 
   /** Send to each person what gathered and was not read. The number of messages sent. */
   async sync(): Promise<number> {
-    if (this.working) return 0;
+    // Something happened while the messages were going out: look again when they are gone.
+    if (this.working) {
+      this.asked = true;
+      return 0;
+    }
     this.working = true;
     let sent = 0;
     try {
@@ -93,10 +98,12 @@ export class Mail {
         [this.wait],
       );
       for (const person of people) {
-        const notices = await this.notices.of(person, await this.principals.hidden(person), "to mail");
+        // What is told after this moment waits for the next message, even if it arrives while this one leaves.
+        const [{ last } = { last: 0 }] = await this.db.query<{ last: number }>("select coalesce(max(id), 0) as last from notices where principal_id = $1", [person.id]);
+        const notices = (await this.notices.of(person, await this.principals.hidden(person), "to mail")).filter((one) => one.id <= last);
         if (notices.length) await this.send({ to: person.email, ...this.digest(notices.reverse(), person.language) });
         // What the person no longer reads is marked too, or it would be looked at for ever.
-        await this.db.query("update notices set mailed_at = now() where principal_id = $1 and read_at is null and mailed_at is null", [person.id]);
+        await this.db.query("update notices set mailed_at = now() where principal_id = $1 and read_at is null and mailed_at is null and id <= $2", [person.id, last]);
         if (notices.length) sent++;
       }
       this.problem = "";
@@ -104,6 +111,10 @@ export class Mail {
       this.problem = `The email was not sent: ${error instanceof Error ? error.message : String(error)}`;
     } finally {
       this.working = false;
+    }
+    if (this.asked) {
+      this.asked = false;
+      sent += await this.sync();
     }
     return sent;
   }
@@ -139,7 +150,7 @@ export class Mail {
       const more = notice.more === 0 ? "" : notice.more === 1 ? say("more1", language) : say("more", language, { count: notice.more });
       const title = `${notice.title ?? ""}${more}`;
       const head = say(notice.kind === "review" && !notice.title ? "reviewNew" : notice.kind, language, { by: notice.by, title });
-      const said = notice.kind === "rejected" && notice.note ? `${notice.message}. ${notice.note}` : notice.message;
+      const said = notice.text ?? (notice.kind === "rejected" && notice.note ? `${notice.message}. ${notice.note}` : notice.message);
       const link = notice.kind === "review" || !notice.path ? `${this.address}/changes/${notice.change_id}` : pageUrl(this.address, notice.path);
       return { head, text: `${head}${said ? `: ${said}` : ""}\n${link}` };
     });

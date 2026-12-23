@@ -35,13 +35,68 @@ The mark of the wiki is a circle and a square joined by a line: a page and a dia
 
 The icons are drawn for the wiki on a grid of 16, with square ends, as the mark. An icon stands beside its words. A button with an icon alone has its name in `aria-label` and in `title`.
 
+## Two languages
+
+The screens speak English and Brazilian Portuguese. The first time, the wiki takes the first language that the browser asks for: Portuguese when it is `pt`, such as `pt-BR`, and English for any other. A person changes it with the switch "English / Português", in **Your account** and under the form of the sign-in page. Each language carries its own name there, so whoever reads only one of them finds it. The browser keeps the choice, and the page loads again in the other language.
+
+The code is `apps/web/src/words.ts`, and the Portuguese is `apps/web/src/words.pt.ts`. The rules, for whoever changes a screen:
+
+*   **The English sentence is the key.** A screen writes `t("Recent changes")`, and the dictionary holds `"Recent changes": "Mudanças recentes"`. No sentence gets an invented name, so the source reads as the screen does, and a sentence without an entry still shows in English.
+*   **Every sentence of the screens goes through `t`, `plural` or `rich`.** That is the text, an `aria-label`, a `title`, a `placeholder`, an `alt`, the title of the window, an error or an empty state that the screens write, and the message of a change that the screens write for the person, such as "Move a.md to b.md". A value takes the place of a name between braces: `t("Loading {path}…", { path })`.
+*   **A sentence with an element inside is one entry.** Portuguese does not order its words as English does, so a sentence is never joined from pieces. `rich` puts an element where a name is, and gives the words between two tags to a function:
+
+    ```tsx
+    rich("Nothing is at {path}.", { path: <code>{path}</code> })
+    rich("The wiki is empty. <link>Write the first page</link>.", { link: (words) => <a href="/new">{words}</a> })
+    ```
+
+*   **A sentence that counts uses `plural`,** with one entry for each form: `plural(count, "{count} document", "{count} documents")`. The language decides which numbers are one. In Portuguese zero is, so the screens say "0 documento".
+*   **One English word with two meanings gets a note after a bar.** "Change" is a noun above a column, "Mudança", and a verb on a button, "Trocar". The button writes `t("Change|verb")`, and the note is never shown.
+*   **A name that the server or the core gives in English is translated where it is shown:** the kinds of document, the relations that the wiki finds by itself and the roles, all in `kind-names.ts`.
+*   **Dates and numbers take `locale`,** which is `pt-BR` or `en-US`.
+*   **One word for one thing.** The words of the table below are used everywhere, and a sentence that needs another word adds it to the table.
+
+| English | Portuguese | English | Portuguese |
+|---|---|---|---|
+| change | mudança | page | página |
+| revision | revisão | diagram | diagrama |
+| proposal | proposta | story | história |
+| Review | Para revisar | folder | pasta |
+| Publish | Publicar | path | caminho |
+| Propose | Propor | kind | tipo |
+| Discard | Descartar | link | link |
+| Delete | Excluir | Links to | Aponta para |
+| Move | Mover | Linked from | Apontado por |
+| Upkeep | Manutenção | Embeds | Embute |
+| Search | Buscar | comment | comentário |
+| Sign in, Sign out | Entrar, Sair | owner, editor | dono, editor |
+| Access | Acesso | proposer, reader | proponente, leitor |
+| Graph | Grafo | visitor, agent | visitante, agente |
+
+What is not translated: the content of a document, the names of products and formats, the blank document that a new one starts from, and what the server says (see the known limits in [the roadmap](roadmap.md)). Excalidraw and draw.io are told the language and speak it. The palette of BPMN, the search of the text editor and the player of lonely-chart speak English.
+
+`apps/web/test/words.test.ts` reads the source of the screens and refuses a sentence without its Portuguese, an entry that no screen says, and an entry whose names between braces or tags differ from those of its key. It finds a sentence by its place, so the first argument of `t` and `rich`, and the two forms of `plural`, are written there between double quotes, never as a variable.
+
+A third language enters in three places: its code in the type `Language` and its row in the table `LANGUAGES` of `words.ts`, with its own name, its locale and its dictionary; a file `words.<code>.ts` with the same keys as `words.pt.ts`; and that dictionary in the test, which then holds it to the same rules. The switch shows every language of the table. A language that counts in more than two forms, such as Russian, needs `plural` to take one sentence for each form first.
+
 ## The sidebar
 
-It is on every screen, in this order: the mark, the search, where things happen (recent changes, review, graph), the documents, what the owner and the editors manage, and who is signed in. The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. On a phone it opens from the Menu button at the thumb, and Escape closes it.
+It is on every screen, in this order: the mark, the search, where things happen (recent changes, review, notices, graph), the documents, what the owner and the editors manage, and who is signed in. The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. On a phone it opens from the Menu button at the thumb, and Escape closes it.
 
 ## A document
 
 Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
+
+## Following and notices
+
+A person chooses what they are told about, and reads it in one place.
+
+*   **Follow**, among the actions of a document, turns into **Following**. Pressing it again stops. When the person follows the folder of the document, or the whole wiki, the button says **Following** and leads to **Notices**, where that is changed: stopping there would be a surprise on the page of one document.
+*   **Notices**, in the sidebar, carries the number that was not read. Each notice is a sentence with who did what to which document, the message of the change or the words of the comment, the day, and a link to the change. One that was not read has a mark at its side, heavier words, and the words "Not read" for a screen reader, so it does not depend on color.
+*   **Mark as read** is on each notice, and **Mark all as read** above the list. Opening the screen marks nothing: a person who only glanced still has the count.
+*   **What you follow** lists the folders and the documents, each with **Stop following**, and takes a folder by its name or the whole wiki.
+*   **By email** says where the message goes and lets the person turn it off. Without a server of email, or without an email on the access, the screen says so and what to do.
+*   Nobody is told about what they did themselves, about a folder they do not read, or twice about one change.
 
 ## Code, formulas, notes and tasks
 
@@ -57,7 +112,19 @@ A diagram is a document of its own, with its versions, and a page embeds it with
 *   Escape closes the dialog only when nothing would be lost and the key was not pressed inside the drawing, where it belongs to the tool. A drawing that was not saved stays as a draft in the browser.
 *   While the dialog is open, the page under it answers nothing, and the focus returns to the button that opened it.
 
-An image is chosen as a file, so it keeps its own screen.
+An image or another file is chosen from the machine, so it keeps its own screen.
+
+## Files in a page
+
+A page carries pictures and attachments. Each one is a document of the wiki, with its path, its versions and its page, and the text embeds it with `![[path]]`, as it embeds a diagram.
+
+*   **Three ways in, one result.** In the editor of a page, **Attach a file** chooses files from the machine, a picture in the clipboard is pasted in the text, and a file is dropped on the text. The embed goes where the cursor is, or where the file fell, on lines of its own.
+*   **Saved with the page.** The files wait in the browser until **Publish** or **Propose**, and go in the same change as the page. A proposal therefore carries the page and its files together, and a reviewer decides them as one. A file whose embed was erased from the text is not saved.
+*   **The preview shows what waits.** A picture is drawn and a file gets its card before anything is saved.
+*   **Where it goes.** Beside the page, under its own name. A picture from the clipboard has no name of its own, so it takes the name of the page and the moment, `Clearing 2026-12-23 205248.png`. A name already taken gets a number.
+*   **A file is not opened by the wiki.** It is shown as a card: the name, what it is, its size, and **Download**. The browser saves it and the tool of the person opens it. An image is drawn.
+*   **What is refused is said at once**, above the text: a kind the wiki does not keep, with the list of those it keeps, and a file larger than 6 MiB, with its size.
+*   A draft left in the browser keeps the text and not the files that waited. Attach them again.
 
 ## A Mermaid diagram
 

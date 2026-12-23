@@ -95,11 +95,17 @@ describe("following and email, over HTTP", () => {
     const sent: Message[] = [];
     const db = await openDb({});
     principals = new Principals(db);
-    const mail = new Mail(db, principals, { send: async (message) => { sent.push(message); }, address: base, wait: 0 });
+    let failing = false;
+    const mail = new Mail(db, principals, {
+      address: base, wait: 0,
+      send: async (message) => { if (failing) throw new Error("The server of email refused the message."); sent.push(message); },
+    });
     app = createApp({ wiki: new Wiki(db, new Stories({ cache: mkdtempSync(join(tmpdir(), "lw-test-")) })), principals, web: "/nowhere", mail });
     const owner = (await enter({ token: (await principals.ownerToken(false)) as string })).cookie;
-    expect((await ask("POST", "/api/access", owner, { name: "Bia Reis", kind: "person", role: "editor", email: "bia@x.test", send: true })).status).toBe(200);
+    const made = await (await ask("POST", "/api/access", owner, { name: "Bia Reis", kind: "person", role: "editor", email: "bia@x.test", send: true })).json();
+    expect(made).toMatchObject({ sent: true });
     const first = /sign-in#(lw_\S+)/.exec(sent[0]?.text ?? "")?.[1];
+    expect(first).toBe(made.token);
     const bia = (await enter({ token: first })).cookie;
     expect((await ask("POST", "/api/account", bia, { password: good })).status).toBe(200);
     expect((await enter({ token: first })).status).toBe(401);
@@ -112,6 +118,13 @@ describe("following and email, over HTTP", () => {
     expect(await (await ask("GET", "/api/me", back.cookie)).json()).toMatchObject({ has_password: false, sends_mail: true });
     expect((await enter({ token: again })).status).toBe(401);
     expect((await enter({ email: "bia@x.test", password: good })).status).toBe(401);
+
+    // A message that fails leaves the address with the owner, who gives it another way.
+    failing = true;
+    const { principal } = made as { principal: { id: number } };
+    const renewed = await (await ask("POST", `/api/access/${principal.id}/renew`, owner, { send: true })).json();
+    expect(renewed).toMatchObject({ sent: false, mail_problem: "The server of email refused the message." });
+    expect((await enter({ token: renewed.token })).body).toMatchObject({ name: "Bia Reis" });
   });
 });
 
@@ -206,6 +219,21 @@ describe("a visitor", () => {
     expect(await (await ask("GET", "/api/me")).json()).toMatchObject({ visitor: true, role: "reader", email: null, can: { propose: false, publish: false, manage: false, comment: false } });
     await ask("POST", "/api/visitors", owner, { on: false });
     expect((await ask("GET", "/api/me")).status).toBe(401);
+  });
+
+  it("gives a file as a download, never as a page of the wiki", async () => {
+    const owner = (await enter({ token: ownerToken })).cookie;
+    const pdf = Buffer.from("%PDF-1.7\n%%EOF\n", "latin1").toString("base64");
+    await write(owner, [{ action: "write", path: "rules/Fees 2026.pdf", content: pdf }]);
+    const file = await (await ask("GET", `/api/document?path=${encodeURIComponent("rules/Fees 2026.pdf")}`, owner)).json();
+    const raw = await ask("GET", `/raw/${file.revision}`, owner);
+    expect(raw.status).toBe(200);
+    expect(raw.headers.get("content-type")).toBe("application/pdf");
+    expect(raw.headers.get("content-disposition")).toBe("attachment; filename*=UTF-8''Fees%202026.pdf");
+    expect(raw.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(raw.headers.get("content-security-policy")).toBe("default-src 'none'; sandbox");
+    expect(Buffer.from(await raw.arrayBuffer()).toString("latin1")).toBe("%PDF-1.7\n%%EOF\n");
+    expect((await ask("GET", `/raw/${file.revision}`)).status).toBe(401);
   });
 
   it("reads what is published now, outside the closed folders, and only that", async () => {

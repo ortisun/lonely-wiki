@@ -5,6 +5,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useMemo, useRef } from "react";
 
 import { useTheme } from "../theme.ts";
+import { language } from "../words.ts";
 import type { EditProps } from "./edit.tsx";
 
 type Elements = ReturnType<typeof restore>["elements"];
@@ -36,6 +37,7 @@ export default function ExcalidrawEdit({ content, onChange }: EditProps) {
     <div className="edit-canvas">
       <Excalidraw
         theme={theme}
+        langCode={language === "pt" ? "pt-BR" : "en"}
         initialData={{ ...initial, scrollToContent: true }}
         excalidrawAPI={(api) => { if (known.current === null) setTimeout(() => void settle(api), 100); }}
         validateEmbeddable={false}

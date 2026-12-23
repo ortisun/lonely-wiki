@@ -2,7 +2,7 @@
 // a vector, and a question finds the passages whose vectors point the same way. The model is
 // one that the installation chooses, through the address that Ollama, LM Studio, vLLM, OpenAI
 // and others answer. Without it this is off, and no text leaves the wiki.
-import { extract } from "@lonely-wiki/core";
+import { extract, isBytes } from "@lonely-wiki/core";
 
 import type { Db } from "./db.ts";
 import { WikiError } from "./errors.ts";
@@ -118,7 +118,8 @@ export class Meaning {
       `select d.path, d.kind, d.title, r.id as revision, r.content from documents d join revisions r on r.id = d.current_revision_id where d.id = $1`, [id],
     );
     if (!document) return;
-    const { text } = extract(document.kind, document.path, document.content);
+    // An image or a file has no passages, and its bytes may be in a storage outside.
+    const { text } = isBytes(document.kind) ? { text: "" } : extract(document.kind, document.path, document.content);
     // The title goes with every passage, since a passage alone may not say what it is about.
     const texts = split(text).slice(0, MOST_PASSAGES);
     if (!texts.length) texts.push("");

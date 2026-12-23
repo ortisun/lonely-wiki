@@ -25,6 +25,8 @@ export interface Notice {
   message: string | null;
   note: string | null;
   comment_id: number | null;
+  /** The start of the comment, for a notice about one. */
+  text: string | null;
   /** Who did it: the author of the change or of the comment, or who decided the proposal. */
   by: string;
 }
@@ -48,7 +50,7 @@ function folderOf(input: string): string {
 }
 
 const ROWS = `select n.id, n.kind, n.created_at, n.read_at is not null as read, n.more, n.change_id, n.comment_id,
-    d.path, d.title, c.message, c.note,
+    d.path, d.title, c.message, c.note, left(k.text, 300) as text,
     case when n.kind in ('approved', 'rejected') then decider.name when n.kind in ('comment', 'reply') then commenter.name else author.name end as by
   from notices n
   left join documents d on d.id = n.document_id

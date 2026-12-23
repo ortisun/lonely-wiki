@@ -19,17 +19,21 @@ const look = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--on-accent)" },
 });
 
-export default function TextEditor({ content, label, plain, documents, handle, onChange }: {
+export default function TextEditor({ content, label, plain, documents, handle, onChange, onFiles }: {
   content: string; label: string; plain: boolean; documents: readonly DocumentEntry[];
   /** Filled while the editor lives, for a button outside it to write where the cursor is. */
   handle?: { current: { insert: (text: string) => void } | null };
   onChange: (text: string) => void;
+  /** Called with the files that the person pasted or dropped in the text, after the cursor went where they fell. */
+  onFiles?: ((files: File[]) => void) | undefined;
 }) {
   const place = useRef<HTMLDivElement>(null);
   const report = useRef(onChange);
   report.current = onChange;
   const known = useRef(documents);
   known.current = documents;
+  const files = useRef(onFiles);
+  files.current = onFiles;
   useEffect(() => {
     // After `[[`, offer every document; an embed and a diagram keep the whole path.
     const complete = (context: CompletionContext) => {
@@ -58,6 +62,25 @@ export default function TextEditor({ content, label, plain, documents, handle, o
         basicSetup, look, EditorView.lineWrapping, EditorView.contentAttributes.of({ "aria-label": label, spellcheck: plain ? "false" : "true" }),
         ...(plain ? [] : [markdown()]), autocompletion({ override: [complete] }),
         EditorView.updateListener.of((update) => { if (update.docChanged) report.current(update.state.doc.toString()); }),
+        EditorView.domEventHandlers({
+          // A copy from a text editor brings its words and a picture of them: the words are what was meant.
+          paste(event) {
+            const pasted = [...(event.clipboardData?.files ?? [])];
+            if (!files.current || !pasted.length || event.clipboardData?.getData("text/plain")) return false;
+            event.preventDefault();
+            files.current(pasted);
+            return true;
+          },
+          drop(event, editor) {
+            const dropped = [...(event.dataTransfer?.files ?? [])];
+            if (!files.current || !dropped.length) return false;
+            event.preventDefault();
+            const at = editor.posAtCoords({ x: event.clientX, y: event.clientY });
+            if (at !== null) editor.dispatch({ selection: { anchor: at } });
+            files.current(dropped);
+            return true;
+          },
+        }),
       ],
     });
     view.focus();
