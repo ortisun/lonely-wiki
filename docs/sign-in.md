@@ -6,6 +6,8 @@ When a new wiki starts it writes an address in its log: `Sign in as the owner: h
 
 If you lose the password, start the server once with `--sign-in`. It forgets the password, ends your sessions and writes a new address, where you choose another one.
 
+The sign-in page carries the name and the logo that the owner chose in **Settings**. Anyone who opens the address of the wiki sees those two, signed in or not, so choose a name and an image that may be public. Nothing else of the wiki is shown there.
+
 ## Everyone else
 
 1.  In **Access**, give access to the person, with their email. The wiki shows an address once.

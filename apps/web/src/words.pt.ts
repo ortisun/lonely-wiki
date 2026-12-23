@@ -193,6 +193,47 @@ export const PT: Readonly<Record<string, string>> = {
 
   "The email of the wiki is not going out. It is tried again within a minute.": "O e-mail da wiki não está saindo. Ele é tentado de novo em até um minuto.",
 
+  // The wiki of its people: its name and logo, the menu of the owner and favorites
+  "Settings": "Configurações",
+  "Loading the settings…": "Carregando as configurações…",
+  "Name and logo": "Nome e logo",
+  "Name of the wiki": "Nome da wiki",
+  "Logo": "Logo",
+  "No logo: the mark of lonely-wiki": "Sem logo: a marca do lonely-wiki",
+  "{path} (deleted)": "{path} (excluído)",
+  "{path} (in a closed folder)": "{path} (em uma pasta fechada)",
+  "{path} is in a closed folder now, so the wiki shows no logo. Choose another image, or open the folder in <link>Access</link>.":
+    "{path} está agora em uma pasta fechada, por isso a wiki não mostra logo. Escolha outra imagem ou abra a pasta em <link>Acesso</link>.",
+  "{path} was deleted, so the wiki shows no logo. Choose another image, or none.": "{path} foi excluído, por isso a wiki não mostra logo. Escolha outra imagem ou nenhuma.",
+  "The wiki holds no image yet. <link>Add one</link>, then choose it here.": "A wiki ainda não tem nenhuma imagem. <link>Adicione uma</link> e depois escolha aqui.",
+  "In the sidebar:": "Na barra lateral:",
+  "The sign-in page shows the name and the logo to anyone who opens the address of the wiki, before they sign in. So both are public, even when the wiki is not, and an image in a closed folder cannot be the logo.":
+    "A página de entrada mostra o nome e o logo a qualquer pessoa que abre o endereço da wiki, antes de entrar. Por isso os dois são públicos, mesmo quando a wiki não é, e uma imagem em uma pasta fechada não pode ser o logo.",
+  "Links that the sidebar shows before the documents. Each one goes to a document of the wiki, or to an outside address that starts with https://, which opens in a new tab. A link to a document in a closed folder is shown only to who reads the folder.":
+    "Links que a barra lateral mostra antes dos documentos. Cada um leva a um documento da wiki ou a um endereço de fora que começa com https://, que abre em uma nova aba. Um link para um documento em uma pasta fechada só aparece para quem lê a pasta.",
+  "The menu has no link yet. Add the first one, such as the page where a new person starts.": "O menu ainda não tem nenhum link. Adicione o primeiro, como a página por onde uma pessoa nova começa.",
+  "Label": "Rótulo",
+  "Goes to": "Leva a",
+  "A document, or https://…": "Um documento, ou https://…",
+  "Move link {number} up": "Mover o link {number} para cima",
+  "Move link {number} down": "Mover o link {number} para baixo",
+  "Remove link {number}": "Remover o link {number}",
+  "Link {from} is now link {to} of {count}.": "O link {from} agora é o link {to} de {count}.",
+  "Link {number} was removed.": "O link {number} foi removido.",
+  "The document of this link was deleted, so nobody sees the link. Choose another document, or remove the link.":
+    "O documento deste link foi excluído, por isso ninguém vê o link. Escolha outro documento ou remova o link.",
+  "Add a link": "Adicionar um link",
+  "The menu has its {count} links, so that the sidebar stays a sidebar. Remove one to add another.":
+    "O menu já tem os seus {count} links, para que a barra lateral continue sendo uma barra lateral. Remova um para adicionar outro.",
+  "Save the settings": "Salvar as configurações",
+  "The settings are saved.": "As configurações foram salvas.",
+  "Links of this wiki": "Links desta wiki",
+  "(opens in a new tab)": "(abre em uma nova aba)",
+  "Favorites": "Favoritos",
+  "Favorite": "Favorito",
+  "Take this document out of your favorites": "Tirar este documento dos seus favoritos",
+  "Keep this document at the top of your sidebar": "Manter este documento no topo da sua barra lateral",
+
   // The addresses of other programs
   "Webhooks": "Webhooks",
   "a change is published": "uma mudança é publicada",

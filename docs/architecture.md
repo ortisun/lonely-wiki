@@ -19,6 +19,7 @@ flowchart LR
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
 | `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
 | `apps/server/src/webhooks.ts` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
+| `apps/server/src/settings.ts`, `favorites.ts` | The name, the logo and the menu that the owner gives the wiki, and the documents that each person marked ([the wiki of its people](#the-wiki-of-its-people)) |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
 | `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
@@ -49,6 +50,8 @@ A visitor is the principal `VISITOR` of `principals.ts`. It is not in the databa
 *   `FOR_VISITORS` in `app.ts` lists the addresses that answer a visitor, all of them readings. Anything else asks to sign in, so an address added later is closed to visitors until someone adds it there.
 *   Its `View` hides every closed folder, what was deleted, and every version but the current one. Text that was removed from a page is not public.
 
+Two addresses answer without a session even in a wiki that is not public, because the sign-in page needs them: `GET /api/sign-in`, with the ways to sign in, the name and the address of the logo, and `GET /logo`, with that one image ([the wiki of its people](#the-wiki-of-its-people)).
+
 A visitor gets a story by its path and never sends one, so nobody without access makes the server compile what they wrote. A visitor also never asks the model of the search by meaning, which can cost money.
 
 ## Closed folders
@@ -64,6 +67,43 @@ Every address of the API and every tool for agents reads through `View` (`view.t
 *   An edit inside a closed folder is refused with that reason. The name of the folder is not a secret; its content is.
 
 The mirror in git, the database and the model of the search by meaning hold the whole wiki. Whoever reads the disk of the installation reads all of it.
+
+## The wiki of its people
+
+The owner gives the wiki a name, a logo and a menu, and each person marks favorites.
+
+```mermaid
+flowchart LR
+  owner([Owner]) -->|POST /api/settings| settings[settings.ts<br/>checks every value again]
+  settings --> table[(settings<br/>name, logo, menu)]
+  table -->|GET /api/me<br/>wiki: name, logo, menu| shell[The shell, once]
+  table -->|GET /api/sign-in<br/>name, logo| signin[The sign-in page]
+  table -->|GET /logo| image[The one image,<br/>as a visitor would read it]
+  person([Person]) -->|POST /api/favorite| favorites[(favorites)]
+  favorites -->|GET /api/favorites| shell
+```
+
+*   **Where it is kept.** The name, the logo and the menu are three rows of the table `settings`, which already held whether the wiki is public. The logo is the number of a document. The menu is JSON: each link has a label and either the number of a document or an outside address. A number and not a path, so a link and the logo follow a document that moves.
+*   **The server checks every value again** (`Settings.save`), whatever the screen sent: the name has at most 60 characters; the logo is a live document of the kind image that no closed folder holds; the menu has at most 12 links, each with a label of 1 to 40 characters; a link names a document that exists, or an address that starts with `https://`, parses, and carries no user and no password. A value with any other scheme, such as `http:` or `javascript:`, is refused. Everything is kept or nothing is.
+*   **The shell asks once.** `GET /api/me` carries `wiki`, with the name, the address of the logo and the menu as this reader may see it. A link to a document is left out when the reader's `View` does not see the document, or when it was deleted, so a closed folder is closed in the menu too. A visitor of a public wiki gets the same answer through its own view.
+*   **The name and the logo are public by nature,** since the sign-in page shows them before a session exists. Nothing else of the wiki is. `GET /api/sign-in` gives the name and the address of the logo, never the menu.
+*   **`GET /logo` gives one image and takes no name of a document,** so it cannot be asked for another. It reads the image through the `View` of a visitor, which is the rule of what may be public: no closed folder, whoever is named as its reader, no deleted document, and only the current version. It answers 404 otherwise, and the screens show the mark. The type comes from the extension, with `X-Content-Type-Options: nosniff` and a security policy that runs nothing. The version is in the address the screens use, `/logo?v=16`, and the answer carries an `ETag`, so a browser asks again and gets the new image when it changes:
+
+    ```console
+    $ curl -s http://127.0.0.1:4803/api/sign-in
+    {"provider":false,"mail":false,"refused":"","name":"Payments handbook","logo":"/logo?v=16"}
+    $ curl -s -i http://127.0.0.1:4803/logo
+    HTTP/1.1 200 OK
+    cache-control: no-cache
+    content-security-policy: default-src 'none'; sandbox
+    content-type: image/png
+    etag: "16"
+    referrer-policy: same-origin
+    x-content-type-options: nosniff
+    content-length: 2650
+    ```
+
+*   **Favorites** are rows of the table `favorites`, one for a person and a document. `GET /api/favorites` gives the numbers of the documents that the person marked, reads now and that are not deleted, and the sidebar finds them in the list of documents it already has. Only a person who signed in has them: the address refuses a visitor and an agent.
 
 ## Comments
 
@@ -203,6 +243,8 @@ Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a versi
 | Someone who guesses passwords | scrypt makes each try slow, and after ten wrong ones for an email it waits for the quarter of an hour to end. A wrong password and an unknown email get the same answer |
 | An address the owner named as a webhook | It gets no content of a document and nothing of a closed folder. The wiki follows no redirect from it and waits 10 seconds at most |
 | A write from another site | The cookie is `SameSite=Strict`, and the API checks the origin |
+| An address that the owner put in the menu | Only `https://`, checked by the server and again by the screen, so no link runs a script. It opens in a new tab that cannot reach the wiki and is not told which page it came from |
+| Someone without a session who asks for the logo | The address names no document. It gives the one image that the owner chose, read as a visitor reads, so never from a closed folder, and with a type the browser may not guess again |
 | A page that gives orders to an agent | The agent is told that documents are information. What really limits it is its role: it proposes, and a person decides |
 
 A frame in a column of text asks for the embedded player, with `&embed`: the stage over one line of controls. It came to lonely-chart on 2026-12-16. An older build ignores the word and shows the whole player, cut in a narrow frame.

@@ -1,8 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { type Me, get, post } from "./api.ts";
-import { useAction, useApi, useTitle } from "./hooks.ts";
-import { Mark } from "./icons.tsx";
+import { Brand } from "./brand.tsx";
+import { setWikiName, useAction, useApi, useTitle } from "./hooks.ts";
 import { roleName } from "./kind-names.ts";
 import { language, languages, setLanguage, t } from "./words.ts";
 
@@ -18,7 +18,9 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
   const [byToken, setByToken] = useState(false);
   const { busy, error, run, clear } = useAction();
   useTitle(t("Sign in"));
-  const { data: ways } = useApi<{ provider: boolean; mail: boolean; refused: string }>("/sign-in");
+  // The name and the logo of the wiki come with the ways to sign in: they are public, as this page is.
+  const { data: ways, error: silent } = useApi<{ provider: boolean; mail: boolean; refused: string; name: string; logo: string | null }>("/sign-in");
+  useEffect(() => { if (ways) setWikiName(ways.name); }, [ways]);
   const [forgot, setForgot] = useState(false);
   // The token is after `#`, which a browser never sends, so it stays out of every log.
   const [given, setGiven] = useState(givenToken);
@@ -38,7 +40,7 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
   };
   return (
     <main className="sign-in">
-      <h1><Mark size={26} />lonely-wiki</h1>
+      <h1>{ways || silent ? <Brand name={ways?.name ?? ""} logo={ways?.logo ?? null} size={26} /> : <span className="brand-name">&nbsp;</span>}</h1>
       {ways?.refused && <p className="problem" role="alert">{ways.refused}</p>}
       {ways?.provider && !given && <>
         <p><a className="button primary" href="/api/oidc/start">{t("Sign in with your account")}</a></p>

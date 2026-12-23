@@ -80,6 +80,9 @@ pre.problem { white-space: pre-wrap; overflow-wrap: anywhere; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); text-decoration: none; }
 .brand:hover { color: var(--text); }
 .mark { flex: none; color: var(--accent); }
+/* The logo that the owner chose stands where the mark stands, at its height. */
+.logo { flex: none; width: auto; height: 24px; max-width: 112px; object-fit: contain; }
+.brand-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .search { position: relative; }
 .search .icon { position: absolute; left: 10px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
 .search input { padding-left: 32px; padding-right: 54px; }
@@ -97,7 +100,12 @@ pre.problem { white-space: pre-wrap; overflow-wrap: anywhere; }
 .group-name { display: flex; justify-content: space-between; align-items: center; min-height: 26px; margin: 0 0 2px; padding: 0 2px 0 8px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 #sidebar .group a.add { gap: 4px; min-height: 24px; padding: 0 7px; color: var(--accent); font-weight: 500; letter-spacing: 0; }
 #sidebar .group a.add .icon { color: inherit; }
-.tree { flex: 1; min-height: 0; overflow-y: auto; }
+/* What is the wiki's own scrolls as one: the menu of the owner, the favorites of the person, the documents. */
+.sidebar-own { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+.sidebar-own > .group { flex: none; }
+/* A mark of 10 beside an icon of 16 keeps the same column. */
+.own-menu .kind-mark, .favorites .kind-mark { margin: 0 3px; }
+.favorites ul { list-style: none; margin: 0; padding: 0; }
 .tree ul { list-style: none; margin: 0; padding: 0; }
 .tree ul ul { margin-left: 13px; padding-left: 6px; border-left: 1px solid var(--divider); }
 #sidebar summary { cursor: pointer; list-style: none; color: var(--muted); font-weight: 500; gap: 7px; }
@@ -387,6 +395,18 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
 .sign-in { max-width: 420px; margin: 12vh auto 48px; padding: 28px 28px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .sign-in h1 { display: flex; align-items: center; gap: 10px; font-size: 20px; letter-spacing: -0.01em; margin-bottom: 20px; }
 .sign-in .quiet { font-size: 13.5px; }
+.sign-in h1 .logo { height: 32px; max-width: 160px; }
+
+/* Settings: the name and the logo, and the menu of the owner */
+.brand-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.brand-preview .brand { min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.menu-links { margin: 0; padding-left: 24px; }
+.menu-links:empty { display: none; }
+.menu-links li { padding: 12px 0; border-top: 1px solid var(--divider); }
+.menu-links li::marker { color: var(--muted); font-size: 14px; }
+.menu-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 8px 12px; align-items: end; }
+.menu-link .actions { gap: 2px; margin: 0; }
+.menu-link .problem { grid-column: 1 / -1; margin: 0; }
 /* The language of the screens: under who you are in the account, and under the form of the sign-in. */
 .language { margin: 20px 0; }
 .sign-in .language { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--divider); }
@@ -404,7 +424,10 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
   .shell { display: block; }
   /* The menu floats over the page, at the thumb. */
   .menu-button { display: inline-flex; position: fixed; right: 16px; bottom: 16px; z-index: 30; min-height: 44px; padding: 0 16px; box-shadow: var(--shadow); }
-  #sidebar { display: none; position: fixed; inset: 0; z-index: 20; height: auto; padding-bottom: 76px; border: 0; }
+  #sidebar { display: none; position: fixed; inset: 0; z-index: 20; height: auto; padding-bottom: 76px; border: 0; overflow-y: auto; }
+  /* On a phone the whole menu scrolls as one page, so the documents are not left a slit. */
+  #sidebar > * { flex: none; }
+  .sidebar-own { overflow: visible; }
   #sidebar .group a, #sidebar summary, #sidebar .tree a { min-height: 44px; }
   .icon-button { width: 44px; min-height: 44px; }
   .menu-open #sidebar { display: flex; }
@@ -423,6 +446,7 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
   .graph-legend { left: 12px; bottom: 12px; max-width: calc(100% - 140px); }
   .graph-zoom { right: 12px; bottom: 76px; }
   .sign-in { margin: 24px 16px; }
+  .menu-link { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

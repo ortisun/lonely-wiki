@@ -21,6 +21,20 @@ export interface Me {
   mail: "each" | "off";
   /** The language of the messages of the wiki to this person. */
   language: "en" | "pt";
+  /** What the owner made of the wiki: its name, its logo and the links of the sidebar that this reader may open. */
+  wiki: { name: string; logo: string | null; menu: MenuLink[] };
+}
+/** A link of the menu of the owner: to a document of the wiki, or to an outside address. */
+export type MenuLink = { label: string; path: string; kind: Kind } | { label: string; url: string };
+/** What the owner edits in Settings, with what is wrong with each choice. */
+export interface WikiSettings {
+  name: string;
+  /** The image chosen as the logo, and why it is not shown: its folder is closed, or it was deleted. */
+  logo: { path: string; problem: "closed" | "gone" | null } | null;
+  menu: { label: string; to: string; missing: boolean }[];
+  /** The images of the wiki. One in a closed folder cannot be the logo. */
+  images: { path: string; closed: boolean }[];
+  limits: { name: number; links: number; label: number };
 }
 /** What a person was told: someone changed, proposed, decided or commented something they follow. */
 export interface Notice {
