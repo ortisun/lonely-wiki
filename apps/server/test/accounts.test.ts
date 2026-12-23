@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { config } from "../src/config.ts";
 import { openDb } from "../src/db.ts";
+import { GUIDES } from "../src/guides.ts";
 import { Brake, fingerprint, matches } from "../src/passwords.ts";
 import { Principals } from "../src/principals.ts";
 import { Stories } from "../src/stories.ts";
@@ -160,12 +161,15 @@ describe("a visitor", () => {
 
   it("gets the published story without sending one", async () => {
     const owner = (await enter({ token: ownerToken })).cookie;
-    await write(owner, [{ action: "write", path: "flow.mmd", content: "flowchart LR\n  a[One] --> b[Two]\n" }, { action: "write", path: "Home.md", content: "x" }]);
+    await write(owner, [{ action: "write", path: "told.lcl", content: GUIDES["lonely-chart"].example }, { action: "write", path: "Home.md", content: "x" }]);
     await ask("POST", "/api/visitors", owner, { on: true });
-    const response = await ask("GET", "/api/story?path=flow.mmd");
+    const response = await ask("GET", "/api/story?path=told.lcl");
     expect(response.status).toBe(200);
     const story = await response.json();
     if (config.lonelyChart) expect((await ask("GET", `/render/${story.hash}`)).status).toBe(200);
     expect((await ask("GET", "/api/story?path=Home.md")).status).toBe(404);
+    // A Mermaid diagram is drawn by the browser from its text, so the server builds nothing for it.
+    await write(owner, [{ action: "write", path: "flow.mmd", content: "flowchart LR\n  a[One] --> b[Two]\n" }]);
+    expect((await ask("GET", "/api/story?path=flow.mmd")).status).toBe(404);
   });
 });

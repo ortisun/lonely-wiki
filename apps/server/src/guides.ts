@@ -3,7 +3,7 @@ import type { Kind } from "@lonely-wiki/core";
 
 export const GUIDES: Readonly<Record<Exclude<Kind, "image">, { how: string; example: string }>> = {
   page: {
-    how: "Markdown, with optional YAML front matter. `[[Page]]` links, `[[Page|words]]` links with other words, `![[diagram.lcl]]` embeds a document. A key of the front matter whose value is a quoted link is a typed relation. Raw HTML is shown as text.",
+    how: "Markdown, with optional YAML front matter. `[[Page]]` links, `[[Page|words]]` links with other words, `![[diagram.lcl]]` embeds a document. A key of the front matter whose value is a quoted link is a typed relation. A block of code named `mermaid` is drawn as a Mermaid diagram. Raw HTML is shown as text.",
     example: '---\ntitle: Authorization\ntags: [payments]\npart-of: "[[Payment cycle]]"\n---\nThe issuer answers in two seconds. Then comes [[Settlement|the settlement]].\n\n![[payment-cycle.bpmn]]\n',
   },
   "lonely-chart": {
@@ -56,7 +56,7 @@ stories:
     }, null, 2),
   },
   mermaid: {
-    how: "A flowchart or a sequence diagram of Mermaid, drawn by lonely-chart. `[[ ]]` is a shape there, so a link to a page goes in a comment: `%% [[Page]]`.",
+    how: "A diagram of Mermaid 13 of any kind: flowchart, sequence, class, state, entity relationship, gantt, pie, mind map, timeline and the others. The first line names the kind. `[[ ]]` is a shape there, so a link to a page goes in a comment: `%% [[Page]]`. A small diagram that belongs to one page can also be written in the page, in a block of code named `mermaid`. A story of lonely-chart tells a flowchart or a sequence diagram part by part.",
     example: "flowchart LR\n  %% [[Authorization]]\n  shop[Shop] -->|asks| acquirer[Acquirer]\n  acquirer --> issuer{Approved?}\n",
   },
   drawio: {

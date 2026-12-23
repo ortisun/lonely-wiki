@@ -49,6 +49,20 @@ markdown.renderer.rules.wikilink = (tokens, index, _options, env) => {
   return `<a href="${escape(pageUrl(found.path) + anchor)}" data-kind="${found.kind}">${escape(text)}</a>`;
 };
 
+// A block of code named `mermaid` is a diagram: the screens draw it where it is written.
+const isMermaid = (token: { type: string; info: string }): boolean => token.type === "fence" && /^mermaid(\s|$)/i.test(token.info.trim());
+const fence = markdown.renderer.rules.fence;
+markdown.renderer.rules.fence = (tokens, index, options, env, self) => {
+  const token = tokens[index];
+  if (token && isMermaid(token)) return `<div class="mermaid-block" data-source="${escape(token.content)}"></div>\n`;
+  return fence ? fence(tokens, index, options, env, self) : self.renderToken(tokens, index, options);
+};
+
+/** The Mermaid diagrams written in the text of a page, in their order. */
+export function mermaidOf(content: string): string[] {
+  return markdown.parse(splitPage(content).body, { find: () => null }).filter(isMermaid).map((token) => token.content);
+}
+
 const openLink = markdown.renderer.rules.link_open;
 markdown.renderer.rules.link_open = (tokens, index, options, env, self) => {
   if (/^https?:/i.test(String(tokens[index]?.attrGet("href") ?? ""))) tokens[index]?.attrSet("rel", "noopener noreferrer");

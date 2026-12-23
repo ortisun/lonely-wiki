@@ -201,6 +201,9 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .bpmn .has-link { cursor: pointer; }
 .bpmn .has-link .djs-visual > :is(rect, circle, polygon):first-child { stroke: var(--accent) !important; stroke-width: 2.5px !important; }
 .drawio { display: block; width: 100%; height: 480px; border: 0; }
+.mermaid-drawing { display: flex; justify-content: center; padding: 20px 16px; overflow-x: auto; }
+.mermaid-drawing svg { flex: none; height: auto; max-width: 100%; }
+.mermaid-block { margin: 1.5rem 0; }
 .picture { display: block; max-width: 100%; height: auto; }
 .diagram-wait { display: block; margin: 0; padding: 24px; }
 .sheet > .notice, .figure > .notice { border: 0; margin: 0; }
@@ -286,27 +289,28 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
 .segmented button:last-of-type { border-radius: 0 6px 6px 0; }
 .segmented button[aria-pressed="true"] { position: relative; background: var(--selected); border-color: var(--accent); font-weight: 600; }
 /* The stage of the graph is tinted, so that what floats over it reads as controls. */
+/* Every rule of the shapes of the graph names the stage: a Mermaid diagram calls its own shapes node and edge. */
 .graph-stage { position: relative; flex: 1; min-height: 0; background: var(--side); overflow: hidden; }
 .graph { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; user-select: none; }
 .graph:active { cursor: grabbing; }
-.node-page { fill: var(--accent); }
-.node-diagram { fill: var(--diagram); }
+.graph-stage .node-page { fill: var(--accent); }
+.graph-stage .node-diagram { fill: var(--diagram); }
 /* A rim of the color of the stage keeps a shape apart from the lines that reach it. */
-.node .shape { stroke: var(--side); stroke-width: 2.5px; }
-.node .halo { fill: none; stroke: var(--text); stroke-width: 1.5px; }
-.node.center .halo { stroke: var(--accent); stroke-width: 2px; }
-.node text { font: 500 12px var(--sans); fill: var(--text); text-anchor: middle; paint-order: stroke; stroke: var(--side); stroke-width: 4px; stroke-linejoin: round; }
-.node:is(.center, .active) text { font-weight: 600; }
-.node:focus-visible { outline: none; }
-.node:focus-visible .shape { stroke: var(--text); }
-.edge line { stroke: var(--edge); stroke-width: 1px; }
-.edge.is-embed line { stroke-dasharray: 2 4; }
-.edge.is-named line { stroke: var(--muted); stroke-width: 1.25px; }
-.edge.lit line { stroke: var(--text); stroke-width: 1.5px; }
+.graph-stage .node .shape { stroke: var(--side); stroke-width: 2.5px; }
+.graph-stage .node .halo { fill: none; stroke: var(--text); stroke-width: 1.5px; }
+.graph-stage .node.center .halo { stroke: var(--accent); stroke-width: 2px; }
+.graph-stage .node text { font: 500 12px var(--sans); fill: var(--text); text-anchor: middle; paint-order: stroke; stroke: var(--side); stroke-width: 4px; stroke-linejoin: round; }
+.graph-stage .node:is(.center, .active) text { font-weight: 600; }
+.graph-stage .node:focus-visible { outline: none; }
+.graph-stage .node:focus-visible .shape { stroke: var(--text); }
+.graph-stage .edge line { stroke: var(--edge); stroke-width: 1px; }
+.graph-stage .edge.is-embed line { stroke-dasharray: 2 4; }
+.graph-stage .edge.is-named line { stroke: var(--muted); stroke-width: 1.25px; }
+.graph-stage .edge.lit line { stroke: var(--text); stroke-width: 1.5px; }
 #arrow path { fill: var(--text); }
-.edge text { font: 500 11px var(--sans); fill: var(--text); text-anchor: middle; paint-order: stroke; stroke: var(--side); stroke-width: 4px; stroke-linejoin: round; }
-.node, .edge { transition: opacity 120ms ease-out; }
-.dim { opacity: 0.16; }
+.graph-stage .edge text { font: 500 11px var(--sans); fill: var(--text); text-anchor: middle; paint-order: stroke; stroke: var(--side); stroke-width: 4px; stroke-linejoin: round; }
+.graph-stage :is(.node, .edge) { transition: opacity 120ms ease-out; }
+.graph-stage .dim { opacity: 0.16; }
 .graph-legend, .graph-zoom, .graph-card { position: absolute; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .graph-legend { left: 16px; bottom: 16px; display: flex; flex-wrap: wrap; gap: 4px 16px; max-width: calc(100% - 80px); margin: 0; padding: 7px 12px; list-style: none; font-size: 12.5px; color: var(--muted); }
 .graph-legend li { display: flex; align-items: center; gap: 6px; }

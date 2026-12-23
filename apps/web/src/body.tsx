@@ -18,27 +18,45 @@ interface Place {
   revision: string;
 }
 
+/** A diagram written in the text of the page itself, in a block of code named `mermaid`. */
+interface Written {
+  node: HTMLElement;
+  source: string;
+}
+
+interface Places {
+  embeds: Place[];
+  written: Written[];
+}
+
 // React must not touch the HTML again while it is the same, or the embeds would lose their places.
-const Html = memo(function Html({ html, onPlaces }: { html: string; onPlaces: (places: Place[]) => void }) {
+const Html = memo(function Html({ html, onPlaces }: { html: string; onPlaces: (places: Places) => void }) {
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    onPlaces([...(root.current?.querySelectorAll<HTMLElement>(".embed") ?? [])].map((node) => ({
-      node, path: node.dataset.path ?? "", kind: node.dataset.kind as Kind, title: node.dataset.title ?? "", revision: node.dataset.revision ?? "",
-    })));
+    const all = <T,>(selector: string, read: (node: HTMLElement) => T): T[] => [...(root.current?.querySelectorAll<HTMLElement>(selector) ?? [])].map(read);
+    onPlaces({
+      embeds: all(".embed", (node) => ({
+        node, path: node.dataset.path ?? "", kind: node.dataset.kind as Kind, title: node.dataset.title ?? "", revision: node.dataset.revision ?? "",
+      })),
+      written: all(".mermaid-block", (node) => ({ node, source: node.dataset.source ?? "" })),
+    });
   }, [html, onPlaces]);
   return <div ref={root} className="prose" dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
 /** The text of a page as the server drew it, with each embed alive in its place. */
 export function PageBody({ html }: { html: string }) {
-  const [places, setPlaces] = useState<Place[]>([]);
+  const [{ embeds, written }, setPlaces] = useState<Places>({ embeds: [], written: [] });
   useEffect(() => {
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   }, [html]);
   return (
     <>
       <Html html={html} onPlaces={setPlaces} />
-      {places.map((place, index) => createPortal(<Embed {...place} />, place.node, `${index}:${place.path}:${place.revision}`))}
+      {embeds.map((place, index) => createPortal(<Embed {...place} />, place.node, `${index}:${place.path}:${place.revision}`))}
+      {written.map(({ node, source }, index) => createPortal(
+        <div className="figure"><DiagramView kind="mermaid" path="" title="Mermaid diagram" content={source} links={[]} /></div>, node, `written:${index}`,
+      ))}
     </>
   );
 }

@@ -84,7 +84,25 @@ A story of lonely-chart can show a BPMN process, an Excalidraw sketch, a draw.io
 *   To build, the server gives the compiler the story and those documents in a folder of their own. The name is resolved as a link is, so a drawing that moved is still found under its former path.
 *   The build is kept under a hash of the story and of its files. A new version of the drawing is drawn at the next reading.
 *   A change to a drawing builds the stories that show it, and warns when one would stop playing. It warns and does not refuse: the drawing is right by itself, and whoever edits it may not be who tells the story.
-*   A Mermaid diagram alone is shown by a story of one scene that the server writes around it, so no second drawing library enters.
+*   lonely-chart tells a flowchart or a sequence diagram of Mermaid. The diagram alone, of any kind, is drawn by Mermaid itself.
+
+## Mermaid
+
+A Mermaid diagram is a document, `name.mmd`, or a block of code named `mermaid` in the text of a page. Both are drawn by Mermaid 13 in the browser ([decision 6](decisions/0006-mermaid-draws-its-own-diagrams.md)).
+
+```mermaid
+flowchart LR
+  text[Text of the diagram] --> server[Server: Mermaid reads it]
+  server -->|wrong| refused[Refused, with the line]
+  server -->|right| saved[Saved as a version]
+  saved --> browser[Browser: Mermaid draws it]
+```
+
+*   **The server reads, the browser draws.** At each change the server asks Mermaid whether the text is a diagram. A wrong document is refused with the line and the column, for a person and for an agent. A wrong block in a page is a warning, since the page is still a page. The library is loaded at the first diagram.
+*   **A block in a page** becomes an empty place in the HTML that carries the text, and the screens draw it there. It has no versions of its own and no page of its own: it changes with the page. A diagram that several pages show is a document, embedded with `![[name.mmd]]`.
+*   **What is drawn carries no script.** Mermaid writes a label as text, so HTML in it is shown as written. A link of a diagram goes to a web address or to a path, and any other is left out. The text of a diagram cannot loosen this: only the wiki sets the level of trust. The policy of the wiki, which runs no script written in a page, stands behind it.
+*   **The room decides the layout.** The screens tell Mermaid the width of the place, and a flowchart or a state diagram is laid out for it. A sequence diagram or a gantt chart keeps its form and is made smaller.
+*   **Links.** `[[ ]]` is a shape in Mermaid, so a link to a page goes in a comment: `%% [[Page]]`.
 
 ## Search, by words and by meaning
 

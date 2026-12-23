@@ -55,6 +55,10 @@ A diagram is a document of its own, with its versions, and a page embeds it with
 
 An image is chosen as a file, so it keeps its own screen.
 
+## A Mermaid diagram
+
+A Mermaid diagram keeps the look of Mermaid, as a sketch of Excalidraw keeps its own: its default theme on the light ground and its dark theme on the dark one, changed with the switch of the wiki. Its author can name another theme in the diagram. It sits in the same frame as every figure, in the middle, laid out for the width it has. Its letters are Mermaid's, since Mermaid measures them to size the shapes. No rule of the wiki reaches inside the drawing: the rules of the graph name the stage of the graph, because both call their shapes `node` and `edge`.
+
 ## The graph
 
 *   The stage is tinted, and the legend, the zoom and the card float over it.
