@@ -32,10 +32,18 @@ function localFonts(): Plugin {
 }
 
 const server = "http://127.0.0.1:4780";
+// The wiki refuses a request that writes from another origin, so the screens in development
+// speak to it as its own screens do.
+const toServer = {
+  target: server,
+  changeOrigin: true,
+  configure: (proxy: { on: (event: "proxyReq", listener: (request: { setHeader: (name: string, value: string) => void }) => void) => void }) =>
+    proxy.on("proxyReq", (request) => request.setHeader("origin", server)),
+};
 
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [react(), localFonts()],
   build: { chunkSizeWarningLimit: 4000 },
-  server: { proxy: { "/api": server, "/render": server, "/raw": server } },
+  server: { proxy: Object.fromEntries(["/api", "/render", "/raw"].map((path) => [path, toServer])) },
 });
