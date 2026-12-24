@@ -3,14 +3,15 @@
 //! ports. `docs/server-in-rust.md` says what is built, how to run and test it, and the rules
 //! that a module follows.
 //!
-//! Built today: the configuration ([`config`]), the errors ([`errors`]), the database and its
-//! migrations ([`db`], [`migrations`]), the passwords and the second factor ([`passwords`],
-//! [`second_factor`]), the people and their rights with their addresses ([`principals`]), the
-//! checks of what a request sends ([`input`]), who a request comes from ([`auth`]), the
-//! answers ([`reply`]), the state ([`state`]), the application ([`app`]) and the built screens
-//! ([`web`]).
+//! The base that every module stands on: the configuration ([`config`]), the errors
+//! ([`errors`]), the database and its migrations ([`db`], [`migrations`]), the passwords and
+//! the second factor ([`passwords`], [`second_factor`]), the people and their rights with their
+//! addresses ([`principals`]), the checks of what a request sends ([`input`]), who a request
+//! comes from ([`auth`]), the answers ([`reply`]), the state ([`state`]), the application
+//! ([`app`]) and the built screens ([`web`]).
 //!
-//! Every other module is declared here and is still empty: its file says what it will port.
+//! The other modules are the files of `apps/server/src`, one for one. Some are ported and
+//! some are still empty: the top of each file says which, and the page keeps the list.
 
 pub mod app;
 pub mod auth;
@@ -27,8 +28,8 @@ pub mod second_factor;
 pub mod state;
 pub mod web;
 
-// The modules that are still TypeScript, in the order of the alphabet. Each is ported by
-// editing its own file.
+// The modules of the wiki, in the order of the alphabet. Each is ported by editing its own
+// file.
 pub mod comments;
 pub mod example;
 pub mod favorites;

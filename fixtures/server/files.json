@@ -1,0 +1,2558 @@
+{
+  "about": "The documents as files and as one zip: apps/server/src/files.ts and crates/server/src/files.rs. Written by apps/server/test/fixtures.test.ts with TZ=UTC. An entry is what the directory of the zip of fflate says, with the SHA-256 of its bytes.",
+  "cases": [
+    {
+      "name": "the bytes of \"\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"YQ==\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "YQ=="
+      ],
+      "expected": "YQ=="
+    },
+    {
+      "name": "the bytes of \"YQ==\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "YQ=="
+      ],
+      "expected": "YQ=="
+    },
+    {
+      "name": "the bytes of \"YQ==\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "YQ=="
+      ],
+      "expected": "WVE9PQ=="
+    },
+    {
+      "name": "the bytes of \"YWI=\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "YWI="
+      ],
+      "expected": "YWI="
+    },
+    {
+      "name": "the bytes of \"YWI=\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "YWI="
+      ],
+      "expected": "YWI="
+    },
+    {
+      "name": "the bytes of \"YWI=\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "YWI="
+      ],
+      "expected": "WVdJPQ=="
+    },
+    {
+      "name": "the bytes of \"YWJj\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "YWJj"
+      ],
+      "expected": "YWJj"
+    },
+    {
+      "name": "the bytes of \"YWJj\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "YWJj"
+      ],
+      "expected": "YWJj"
+    },
+    {
+      "name": "the bytes of \"YWJj\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "YWJj"
+      ],
+      "expected": "WVdKag=="
+    },
+    {
+      "name": "the bytes of \"AAH/\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "AAH/"
+      ],
+      "expected": "AAH/"
+    },
+    {
+      "name": "the bytes of \"AAH/\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "AAH/"
+      ],
+      "expected": "AAH/"
+    },
+    {
+      "name": "the bytes of \"AAH/\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "AAH/"
+      ],
+      "expected": "QUFILw=="
+    },
+    {
+      "name": "the bytes of \"YmFuaztmZWUKQWNxdWlyZXIgTm9ydGU7MCw4Cg==\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "YmFuaztmZWUKQWNxdWlyZXIgTm9ydGU7MCw4Cg=="
+      ],
+      "expected": "YmFuaztmZWUKQWNxdWlyZXIgTm9ydGU7MCw4Cg=="
+    },
+    {
+      "name": "the bytes of \"YmFuaztmZWUKQWNxdWlyZXIgTm9ydGU7MCw4Cg==\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "YmFuaztmZWUKQWNxdWlyZXIgTm9ydGU7MCw4Cg=="
+      ],
+      "expected": "YmFuaztmZWUKQWNxdWlyZXIgTm9ydGU7MCw4Cg=="
+    },
+    {
+      "name": "the bytes of \"YmFuaztmZWUKQWNxdWlyZXIgTm9ydGU7MCw4Cg==\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "YmFuaztmZWUKQWNxdWlyZXIgTm9ydGU7MCw4Cg=="
+      ],
+      "expected": "WW1GdWF6dG1aV1VLUVdOeGRXbHlaWElnVG05eWRHVTdNQ3c0Q2c9PQ=="
+    },
+    {
+      "name": "the bytes of \"JVBERi0xLjcK\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "JVBERi0xLjcK"
+      ],
+      "expected": "JVBERi0xLjcK"
+    },
+    {
+      "name": "the bytes of \"JVBERi0xLjcK\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "JVBERi0xLjcK"
+      ],
+      "expected": "JVBERi0xLjcK"
+    },
+    {
+      "name": "the bytes of \"JVBERi0xLjcK\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "JVBERi0xLjcK"
+      ],
+      "expected": "SlZCRVJpMHhMamNL"
+    },
+    {
+      "name": "the bytes of \"5+M9AA==\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "5+M9AA=="
+      ],
+      "expected": "5+M9AA=="
+    },
+    {
+      "name": "the bytes of \"5+M9AA==\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "5+M9AA=="
+      ],
+      "expected": "5+M9AA=="
+    },
+    {
+      "name": "the bytes of \"5+M9AA==\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "5+M9AA=="
+      ],
+      "expected": "NStNOUFBPT0="
+    },
+    {
+      "name": "the bytes of \"aGVsbG8\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "aGVsbG8"
+      ],
+      "expected": "aGVsbG8="
+    },
+    {
+      "name": "the bytes of \"aGV=sbG8=\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "aGV=sbG8="
+      ],
+      "expected": "aGU="
+    },
+    {
+      "name": "the bytes of \"_-_-\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "_-_-"
+      ],
+      "expected": "/+/+"
+    },
+    {
+      "name": "the bytes of \"ab==cd==\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "ab==cd=="
+      ],
+      "expected": "aQ=="
+    },
+    {
+      "name": "the bytes of \"# Página\\n\\nTexto com acentos: ação 😀\\n\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "# Página\n\nTexto com acentos: ação 😀\n"
+      ],
+      "expected": "IyBQw6FnaW5hCgpUZXh0byBjb20gYWNlbnRvczogYcOnw6NvIPCfmIAK"
+    },
+    {
+      "name": "the bytes of \"lcl: 1.0\\n\" as lonely-chart",
+      "call": "contentOf",
+      "args": [
+        "lonely-chart",
+        "lcl: 1.0\n"
+      ],
+      "expected": "bGNsOiAxLjAK"
+    },
+    {
+      "name": "the bytes of \"aGVsbG8=\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "aGVsbG8="
+      ],
+      "expected": "YUdWc2JHOD0="
+    },
+    {
+      "name": "the bytes of \"{}\" as excalidraw",
+      "call": "contentOf",
+      "args": [
+        "excalidraw",
+        "{}"
+      ],
+      "expected": "e30="
+    },
+    {
+      "name": "the bytes of \"<mxfile/>\" as drawio",
+      "call": "contentOf",
+      "args": [
+        "drawio",
+        "<mxfile/>"
+      ],
+      "expected": "PG14ZmlsZS8+"
+    },
+    {
+      "name": "the bytes of \"<bpmn/>\" as bpmn",
+      "call": "contentOf",
+      "args": [
+        "bpmn",
+        "<bpmn/>"
+      ],
+      "expected": "PGJwbW4vPg=="
+    },
+    {
+      "name": "the bytes of \"flowchart LR\\n\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "flowchart LR\n"
+      ],
+      "expected": "Zmxvd2NoYXJ0IExSCg=="
+    },
+    {
+      "name": "the bytes of \"jFSQ0PpTtklE5cnPG*vZ\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "jFSQ0PpTtklE5cnPG*vZ"
+      ],
+      "expected": "akZTUTBQcFR0a2xFNWNuUEcqdlo="
+    },
+    {
+      "name": "the bytes of \"Q8\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "Q8"
+      ],
+      "expected": "Qw=="
+    },
+    {
+      "name": "the bytes of \"1ufａF\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "1ufａF"
+      ],
+      "expected": "MXVm772BRg=="
+    },
+    {
+      "name": "the bytes of \"EJyk1crp+kVkfB97TUnYlQ.ａr1aHW\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "EJyk1crp+kVkfB97TUnYlQ.ａr1aHW"
+      ],
+      "expected": "RUp5azFjcnAra1ZrZkI5N1RVbllsUS7vvYFyMWFIVw=="
+    },
+    {
+      "name": "the bytes of \"E\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "E"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"lKs=\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "lKs="
+      ],
+      "expected": "bEtzPQ=="
+    },
+    {
+      "name": "the bytes of \"C==lj_ａRYfKlg64l\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "C==lj_ａRYfKlg64l"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"sQdDP6L/KE/EhzI7/13yBbtjéM0v\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "sQdDP6L/KE/EhzI7/13yBbtjéM0v"
+      ],
+      "expected": "sQdDP6L/KE/EhzI7/13yBbtjM0s="
+    },
+    {
+      "name": "the bytes of \"e0pefBxipａqX WU\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "e0pefBxipａqX WU"
+      ],
+      "expected": "ZTBwZWZCeGlw772BcVggV1U="
+    },
+    {
+      "name": "the bytes of \"M8KVo\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "M8KVo"
+      ],
+      "expected": "TThLVm8="
+    },
+    {
+      "name": "the bytes of \"H =PgN/T* k8wMW0mRmq_- 7ŁV2\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "H =PgN/T* k8wMW0mRmq_- 7ŁV2"
+      ],
+      "expected": "SCA9UGdOL1QqIGs4d01XMG1SbXFfLSA3xYFWMg=="
+    },
+    {
+      "name": "the bytes of \"o7Ł4z7W5éd😀FAAov  J1GQ7QuL4\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "o7Ł4z7W5éd😀FAAov  J1GQ7QuL4"
+      ],
+      "expected": "o74z7W5dFAAovJ1GQ7QuLw=="
+    },
+    {
+      "name": "the bytes of \"sé5+rQtsaU6w6\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "sé5+rQtsaU6w6"
+      ],
+      "expected": "c8OpNStyUXRzYVU2dzY="
+    },
+    {
+      "name": "the bytes of \"+tVp==S~\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "+tVp==S~"
+      ],
+      "expected": "+tVp"
+    },
+    {
+      "name": "the bytes of \"iPzD+L/==TŁ1~nU5W_9kue\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "iPzD+L/==TŁ1~nU5W_9kue"
+      ],
+      "expected": "iPzD+L8="
+    },
+    {
+      "name": "the bytes of \"udPU*8\\u0000/\\r\\nikbj~w\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "udPU*8\u0000/\r\nikbj~w"
+      ],
+      "expected": "udPU8/ikbjw="
+    },
+    {
+      "name": "the bytes of \"+8-Aj8ov5%nF nc88e_f\\n_q8_Ł😀j_\\n\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "+8-Aj8ov5%nF nc88e_f\n_q8_Ł😀j_\n"
+      ],
+      "expected": "+8+Aj8ov5nFnc88e/f/q8/j/"
+    },
+    {
+      "name": "the bytes of \"7fjkI/h=yuLOj3 *WeE6+My\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "7fjkI/h=yuLOj3 *WeE6+My"
+      ],
+      "expected": "N2Zqa0kvaD15dUxPajMgKldlRTYrTXk="
+    },
+    {
+      "name": "the bytes of \",😀yf==\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        ",😀yf=="
+      ],
+      "expected": "LPCfmIB5Zj09"
+    },
+    {
+      "name": "the bytes of \"k\\r\\nRnNPSJkhz\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "k\r\nRnNPSJkhz"
+      ],
+      "expected": "aw0KUm5OUFNKa2h6"
+    },
+    {
+      "name": "the bytes of \"é Eqrhx+é0+Hj~_emŁ\\u0000OZ%RuFi\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "é Eqrhx+é0+Hj~_emŁ\u0000OZ%RuFi"
+      ],
+      "expected": "Eqrhx+0+Hj/emOZRuFg="
+    },
+    {
+      "name": "the bytes of \"uasNa9oG8T\\r\\nE\\r\\nU2IimZn_J\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "uasNa9oG8T\r\nE\r\nU2IimZn_J"
+      ],
+      "expected": "dWFzTmE5b0c4VA0KRQ0KVTJJaW1abl9K"
+    },
+    {
+      "name": "the bytes of \"XdG3myaａHLX.qrrH*FE=\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "XdG3myaａHLX.qrrH*FE="
+      ],
+      "expected": "WGRHM215Ye+9gUhMWC5xcnJIKkZFPQ=="
+    },
+    {
+      "name": "the bytes of \"IYRF\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "IYRF"
+      ],
+      "expected": "IYRF"
+    },
+    {
+      "name": "the bytes of \"5,BNW-l*yrRZj8KWN\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "5,BNW-l*yrRZj8KWN"
+      ],
+      "expected": "NSxCTlctbCp5clJaajhLV04="
+    },
+    {
+      "name": "the bytes of \"BMETfVI-txDsKOHexMp,P0JK.G.\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "BMETfVI-txDsKOHexMp,P0JK.G."
+      ],
+      "expected": "Qk1FVGZWSS10eERzS09IZXhNcCxQMEpLLkcu"
+    },
+    {
+      "name": "the bytes of \"\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"UZ\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "UZ"
+      ],
+      "expected": "VVo="
+    },
+    {
+      "name": "the bytes of \"\\u0000Jh8😀😀LhhBB\\u0000C_\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "\u0000Jh8😀😀LhhBB\u0000C_"
+      ],
+      "expected": "AEpoOPCfmIDwn5iATGhoQkIAQ18="
+    },
+    {
+      "name": "the bytes of \"CeYVLsxDRQNtKQgnV\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "CeYVLsxDRQNtKQgnV"
+      ],
+      "expected": "CeYVLsxDRQNtKQgn"
+    },
+    {
+      "name": "the bytes of \"Lfy he PGzaMUvJrf9jeN\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "Lfy he PGzaMUvJrf9jeN"
+      ],
+      "expected": "LfyhePGzaMUvJrf9jeM="
+    },
+    {
+      "name": "the bytes of \"CFéS/yt3\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "CFéS/yt3"
+      ],
+      "expected": "Q0bDqVMveXQz"
+    },
+    {
+      "name": "the bytes of \"EXGcJ=hé2q\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "EXGcJ=hé2q"
+      ],
+      "expected": "RVhHY0o9aMOpMnE="
+    },
+    {
+      "name": "the bytes of \"DS4+/JkOp5b\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "DS4+/JkOp5b"
+      ],
+      "expected": "DS4+/JkOp5Y="
+    },
+    {
+      "name": "the bytes of \"=CG\\r\\notiLvTSz7😀x\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "=CG\r\notiLvTSz7😀x"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"de2a5\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "de2a5"
+      ],
+      "expected": "ZGUyYTU="
+    },
+    {
+      "name": "the bytes of \"JUR H,céé.KR\\u0000HIrK,Xm\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "JUR H,céé.KR\u0000HIrK,Xm"
+      ],
+      "expected": "JURHcKRHIrKX"
+    },
+    {
+      "name": "the bytes of \"ODL/3XCPyé+H+d4\\nx5+BU.P\\nS\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "ODL/3XCPyé+H+d4\nx5+BU.P\nS"
+      ],
+      "expected": "T0RMLzNYQ1B5w6krSCtkNAp4NStCVS5QClM="
+    },
+    {
+      "name": "the bytes of \"dyi9😀JŁzt\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "dyi9😀JŁzt"
+      ],
+      "expected": "dyi9Jzs="
+    },
+    {
+      "name": "the bytes of \"\\n==BM==6N9\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "\n==BM==6N9"
+      ],
+      "expected": "Cj09Qk09PTZOOQ=="
+    },
+    {
+      "name": "the bytes of \"knａ+oiTYtDBRN40yKhb%\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "knａ+oiTYtDBRN40yKhb%"
+      ],
+      "expected": "a27vvYErb2lUWXREQlJONDB5S2hiJQ=="
+    },
+    {
+      "name": "the bytes of \"oPVmL+nEfN~57LhdａtQ\\u0000RH.=f XO8\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "oPVmL+nEfN~57LhdａtQ\u0000RH.=f XO8"
+      ],
+      "expected": "b1BWbUwrbkVmTn41N0xoZO+9gXRRAFJILj1mIFhPOA=="
+    },
+    {
+      "name": "the bytes of \"_Ecbs\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "_Ecbs"
+      ],
+      "expected": "X0VjYnM="
+    },
+    {
+      "name": "the bytes of \"gméEQ*pEkx83rCVV6hC2\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "gméEQ*pEkx83rCVV6hC2"
+      ],
+      "expected": "gmEQpEkx83rCVV6hCw=="
+    },
+    {
+      "name": "the bytes of \"UunibpAD*kACquqY\\r\\n3 =R\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "UunibpAD*kACquqY\r\n3 =R"
+      ],
+      "expected": "VXVuaWJwQUQqa0FDcXVxWQ0KMyA9Ug=="
+    },
+    {
+      "name": "the bytes of \"vK1K5Z~~Ru8y PpErGsO~tRn=Vwd\\r\\n\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "vK1K5Z~~Ru8y PpErGsO~tRn=Vwd\r\n"
+      ],
+      "expected": "vK1K5ZRu8yPpErGsOtRn"
+    },
+    {
+      "name": "the bytes of \"eyEL/lA5r7N\\u0000j\\n\\u00008éMIfREKR\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "eyEL/lA5r7N\u0000j\n\u00008éMIfREKR"
+      ],
+      "expected": "ZXlFTC9sQTVyN04AagoAOMOpTUlmUkVLUg=="
+    },
+    {
+      "name": "the bytes of \"bW/.\\u00004EmzOxiTSt jY2\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "bW/.\u00004EmzOxiTSt jY2"
+      ],
+      "expected": "bW/4EmzOxiTStjY2"
+    },
+    {
+      "name": "the bytes of \"vN0\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "vN0"
+      ],
+      "expected": "dk4w"
+    },
+    {
+      "name": "the bytes of \"pａŁrw\\u0000\\r\\nFéugａdwLe_Kmuo3Ya%IV9\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "pａŁrw\u0000\r\nFéugａdwLe_Kmuo3Ya%IV9"
+      ],
+      "expected": "prwFugdwLe/Kmuo3YaIV"
+    },
+    {
+      "name": "the bytes of \"rrv4~u6C😀z5e.fSZ %*aXsif\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "rrv4~u6C😀z5e.fSZ %*aXsif"
+      ],
+      "expected": "cnJ2NH51NkPwn5iAejVlLmZTWiAlKmFYc2lm"
+    },
+    {
+      "name": "the bytes of \"pzŁwxrXlV8E,t~Ł=s-oFmZtJjWq\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "pzŁwxrXlV8E,t~Ł=s-oFmZtJjWq"
+      ],
+      "expected": "pzwxrXlV8Es="
+    },
+    {
+      "name": "the bytes of \"HEG\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "HEG"
+      ],
+      "expected": "HEE="
+    },
+    {
+      "name": "the bytes of \"0=2CnYŁ==mkoplb1jric\\u0000_DSu\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "0=2CnYŁ==mkoplb1jric\u0000_DSu"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"ivK0yDnVE5hf\\r\\nW2C*-upo\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "ivK0yDnVE5hf\r\nW2C*-upo"
+      ],
+      "expected": "ivK0yDnVE5hfW2C+upo="
+    },
+    {
+      "name": "the bytes of \"mOdJLzt~K_p\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "mOdJLzt~K_p"
+      ],
+      "expected": "bU9kSkx6dH5LX3A="
+    },
+    {
+      "name": "the bytes of \"6\\r\\nNwlbIjａ/El4H5+K7\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "6\r\nNwlbIjａ/El4H5+K7"
+      ],
+      "expected": "6NwlbIj/El4H5+K7"
+    },
+    {
+      "name": "the bytes of \" L\\r\\nlLcz9/ve\\r\\n-J9bbb*\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        " L\r\nlLcz9/ve\r\n-J9bbb*"
+      ],
+      "expected": "LlLcz9/ve+J9bbY="
+    },
+    {
+      "name": "the bytes of \"zO0rm9\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "zO0rm9"
+      ],
+      "expected": "ek8wcm05"
+    },
+    {
+      "name": "the bytes of \"xX==B===e4L.pHy%haJ==ax\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "xX==B===e4L.pHy%haJ==ax"
+      ],
+      "expected": "eFg9PUI9PT1lNEwucEh5JWhhSj09YXg="
+    },
+    {
+      "name": "the bytes of \"YOe\\nYétUAvmvMFhl\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "YOe\nYétUAvmvMFhl"
+      ],
+      "expected": "WU9lClnDqXRVQXZtdk1GaGw="
+    },
+    {
+      "name": "the bytes of \"dEu-tZ%gDCfQ😀Kw4Zg\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "dEu-tZ%gDCfQ😀Kw4Zg"
+      ],
+      "expected": "ZEV1LXRaJWdEQ2ZR8J+YgEt3NFpn"
+    },
+    {
+      "name": "the bytes of \"zuptqMEKjN4-46_vsZcArXpZy\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "zuptqMEKjN4-46_vsZcArXpZy"
+      ],
+      "expected": "zuptqMEKjN4+46/vsZcArXpZ"
+    },
+    {
+      "name": "the bytes of \"6Zir\\u0000-rr%QVvu%u\\u0000M1eTitY%6T4Mh\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "6Zir\u0000-rr%QVvu%u\u0000M1eTitY%6T4Mh"
+      ],
+      "expected": "6Zir+rrQVvuuM1eTitY6T4Mh"
+    },
+    {
+      "name": "the bytes of \"WigHC😀iuz oDbhr/Kａ\\r\\nBhKkYz\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "WigHC😀iuz oDbhr/Kａ\r\nBhKkYz"
+      ],
+      "expected": "V2lnSEPwn5iAaXV64oCob0RiaHIvS++9gQ0KQmhLa1l6"
+    },
+    {
+      "name": "the bytes of \"V\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "V"
+      ],
+      "expected": "Vg=="
+    },
+    {
+      "name": "the bytes of \"otａeg2AaayaERxJa vŁOO0 \" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "otａeg2AaayaERxJa vŁOO0 "
+      ],
+      "expected": "b3TvvYFlZzJBYWF5YUVSeEph4oCodsWBT08wIA=="
+    },
+    {
+      "name": "the bytes of \"-\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "-"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"on22XD3CWDIo==382kŁ5\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "on22XD3CWDIo==382kŁ5"
+      ],
+      "expected": "on22XD3CWDIo"
+    },
+    {
+      "name": "the bytes of \"~,44VSz\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "~,44VSz"
+      ],
+      "expected": "fiw0NFZTeg=="
+    },
+    {
+      "name": "the bytes of \"f_qE2z +QIrtk-O\\u0000UH5jzsXC_Nu L\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "f_qE2z +QIrtk-O\u0000UH5jzsXC_Nu L"
+      ],
+      "expected": "f/qE2z+QIrtk+OUH5jzsXC/NuA=="
+    },
+    {
+      "name": "the bytes of \"Das1ER\\u0000SUgQY5t4KFq7 oRpBy*\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "Das1ER\u0000SUgQY5t4KFq7 oRpBy*"
+      ],
+      "expected": "Das1ERSUgQY5t4KFq7oRpBw="
+    },
+    {
+      "name": "the bytes of \"i ==i\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "i ==i"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"NNNg\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "NNNg"
+      ],
+      "expected": "NNNg"
+    },
+    {
+      "name": "the bytes of \"6😀eMGP,YQ\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "6😀eMGP,YQ"
+      ],
+      "expected": "NvCfmIBlTUdQLFlR"
+    },
+    {
+      "name": "the bytes of \"1I😀._dAN\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "1I😀._dAN"
+      ],
+      "expected": "MUnwn5iALl9kQU4="
+    },
+    {
+      "name": "the bytes of \"TUNF\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "TUNF"
+      ],
+      "expected": "TUNF"
+    },
+    {
+      "name": "the bytes of \"~vkU3dTxCdQ1 X9t3\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "~vkU3dTxCdQ1 X9t3"
+      ],
+      "expected": "vkU3dTxCdQ1X9t0="
+    },
+    {
+      "name": "the bytes of \"GlxU\\r\\nUK_A1IlIMZ~loŁy1nRd-A\\r\\nufŁ\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "GlxU\r\nUK_A1IlIMZ~loŁy1nRd-A\r\nufŁ"
+      ],
+      "expected": "R2x4VQ0KVUtfQTFJbElNWn5sb8WBeTFuUmQtQQ0KdWbFgQ=="
+    },
+    {
+      "name": "the bytes of \"XIvNn79m C==x,JIfES6\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "XIvNn79m C==x,JIfES6"
+      ],
+      "expected": "XIvNn79m"
+    },
+    {
+      "name": "the bytes of \"bVwsr5hWTqPJiLNR=+o8r_Sd QO+,0\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "bVwsr5hWTqPJiLNR=+o8r_Sd QO+,0"
+      ],
+      "expected": "bVwsr5hWTqPJiLNR"
+    },
+    {
+      "name": "the bytes of \"sYdE\\r\\nir9Kj /écn0o\\u0000bNuepJ😀 yDH\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "sYdE\r\nir9Kj /écn0o\u0000bNuepJ😀 yDH"
+      ],
+      "expected": "c1lkRQ0KaXI5S2ogL8OpY24wbwBiTnVlcErwn5iAIHlESA=="
+    },
+    {
+      "name": "the bytes of \"hq1Łtqz+jzk==U*V.f\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "hq1Łtqz+jzk==U*V.f"
+      ],
+      "expected": "hq1tqz+jzg=="
+    },
+    {
+      "name": "the bytes of \"njWybzN\\r\\n7s=AWahVy=\\ne453H27XLF5\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "njWybzN\r\n7s=AWahVy=\ne453H27XLF5"
+      ],
+      "expected": "bmpXeWJ6Tg0KN3M9QVdhaFZ5PQplNDUzSDI3WExGNQ=="
+    },
+    {
+      "name": "the bytes of \"S-ua3KG9QvaIN+qxaａ~=0newGb\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "S-ua3KG9QvaIN+qxaａ~=0newGb"
+      ],
+      "expected": "Uy11YTNLRzlRdmFJTitxeGHvvYF+PTBuZXdHYg=="
+    },
+    {
+      "name": "the bytes of \"_Z\\r\\nGzf😀MYａI=qTQzQ=edSt68😀L😀N2r\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "_Z\r\nGzf😀MYａI=qTQzQ=edSt68😀L😀N2r"
+      ],
+      "expected": "/ZGzfMYI"
+    },
+    {
+      "name": "the bytes of \"Z\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "Z"
+      ],
+      "expected": "Wg=="
+    },
+    {
+      "name": "the bytes of \"m~l+sp\\r\\n1😀*m~7+CA\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "m~l+sp\r\n1😀*m~7+CA"
+      ],
+      "expected": "bX5sK3NwDQox8J+YgCptfjcrQ0E="
+    },
+    {
+      "name": "the bytes of \"\\r\\n+440S\\n😀31wzŁv*U==3H\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "\r\n+440S\n😀31wzŁv*U==3H"
+      ],
+      "expected": "DQorNDQwUwrwn5iAMzF3esWBdipVPT0zSA=="
+    },
+    {
+      "name": "the bytes of \"==*FkfI9++mIv\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "==*FkfI9++mIv"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"\\nR=Lm9😀_Jp\\u0000Hc+yŁａ6\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "\nR=Lm9😀_Jp\u0000Hc+yŁａ6"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"K% wf\\u0000ILzp8OO1xv=\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "K% wf\u0000ILzp8OO1xv="
+      ],
+      "expected": "SyUgd2YASUx6cDhPTzF4dj0="
+    },
+    {
+      "name": "the bytes of \"L wjiHSse2\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "L wjiHSse2"
+      ],
+      "expected": "LwjiHSse"
+    },
+    {
+      "name": "the bytes of \"\\r\\n3/lIWeNW\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "\r\n3/lIWeNW"
+      ],
+      "expected": "DQozL2xJV2VOVw=="
+    },
+    {
+      "name": "the bytes of \"I /PéhMx1FVd+Bａ\\nq \" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "I /PéhMx1FVd+Bａ\nq "
+      ],
+      "expected": "SSAvUMOpaE14MUZWZCtC772BCnEg"
+    },
+    {
+      "name": "the bytes of \"a\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "a"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"7vpBtIUIt~iNhLCH8JZ6-n0\\u0000UgW\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "7vpBtIUIt~iNhLCH8JZ6-n0\u0000UgW"
+      ],
+      "expected": "7vpBtIUItiNhLCH8JZ6+n0Ug"
+    },
+    {
+      "name": "the bytes of \"XnQ07ŁdTn\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "XnQ07ŁdTn"
+      ],
+      "expected": "XnQ07dTn"
+    },
+    {
+      "name": "the bytes of \"sMqeNw\\r\\nkA~1tOCBK\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "sMqeNw\r\nkA~1tOCBK"
+      ],
+      "expected": "sMqeNwkA1tOCBA=="
+    },
+    {
+      "name": "the bytes of \"fy\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "fy"
+      ],
+      "expected": "Znk="
+    },
+    {
+      "name": "the bytes of \"uvFSCŁ\\r\\nUa\\nL592Ta/*jPYK-,Rt_/Sx\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "uvFSCŁ\r\nUa\nL592Ta/*jPYK-,Rt_/Sx"
+      ],
+      "expected": "dXZGU0PFgQ0KVWEKTDU5MlRhLypqUFlLLSxSdF8vU3g="
+    },
+    {
+      "name": "the bytes of \"K%NS_rfGu_9DwvVwz1z=mGr\\nyLx\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "K%NS_rfGu_9DwvVwz1z=mGr\nyLx"
+      ],
+      "expected": "KNS/rfGu/9DwvVwz1w=="
+    },
+    {
+      "name": "the bytes of \"hc*SYOi/O7ZD3kALIHT\\nzE\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "hc*SYOi/O7ZD3kALIHT\nzE"
+      ],
+      "expected": "aGMqU1lPaS9PN1pEM2tBTElIVAp6RQ=="
+    },
+    {
+      "name": "the bytes of \"s\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "s"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"w7C51 DzcyJkcHpyZ😀\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "w7C51 DzcyJkcHpyZ😀"
+      ],
+      "expected": "w7C51DzcyJkcHpyZ"
+    },
+    {
+      "name": "the bytes of \"MjéAvMI61DYi+EUBYBgQ65Xhgg\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "MjéAvMI61DYi+EUBYBgQ65Xhgg"
+      ],
+      "expected": "MjAvMI61DYi+EUBYBgQ65Xhg"
+    },
+    {
+      "name": "the bytes of \"Ec2ECDAJGDk38\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "Ec2ECDAJGDk38"
+      ],
+      "expected": "RWMyRUNEQUpHRGszOA=="
+    },
+    {
+      "name": "the bytes of \"_Y EKL\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "_Y EKL"
+      ],
+      "expected": "/YEK"
+    },
+    {
+      "name": "the bytes of \"\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"=l2I.nA~LbP2q8\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "=l2I.nA~LbP2q8"
+      ],
+      "expected": "PWwySS5uQX5MYlAycTg="
+    },
+    {
+      "name": "the bytes of \"Kxeikdzqsé*3+\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "Kxeikdzqsé*3+"
+      ],
+      "expected": "Kxeikdzqs38="
+    },
+    {
+      "name": "the bytes of \"zwRwZm.JAs\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "zwRwZm.JAs"
+      ],
+      "expected": "endSd1ptLkpBcw=="
+    },
+    {
+      "name": "the bytes of \"rj\\r\\nb\\u0000😀céq😀V9I_+D4c😀4,G1p\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "rj\r\nb\u0000😀céq😀V9I_+D4c😀4,G1p"
+      ],
+      "expected": "rjbcqV9I/+D4c4G1"
+    },
+    {
+      "name": "the bytes of \"XsP==4Ahr9Zb😀n,UuskKoQTs\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "XsP==4Ahr9Zb😀n,UuskKoQTs"
+      ],
+      "expected": "XsM="
+    },
+    {
+      "name": "the bytes of \" L87arQvn1\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        " L87arQvn1"
+      ],
+      "expected": "L87arQvn"
+    },
+    {
+      "name": "the bytes of \"iS6nOqUrr\\u00005GpJZh==Ppaf_xz\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "iS6nOqUrr\u00005GpJZh==Ppaf_xz"
+      ],
+      "expected": "iS6nOqUrr5GpJZg="
+    },
+    {
+      "name": "the bytes of \"uRGVM\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "uRGVM"
+      ],
+      "expected": "uRGV"
+    },
+    {
+      "name": "the bytes of \"S==KC4GIc0ncLHC=zfu8O\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "S==KC4GIc0ncLHC=zfu8O"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"AjFHrGUwDNmL\\nNsdf\\u0000 B_==/\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "AjFHrGUwDNmL\nNsdf\u0000 B_==/"
+      ],
+      "expected": "AjFHrGUwDNmLNsdfBw=="
+    },
+    {
+      "name": "the bytes of \"2uj😀Q0IhoOwA-_😀~+QNadGX\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "2uj😀Q0IhoOwA-_😀~+QNadGX"
+      ],
+      "expected": "2ujQ0IhoOwA+/+QNadGX"
+    },
+    {
+      "name": "the bytes of \"i +GHYL0😀=,WQ6%U7JTHcQ==uN\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "i +GHYL0😀=,WQ6%U7JTHcQ==uN"
+      ],
+      "expected": "i+GHYL0="
+    },
+    {
+      "name": "the bytes of \"Mo0Ł==\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "Mo0Ł=="
+      ],
+      "expected": "TW8wxYE9PQ=="
+    },
+    {
+      "name": "the bytes of \"\\u00005\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "\u00005"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"*OQ4*uW\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "*OQ4*uW"
+      ],
+      "expected": "Kk9RNCp1Vw=="
+    },
+    {
+      "name": "the bytes of \"SWR-C9ooSl\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "SWR-C9ooSl"
+      ],
+      "expected": "SWR+C9ooSg=="
+    },
+    {
+      "name": "the bytes of \"4Bq\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "4Bq"
+      ],
+      "expected": "NEJx"
+    },
+    {
+      "name": "the bytes of \"3A2VH4\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "3A2VH4"
+      ],
+      "expected": "3A2VHw=="
+    },
+    {
+      "name": "the bytes of \"fFg1pyO_9 CBDS8 p%ésHROh3\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "fFg1pyO_9 CBDS8 p%ésHROh3"
+      ],
+      "expected": "fFg1pyO/9CBDS8psHROh"
+    },
+    {
+      "name": "the bytes of \"ŁYgYT2EIngsａ😀\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "ŁYgYT2EIngsａ😀"
+      ],
+      "expected": "xYFZZ1lUMkVJbmdz772B8J+YgA=="
+    },
+    {
+      "name": "the bytes of \"q*N7jndLRb😀9rhr35iB%_L\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "q*N7jndLRb😀9rhr35iB%_L"
+      ],
+      "expected": "qN7jndLRb9rhr35iB/I="
+    },
+    {
+      "name": "the bytes of \"FX7😀J,ifsŁA-gqPh4EL7SM96\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "FX7😀J,ifsŁA-gqPh4EL7SM96"
+      ],
+      "expected": "FX7JifsA+gqPh4EL7SM9"
+    },
+    {
+      "name": "the bytes of \"RZSkP*gIx\\nL\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "RZSkP*gIx\nL"
+      ],
+      "expected": "RZSkPgIx"
+    },
+    {
+      "name": "the bytes of \"Ł*kBGD0afb, tbfs7Qs%kIX\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "Ł*kBGD0afb, tbfs7Qs%kIX"
+      ],
+      "expected": "xYEqa0JHRDBhZmIsIHRiZnM3UXMla0lY"
+    },
+    {
+      "name": "the bytes of \",\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        ","
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"4l7u1lpOLDB_T==Ep\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "4l7u1lpOLDB_T==Ep"
+      ],
+      "expected": "NGw3dTFscE9MREJfVD09RXA="
+    },
+    {
+      "name": "the bytes of \"3gfIA3vD-dV\\n9wptWh68kQ*Rg😀\\nNzZ\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "3gfIA3vD-dV\n9wptWh68kQ*Rg😀\nNzZ"
+      ],
+      "expected": "M2dmSUEzdkQtZFYKOXdwdFdoNjhrUSpSZ/CfmIAKTnpa"
+    },
+    {
+      "name": "the bytes of \"2W++é+BylR.z8pCLimScP\\npbB\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "2W++é+BylR.z8pCLimScP\npbB"
+      ],
+      "expected": "MlcrK8OpK0J5bFIuejhwQ0xpbVNjUApwYkI="
+    },
+    {
+      "name": "the bytes of \"0a\\u0000LT\\u0000==Im+*A/vBu0Vzft\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "0a\u0000LT\u0000==Im+*A/vBu0Vzft"
+      ],
+      "expected": "MGEATFQAPT1JbSsqQS92QnUwVnpmdA=="
+    },
+    {
+      "name": "the bytes of \"OR1AqHIT\\u0000KTfjdx~AMBB\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "OR1AqHIT\u0000KTfjdx~AMBB"
+      ],
+      "expected": "OR1AqHITKTfjdxAMBA=="
+    },
+    {
+      "name": "the bytes of \"ａwWY39m-b\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "ａwWY39m-b"
+      ],
+      "expected": "772Bd1dZMzltLWI="
+    },
+    {
+      "name": "the bytes of \"sPcYOdrcDxKGQzJ\\ncSQih_/\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "sPcYOdrcDxKGQzJ\ncSQih_/"
+      ],
+      "expected": "sPcYOdrcDxKGQzJcSQih/w=="
+    },
+    {
+      "name": "the bytes of \"TjxtG_ap\\u0000n+ jA15,03PkXMex_GsK9\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "TjxtG_ap\u0000n+ jA15,03PkXMex_GsK9"
+      ],
+      "expected": "VGp4dEdfYXAAbisgakExNSwwM1BrWE1leF9Hc0s5"
+    },
+    {
+      "name": "the bytes of \"Le,ａDHo2kk/L\\r\\n\\u00005Ok=xz5wcSd\\nwB-_\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "Le,ａDHo2kk/L\r\n\u00005Ok=xz5wcSd\nwB-_"
+      ],
+      "expected": "LeDHo2kk/L5O"
+    },
+    {
+      "name": "the bytes of \"zI\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "zI"
+      ],
+      "expected": "ekk="
+    },
+    {
+      "name": "the bytes of \"YmIuA-/=k😀\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "YmIuA-/=k😀"
+      ],
+      "expected": "WW1JdUEtLz1r8J+YgA=="
+    },
+    {
+      "name": "the bytes of \"Z8-~QG X\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "Z8-~QG X"
+      ],
+      "expected": "Z8+QGQ=="
+    },
+    {
+      "name": "the bytes of \"ａjf k/L-N~v0b\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "ａjf k/L-N~v0b"
+      ],
+      "expected": "772BamYgay9MLU5+djBi"
+    },
+    {
+      "name": "the bytes of \"1iY=1BDo*xI gX5XauLx60izxZ\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "1iY=1BDo*xI gX5XauLx60izxZ"
+      ],
+      "expected": "MWlZPTFCRG8qeEnigKhnWDVYYXVMeDYwaXp4Wg=="
+    },
+    {
+      "name": "the bytes of \"ox/4ａ-=ŁgOk_cQpEFXCCD/Fａ\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "ox/4ａ-=ŁgOk_cQpEFXCCD/Fａ"
+      ],
+      "expected": "ox/4"
+    },
+    {
+      "name": "the bytes of \"Zy3r\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "Zy3r"
+      ],
+      "expected": "Wnkzcg=="
+    },
+    {
+      "name": "the bytes of \"bDaMfOwh1_*Kz8Zffhs2n4NMm\\u0000\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "bDaMfOwh1_*Kz8Zffhs2n4NMm\u0000"
+      ],
+      "expected": "bDaMfOwh1/Kz8Zffhs2n4NMm"
+    },
+    {
+      "name": "the bytes of \"vJWh.XU😀JWC\\u0000Dnhp~\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "vJWh.XU😀JWC\u0000Dnhp~"
+      ],
+      "expected": "dkpXaC5YVfCfmIBKV0MARG5ocH4="
+    },
+    {
+      "name": "the bytes of \"\\r\\nŁ==F75LBr+Q0oYYiCWBA5GcVI6\\r\\nT\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "\r\nŁ==F75LBr+Q0oYYiCWBA5GcVI6\r\nT"
+      ],
+      "expected": "DQrFgT09Rjc1TEJyK1Ewb1lZaUNXQkE1R2NWSTYNClQ="
+    },
+    {
+      "name": "the bytes of \"z3~Yjo%lsPkm\\u0000OI\\nNk3cyq/tF0lSZO\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "z3~Yjo%lsPkm\u0000OI\nNk3cyq/tF0lSZO"
+      ],
+      "expected": "ejN+WWpvJWxzUGttAE9JCk5rM2N5cS90RjBsU1pP"
+    },
+    {
+      "name": "the bytes of \"nnQ1LKC1z\\r\\neSuUf\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "nnQ1LKC1z\r\neSuUf"
+      ],
+      "expected": "nnQ1LKC1zeSuUQ=="
+    },
+    {
+      "name": "the bytes of \"p6M S3zPJDK+gbFYmG\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "p6M S3zPJDK+gbFYmG"
+      ],
+      "expected": "p6MS3zPJDK+gbFYm"
+    },
+    {
+      "name": "the bytes of \"9Ł+l+ZａS3CWwc*uAv_f\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "9Ł+l+ZａS3CWwc*uAv_f"
+      ],
+      "expected": "9+l+ZS3CWwcuAv/f"
+    },
+    {
+      "name": "the bytes of \"hy,jr6\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "hy,jr6"
+      ],
+      "expected": "aHksanI2"
+    },
+    {
+      "name": "the bytes of \"p2DX~+%8~Dq*--dt4+9QX=RQ\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "p2DX~+%8~Dq*--dt4+9QX=RQ"
+      ],
+      "expected": "p2DX+8Dq++dt4+9Q"
+    },
+    {
+      "name": "the bytes of \"3\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "3"
+      ],
+      "expected": "Mw=="
+    },
+    {
+      "name": "the bytes of \"r\\r\\nF.CtYJXO \\r\\nxwE\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "r\r\nF.CtYJXO \r\nxwE"
+      ],
+      "expected": "rFCtYJXOxwE="
+    },
+    {
+      "name": "the bytes of \"4o2bi5TC1gXQ~Om148%😀2\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "4o2bi5TC1gXQ~Om148%😀2"
+      ],
+      "expected": "NG8yYmk1VEMxZ1hRfk9tMTQ4JfCfmIAy"
+    },
+    {
+      "name": "the bytes of \"E2RPbIe,e\\r\\nKBc9n8BénryLUoMSJKq,\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "E2RPbIe,e\r\nKBc9n8BénryLUoMSJKq,"
+      ],
+      "expected": "E2RPbIeeKBc9n8BnryLUoMSJKg=="
+    },
+    {
+      "name": "the bytes of \"q-Twg0~L6rY/+ti😀 cedM-Z\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "q-Twg0~L6rY/+ti😀 cedM-Z"
+      ],
+      "expected": "q+Twg0L6rY/+ticedM+Z"
+    },
+    {
+      "name": "the bytes of \"5XV%Lj3g6txO /RBLeIC5O\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "5XV%Lj3g6txO /RBLeIC5O"
+      ],
+      "expected": "5XVLj3g6txO/RBLeIC5O"
+    },
+    {
+      "name": "the bytes of \"SKglyzLUOé6\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "SKglyzLUOé6"
+      ],
+      "expected": "U0tnbHl6TFVPw6k2"
+    },
+    {
+      "name": "the bytes of \"n4iW2hW==Tj~em31oIMewwrL9zGIcKK\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "n4iW2hW==Tj~em31oIMewwrL9zGIcKK"
+      ],
+      "expected": "bjRpVzJoVz09VGp+ZW0zMW9JTWV3d3JMOXpHSWNLSw=="
+    },
+    {
+      "name": "the bytes of \"ａnZOebZfOdWGEjwmobA0ａW~\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "ａnZOebZfOdWGEjwmobA0ａW~"
+      ],
+      "expected": "772BblpPZWJaZk9kV0dFandtb2JBMO+9gVd+"
+    },
+    {
+      "name": "the bytes of \"p=dflbUjLTUézRL%h\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "p=dflbUjLTUézRL%h"
+      ],
+      "expected": "cD1kZmxiVWpMVFXDqXpSTCVo"
+    },
+    {
+      "name": "the bytes of \"mT/JX \\u0000/qy9uFOirun_BdP\\r\\nnb\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "mT/JX \u0000/qy9uFOirun_BdP\r\nnb"
+      ],
+      "expected": "mT/JX/qy9uFOirun/BdPnQ=="
+    },
+    {
+      "name": "the bytes of \"0gdHŁNB4cEjs*\\u0000n+rU3xCL\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "0gdHŁNB4cEjs*\u0000n+rU3xCL"
+      ],
+      "expected": "MGdkSMWBTkI0Y0VqcyoAbityVTN4Q0w="
+    },
+    {
+      "name": "the bytes of \"zeI1\\u0000zMUkv7HY\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "zeI1\u0000zMUkv7HY"
+      ],
+      "expected": "zeI1zMUkv7HY"
+    },
+    {
+      "name": "the bytes of \"osLQVrO kx8/y==dlbKR1éaQbb6\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "osLQVrO kx8/y==dlbKR1éaQbb6"
+      ],
+      "expected": "b3NMUVZyTyBreDgveT09ZGxiS1Ixw6lhUWJiNg=="
+    },
+    {
+      "name": "the bytes of \"Wc1IPOJEBQbx\\u00005mF\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "Wc1IPOJEBQbx\u00005mF"
+      ],
+      "expected": "Wc1IPOJEBQbx5mE="
+    },
+    {
+      "name": "the bytes of \"XéGFIawaGx\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "XéGFIawaGx"
+      ],
+      "expected": "XGFIawaG"
+    },
+    {
+      "name": "the bytes of \"SJdl393UlR/\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "SJdl393UlR/"
+      ],
+      "expected": "SJdl393UlR8="
+    },
+    {
+      "name": "the bytes of \"\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the bytes of \"~W/-F\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "~W/-F"
+      ],
+      "expected": "flcvLUY="
+    },
+    {
+      "name": "the bytes of \"NnsjcMeDUgw\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "NnsjcMeDUgw"
+      ],
+      "expected": "Tm5zamNNZURVZ3c="
+    },
+    {
+      "name": "the bytes of \"czoVrａRl8tumI8lx\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "czoVrａRl8tumI8lx"
+      ],
+      "expected": "czoVrRl8tumI8lw="
+    },
+    {
+      "name": "the bytes of \"F,cé7Pl,5t1QnhQjg4oHａ\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "F,cé7Pl,5t1QnhQjg4oHａ"
+      ],
+      "expected": "Rixjw6k3UGwsNXQxUW5oUWpnNG9I772B"
+    },
+    {
+      "name": "the bytes of \"\\n,tgQmhY5qlSTX\\r\\ndE,cGS3dg\\u0000 ~ y\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "\n,tgQmhY5qlSTX\r\ndE,cGS3dg\u0000 ~ y"
+      ],
+      "expected": "tgQmhY5qlSTXdEcGS3dg"
+    },
+    {
+      "name": "the bytes of \"wkH,An8zaTr\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "wkH,An8zaTr"
+      ],
+      "expected": "wkHAn8zaTg=="
+    },
+    {
+      "name": "the bytes of \"KG3\\u0000xffJT%WjOc9+dywfA+ａ\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "KG3\u0000xffJT%WjOc9+dywfA+ａ"
+      ],
+      "expected": "KG3xffJTWjOc9+dywfA+"
+    },
+    {
+      "name": "the bytes of \"TfF1V\\r\\n\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "TfF1V\r\n"
+      ],
+      "expected": "TfF1"
+    },
+    {
+      "name": "the bytes of \"c😀DKS4\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "c😀DKS4"
+      ],
+      "expected": "Y/CfmIBES1M0"
+    },
+    {
+      "name": "the bytes of \"yf12v0Eg08 -+fI\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "yf12v0Eg08 -+fI"
+      ],
+      "expected": "yf12v0Eg08++fA=="
+    },
+    {
+      "name": "the bytes of \"ａ4~g\\r\\n.NzZ\\r\\nD=g9 gWGXa.zb\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "ａ4~g\r\n.NzZ\r\nD=g9 gWGXa.zb"
+      ],
+      "expected": "772BNH5nDQouTnpaDQpEPWc54oCoZ1dHWGEuemI="
+    },
+    {
+      "name": "the bytes of \"OiWCkj+o_\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "OiWCkj+o_"
+      ],
+      "expected": "OiWCkj+o"
+    },
+    {
+      "name": "the bytes of \"31==Wbi6fT/Y~J_ h4X\\u0000OŁ9\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "31==Wbi6fT/Y~J_ h4X\u0000OŁ9"
+      ],
+      "expected": "3w=="
+    },
+    {
+      "name": "the bytes of \"2P45\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "2P45"
+      ],
+      "expected": "MlA0NQ=="
+    },
+    {
+      "name": "the bytes of \"PwV_é1DqV😀IbaGａ2Qkd -\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "PwV_é1DqV😀IbaGａ2Qkd -"
+      ],
+      "expected": "UHdWX8OpMURxVvCfmIBJYmFH772BMlFrZCAt"
+    },
+    {
+      "name": "the bytes of \"WSp~d1HPTM-1eaqiQ\" as image",
+      "call": "contentOf",
+      "args": [
+        "image",
+        "WSp~d1HPTM-1eaqiQ"
+      ],
+      "expected": "WSpd1HPTM+1eaqiQ"
+    },
+    {
+      "name": "the bytes of \"%jMcAr-Łgq. c\" as mermaid",
+      "call": "contentOf",
+      "args": [
+        "mermaid",
+        "%jMcAr-Łgq. c"
+      ],
+      "expected": "JWpNY0FyLcWBZ3EuIGM="
+    },
+    {
+      "name": "the bytes of \"RTt\\n\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "RTt\n"
+      ],
+      "expected": "RTs="
+    },
+    {
+      "name": "the bytes of \"yAU\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "yAU"
+      ],
+      "expected": "eUFV"
+    },
+    {
+      "name": "the bytes of \"Ihb2qo -RjZjCq4AE=uWH_l+==\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "Ihb2qo -RjZjCq4AE=uWH_l+=="
+      ],
+      "expected": "SWhiMnFv4oCoLVJqWmpDcTRBRT11V0hfbCs9PQ=="
+    },
+    {
+      "name": "the bytes of \"FzXT~PzFd\" as file",
+      "call": "contentOf",
+      "args": [
+        "file",
+        "FzXT~PzFd"
+      ],
+      "expected": "FzXTPzFd"
+    },
+    {
+      "name": "the bytes of \"4cGpGZ-230-c==dvn\" as page",
+      "call": "contentOf",
+      "args": [
+        "page",
+        "4cGpGZ-230-c==dvn"
+      ],
+      "expected": "NGNHcEdaLTIzMC1jPT1kdm4="
+    },
+    {
+      "name": "the bytes of \"\\u0000+ s k== dq1QL*2Wbj\\n2M~wａ-\" as no kind",
+      "call": "contentOf",
+      "args": [
+        "",
+        "\u0000+ s k== dq1QL*2Wbj\n2M~wａ-"
+      ],
+      "expected": "ACvigKhz4oCoaz094oCoZHExUUwqMldiagoyTX53772BLQ=="
+    },
+    {
+      "name": "a zip of the example wiki, with a picture",
+      "call": "zipOf",
+      "args": [
+        [
+          {
+            "path": "Home.md",
+            "kind": "page",
+            "content": "# Card payments\n\nHow a payment by card goes from the shop to the bank and back, in pages that point at each other and diagrams that point at the pages.\n\nStart with [[Authorization]], the two seconds that a buyer sees. Then read [[Clearing]] and [[Settlement]], the days that the buyer does not see.\n\n![[diagrams/payment-story.lcl]]\n\n## The parts\n\n| Part | What it does |\n|---|---|\n| [[Acquirer]] | Takes the payment for the shop |\n| [[Issuer]] | Gave the card to the buyer, and decides |\n\nThe [[diagrams/Who talks to whom.excalidraw|sketch of who talks to whom]] and the [[diagrams/systems.drawio|systems of the acquirer]] show the same parts from two sides.\n",
+            "updated_at": 1798124645678
+          },
+          {
+            "path": "concepts/Acquirer.md",
+            "kind": "page",
+            "content": "---\ntitle: Acquirer\ntags: [parties]\n---\nThe company that takes card payments for a shop. It sends each payment to the [[Issuer]] through the network, and pays the shop after the [[Settlement]].\n\n![[diagrams/systems.drawio]]\n",
+            "updated_at": 1798124706678
+          },
+          {
+            "path": "concepts/Authorization.md",
+            "kind": "page",
+            "content": "---\ntitle: Authorization\ntags: [cards, online]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Issuer]]\"\n---\nThe [[Issuer]] says yes or no to a payment while the buyer waits. No money moves yet: a yes only holds the amount, until the [[Clearing]] confirms it.\n\n![[diagrams/authorization.bpmn]]\n\nThe same process, told one answer at a time over the drawing above:\n\n![[diagrams/authorization-told.lcl]]\n\n## What is checked\n\n1. The card exists and is not blocked.\n2. The amount fits the limit.\n3. The payment looks like the buyer. The [[Fraud score]] is one input of this.\n\nThe choice of who retries is in [[One retry, by the acquirer]].\n",
+            "updated_at": 1798124767678
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "kind": "page",
+            "content": "---\ntitle: Clearing\ntags: [cards, batch]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Authorization]]\"\n---\nAt the end of the day the [[Acquirer]] sends the payments it took, and each one is matched with its [[Authorization]]. The result says who owes whom, and the [[Settlement]] pays it.\n\nFor each bank, the net amount of the day is what it is owed for the sales less what it owes for the fees:\n\n$$\nn = \\sum_{i=1}^{k} a_i - \\sum_{i=1}^{k} f_i\n$$\n\nA bank with $n < 0$ pays, and one with $n > 0$ receives.\n\n![[The states of a payment.mmd]]\n",
+            "updated_at": 1798124828678
+          },
+          {
+            "path": "concepts/Issuer.md",
+            "kind": "page",
+            "content": "---\ntitle: Issuer\ntags: [parties]\n---\nThe bank that gave the card to the buyer. It answers each [[Authorization]], and carries the risk when it says yes.\n",
+            "updated_at": 1798124889678
+          },
+          {
+            "path": "concepts/Settlement.md",
+            "kind": "page",
+            "content": "---\ntitle: Settlement\ntags: [cards, batch]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Clearing]]\"\n---\nThe banks pay each other the net amounts that the [[Clearing]] found. After this the [[Acquirer]] pays the shop.\n\n```mermaid\nsequenceDiagram\n  participant I as Issuer\n  participant N as Card network\n  participant A as Acquirer\n  participant S as Shop\n  I->>N: pays the net amount\n  N->>A: pays the net amount\n  A->>S: pays the sales, less the fee\n```\n",
+            "updated_at": 1798124950678
+          },
+          {
+            "path": "decisions/One retry, by the acquirer.md",
+            "kind": "page",
+            "content": "---\ntitle: One retry, by the acquirer\ntags: [decisions]\ndecides: \"[[Authorization]]\"\n---\nWhen an answer is lost, the [[Acquirer]] asks once more with the same number, and the shop never retries by itself.\n\n**Why.** Two parts that retry can charge the buyer twice. With one number and one part that retries, the [[Issuer]] recognizes the second request.\n\nThe request carries the number that makes the second one recognizable[^number]:\n\n```json\n{\n  \"idempotency_key\": \"9f1c2e4a-shop-17-order-4411\",\n  \"amount\": 12990,\n  \"currency\": \"BRL\",\n  \"retry\": true\n}\n```\n\n## What the first week showed\n\nThe shop stopped its own retry on the fifth of November. The figures of each day are in the file:\n\n![[decisions/Retries in the first week.csv]]\n\n## Before this is in use\n\n- [x] The acquirer keeps the number for a day\n- [x] The issuer answers the second request with the first answer\n- [ ] The shop removes its own retry\n\n[^number]: The shop makes the number, once for each order. The same number with another amount is refused.\n",
+            "updated_at": 1798125011678
+          },
+          {
+            "path": "decisions/Retries in the first week.csv",
+            "kind": "file",
+            "content": "ZGF5LHBheW1lbnRzLHJldHJpZWQscGFpZCB0d2ljZQoyMDI2LTExLTAyLDE4NDIwLDM3LDMKMjAyNi0xMS0wMywxOTEwNSw0MSwyCjIwMjYtMTEtMDQsMTg3NzAsMzUsNAoyMDI2LTExLTA1LDIwMzExLDQ0LDAKMjAyNi0xMS0wNiwyMTQ4MCwzOSwwCg==",
+            "updated_at": 1798125072678
+          },
+          {
+            "path": "diagrams/The states of a payment.mmd",
+            "kind": "mermaid",
+            "content": "%% [[Authorization]] [[Clearing]] [[Settlement]]\nstateDiagram-v2\n  direction LR\n  [*] --> Authorized: the issuer approves\n  [*] --> Declined: the issuer refuses\n  Authorized --> Cleared: end of the day\n  Authorized --> Reversed: the shop cancels\n  Cleared --> Settled: the banks pay\n  Settled --> [*]\n  Declined --> [*]\n  Reversed --> [*]\n",
+            "updated_at": 1798125133678
+          },
+          {
+            "path": "diagrams/Who talks to whom.excalidraw",
+            "kind": "excalidraw",
+            "content": "{\n  \"type\": \"excalidraw\",\n  \"version\": 2,\n  \"source\": \"lonely-wiki\",\n  \"elements\": [\n    {\n      \"id\": \"shop\",\n      \"type\": \"rectangle\",\n      \"x\": 0,\n      \"y\": 120,\n      \"width\": 160,\n      \"height\": 80,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": null\n    },\n    {\n      \"id\": \"shop-t\",\n      \"type\": \"text\",\n      \"x\": 50,\n      \"y\": 148,\n      \"width\": 60,\n      \"height\": 25,\n      \"text\": \"Shop\",\n      \"originalText\": \"Shop\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"acq\",\n      \"type\": \"rectangle\",\n      \"x\": 300,\n      \"y\": 120,\n      \"width\": 180,\n      \"height\": 80,\n      \"strokeColor\": \"#1971c2\",\n      \"backgroundColor\": \"#a5d8ff\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": \"[[Acquirer]]\"\n    },\n    {\n      \"id\": \"acq-t\",\n      \"type\": \"text\",\n      \"x\": 340,\n      \"y\": 148,\n      \"width\": 100,\n      \"height\": 25,\n      \"text\": \"Acquirer\",\n      \"originalText\": \"Acquirer\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"iss\",\n      \"type\": \"rectangle\",\n      \"x\": 640,\n      \"y\": 120,\n      \"width\": 180,\n      \"height\": 80,\n      \"strokeColor\": \"#2f9e44\",\n      \"backgroundColor\": \"#b2f2bb\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": \"[[Issuer]]\"\n    },\n    {\n      \"id\": \"iss-t\",\n      \"type\": \"text\",\n      \"x\": 690,\n      \"y\": 148,\n      \"width\": 80,\n      \"height\": 25,\n      \"text\": \"Issuer\",\n      \"originalText\": \"Issuer\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"a1\",\n      \"type\": \"arrow\",\n      \"x\": 170,\n      \"y\": 160,\n      \"width\": 120,\n      \"height\": 0,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          120,\n          0\n        ]\n      ],\n      \"endArrowhead\": \"arrow\",\n      \"strokeColor\": \"#1e1e1e\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1\n    },\n    {\n      \"id\": \"a2\",\n      \"type\": \"arrow\",\n      \"x\": 490,\n      \"y\": 160,\n      \"width\": 140,\n      \"height\": 0,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          140,\n          0\n        ]\n      ],\n      \"endArrowhead\": \"arrow\",\n      \"strokeColor\": \"#1e1e1e\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1\n    },\n    {\n      \"id\": \"a2-t\",\n      \"type\": \"text\",\n      \"x\": 500,\n      \"y\": 122,\n      \"width\": 110,\n      \"height\": 25,\n      \"text\": \"two seconds\",\n      \"originalText\": \"two seconds\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"n\",\n      \"type\": \"text\",\n      \"x\": 300,\n      \"y\": 236,\n      \"width\": 520,\n      \"height\": 25,\n      \"text\": \"The money comes later, see the clearing\",\n      \"originalText\": \"The money comes later, see the clearing\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    }\n  ],\n  \"appState\": {\n    \"viewBackgroundColor\": \"#ffffff\"\n  },\n  \"files\": {}\n}",
+            "updated_at": 1798125194678
+          },
+          {
+            "path": "diagrams/authorization-told.lcl",
+            "kind": "lonely-chart",
+            "content": "# Told over the process of [[Authorization]], the same drawing that its own editor opens.\nlcl: 1.0\ndocument:\n  id: authorization-told\n  title: The two seconds of an authorization\n  language: en\n\nmodel:\n  entities:\n    - {id: ask, title: Ask the issuer, description: \"The [[Issuer]] looks at the account and the risk.\"}\n    - {id: decision, title: Approved}\n    - {id: hold, title: Hold the amount, description: \"Nothing moves yet. See [[Settlement]].\"}\n    - {id: refusal, title: Tell the buyer}\n  relations:\n    - {id: decides, from: ask, to: decision}\n    - {id: approved, from: decision, to: hold, label: \"yes\"}\n    - {id: refused, from: decision, to: refusal, label: \"no\"}\n\nviews:\n  - id: process\n    kind: bpmn\n    source: authorization.bpmn\n    appearances:\n      - {entity: ask, part: ask}\n      - {entity: decision, part: gw}\n      - {entity: hold, part: hold}\n      - {entity: refusal, part: \"no\"}\n      - {relation: decides, part: f2}\n      - {relation: approved, part: f3}\n      - {relation: refused, part: f4}\n\nstories:\n  - id: main\n    scenes:\n      - id: the-question\n        title: The question\n        view: process\n        actions:\n          - reveal: [ask]\n          - reveal: [decides, decision]\n      - id: the-answer\n        title: The answer\n        view: process\n        actions:\n          - reveal: [approved, hold]\n          - reveal: [refused, refusal]\n",
+            "updated_at": 1798125255678
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "kind": "bpmn",
+            "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" id=\"definitions\" targetNamespace=\"http://lonely-wiki\">\n  <bpmn:process id=\"process\" name=\"Authorize a payment\" isExecutable=\"false\">\n    <bpmn:startEvent id=\"start\" name=\"Card read\">\n      <bpmn:outgoing>f1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"ask\" name=\"Ask the issuer\">\n      <bpmn:documentation>The network finds it by the first digits. See [[Issuer]].</bpmn:documentation>\n      <bpmn:incoming>f1</bpmn:incoming>\n      <bpmn:outgoing>f2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"gw\" name=\"Approved?\">\n      <bpmn:incoming>f2</bpmn:incoming>\n      <bpmn:outgoing>f3</bpmn:outgoing>\n      <bpmn:outgoing>f4</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"hold\" name=\"Hold the amount\">\n      <bpmn:documentation>The money moves later. See [[Clearing]].</bpmn:documentation>\n      <bpmn:incoming>f3</bpmn:incoming>\n      <bpmn:outgoing>f5</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:task id=\"no\" name=\"Tell the buyer\">\n      <bpmn:incoming>f4</bpmn:incoming>\n      <bpmn:outgoing>f6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"end\" name=\"Answered\">\n      <bpmn:incoming>f5</bpmn:incoming>\n      <bpmn:incoming>f6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:sequenceFlow id=\"f1\" sourceRef=\"start\" targetRef=\"ask\"/>\n    <bpmn:sequenceFlow id=\"f2\" sourceRef=\"ask\" targetRef=\"gw\"/>\n    <bpmn:sequenceFlow id=\"f3\" sourceRef=\"gw\" targetRef=\"hold\" name=\"yes\"/>\n    <bpmn:sequenceFlow id=\"f4\" sourceRef=\"gw\" targetRef=\"no\" name=\"no\"/>\n    <bpmn:sequenceFlow id=\"f5\" sourceRef=\"hold\" targetRef=\"end\"/>\n    <bpmn:sequenceFlow id=\"f6\" sourceRef=\"no\" targetRef=\"end\"/>\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"diagram\">\n    <bpmndi:BPMNPlane id=\"plane\" bpmnElement=\"process\">\n      <bpmndi:BPMNShape id=\"start_di\" bpmnElement=\"start\"><dc:Bounds x=\"160\" y=\"122\" width=\"36\" height=\"36\"/><bpmndi:BPMNLabel><dc:Bounds x=\"150\" y=\"164\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"ask_di\" bpmnElement=\"ask\"><dc:Bounds x=\"250\" y=\"100\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"gw_di\" bpmnElement=\"gw\" isMarkerVisible=\"true\"><dc:Bounds x=\"430\" y=\"115\" width=\"50\" height=\"50\"/><bpmndi:BPMNLabel><dc:Bounds x=\"384\" y=\"104\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"hold_di\" bpmnElement=\"hold\"><dc:Bounds x=\"550\" y=\"30\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"no_di\" bpmnElement=\"no\"><dc:Bounds x=\"550\" y=\"180\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"end_di\" bpmnElement=\"end\"><dc:Bounds x=\"740\" y=\"122\" width=\"36\" height=\"36\"/><bpmndi:BPMNLabel><dc:Bounds x=\"786\" y=\"133\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"f1_di\" bpmnElement=\"f1\"><di:waypoint x=\"196\" y=\"140\"/><di:waypoint x=\"250\" y=\"140\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f2_di\" bpmnElement=\"f2\"><di:waypoint x=\"370\" y=\"140\"/><di:waypoint x=\"430\" y=\"140\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f3_di\" bpmnElement=\"f3\"><di:waypoint x=\"455\" y=\"115\"/><di:waypoint x=\"455\" y=\"70\"/><di:waypoint x=\"550\" y=\"70\"/><bpmndi:BPMNLabel><dc:Bounds x=\"462\" y=\"85\" width=\"20\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f4_di\" bpmnElement=\"f4\"><di:waypoint x=\"455\" y=\"165\"/><di:waypoint x=\"455\" y=\"220\"/><di:waypoint x=\"550\" y=\"220\"/><bpmndi:BPMNLabel><dc:Bounds x=\"462\" y=\"185\" width=\"20\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f5_di\" bpmnElement=\"f5\"><di:waypoint x=\"670\" y=\"70\"/><di:waypoint x=\"758\" y=\"70\"/><di:waypoint x=\"758\" y=\"122\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f6_di\" bpmnElement=\"f6\"><di:waypoint x=\"670\" y=\"220\"/><di:waypoint x=\"758\" y=\"220\"/><di:waypoint x=\"758\" y=\"158\"/></bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n",
+            "updated_at": 1798125316678
+          },
+          {
+            "path": "diagrams/payment-story.lcl",
+            "kind": "lonely-chart",
+            "content": "lcl: 1.0\ndocument:\n  id: card-payment\n  title: A card payment, in four steps\n  language: en\n\nmodel:\n  entities:\n    - {id: buyer, title: Buyer}\n    - {id: shop, title: Shop}\n    - {id: acquirer, title: Acquirer, description: \"Takes the payment for the shop, see [[Acquirer]]\"}\n    - {id: network, title: Card network}\n    - {id: issuer, title: Issuer, description: \"Decides, see [[Issuer]]\"}\n  relations:\n    - {id: pays, from: buyer, to: shop, label: taps the card}\n    - {id: asks, from: shop, to: acquirer, label: asks}\n    - {id: routes, from: acquirer, to: network, label: routes}\n    - {id: forwards, from: network, to: issuer, label: forwards}\n\nviews:\n  - id: path\n    kind: canvas\n    appearances:\n      - {entity: buyer, shape: rectangle}\n      - {entity: shop, shape: rectangle}\n      - {entity: acquirer, shape: rectangle}\n      - {entity: network, shape: rectangle}\n      - {entity: issuer, shape: rectangle}\n      - {relation: pays}\n      - {relation: asks}\n      - {relation: routes}\n      - {relation: forwards}\n\nstories:\n  - id: main\n    scenes:\n      - id: in-the-shop\n        view: path\n        actions:\n          - reveal: [buyer, shop]\n          - reveal: [pays]\n      - id: to-the-issuer\n        view: path\n        actions:\n          - reveal: [acquirer, asks]\n          - reveal: [network, routes]\n          - reveal: [issuer, forwards]\n",
+            "updated_at": 1798125377678
+          },
+          {
+            "path": "diagrams/systems.drawio",
+            "kind": "drawio",
+            "content": "<mxfile>\n  <diagram name=\"Systems of the acquirer\">\n    <mxGraphModel>\n      <root>\n        <mxCell id=\"0\"/>\n        <mxCell id=\"1\" parent=\"0\"/>\n        <UserObject id=\"gateway\" label=\"Gateway\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"40\" y=\"40\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"auth\" label=\"Authorization service\" link=\"[[Authorization]]\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"260\" y=\"40\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"clear\" label=\"Clearing batch\" link=\"[[Clearing]]\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"260\" y=\"160\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"db\" label=\"Ledger\">\n          <mxCell style=\"shape=cylinder3;whiteSpace=wrap;html=1;size=12;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"500\" y=\"100\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <mxCell id=\"e0\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"gateway\" target=\"auth\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n        <mxCell id=\"e1\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"auth\" target=\"db\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n        <mxCell id=\"e2\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"clear\" target=\"db\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n",
+            "updated_at": 1798125438678
+          },
+          {
+            "path": "templates/Decision.md",
+            "kind": "page",
+            "content": "---\ntags: [decisions]\n---\n**{{title}}.** Say in one sentence what is decided and who does it. Then name the page it decides in the properties above, as `decides: \"[[Authorization]]\"`.\n\n**Why.** What goes wrong without it, and how this stops it.\n\n## What showed it\n\nThe figures, the incident or the test that led here. Attach the file that holds them.\n\n## Before this is in use\n\n- [ ] The first thing that has to be true\n- [ ] The next one\n\nProposed by {{author}} on {{date}}.\n",
+            "updated_at": 1798125499678
+          },
+          {
+            "path": "pictures/dot.png",
+            "kind": "image",
+            "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+            "updated_at": 1798124645678
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "name": "Home.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273410,
+          "crc": 2444299586,
+          "size": 659,
+          "sha256": "efeb67ec4116639ded21701948820b2a999bf4e0aec7f03f61c6679ac0e84b95"
+        },
+        {
+          "name": "concepts/Acquirer.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273443,
+          "crc": 4086316535,
+          "size": 224,
+          "sha256": "34dc48c59d75beaad622910220e6dd4bbd4837efd4d273348007c68b9b10c470"
+        },
+        {
+          "name": "concepts/Authorization.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273475,
+          "crc": 3811728527,
+          "size": 622,
+          "sha256": "d9e488800977b91d92e7616afa1a2a83ecb49cbb4b1b7fb103c3251a89f3c723"
+        },
+        {
+          "name": "concepts/Clearing.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273508,
+          "crc": 3096254604,
+          "size": 529,
+          "sha256": "209400305f100dee8ffcfb12ff5f2e4661ca307b7130a5c6fb17b6b915a6e375"
+        },
+        {
+          "name": "concepts/Issuer.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273540,
+          "crc": 3162697925,
+          "size": 154,
+          "sha256": "32dd031bb6f78b280d85e6e91309fdb335a28f657215646b19707759dceccbab"
+        },
+        {
+          "name": "concepts/Settlement.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273573,
+          "crc": 4104047677,
+          "size": 445,
+          "sha256": "42dca261aabd59df7742e7c5cb486d32b69c04af3ccf734ab4179a530fbf05ed"
+        },
+        {
+          "name": "decisions/One retry, by the acquirer.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273605,
+          "crc": 996759023,
+          "size": 1019,
+          "sha256": "72b2924c5fe2f971b2141c3d36391b5bbc17eca56ad1ddf35fb8bfeb77ef1534"
+        },
+        {
+          "name": "decisions/Retries in the first week.csv",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273638,
+          "crc": 630610380,
+          "size": 142,
+          "sha256": "60a7fecec7e2c9e184ba2fba1a68f89e0396b83cb6c073a368d48f429a36d459"
+        },
+        {
+          "name": "diagrams/The states of a payment.mmd",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273670,
+          "crc": 4274203345,
+          "size": 339,
+          "sha256": "0382f8931c23e38a220ceedaafdce8d3535e03a9d91bbf7783c66ac900dda525"
+        },
+        {
+          "name": "diagrams/Who talks to whom.excalidraw",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273703,
+          "crc": 568376159,
+          "size": 3423,
+          "sha256": "59348548a9153e6764613104521bdfafe80fbd9b57b17f46e645338d0ebfbe36"
+        },
+        {
+          "name": "diagrams/authorization-told.lcl",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273735,
+          "crc": 2482929255,
+          "size": 1379,
+          "sha256": "c87539f1cef590b0e7d3d564f69eb0c544564f9b11e9a92f2de4e47d2d956b8d"
+        },
+        {
+          "name": "diagrams/authorization.bpmn",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273768,
+          "crc": 1061062961,
+          "size": 4190,
+          "sha256": "4069db1f9d8b3c254624b9c760ad80d1fe7e5042563eff738ba4bf2a35cad073"
+        },
+        {
+          "name": "diagrams/payment-story.lcl",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273800,
+          "crc": 1232137289,
+          "size": 1359,
+          "sha256": "23ed7faa2aaa07498f9c9a21148f19770a48091a714f4fa4b3402fa8b282ae58"
+        },
+        {
+          "name": "diagrams/systems.drawio",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273833,
+          "crc": 1751601534,
+          "size": 1696,
+          "sha256": "58664a506e98f4f7238d593a58a5fb03d5059d8bf714cfefd1952c61d48f90ba"
+        },
+        {
+          "name": "templates/Decision.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273865,
+          "crc": 3856067463,
+          "size": 476,
+          "sha256": "3a6ab7b7b259261003078d1734d4a3cbc8c7dc0e7cc46c0dcb8bc0e740fd7a6d"
+        },
+        {
+          "name": "pictures/dot.png",
+          "flags": 0,
+          "method": 0,
+          "time": 1570273410,
+          "crc": 474554515,
+          "size": 70,
+          "sha256": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0"
+        }
+      ]
+    },
+    {
+      "name": "a zip of no document",
+      "call": "zipOf",
+      "args": [
+        []
+      ],
+      "expected": []
+    },
+    {
+      "name": "a zip of names outside ASCII, an empty page and a file",
+      "call": "zipOf",
+      "args": [
+        [
+          {
+            "path": "b é.md",
+            "kind": "page",
+            "content": "b",
+            "updated_at": 315619200000
+          },
+          {
+            "path": "conceitos/Liquidação.md",
+            "kind": "page",
+            "content": "",
+            "updated_at": 4102358399999
+          },
+          {
+            "path": "図/絵 😀.png",
+            "kind": "image",
+            "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+            "updated_at": 1803816001000
+          },
+          {
+            "path": "rules/Fees 2026.pdf",
+            "kind": "file",
+            "content": "JVBERi0xLjcKMSAwIG9iago8PD4+CmVuZG9iagolJUVPRgo=",
+            "updated_at": 1798124645678
+          },
+          {
+            "path": "long.md",
+            "kind": "page",
+            "content": "The same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\nThe same line, many times, so that it is worth compressing.\n",
+            "updated_at": 1798124645678
+          },
+          {
+            "path": "empty.png",
+            "kind": "image",
+            "content": "",
+            "updated_at": 1798124645678
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "name": "b é.md",
+          "flags": 2048,
+          "method": 8,
+          "time": 2228224,
+          "crc": 1908338681,
+          "size": 1,
+          "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+        },
+        {
+          "name": "conceitos/Liquidação.md",
+          "flags": 2048,
+          "method": 8,
+          "time": 4020158333,
+          "crc": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "図/絵 😀.png",
+          "flags": 2048,
+          "method": 0,
+          "time": 1583112192,
+          "crc": 474554515,
+          "size": 70,
+          "sha256": "6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0"
+        },
+        {
+          "name": "rules/Fees 2026.pdf",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273410,
+          "crc": 621948372,
+          "size": 35,
+          "sha256": "14fb1bb0a3f76503d164c7fd78a07c420c2f07eecd41793b406c6f75f2bc2aba"
+        },
+        {
+          "name": "long.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273410,
+          "crc": 844177439,
+          "size": 12000,
+          "sha256": "ac61378c84833f0642b8721f05b7430f1c9916b94e41cabfe26578c17361f9ae"
+        },
+        {
+          "name": "empty.png",
+          "flags": 0,
+          "method": 0,
+          "time": 1570273410,
+          "crc": 0,
+          "size": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "name": "a zip of one path twice: the second content at the first place",
+      "call": "zipOf",
+      "args": [
+        [
+          {
+            "path": "a.md",
+            "kind": "page",
+            "content": "first",
+            "updated_at": 1798124645678
+          },
+          {
+            "path": "b.md",
+            "kind": "page",
+            "content": "b",
+            "updated_at": 1798124645678
+          },
+          {
+            "path": "a.md",
+            "kind": "page",
+            "content": "second",
+            "updated_at": 1798124765678
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "name": "a.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273474,
+          "crc": 3055489385,
+          "size": 6,
+          "sha256": "16367aacb67a4a017c8da8ab95682ccb390863780f7114dda0a0e0c55644c7c4"
+        },
+        {
+          "name": "b.md",
+          "flags": 0,
+          "method": 8,
+          "time": 1570273410,
+          "crc": 1908338681,
+          "size": 1,
+          "sha256": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+        }
+      ]
+    },
+    {
+      "name": "a zip of a day before 1980, which a zip cannot write",
+      "call": "zipOf",
+      "args": [
+        [
+          {
+            "path": "old.md",
+            "kind": "page",
+            "content": "old",
+            "updated_at": 297043200000
+          }
+        ]
+      ],
+      "expected": {
+        "refused": "date not in range 1980-2099"
+      }
+    },
+    {
+      "name": "a zip of a day after 2099, which a zip cannot write",
+      "call": "zipOf",
+      "args": [
+        [
+          {
+            "path": "far.md",
+            "kind": "page",
+            "content": "far",
+            "updated_at": 4115491200000
+          }
+        ]
+      ],
+      "expected": {
+        "refused": "date not in range 1980-2099"
+      }
+    }
+  ]
+}

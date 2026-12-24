@@ -1,0 +1,576 @@
+{
+  "about": "The stories of lonely-chart: apps/server/src/stories.ts and crates/server/src/stories.rs. Written by apps/server/test/fixtures.test.ts. The program of a case is a script for /bin/sh, written 1700000000.015625 seconds after 1970, so the name of its page is the same everywhere.",
+  "cases": [
+    {
+      "name": "a story that is built, with what the program said",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nprintf '<!doctype html><title>%s</title>' \"${4##*/}\" > \"${4%/*}/story.html\"\necho \"Checked $4\"\necho \"Wrote ${4%/*}/story.html\"\necho \"warning: $4:3 has no title\"\necho \"  Wrote is not at the start\" >&2\n",
+        "lcl: 1.0\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "ready",
+          "hash": "0d4b395ca6dc6dc96775777c107acf79431b11d2706de66a1c8a1423dca3d05a",
+          "diagnostics": "warning: story.lcl:3 has no title\n\n  Wrote is not at the start"
+        },
+        "page": "<!doctype html><title>story.lcl</title>",
+        "again": {
+          "state": "ready",
+          "hash": "0d4b395ca6dc6dc96775777c107acf79431b11d2706de66a1c8a1423dca3d05a",
+          "diagnostics": ""
+        }
+      }
+    },
+    {
+      "name": "a story in XML, after a byte order mark and spaces",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nprintf '<!doctype html><title>%s</title>' \"${4##*/}\" > \"${4%/*}/story.html\"\necho \"$1 $2 $3 ${4##*/}\"\n",
+        "﻿ \n\t<lcl version=\"1.0\"/>\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "ready",
+          "hash": "44e0d10263ae4b01447b18f84b2b83e84a1f05fe992b2ffa88c4ff98fce135c1",
+          "diagnostics": "build --html --play-only story.lcl.xml"
+        },
+        "page": "<!doctype html><title>story.lcl.xml</title>",
+        "again": {
+          "state": "ready",
+          "hash": "44e0d10263ae4b01447b18f84b2b83e84a1f05fe992b2ffa88c4ff98fce135c1",
+          "diagnostics": ""
+        }
+      }
+    },
+    {
+      "name": "a story that starts with a mark of YAML, not of XML",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nprintf '<!doctype html><title>%s</title>' \"${4##*/}\" > \"${4%/*}/story.html\"\necho \"${4##*/}\"\n",
+        "# <lcl>\nlcl: 1.0\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "ready",
+          "hash": "6d3cd5e054d87ab55b6a06e645350ee98da498720103ea78d25fa5c83dbbe48c",
+          "diagnostics": "story.lcl"
+        },
+        "page": "<!doctype html><title>story.lcl</title>",
+        "again": {
+          "state": "ready",
+          "hash": "6d3cd5e054d87ab55b6a06e645350ee98da498720103ea78d25fa5c83dbbe48c",
+          "diagnostics": ""
+        }
+      }
+    },
+    {
+      "name": "a story that the program refuses",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\necho \"Checked $4\"\necho \"error[LCL-P016]: $4:2:1 expected a key\" >&2\nexit 1\n",
+        "lcl: 1.0\nfoo",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "refused",
+          "diagnostics": "error[LCL-P016]: story.lcl:2:1 expected a key"
+        },
+        "page": null,
+        "again": {
+          "state": "refused",
+          "diagnostics": "error[LCL-P016]: story.lcl:2:1 expected a key"
+        }
+      }
+    },
+    {
+      "name": "a story that the program refuses without a word",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nexit 3\n",
+        "lcl: 1.0\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "refused",
+          "diagnostics": "The story was not built."
+        },
+        "page": null,
+        "again": {
+          "state": "refused",
+          "diagnostics": "The story was not built."
+        }
+      }
+    },
+    {
+      "name": "a program that ends well and writes no page",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\necho \"Wrote nothing\"\necho \"  kept\"\n",
+        "lcl: 1.0\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "refused",
+          "diagnostics": "kept"
+        },
+        "page": null,
+        "again": {
+          "state": "refused",
+          "diagnostics": "kept"
+        }
+      }
+    },
+    {
+      "name": "a program that writes the page and fails",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nprintf '<!doctype html><title>%s</title>' \"${4##*/}\" > \"${4%/*}/story.html\"\necho \"half\"\nexit 1\n",
+        "lcl: 1.0\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "refused",
+          "diagnostics": "half"
+        },
+        "page": null,
+        "again": {
+          "state": "refused",
+          "diagnostics": "half"
+        }
+      }
+    },
+    {
+      "name": "a program that starts with nothing in its environment",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nprintf '<!doctype html><title>%s</title>' \"${4##*/}\" > \"${4%/*}/story.html\"\necho \"home=${HOME:-none} user=${USER:-none} bin=${LONELY_CHART_BIN:-none}\"\n",
+        "lcl: 1.0\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "ready",
+          "hash": "4316fbc725d2f1ca50b241c01817eb6b4b3cb4440568b33ba712b32a171ad318",
+          "diagnostics": "home=none user=none bin=none"
+        },
+        "page": "<!doctype html><title>story.lcl</title>",
+        "again": {
+          "state": "ready",
+          "hash": "4316fbc725d2f1ca50b241c01817eb6b4b3cb4440568b33ba712b32a171ad318",
+          "diagnostics": ""
+        }
+      }
+    },
+    {
+      "name": "the files a story names, at their paths, the same whatever their order",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nprintf '<!doctype html><title>%s</title>' \"${4##*/}\" > \"${4%/*}/story.html\"\nwhile read -r line; do echo \"flow: $line\"; done < \"${4%/*}/flow.mmd\"\nwhile read -r line; do echo \"deep: $line\"; done < \"${4%/*}/deep/er/Ação.mmd\"\n",
+        "lcl: 1.0\nviews: [{source: flow.mmd}]\n",
+        [
+          [
+            "flow.mmd",
+            "Zmxvd2NoYXJ0IExSCiBhIC0tPiBiCg=="
+          ],
+          [
+            "deep/er/Ação.mmd",
+            "Zmxvd2NoYXJ0IFRECg=="
+          ],
+          [
+            "Z.png",
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+          ],
+          [
+            "a.png",
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+          ],
+          [
+            "é.png",
+            ""
+          ],
+          [
+            "𝒜.png",
+            ""
+          ],
+          [
+            "ﬁ.png",
+            ""
+          ]
+        ]
+      ],
+      "expected": {
+        "first": {
+          "state": "ready",
+          "hash": "eb25b7bb123828a7f79051dfe4cb0a217506039a532e50c530ea0e23405facd0",
+          "diagnostics": "flow: flowchart LR\nflow: a --> b\ndeep: flowchart TD"
+        },
+        "page": "<!doctype html><title>story.lcl</title>",
+        "again": {
+          "state": "ready",
+          "hash": "eb25b7bb123828a7f79051dfe4cb0a217506039a532e50c530ea0e23405facd0",
+          "diagnostics": ""
+        }
+      }
+    },
+    {
+      "name": "a story with letters outside ASCII, whose length is counted as JavaScript counts",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nprintf '<!doctype html><title>%s</title>' \"${4##*/}\" > \"${4%/*}/story.html\"\n",
+        "lcl: 1.0\ndocument: {title: \"Ação 😀 𝒜\"}\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "ready",
+          "hash": "c145b191411a27a90049885fd72e56dba024a8a8c61ed1deae7144fc37ddacb5",
+          "diagnostics": ""
+        },
+        "page": "<!doctype html><title>story.lcl</title>",
+        "again": {
+          "state": "ready",
+          "hash": "c145b191411a27a90049885fd72e56dba024a8a8c61ed1deae7144fc37ddacb5",
+          "diagnostics": ""
+        }
+      }
+    },
+    {
+      "name": "what the program says at both ends and between the lines",
+      "call": "build",
+      "args": [
+        "#!/bin/sh\nprintf '<!doctype html><title>%s</title>' \"${4##*/}\" > \"${4%/*}/story.html\"\nprintf '\\n\\n  first\\r\\nWrote a\\rChecked b\\nlast  \\n\\n'\nprintf 'Wrote\\nChecked\\n Wrote x\\nWrote \\n' >&2\n",
+        "lcl: 1.0\n",
+        []
+      ],
+      "expected": {
+        "first": {
+          "state": "ready",
+          "hash": "0a7e676a3103024ddd651fabfa7fbc0a34ea8dfcf5a3faf438f06f7fa6cd00a8",
+          "diagnostics": "first\r\n\r\nlast  \n\n\nWrote\nChecked\n Wrote x"
+        },
+        "page": "<!doctype html><title>story.lcl</title>",
+        "again": {
+          "state": "ready",
+          "hash": "0a7e676a3103024ddd651fabfa7fbc0a34ea8dfcf5a3faf438f06f7fa6cd00a8",
+          "diagnostics": ""
+        }
+      }
+    },
+    {
+      "name": "no program named",
+      "call": "without",
+      "args": [
+        null
+      ],
+      "expected": {
+        "available": false,
+        "built": {
+          "state": "unchecked",
+          "diagnostics": "The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path."
+        }
+      }
+    },
+    {
+      "name": "a program that is not there",
+      "call": "without",
+      "args": [
+        "/nowhere/lonely-chart"
+      ],
+      "expected": {
+        "available": false,
+        "built": {
+          "state": "unchecked",
+          "diagnostics": "The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path."
+        }
+      }
+    },
+    {
+      "name": "the page named \"abababababababababababababababababababababababababababababababab\"",
+      "call": "page",
+      "args": [
+        "abababababababababababababababababababababababababababababababab"
+      ],
+      "expected": "<p>kept</p>"
+    },
+    {
+      "name": "the page named \"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\"",
+      "call": "page",
+      "args": [
+        "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the page named \"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\"",
+      "call": "page",
+      "args": [
+        "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the page named \"abababababababababababababababababababababababababababababababab\\n\"",
+      "call": "page",
+      "args": [
+        "abababababababababababababababababababababababababababababababab\n"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the page named \"ab\"",
+      "call": "page",
+      "args": [
+        "ab"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the page named \"\"",
+      "call": "page",
+      "args": [
+        ""
+      ],
+      "expected": null
+    },
+    {
+      "name": "the page named \"../ababababababababababababababababababababababababababababababab\"",
+      "call": "page",
+      "args": [
+        "../ababababababababababababababababababababababababababababababab"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the page named \"ababababababababababababababababababababababababababababababababab\"",
+      "call": "page",
+      "args": [
+        "ababababababababababababababababababababababababababababababababab"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the milliseconds of 0 s and 0 ns",
+      "call": "mtimeMs",
+      "args": [
+        0,
+        0
+      ],
+      "expected": "0"
+    },
+    {
+      "name": "the milliseconds of 1700000000 s and 92722665 ns",
+      "call": "mtimeMs",
+      "args": [
+        1700000000,
+        92722665
+      ],
+      "expected": "1700000000092.7227"
+    },
+    {
+      "name": "the milliseconds of 1766591234 s and 68311891 ns",
+      "call": "mtimeMs",
+      "args": [
+        1766591234,
+        68311891
+      ],
+      "expected": "1766591234068.312"
+    },
+    {
+      "name": "the milliseconds of 4102444800 s and 632112040 ns",
+      "call": "mtimeMs",
+      "args": [
+        4102444800,
+        632112040
+      ],
+      "expected": "4102444800632.112"
+    },
+    {
+      "name": "the milliseconds of 1253172520 s and 323971837 ns",
+      "call": "mtimeMs",
+      "args": [
+        1253172520,
+        323971837
+      ],
+      "expected": "1253172520323.972"
+    },
+    {
+      "name": "the milliseconds of 879037987 s and 0 ns",
+      "call": "mtimeMs",
+      "args": [
+        879037987,
+        0
+      ],
+      "expected": "879037987000"
+    },
+    {
+      "name": "the milliseconds of 2100706344 s and 953433955 ns",
+      "call": "mtimeMs",
+      "args": [
+        2100706344,
+        953433955
+      ],
+      "expected": "2100706344953.4338"
+    },
+    {
+      "name": "the milliseconds of 3388787310 s and 8935947 ns",
+      "call": "mtimeMs",
+      "args": [
+        3388787310,
+        8935947
+      ],
+      "expected": "3388787310008.936"
+    },
+    {
+      "name": "the milliseconds of 2907342668 s and 208732849 ns",
+      "call": "mtimeMs",
+      "args": [
+        2907342668,
+        208732849
+      ],
+      "expected": "2907342668208.733"
+    },
+    {
+      "name": "the milliseconds of 353821607 s and 985458232 ns",
+      "call": "mtimeMs",
+      "args": [
+        353821607,
+        985458232
+      ],
+      "expected": "353821607985.45825"
+    },
+    {
+      "name": "the milliseconds of 3443809062 s and 0 ns",
+      "call": "mtimeMs",
+      "args": [
+        3443809062,
+        0
+      ],
+      "expected": "3443809062000"
+    },
+    {
+      "name": "the milliseconds of 1937337993 s and 741317176 ns",
+      "call": "mtimeMs",
+      "args": [
+        1937337993,
+        741317176
+      ],
+      "expected": "1937337993741.3171"
+    },
+    {
+      "name": "the milliseconds of 226958152 s and 452374348 ns",
+      "call": "mtimeMs",
+      "args": [
+        226958152,
+        452374348
+      ],
+      "expected": "226958152452.37436"
+    },
+    {
+      "name": "the milliseconds of 2687940699 s and 985585907 ns",
+      "call": "mtimeMs",
+      "args": [
+        2687940699,
+        985585907
+      ],
+      "expected": "2687940699985.586"
+    },
+    {
+      "name": "the milliseconds of 873757910 s and 845939127 ns",
+      "call": "mtimeMs",
+      "args": [
+        873757910,
+        845939127
+      ],
+      "expected": "873757910845.9391"
+    },
+    {
+      "name": "the milliseconds of 944313094 s and 0 ns",
+      "call": "mtimeMs",
+      "args": [
+        944313094,
+        0
+      ],
+      "expected": "944313094000"
+    },
+    {
+      "name": "the milliseconds of 782642230 s and 783121935 ns",
+      "call": "mtimeMs",
+      "args": [
+        782642230,
+        783121935
+      ],
+      "expected": "782642230783.122"
+    },
+    {
+      "name": "the milliseconds of 644881449 s and 715284442 ns",
+      "call": "mtimeMs",
+      "args": [
+        644881449,
+        715284442
+      ],
+      "expected": "644881449715.2844"
+    },
+    {
+      "name": "the milliseconds of 1523397756 s and 508671928 ns",
+      "call": "mtimeMs",
+      "args": [
+        1523397756,
+        508671928
+      ],
+      "expected": "1523397756508.6719"
+    },
+    {
+      "name": "the milliseconds of 3881019910 s and 765092580 ns",
+      "call": "mtimeMs",
+      "args": [
+        3881019910,
+        765092580
+      ],
+      "expected": "3881019910765.093"
+    },
+    {
+      "name": "the milliseconds of 3671084800 s and 0 ns",
+      "call": "mtimeMs",
+      "args": [
+        3671084800,
+        0
+      ],
+      "expected": "3671084800000"
+    },
+    {
+      "name": "the milliseconds of 3745686771 s and 645744669 ns",
+      "call": "mtimeMs",
+      "args": [
+        3745686771,
+        645744669
+      ],
+      "expected": "3745686771645.7446"
+    },
+    {
+      "name": "the milliseconds of 3329520141 s and 708600214 ns",
+      "call": "mtimeMs",
+      "args": [
+        3329520141,
+        708600214
+      ],
+      "expected": "3329520141708.6"
+    },
+    {
+      "name": "the milliseconds of 891172520 s and 310854012 ns",
+      "call": "mtimeMs",
+      "args": [
+        891172520,
+        310854012
+      ],
+      "expected": "891172520310.854"
+    }
+  ]
+}
