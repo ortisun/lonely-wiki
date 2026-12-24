@@ -1,0 +1,2626 @@
+{
+  "about": "The folder that a person follows, as the wiki keeps it, and its key: folderOf of apps/server/src/notices.ts and folder_of of crates/server/src/notices.rs. Written by apps/server/test/fixtures.test.ts.",
+  "cases": [
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"/\"",
+      "call": "folderOf",
+      "args": [
+        "/"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"///\"",
+      "call": "folderOf",
+      "args": [
+        "///"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"concepts\"",
+      "call": "folderOf",
+      "args": [
+        "concepts"
+      ],
+      "expected": {
+        "folder": "concepts/",
+        "key": "concepts/"
+      }
+    },
+    {
+      "name": "the folder \"concepts/\"",
+      "call": "folderOf",
+      "args": [
+        "concepts/"
+      ],
+      "expected": {
+        "folder": "concepts/",
+        "key": "concepts/"
+      }
+    },
+    {
+      "name": "the folder \" /Concepts// \"",
+      "call": "folderOf",
+      "args": [
+        " /Concepts// "
+      ],
+      "expected": {
+        "folder": "Concepts/",
+        "key": "concepts/"
+      }
+    },
+    {
+      "name": "the folder \"a/b/c/\"",
+      "call": "folderOf",
+      "args": [
+        "a/b/c/"
+      ],
+      "expected": {
+        "folder": "a/b/c/",
+        "key": "a/b/c/"
+      }
+    },
+    {
+      "name": "the folder \"//a//b//\"",
+      "call": "folderOf",
+      "args": [
+        "//a//b//"
+      ],
+      "expected": {
+        "folder": "a//b/",
+        "key": "a//b/"
+      }
+    },
+    {
+      "name": "the folder \"/ a /\"",
+      "call": "folderOf",
+      "args": [
+        "/ a /"
+      ],
+      "expected": {
+        "folder": " a /",
+        "key": " a /"
+      }
+    },
+    {
+      "name": "the folder \"a\\\\b\"",
+      "call": "folderOf",
+      "args": [
+        "a\\b"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`a\\b` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"a\\u0000b\"",
+      "call": "folderOf",
+      "args": [
+        "a\u0000b"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`a\u0000b` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"Ação e reação/\"",
+      "call": "folderOf",
+      "args": [
+        "Ação e reação/"
+      ],
+      "expected": {
+        "folder": "Ação e reação/",
+        "key": "acao e reacao/"
+      }
+    },
+    {
+      "name": "the folder \" people \"",
+      "call": "folderOf",
+      "args": [
+        " people "
+      ],
+      "expected": {
+        "folder": "people/",
+        "key": "people/"
+      }
+    },
+    {
+      "name": "the folder \"\\n\"",
+      "call": "folderOf",
+      "args": [
+        "\n"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"a\\tb\"",
+      "call": "folderOf",
+      "args": [
+        "a\tb"
+      ],
+      "expected": {
+        "folder": "a\tb/",
+        "key": "a\tb/"
+      }
+    },
+    {
+      "name": "the folder \"..\"",
+      "call": "folderOf",
+      "args": [
+        ".."
+      ],
+      "expected": {
+        "folder": "../",
+        "key": "../"
+      }
+    },
+    {
+      "name": "the folder \"./x\"",
+      "call": "folderOf",
+      "args": [
+        "./x"
+      ],
+      "expected": {
+        "folder": "./x/",
+        "key": "./x/"
+      }
+    },
+    {
+      "name": "the folder \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\"",
+      "call": "folderOf",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "expected": {
+        "folder": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/",
+        "key": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/"
+      }
+    },
+    {
+      "name": "the folder \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\"",
+      "call": "folderOf",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \" /xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\"",
+      "call": "folderOf",
+      "args": [
+        " /xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/ "
+      ],
+      "expected": {
+        "folder": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/",
+        "key": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/"
+      }
+    },
+    {
+      "name": "the folder \"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…\"",
+      "call": "folderOf",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      ],
+      "expected": {
+        "folder": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀/",
+        "key": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀/"
+      }
+    },
+    {
+      "name": "the folder \"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…\"",
+      "call": "folderOf",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"éééééééééééééééééééééééééééééééééééééééé…\"",
+      "call": "folderOf",
+      "args": [
+        "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé/"
+      ],
+      "expected": {
+        "folder": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé/",
+        "key": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/"
+      }
+    },
+    {
+      "name": "the folder \"İstanbul/Ǆ\"",
+      "call": "folderOf",
+      "args": [
+        "İstanbul/Ǆ"
+      ],
+      "expected": {
+        "folder": "İstanbul/Ǆ/",
+        "key": "istanbul/ǆ/"
+      }
+    },
+    {
+      "name": "the folder \"ﬁles/STRASSE/straße\"",
+      "call": "folderOf",
+      "args": [
+        "ﬁles/STRASSE/straße"
+      ],
+      "expected": {
+        "folder": "ﬁles/STRASSE/straße/",
+        "key": "ﬁles/strasse/straße/"
+      }
+    },
+    {
+      "name": "the folder \"\\u0000conceptsa\\\\//B\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000conceptsa\\//B"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000conceptsa\\//B` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"Regras😀/concepts_\\\\\\ta\"",
+      "call": "folderOf",
+      "args": [
+        "Regras😀/concepts_\\\ta"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`Regras😀/concepts_\\\ta` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"concepts\\u0000/\\u0000Regrasconcepts\"",
+      "call": "folderOf",
+      "args": [
+        "concepts\u0000/\u0000Regrasconcepts"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`concepts\u0000/\u0000Regrasconcepts` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \" 😀😀aÉÉ\\t\"",
+      "call": "folderOf",
+      "args": [
+        " 😀😀aÉÉ\t"
+      ],
+      "expected": {
+        "folder": "😀😀aÉÉ/",
+        "key": "😀😀aee/"
+      }
+    },
+    {
+      "name": "the folder \" \\t\"",
+      "call": "folderOf",
+      "args": [
+        " \t"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \" Regras\\u0000\\u0000/\"",
+      "call": "folderOf",
+      "args": [
+        " Regras\u0000\u0000/"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "` Regras\u0000\u0000/` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"//B\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "//B\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`//B\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"a.\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "a.\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`a.\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"😀Regras-//ç concepts \"",
+      "call": "folderOf",
+      "args": [
+        "😀Regras-//ç concepts "
+      ],
+      "expected": {
+        "folder": "😀Regras-//ç concepts/",
+        "key": "😀regras-//c concepts/"
+      }
+    },
+    {
+      "name": "the folder \" Regras\\\\\\u0000Regrasß.\"",
+      "call": "folderOf",
+      "args": [
+        " Regras\\\u0000Regrasß."
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "` Regras\\\u0000Regrasß.` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\u0000 concepts\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000 concepts"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000 concepts` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"RegrasBß\"",
+      "call": "folderOf",
+      "args": [
+        "RegrasBß"
+      ],
+      "expected": {
+        "folder": "RegrasBß/",
+        "key": "regrasbß/"
+      }
+    },
+    {
+      "name": "the folder \"\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"ß...\"",
+      "call": "folderOf",
+      "args": [
+        "ß..."
+      ],
+      "expected": {
+        "folder": "ß.../",
+        "key": "ß.../"
+      }
+    },
+    {
+      "name": "the folder \"ç_\"",
+      "call": "folderOf",
+      "args": [
+        "ç_"
+      ],
+      "expected": {
+        "folder": "ç_/",
+        "key": "c_/"
+      }
+    },
+    {
+      "name": "the folder \"--_É\"",
+      "call": "folderOf",
+      "args": [
+        "--_É"
+      ],
+      "expected": {
+        "folder": "--_É/",
+        "key": "--_e/"
+      }
+    },
+    {
+      "name": "the folder \"\\u0000..Regras\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000..Regras"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000..Regras` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"ç/Éß//\"",
+      "call": "folderOf",
+      "args": [
+        "ç/Éß//"
+      ],
+      "expected": {
+        "folder": "ç/Éß/",
+        "key": "c/eß/"
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"_\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "_\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`_\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"BB\\t\"",
+      "call": "folderOf",
+      "args": [
+        "BB\t"
+      ],
+      "expected": {
+        "folder": "BB/",
+        "key": "bb/"
+      }
+    },
+    {
+      "name": "the folder \"_.\\\\ß\"",
+      "call": "folderOf",
+      "args": [
+        "_.\\ß"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`_.\\ß` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \".//ß\\ta\"",
+      "call": "folderOf",
+      "args": [
+        ".//ß\ta"
+      ],
+      "expected": {
+        "folder": ".//ß\ta/",
+        "key": ".//ß\ta/"
+      }
+    },
+    {
+      "name": "the folder \"É\\u0000.\\t\\\\ \"",
+      "call": "folderOf",
+      "args": [
+        "É\u0000.\t\\ "
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`É\u0000.\t\\ ` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"_\"",
+      "call": "folderOf",
+      "args": [
+        "_"
+      ],
+      "expected": {
+        "folder": "_/",
+        "key": "_/"
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"😀 \\u0000concepts.\"",
+      "call": "folderOf",
+      "args": [
+        "😀 \u0000concepts."
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`😀 \u0000concepts.` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \" _\"",
+      "call": "folderOf",
+      "args": [
+        " _"
+      ],
+      "expected": {
+        "folder": "_/",
+        "key": "_/"
+      }
+    },
+    {
+      "name": "the folder \"ß\"",
+      "call": "folderOf",
+      "args": [
+        "ß"
+      ],
+      "expected": {
+        "folder": "ß/",
+        "key": "ß/"
+      }
+    },
+    {
+      "name": "the folder \"\\\\//. ç_//_\"",
+      "call": "folderOf",
+      "args": [
+        "\\//. ç_//_"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\//. ç_//_` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"concepts/B-ç.\"",
+      "call": "folderOf",
+      "args": [
+        "concepts/B-ç."
+      ],
+      "expected": {
+        "folder": "concepts/B-ç./",
+        "key": "concepts/b-c./"
+      }
+    },
+    {
+      "name": "the folder \"😀 Bconcepts/Ba\"",
+      "call": "folderOf",
+      "args": [
+        "😀 Bconcepts/Ba"
+      ],
+      "expected": {
+        "folder": "😀 Bconcepts/Ba/",
+        "key": "😀 bconcepts/ba/"
+      }
+    },
+    {
+      "name": "the folder \"Regras\"",
+      "call": "folderOf",
+      "args": [
+        "Regras"
+      ],
+      "expected": {
+        "folder": "Regras/",
+        "key": "regras/"
+      }
+    },
+    {
+      "name": "the folder \"😀\"",
+      "call": "folderOf",
+      "args": [
+        "😀"
+      ],
+      "expected": {
+        "folder": "😀/",
+        "key": "😀/"
+      }
+    },
+    {
+      "name": "the folder \"Regras-///\"",
+      "call": "folderOf",
+      "args": [
+        "Regras-///"
+      ],
+      "expected": {
+        "folder": "Regras-/",
+        "key": "regras-/"
+      }
+    },
+    {
+      "name": "the folder \"/\"",
+      "call": "folderOf",
+      "args": [
+        "/"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"-\\\\B\"",
+      "call": "folderOf",
+      "args": [
+        "-\\B"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`-\\B` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \".\"",
+      "call": "folderOf",
+      "args": [
+        "."
+      ],
+      "expected": {
+        "folder": "./",
+        "key": "./"
+      }
+    },
+    {
+      "name": "the folder \" -concepts.çconcepts\"",
+      "call": "folderOf",
+      "args": [
+        " -concepts.çconcepts"
+      ],
+      "expected": {
+        "folder": "-concepts.çconcepts/",
+        "key": "-concepts.cconcepts/"
+      }
+    },
+    {
+      "name": "the folder \"concepts \"",
+      "call": "folderOf",
+      "args": [
+        "concepts "
+      ],
+      "expected": {
+        "folder": "concepts/",
+        "key": "concepts/"
+      }
+    },
+    {
+      "name": "the folder \"/\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "/\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`/\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"É\\u0000//a \"",
+      "call": "folderOf",
+      "args": [
+        "É\u0000//a "
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`É\u0000//a ` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \" /\"",
+      "call": "folderOf",
+      "args": [
+        " /"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"_😀É\\u0000_É\"",
+      "call": "folderOf",
+      "args": [
+        "_😀É\u0000_É"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`_😀É\u0000_É` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"É  //\"",
+      "call": "folderOf",
+      "args": [
+        "É  //"
+      ],
+      "expected": {
+        "folder": "É  /",
+        "key": "e  /"
+      }
+    },
+    {
+      "name": "the folder \"B\"",
+      "call": "folderOf",
+      "args": [
+        "B"
+      ],
+      "expected": {
+        "folder": "B/",
+        "key": "b/"
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"-\\t ß\"",
+      "call": "folderOf",
+      "args": [
+        "-\t ß"
+      ],
+      "expected": {
+        "folder": "-\t ß/",
+        "key": "-\t ß/"
+      }
+    },
+    {
+      "name": "the folder \"😀Regras\\t\"",
+      "call": "folderOf",
+      "args": [
+        "😀Regras\t"
+      ],
+      "expected": {
+        "folder": "😀Regras/",
+        "key": "😀regras/"
+      }
+    },
+    {
+      "name": "the folder \"-aa\\tconceptsa\"",
+      "call": "folderOf",
+      "args": [
+        "-aa\tconceptsa"
+      ],
+      "expected": {
+        "folder": "-aa\tconceptsa/",
+        "key": "-aa\tconceptsa/"
+      }
+    },
+    {
+      "name": "the folder \"B\"",
+      "call": "folderOf",
+      "args": [
+        "B"
+      ],
+      "expected": {
+        "folder": "B/",
+        "key": "b/"
+      }
+    },
+    {
+      "name": "the folder \"_ßß/a_B//\"",
+      "call": "folderOf",
+      "args": [
+        "_ßß/a_B//"
+      ],
+      "expected": {
+        "folder": "_ßß/a_B/",
+        "key": "_ßß/a_b/"
+      }
+    },
+    {
+      "name": "the folder \"😀aa\"",
+      "call": "folderOf",
+      "args": [
+        "😀aa"
+      ],
+      "expected": {
+        "folder": "😀aa/",
+        "key": "😀aa/"
+      }
+    },
+    {
+      "name": "the folder \"conceptsÉÉ\\u0000- É.\"",
+      "call": "folderOf",
+      "args": [
+        "conceptsÉÉ\u0000- É."
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`conceptsÉÉ\u0000- É.` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"//ç\"",
+      "call": "folderOf",
+      "args": [
+        "//ç"
+      ],
+      "expected": {
+        "folder": "ç/",
+        "key": "c/"
+      }
+    },
+    {
+      "name": "the folder \"/\\t a a\"",
+      "call": "folderOf",
+      "args": [
+        "/\t a a"
+      ],
+      "expected": {
+        "folder": "\t a a/",
+        "key": "\t a a/"
+      }
+    },
+    {
+      "name": "the folder \"\\t/\"",
+      "call": "folderOf",
+      "args": [
+        "\t/"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"conceptsßB\"",
+      "call": "folderOf",
+      "args": [
+        "conceptsßB"
+      ],
+      "expected": {
+        "folder": "conceptsßB/",
+        "key": "conceptsßb/"
+      }
+    },
+    {
+      "name": "the folder \"a\\t.conceptsB\\\\concepts\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "a\t.conceptsB\\concepts\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`a\t.conceptsB\\concepts\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"//aÉß\"",
+      "call": "folderOf",
+      "args": [
+        "//aÉß"
+      ],
+      "expected": {
+        "folder": "aÉß/",
+        "key": "aeß/"
+      }
+    },
+    {
+      "name": "the folder \"_concepts//\"",
+      "call": "folderOf",
+      "args": [
+        "_concepts//"
+      ],
+      "expected": {
+        "folder": "_concepts/",
+        "key": "_concepts/"
+      }
+    },
+    {
+      "name": "the folder \"/ \"",
+      "call": "folderOf",
+      "args": [
+        "/ "
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"ç\\u0000ç//\"",
+      "call": "folderOf",
+      "args": [
+        "ç\u0000ç//"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`ç\u0000ç//` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"ß/a \"",
+      "call": "folderOf",
+      "args": [
+        "ß/a "
+      ],
+      "expected": {
+        "folder": "ß/a/",
+        "key": "ß/a/"
+      }
+    },
+    {
+      "name": "the folder \"Regras\"",
+      "call": "folderOf",
+      "args": [
+        "Regras"
+      ],
+      "expected": {
+        "folder": "Regras/",
+        "key": "regras/"
+      }
+    },
+    {
+      "name": "the folder \"ç\"",
+      "call": "folderOf",
+      "args": [
+        "ç"
+      ],
+      "expected": {
+        "folder": "ç/",
+        "key": "c/"
+      }
+    },
+    {
+      "name": "the folder \"-//😀😀 \\\\.\"",
+      "call": "folderOf",
+      "args": [
+        "-//😀😀 \\."
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`-//😀😀 \\.` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"concepts.-Regras-\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "concepts.-Regras-\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`concepts.-Regras-\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"/B\\t B\"",
+      "call": "folderOf",
+      "args": [
+        "/B\t B"
+      ],
+      "expected": {
+        "folder": "B\t B/",
+        "key": "b\t b/"
+      }
+    },
+    {
+      "name": "the folder \"\\tß/ç/ç\"",
+      "call": "folderOf",
+      "args": [
+        "\tß/ç/ç"
+      ],
+      "expected": {
+        "folder": "ß/ç/ç/",
+        "key": "ß/c/c/"
+      }
+    },
+    {
+      "name": "the folder \"ç ßconceptsB-_\"",
+      "call": "folderOf",
+      "args": [
+        "ç ßconceptsB-_"
+      ],
+      "expected": {
+        "folder": "ç ßconceptsB-_/",
+        "key": "c ßconceptsb-_/"
+      }
+    },
+    {
+      "name": "the folder \"ßconcepts//ß\"",
+      "call": "folderOf",
+      "args": [
+        "ßconcepts//ß"
+      ],
+      "expected": {
+        "folder": "ßconcepts//ß/",
+        "key": "ßconcepts//ß/"
+      }
+    },
+    {
+      "name": "the folder \"\\t_\"",
+      "call": "folderOf",
+      "args": [
+        "\t_"
+      ],
+      "expected": {
+        "folder": "_/",
+        "key": "_/"
+      }
+    },
+    {
+      "name": "the folder \"RegrasÉconcepts .É\"",
+      "call": "folderOf",
+      "args": [
+        "RegrasÉconcepts .É"
+      ],
+      "expected": {
+        "folder": "RegrasÉconcepts .É/",
+        "key": "regraseconcepts .e/"
+      }
+    },
+    {
+      "name": "the folder \"B.-\\t/\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "B.-\t/\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`B.-\t/\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"//\\t/\"",
+      "call": "folderOf",
+      "args": [
+        "//\t/"
+      ],
+      "expected": {
+        "folder": "\t/",
+        "key": "\t/"
+      }
+    },
+    {
+      "name": "the folder \"ç\"",
+      "call": "folderOf",
+      "args": [
+        "ç"
+      ],
+      "expected": {
+        "folder": "ç/",
+        "key": "c/"
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"ç//a\\u0000//concepts\"",
+      "call": "folderOf",
+      "args": [
+        "ç//a\u0000//concepts"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`ç//a\u0000//concepts` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \" -Regras\"",
+      "call": "folderOf",
+      "args": [
+        " -Regras"
+      ],
+      "expected": {
+        "folder": "-Regras/",
+        "key": "-regras/"
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"😀😀É.RegrasB\"",
+      "call": "folderOf",
+      "args": [
+        "😀😀É.RegrasB"
+      ],
+      "expected": {
+        "folder": "😀😀É.RegrasB/",
+        "key": "😀😀e.regrasb/"
+      }
+    },
+    {
+      "name": "the folder \"ß_/ç\"",
+      "call": "folderOf",
+      "args": [
+        "ß_/ç"
+      ],
+      "expected": {
+        "folder": "ß_/ç/",
+        "key": "ß_/c/"
+      }
+    },
+    {
+      "name": "the folder \"-- //_  //\"",
+      "call": "folderOf",
+      "args": [
+        "-- //_  //"
+      ],
+      "expected": {
+        "folder": "-- //_  /",
+        "key": "-- //_  /"
+      }
+    },
+    {
+      "name": "the folder \"ß/BRegras\\\\ 😀\"",
+      "call": "folderOf",
+      "args": [
+        "ß/BRegras\\ 😀"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`ß/BRegras\\ 😀` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\\\Bç\\\\.\"",
+      "call": "folderOf",
+      "args": [
+        "\\Bç\\."
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\Bç\\.` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"É\"",
+      "call": "folderOf",
+      "args": [
+        "É"
+      ],
+      "expected": {
+        "folder": "É/",
+        "key": "e/"
+      }
+    },
+    {
+      "name": "the folder \"concepts\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "concepts\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`concepts\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"//\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "//\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`//\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"/B-concepts\"",
+      "call": "folderOf",
+      "args": [
+        "/B-concepts"
+      ],
+      "expected": {
+        "folder": "B-concepts/",
+        "key": "b-concepts/"
+      }
+    },
+    {
+      "name": "the folder \"//\\u0000a-\"",
+      "call": "folderOf",
+      "args": [
+        "//\u0000a-"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`//\u0000a-` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"ß   _\"",
+      "call": "folderOf",
+      "args": [
+        "ß   _"
+      ],
+      "expected": {
+        "folder": "ß   _/",
+        "key": "ß   _/"
+      }
+    },
+    {
+      "name": "the folder \"/Regras😀 B\"",
+      "call": "folderOf",
+      "args": [
+        "/Regras😀 B"
+      ],
+      "expected": {
+        "folder": "Regras😀 B/",
+        "key": "regras😀 b/"
+      }
+    },
+    {
+      "name": "the folder \"\\\\\\u0000a\\tßÉB\"",
+      "call": "folderOf",
+      "args": [
+        "\\\u0000a\tßÉB"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\\u0000a\tßÉB` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\u0000.\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000."
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000.` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \".\\u0000ÉRegras\"",
+      "call": "folderOf",
+      "args": [
+        ".\u0000ÉRegras"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`.\u0000ÉRegras` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\\\ß/\"",
+      "call": "folderOf",
+      "args": [
+        "\\ß/"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\ß/` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"-\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "-\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`-\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"//ß\"",
+      "call": "folderOf",
+      "args": [
+        "//ß"
+      ],
+      "expected": {
+        "folder": "ß/",
+        "key": "ß/"
+      }
+    },
+    {
+      "name": "the folder \"\\t--\"",
+      "call": "folderOf",
+      "args": [
+        "\t--"
+      ],
+      "expected": {
+        "folder": "--/",
+        "key": "--/"
+      }
+    },
+    {
+      "name": "the folder \"a-ç\"",
+      "call": "folderOf",
+      "args": [
+        "a-ç"
+      ],
+      "expected": {
+        "folder": "a-ç/",
+        "key": "a-c/"
+      }
+    },
+    {
+      "name": "the folder \"/😀-É\"",
+      "call": "folderOf",
+      "args": [
+        "/😀-É"
+      ],
+      "expected": {
+        "folder": "😀-É/",
+        "key": "😀-e/"
+      }
+    },
+    {
+      "name": "the folder \"a//ß\"",
+      "call": "folderOf",
+      "args": [
+        "a//ß"
+      ],
+      "expected": {
+        "folder": "a//ß/",
+        "key": "a//ß/"
+      }
+    },
+    {
+      "name": "the folder \"\\\\\\u0000😀Regrasç_ \\t\"",
+      "call": "folderOf",
+      "args": [
+        "\\\u0000😀Regrasç_ \t"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\\u0000😀Regrasç_ \t` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"a_\\u0000-Regrasconcepts\"",
+      "call": "folderOf",
+      "args": [
+        "a_\u0000-Regrasconcepts"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`a_\u0000-Regrasconcepts` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"/ß.BaÉconcepts\"",
+      "call": "folderOf",
+      "args": [
+        "/ß.BaÉconcepts"
+      ],
+      "expected": {
+        "folder": "ß.BaÉconcepts/",
+        "key": "ß.baeconcepts/"
+      }
+    },
+    {
+      "name": "the folder \" _\\t\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        " _\t\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "` _\t\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"- \\t/\\tç\\t\"",
+      "call": "folderOf",
+      "args": [
+        "- \t/\tç\t"
+      ],
+      "expected": {
+        "folder": "- \t/\tç/",
+        "key": "- \t/\tc/"
+      }
+    },
+    {
+      "name": "the folder \"a😀\"",
+      "call": "folderOf",
+      "args": [
+        "a😀"
+      ],
+      "expected": {
+        "folder": "a😀/",
+        "key": "a😀/"
+      }
+    },
+    {
+      "name": "the folder \"Regras//\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "Regras//\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`Regras//\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \".\\t\\u0000// \"",
+      "call": "folderOf",
+      "args": [
+        ".\t\u0000// "
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`.\t\u0000// ` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"a\"",
+      "call": "folderOf",
+      "args": [
+        "a"
+      ],
+      "expected": {
+        "folder": "a/",
+        "key": "a/"
+      }
+    },
+    {
+      "name": "the folder \"ç\\u0000ççRegras \"",
+      "call": "folderOf",
+      "args": [
+        "ç\u0000ççRegras "
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`ç\u0000ççRegras ` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \" -B😀_\"",
+      "call": "folderOf",
+      "args": [
+        " -B😀_"
+      ],
+      "expected": {
+        "folder": "-B😀_/",
+        "key": "-b😀_/"
+      }
+    },
+    {
+      "name": "the folder \"//-😀\\\\ // Regras\"",
+      "call": "folderOf",
+      "args": [
+        "//-😀\\ // Regras"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`//-😀\\ // Regras` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"ß\"",
+      "call": "folderOf",
+      "args": [
+        "ß"
+      ],
+      "expected": {
+        "folder": "ß/",
+        "key": "ß/"
+      }
+    },
+    {
+      "name": "the folder \"  ß//a\"",
+      "call": "folderOf",
+      "args": [
+        "  ß//a"
+      ],
+      "expected": {
+        "folder": "ß//a/",
+        "key": "ß//a/"
+      }
+    },
+    {
+      "name": "the folder \"\\\\\\\\Éa\\tconcepts\"",
+      "call": "folderOf",
+      "args": [
+        "\\\\Éa\tconcepts"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\\\Éa\tconcepts` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\t-\"",
+      "call": "folderOf",
+      "args": [
+        "\t-"
+      ],
+      "expected": {
+        "folder": "-/",
+        "key": "-/"
+      }
+    },
+    {
+      "name": "the folder \"/\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "/\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`/\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\u0000\\t\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000\t"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000\t` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"😀\"",
+      "call": "folderOf",
+      "args": [
+        "😀"
+      ],
+      "expected": {
+        "folder": "😀/",
+        "key": "😀/"
+      }
+    },
+    {
+      "name": "the folder \"B\"",
+      "call": "folderOf",
+      "args": [
+        "B"
+      ],
+      "expected": {
+        "folder": "B/",
+        "key": "b/"
+      }
+    },
+    {
+      "name": "the folder \"\\t\\\\ aRegras\\u0000\\u0000/\"",
+      "call": "folderOf",
+      "args": [
+        "\t\\ aRegras\u0000\u0000/"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\t\\ aRegras\u0000\u0000/` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"//BRegras\"",
+      "call": "folderOf",
+      "args": [
+        "//BRegras"
+      ],
+      "expected": {
+        "folder": "BRegras/",
+        "key": "bregras/"
+      }
+    },
+    {
+      "name": "the folder \" ./ß😀Regras  \"",
+      "call": "folderOf",
+      "args": [
+        " ./ß😀Regras  "
+      ],
+      "expected": {
+        "folder": "./ß😀Regras/",
+        "key": "./ß😀regras/"
+      }
+    },
+    {
+      "name": "the folder \"..a_.Regras\"",
+      "call": "folderOf",
+      "args": [
+        "..a_.Regras"
+      ],
+      "expected": {
+        "folder": "..a_.Regras/",
+        "key": "..a_.regras/"
+      }
+    },
+    {
+      "name": "the folder \"concepts.- -\"",
+      "call": "folderOf",
+      "args": [
+        "concepts.- -"
+      ],
+      "expected": {
+        "folder": "concepts.- -/",
+        "key": "concepts.- -/"
+      }
+    },
+    {
+      "name": "the folder \"//\"",
+      "call": "folderOf",
+      "args": [
+        "//"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \" 😀\\u0000 BRegras.\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        " 😀\u0000 BRegras.\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "` 😀\u0000 BRegras.\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"Bßa 😀\\t\"",
+      "call": "folderOf",
+      "args": [
+        "Bßa 😀\t"
+      ],
+      "expected": {
+        "folder": "Bßa 😀/",
+        "key": "bßa 😀/"
+      }
+    },
+    {
+      "name": "the folder \"\\u0000ß 😀.ç\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000ß 😀.ç"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000ß 😀.ç` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"a-ç\"",
+      "call": "folderOf",
+      "args": [
+        "a-ç"
+      ],
+      "expected": {
+        "folder": "a-ç/",
+        "key": "a-c/"
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"ß\\t.\\t\"",
+      "call": "folderOf",
+      "args": [
+        "ß\t.\t"
+      ],
+      "expected": {
+        "folder": "ß\t./",
+        "key": "ß\t./"
+      }
+    },
+    {
+      "name": "the folder \".//\\tß.😀Regras\"",
+      "call": "folderOf",
+      "args": [
+        ".//\tß.😀Regras"
+      ],
+      "expected": {
+        "folder": ".//\tß.😀Regras/",
+        "key": ".//\tß.😀regras/"
+      }
+    },
+    {
+      "name": "the folder \"É\\t\\\\a\"",
+      "call": "folderOf",
+      "args": [
+        "É\t\\a"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`É\t\\a` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"_ß//\"",
+      "call": "folderOf",
+      "args": [
+        "_ß//"
+      ],
+      "expected": {
+        "folder": "_ß/",
+        "key": "_ß/"
+      }
+    },
+    {
+      "name": "the folder \"\\t-\"",
+      "call": "folderOf",
+      "args": [
+        "\t-"
+      ],
+      "expected": {
+        "folder": "-/",
+        "key": "-/"
+      }
+    },
+    {
+      "name": "the folder \"\\\\ Regras ß_\"",
+      "call": "folderOf",
+      "args": [
+        "\\ Regras ß_"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\ Regras ß_` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"Éconcepts/BB-\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "Éconcepts/BB-\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`Éconcepts/BB-\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"  É-\"",
+      "call": "folderOf",
+      "args": [
+        "  É-"
+      ],
+      "expected": {
+        "folder": "É-/",
+        "key": "e-/"
+      }
+    },
+    {
+      "name": "the folder \"concepts_/\"",
+      "call": "folderOf",
+      "args": [
+        "concepts_/"
+      ],
+      "expected": {
+        "folder": "concepts_/",
+        "key": "concepts_/"
+      }
+    },
+    {
+      "name": "the folder \"\\\\.\"",
+      "call": "folderOf",
+      "args": [
+        "\\."
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\.` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"_.concepts\"",
+      "call": "folderOf",
+      "args": [
+        "_.concepts"
+      ],
+      "expected": {
+        "folder": "_.concepts/",
+        "key": "_.concepts/"
+      }
+    },
+    {
+      "name": "the folder \"_\\u0000\\ta \\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "_\u0000\ta \u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`_\u0000\ta \u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\t \\\\\"",
+      "call": "folderOf",
+      "args": [
+        "\t \\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\t \\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"B// \"",
+      "call": "folderOf",
+      "args": [
+        "B// "
+      ],
+      "expected": {
+        "folder": "B/",
+        "key": "b/"
+      }
+    },
+    {
+      "name": "the folder \"-Regras😀Regrasconcepts ._\"",
+      "call": "folderOf",
+      "args": [
+        "-Regras😀Regrasconcepts ._"
+      ],
+      "expected": {
+        "folder": "-Regras😀Regrasconcepts ._/",
+        "key": "-regras😀regrasconcepts ._/"
+      }
+    },
+    {
+      "name": "the folder \"_\\\\a_-ç -\"",
+      "call": "folderOf",
+      "args": [
+        "_\\a_-ç -"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`_\\a_-ç -` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"É/\\\\\\\\_\"",
+      "call": "folderOf",
+      "args": [
+        "É/\\\\_"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`É/\\\\_` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"😀\"",
+      "call": "folderOf",
+      "args": [
+        "😀"
+      ],
+      "expected": {
+        "folder": "😀/",
+        "key": "😀/"
+      }
+    },
+    {
+      "name": "the folder \"\\\\.\\\\ÉßÉ\"",
+      "call": "folderOf",
+      "args": [
+        "\\.\\ÉßÉ"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\.\\ÉßÉ` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\tÉÉ\"",
+      "call": "folderOf",
+      "args": [
+        "\tÉÉ"
+      ],
+      "expected": {
+        "folder": "ÉÉ/",
+        "key": "ee/"
+      }
+    },
+    {
+      "name": "the folder \"_😀// Regras\\\\\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "_😀// Regras\\\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`_😀// Regras\\\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"Regras\\\\ ß\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "Regras\\ ß\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`Regras\\ ß\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \" Bß/-ç_\"",
+      "call": "folderOf",
+      "args": [
+        " Bß/-ç_"
+      ],
+      "expected": {
+        "folder": "Bß/-ç_/",
+        "key": "bß/-c_/"
+      }
+    },
+    {
+      "name": "the folder \" \\t\"",
+      "call": "folderOf",
+      "args": [
+        " \t"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"\\u0000ß-\\u0000Regras\\t\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000ß-\u0000Regras\t"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000ß-\u0000Regras\t` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"//conceptsç\\\\\\t\"",
+      "call": "folderOf",
+      "args": [
+        "//conceptsç\\\t"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`//conceptsç\\\t` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"-É //\"",
+      "call": "folderOf",
+      "args": [
+        "-É //"
+      ],
+      "expected": {
+        "folder": "-É /",
+        "key": "-e /"
+      }
+    },
+    {
+      "name": "the folder \"çconceptsß😀/\"",
+      "call": "folderOf",
+      "args": [
+        "çconceptsß😀/"
+      ],
+      "expected": {
+        "folder": "çconceptsß😀/",
+        "key": "cconceptsß😀/"
+      }
+    },
+    {
+      "name": "the folder \"- Regras_Éconcepts_\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "- Regras_Éconcepts_\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`- Regras_Éconcepts_\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"ç\\t\"",
+      "call": "folderOf",
+      "args": [
+        "ç\t"
+      ],
+      "expected": {
+        "folder": "ç/",
+        "key": "c/"
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"conceptsRegras\"",
+      "call": "folderOf",
+      "args": [
+        "conceptsRegras"
+      ],
+      "expected": {
+        "folder": "conceptsRegras/",
+        "key": "conceptsregras/"
+      }
+    },
+    {
+      "name": "the folder \".\"",
+      "call": "folderOf",
+      "args": [
+        "."
+      ],
+      "expected": {
+        "folder": "./",
+        "key": "./"
+      }
+    },
+    {
+      "name": "the folder \"/  Regras/\\t\\u0000\"",
+      "call": "folderOf",
+      "args": [
+        "/  Regras/\t\u0000"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`/  Regras/\t\u0000` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"\\t\"",
+      "call": "folderOf",
+      "args": [
+        "\t"
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"._///ßconceptsconcepts \"",
+      "call": "folderOf",
+      "args": [
+        "._///ßconceptsconcepts "
+      ],
+      "expected": {
+        "folder": "._///ßconceptsconcepts/",
+        "key": "._///ßconceptsconcepts/"
+      }
+    },
+    {
+      "name": "the folder \"- .\"",
+      "call": "folderOf",
+      "args": [
+        "- ."
+      ],
+      "expected": {
+        "folder": "- ./",
+        "key": "- ./"
+      }
+    },
+    {
+      "name": "the folder \"..Regras\"",
+      "call": "folderOf",
+      "args": [
+        "..Regras"
+      ],
+      "expected": {
+        "folder": "..Regras/",
+        "key": "..regras/"
+      }
+    },
+    {
+      "name": "the folder \"Regras//a-\"",
+      "call": "folderOf",
+      "args": [
+        "Regras//a-"
+      ],
+      "expected": {
+        "folder": "Regras//a-/",
+        "key": "regras//a-/"
+      }
+    },
+    {
+      "name": "the folder \" \\\\\\\\\\tÉ\\t\"",
+      "call": "folderOf",
+      "args": [
+        " \\\\\tÉ\t"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "` \\\\\tÉ\t` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"RegrasÉconcepts//Regras\"",
+      "call": "folderOf",
+      "args": [
+        "RegrasÉconcepts//Regras"
+      ],
+      "expected": {
+        "folder": "RegrasÉconcepts//Regras/",
+        "key": "regraseconcepts//regras/"
+      }
+    },
+    {
+      "name": "the folder \".//\\t//\"",
+      "call": "folderOf",
+      "args": [
+        ".//\t//"
+      ],
+      "expected": {
+        "folder": ".//\t/",
+        "key": ".//\t/"
+      }
+    },
+    {
+      "name": "the folder \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"-\"",
+      "call": "folderOf",
+      "args": [
+        "-"
+      ],
+      "expected": {
+        "folder": "-/",
+        "key": "-/"
+      }
+    },
+    {
+      "name": "the folder \"_\"",
+      "call": "folderOf",
+      "args": [
+        "_"
+      ],
+      "expected": {
+        "folder": "_/",
+        "key": "_/"
+      }
+    },
+    {
+      "name": "the folder \" \"",
+      "call": "folderOf",
+      "args": [
+        " "
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"\\\\concepts\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "\\concepts\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\concepts\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"ç\\t/. -_\"",
+      "call": "folderOf",
+      "args": [
+        "ç\t/. -_"
+      ],
+      "expected": {
+        "folder": "ç\t/. -_/",
+        "key": "c\t/. -_/"
+      }
+    },
+    {
+      "name": "the folder \" \"",
+      "call": "folderOf",
+      "args": [
+        " "
+      ],
+      "expected": {
+        "folder": "",
+        "key": ""
+      }
+    },
+    {
+      "name": "the folder \"./ \"",
+      "call": "folderOf",
+      "args": [
+        "./ "
+      ],
+      "expected": {
+        "folder": "./",
+        "key": "./"
+      }
+    },
+    {
+      "name": "the folder \"\\u0000B\\\\ß-.ç\\\\\"",
+      "call": "folderOf",
+      "args": [
+        "\u0000B\\ß-.ç\\"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\u0000B\\ß-.ç\\` is not a folder of the wiki."
+        ]
+      }
+    },
+    {
+      "name": "the folder \"/Éßconcepts\"",
+      "call": "folderOf",
+      "args": [
+        "/Éßconcepts"
+      ],
+      "expected": {
+        "folder": "Éßconcepts/",
+        "key": "eßconcepts/"
+      }
+    },
+    {
+      "name": "the folder \"Regras BÉ_\"",
+      "call": "folderOf",
+      "args": [
+        "Regras BÉ_"
+      ],
+      "expected": {
+        "folder": "Regras BÉ_/",
+        "key": "regras be_/"
+      }
+    },
+    {
+      "name": "the folder \"\\\\B\\u0000 B\"",
+      "call": "folderOf",
+      "args": [
+        "\\B\u0000 B"
+      ],
+      "expected": {
+        "refused": [
+          400,
+          "`\\B\u0000 B` is not a folder of the wiki."
+        ]
+      }
+    }
+  ]
+}

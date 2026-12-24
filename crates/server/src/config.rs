@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use crate::principals::Role;
 
 /// An identity provider for people to sign in with.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Oidc {
     /// `OIDC_ISSUER`.
     pub issuer: String,
@@ -25,7 +25,7 @@ pub struct Oidc {
 }
 
 /// The model for the search by meaning.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Embeddings {
     /// `EMBEDDINGS_URL`.
     pub url: String,
@@ -36,7 +36,7 @@ pub struct Embeddings {
 }
 
 /// The server that sends the email of the wiki.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Mail {
     /// `SMTP_URL`, such as `smtps://user:password@mail.example.com`.
     pub url: String,
@@ -48,7 +48,7 @@ pub struct Mail {
 }
 
 /// A bucket for the bytes of images and files, of S3 or of a service that speaks its language.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Files {
     /// `FILES_URL`: the address that reaches the bucket.
     pub url: String,
@@ -61,7 +61,7 @@ pub struct Files {
 }
 
 /// Everything the installation says.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Config {
     /// `PORT`, or 4780.
     pub port: u16,
@@ -101,6 +101,85 @@ pub struct Config {
     pub web: PathBuf,
     /// `WIKI_OWNER`: the name of the owner that the first run makes, or `owner`.
     pub owner: String,
+}
+
+/// What stands for a secret wherever the configuration is written out, so that a log or the
+/// message of an error never holds a password.
+const HIDDEN: &str = "<hidden>";
+
+/// A secret that may be absent, as it is written out: that it is there, never what it is.
+fn hidden(secret: Option<&String>) -> Option<&'static str> {
+    secret.map(|_| HIDDEN)
+}
+
+impl std::fmt::Debug for Oidc {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Oidc")
+            .field("issuer", &self.issuer)
+            .field("client_id", &self.client_id)
+            .field("client_secret", &hidden(self.client_secret.as_ref()))
+            .field("role", &self.role)
+            .field("trust_email", &self.trust_email)
+            .field("wiki", &self.wiki)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for Embeddings {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Embeddings")
+            .field("url", &self.url)
+            .field("model", &self.model)
+            .field("key", &hidden(self.key.as_ref()))
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for Mail {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // The address of the server of email holds its password.
+        formatter.debug_struct("Mail").field("url", &HIDDEN).field("from", &self.from).field("wait", &self.wait).finish()
+    }
+}
+
+impl std::fmt::Debug for Files {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Files")
+            .field("url", &self.url)
+            .field("region", &self.region)
+            .field("key_id", &self.key_id)
+            .field("secret", &HIDDEN)
+            .finish()
+    }
+}
+
+impl std::fmt::Debug for Config {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Config")
+            .field("port", &self.port)
+            .field("host", &self.host)
+            .field("address", &self.address)
+            .field("oidc", &self.oidc)
+            // The address of the database holds its password.
+            .field("database_url", &hidden(self.database_url.as_ref()))
+            .field("data", &self.data)
+            .field("lonely_chart", &self.lonely_chart)
+            .field("sources", &self.sources)
+            .field("mirror", &self.mirror)
+            .field("mirror_push", &self.mirror_push)
+            .field("embeddings", &self.embeddings)
+            .field("drawio", &self.drawio)
+            .field("mail", &self.mail)
+            .field("files", &self.files)
+            .field("popular", &self.popular)
+            .field("web", &self.web)
+            .field("owner", &self.owner)
+            .finish()
+    }
 }
 
 /// The folder that the server is started in, which is the root of the repository when it is
@@ -216,6 +295,31 @@ mod tests {
         assert_eq!((config.sources, config.mirror_push, config.popular, config.owner.as_str()), (false, false, 3, "owner"));
         assert!(config.web.ends_with("apps/web/dist"));
         assert!(config.data.ends_with("data"));
+    }
+
+    #[test]
+    fn writes_no_secret_when_it_is_written_out() {
+        let all = config(&[
+            ("DATABASE_URL", "postgres://wiki:database-password@db/wiki"),
+            ("OIDC_ISSUER", "https://id.test"),
+            ("OIDC_CLIENT_ID", "wiki"),
+            ("OIDC_CLIENT_SECRET", "provider-secret"),
+            ("SMTP_URL", "smtps://user:mail-password@mail.test"),
+            ("MAIL_FROM", "wiki@x.test"),
+            ("FILES_URL", "https://s3.test"),
+            ("FILES_KEY_ID", "k"),
+            ("FILES_SECRET", "bucket-secret"),
+            ("EMBEDDINGS_URL", "https://e.test"),
+            ("EMBEDDINGS_MODEL", "m"),
+            ("EMBEDDINGS_KEY", "model-key"),
+        ]);
+        assert!(all.oidc.is_some() && all.mail.is_some() && all.files.is_some() && all.embeddings.is_some());
+        let written = format!("{all:?} {all:#?} {:?} {:?} {:?} {:?}", all.oidc, all.mail, all.files, all.embeddings);
+        for secret in ["database-password", "provider-secret", "mail-password", "bucket-secret", "model-key"] {
+            assert!(!written.contains(secret), "{secret} is written out");
+        }
+        // What is not a secret is still there to read.
+        assert!(written.contains("https://id.test") && written.contains("wiki@x.test") && written.contains(HIDDEN));
     }
 
     #[test]

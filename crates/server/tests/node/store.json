@@ -1,0 +1,328 @@
+{
+  "moment": "2026-12-24T12:34:56.789Z",
+  "key": "sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+  "signed": [
+    {
+      "options": {
+        "url": "https://account.r2.cloudflarestorage.com/wiki",
+        "region": "auto",
+        "keyId": "key-of-the-wiki",
+        "secret": "hush"
+      },
+      "name": "account.r2.cloudflarestorage.com/wiki",
+      "calls": [
+        {
+          "method": "PUT",
+          "url": "https://account.r2.cloudflarestorage.com/wiki/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=key-of-the-wiki/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=f1aa994e4010c74ed342da8adcb7add6199300963165eafb40dc7c980b14148a",
+            "content-type": "application/octet-stream",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://account.r2.cloudflarestorage.com/wiki/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=key-of-the-wiki/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=51f4d785b1b8afcbc0ec7eb5930339d7a826459a5b4ee0411c9b93b32a9e4a41",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        }
+      ]
+    },
+    {
+      "options": {
+        "url": "https://wiki.s3.eu-west-1.amazonaws.com",
+        "region": "eu-west-1",
+        "keyId": "AKIAIOSFODNN7EXAMPLE",
+        "secret": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+      },
+      "name": "wiki.s3.eu-west-1.amazonaws.com/",
+      "calls": [
+        {
+          "method": "PUT",
+          "url": "https://wiki.s3.eu-west-1.amazonaws.com/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20261224/eu-west-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=c71cb36d9b1e26dced3e1056cda8488f8e55d80d2c180021a5c3c0cb747035f2",
+            "content-type": "application/octet-stream",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://wiki.s3.eu-west-1.amazonaws.com/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20261224/eu-west-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=381c28cfd8f4b27c393f313987e606ce7bd88da5e67e8119d9309a9c2e74e4de",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        }
+      ]
+    },
+    {
+      "options": {
+        "url": "http://127.0.0.1:9000/wiki/files///",
+        "region": "us-east-1",
+        "keyId": "minio",
+        "secret": "minio secret with spaces"
+      },
+      "name": "127.0.0.1:9000/wiki/files",
+      "calls": [
+        {
+          "method": "PUT",
+          "url": "http://127.0.0.1:9000/wiki/files/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=minio/20261224/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=44ae1b2cc7522c64849744fb6026e7f40ec2dd228b5e6e1f20117deca171b461",
+            "content-type": "application/octet-stream",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "http://127.0.0.1:9000/wiki/files/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=minio/20261224/us-east-1/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=64ba66f44042f7f6b9d5f7f9460e96a540690419b695ee08cf37c8c6b73f0be8",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        }
+      ]
+    },
+    {
+      "options": {
+        "url": "https://S3.Example.com:8443/My Bucket/a+b/ç(1)*!'~",
+        "region": "auto",
+        "keyId": "k/e=y",
+        "secret": "s€cret"
+      },
+      "name": "s3.example.com:8443/My%20Bucket/a+b/%C3%A7(1)*!'~",
+      "calls": [
+        {
+          "method": "PUT",
+          "url": "https://s3.example.com:8443/My%20Bucket/a+b/%C3%A7(1)*!'~/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/e=y/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=f6f84c2d7688e78f46a53c490701c70f6dcc5f3ee2eb0cf49ca7f761ccb94ad2",
+            "content-type": "application/octet-stream",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://s3.example.com:8443/My%20Bucket/a+b/%C3%A7(1)*!'~/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/e=y/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=4d834da7b15086fd676cd4fb239a45950d11bf087a4da60200d5e74dd8e16767",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        }
+      ]
+    },
+    {
+      "options": {
+        "url": "https://s3.example.com:443/bucket//double",
+        "region": "auto",
+        "keyId": "k",
+        "secret": "s"
+      },
+      "name": "s3.example.com/bucket//double",
+      "calls": [
+        {
+          "method": "PUT",
+          "url": "https://s3.example.com/bucket//double/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=322b0c3fd639e4229a12c7d41d691d44e1c1d07d5b281b0b8021d1bbb5151347",
+            "content-type": "application/octet-stream",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://s3.example.com/bucket//double/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=42515662a3f3b1d893437c62ff291e42b3f7b2dd3b5943837f2853282377d6e1",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        }
+      ]
+    },
+    {
+      "options": {
+        "url": "https://s3.example.com/a%ZZb/c%2Fd/e%20f",
+        "region": "auto",
+        "keyId": "k",
+        "secret": "s"
+      },
+      "name": "s3.example.com/a%ZZb/c%2Fd/e%20f",
+      "calls": [
+        {
+          "method": "PUT",
+          "url": "https://s3.example.com/a%ZZb/c%2Fd/e%20f/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=93cc1dad4449628bc258bcf281555494285ed937a9e3de3a02dca59bf5d99b0e",
+            "content-type": "application/octet-stream",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://s3.example.com/a%ZZb/c%2Fd/e%20f/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=2f4ba9cb21dd10a1c8f5fb6681580a18e4f14ed24a48a45b5b8b3da518e82118",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        }
+      ]
+    },
+    {
+      "options": {
+        "url": "https://s3.example.com/bucket?versionId=1&b=2&a=b&a=c&=x&z&sp=a+b%20c&m=!'()*",
+        "region": "auto",
+        "keyId": "k",
+        "secret": "s"
+      },
+      "name": "s3.example.com/bucket",
+      "calls": [
+        {
+          "method": "PUT",
+          "url": "https://s3.example.com/bucket?versionId=1&b=2&a=b&a=c&=x&z&sp=a+b%20c&m=!%27()*/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=9b3d3fdc809a1bbe0e2d09ee90511e5efd887a8f4f56860bd01e93b8a84c4fb2",
+            "content-type": "application/octet-stream",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "https://s3.example.com/bucket?versionId=1&b=2&a=b&a=c&=x&z&sp=a+b%20c&m=!%27()*/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=03adc3158ad5adb97946fa320e2616d2140758fb35efcf41cab1f33b3542825f",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        }
+      ]
+    },
+    {
+      "options": {
+        "url": "http://[::1]:9000/wiki",
+        "region": "auto",
+        "keyId": "k",
+        "secret": "s"
+      },
+      "name": "[::1]:9000/wiki",
+      "calls": [
+        {
+          "method": "PUT",
+          "url": "http://[::1]:9000/wiki/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=b6ed50661024d6ca16ea36648291ff5d0e026c746281e1e9bf1be3e159bc28db",
+            "content-type": "application/octet-stream",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        },
+        {
+          "method": "GET",
+          "url": "http://[::1]:9000/wiki/sha256/2d/2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881",
+          "headers": {
+            "authorization": "AWS4-HMAC-SHA256 Credential=k/20261224/auto/s3/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=d189c0effeebf2fe875c29bc9b37c40142e3e60347c62073b51b0e081da230ef",
+            "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+            "x-amz-date": "20261224T123456Z"
+          }
+        }
+      ]
+    }
+  ],
+  "base64": [
+    {
+      "text": "aGVsbG8=",
+      "hex": "68656c6c6f"
+    },
+    {
+      "text": "aGVsbG8",
+      "hex": "68656c6c6f"
+    },
+    {
+      "text": "aGV sbG8\n",
+      "hex": "68656c6c6f"
+    },
+    {
+      "text": "aGVs=bG8=",
+      "hex": "68656c"
+    },
+    {
+      "text": "_-8",
+      "hex": "ffef"
+    },
+    {
+      "text": "a",
+      "hex": ""
+    },
+    {
+      "text": "",
+      "hex": ""
+    },
+    {
+      "text": "====",
+      "hex": ""
+    },
+    {
+      "text": "aGVsbG8===",
+      "hex": "68656c6c6f"
+    },
+    {
+      "text": "aGVsbG8=x",
+      "hex": "68656c6c6f"
+    },
+    {
+      "text": "$$aGVs$$bG8$$",
+      "hex": "68656c6c6f"
+    },
+    {
+      "text": "çã😀aGVsbG8",
+      "hex": "68656c6c6f"
+    },
+    {
+      "text": "/+/+",
+      "hex": "ffeffe"
+    },
+    {
+      "text": "_-_-",
+      "hex": "ffeffe"
+    },
+    {
+      "text": "AA",
+      "hex": "00"
+    },
+    {
+      "text": "AAA",
+      "hex": "0000"
+    },
+    {
+      "text": "AAAA",
+      "hex": "000000"
+    },
+    {
+      "text": "AAAAA",
+      "hex": "000000"
+    },
+    {
+      "text": "//8=",
+      "hex": "ffff"
+    },
+    {
+      "text": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "hex": "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da6364f8cf500f00038601805a347d6b0000000049454e44ae426082"
+    }
+  ]
+}
