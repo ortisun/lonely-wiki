@@ -1,0 +1,39 @@
+# The server of lonely-wiki in Rust (docs/server-in-rust.md). Two crates: the rules that read a
+# document and touch nothing, and everything that touches the database, the network and the disk.
+[workspace]
+resolver = "3"
+members = ["crates/core"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+repository = "https://github.com/ortisun/lonely-wiki"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+
+# Each dependency is named here once, with its license in docs/server-in-rust.md.
+[workspace.dependencies]
+fancy-regex = "0.22"
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+saphyr-parser = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+unicode-normalization = "0.1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
