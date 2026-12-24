@@ -1,0 +1,135 @@
+{
+  "about": "Tables. What apps/server/src/markdown.ts answers, for crates/server/src/markdown/ to answer the same.",
+  "made": "Made by `node tools/fixtures/markdown.mjs`. Do not edit: change the script or tools/fixtures/pages/ and run it again.",
+  "documents": {
+    "Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "finance/Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "Olá mundo": {
+      "path": "guides/Olá mundo.md",
+      "kind": "page",
+      "title": "Olá, mundo & <amigos>",
+      "revision": 12
+    },
+    "logo.png": {
+      "path": "art/logo \"big\" <1>.png",
+      "kind": "image",
+      "title": "The <logo> & \"mark\"",
+      "revision": 7
+    },
+    "report.pdf": {
+      "path": "files/Q3 report.final.pdf",
+      "kind": "file",
+      "title": "Q3 report",
+      "revision": 41
+    },
+    "noext": {
+      "path": "files/LICENSE",
+      "kind": "file",
+      "title": "License",
+      "revision": 5
+    },
+    "strasse": {
+      "path": "files/maß.straße",
+      "kind": "file",
+      "title": "Maß",
+      "revision": 6
+    },
+    "flow": {
+      "path": "diagrams/flow.mmd",
+      "kind": "mermaid",
+      "title": "Flow of <money>",
+      "revision": 2
+    },
+    "story": {
+      "path": "stories/dns.lcl",
+      "kind": "lonely-chart",
+      "title": "How DNS answers",
+      "revision": 9
+    },
+    "sketch": {
+      "path": "drawings/sketch.excalidraw",
+      "kind": "excalidraw",
+      "title": "Sketch",
+      "revision": 1
+    },
+    "net": {
+      "path": "drawings/net.drawio",
+      "kind": "drawio",
+      "title": "Network",
+      "revision": 8
+    },
+    "process": {
+      "path": "processes/pay.bpmn",
+      "kind": "bpmn",
+      "title": "Payment",
+      "revision": 4
+    },
+    "https://example.com": {
+      "path": "odd/https:/example.com.md",
+      "kind": "page",
+      "title": "An address as a name",
+      "revision": 10
+    }
+  },
+  "still": {
+    "kindName": "A <{kind}> & more",
+    "download": "Save \"it\" <now>"
+  },
+  "cases": [
+    {"name":"simple","content":"| Name | Value |\n|------|-------|\n| alpha | 1 |\n| bravo | 2 |","html":"<table>\n<thead>\n<tr>\n<th>Name</th>\n<th>Value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>alpha</td>\n<td>1</td>\n</tr>\n<tr>\n<td>bravo</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Name Value alpha 1 bravo 2","wordsTitled":"Name Value alpha 1 bravo 2","wordsShort":"Name Value alpha 1 bravo 2","mermaid":[]},
+    {"name":"without the outer pipes","content":"Name | Value\n--- | ---\nalpha | 1\nbravo | 2","html":"<table>\n<thead>\n<tr>\n<th>Name</th>\n<th>Value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>alpha</td>\n<td>1</td>\n</tr>\n<tr>\n<td>bravo</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Name Value alpha 1 bravo 2","wordsTitled":"Name Value alpha 1 bravo 2","wordsShort":"Name Value alpha 1 bravo 2","mermaid":[]},
+    {"name":"alignment","content":"| Left | Center | Right | None |\n|:-----|:------:|------:|------|\n| a | b | c | d |","html":"<table>\n<thead>\n<tr>\n<th style=\"text-align:left\">Left</th>\n<th style=\"text-align:center\">Center</th>\n<th style=\"text-align:right\">Right</th>\n<th>None</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td style=\"text-align:left\">a</td>\n<td style=\"text-align:center\">b</td>\n<td style=\"text-align:right\">c</td>\n<td>d</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Left Center Right None a b c d","wordsTitled":"Left Center Right None a b c d","wordsShort":"Left Center Right None a b c d","mermaid":[]},
+    {"name":"one column","content":"| Name |\n|------|\n| alpha |","html":"<table>\n<thead>\n<tr>\n<th>Name</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>alpha</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Name alpha","wordsTitled":"Name alpha","wordsShort":"Name alpha","mermaid":[]},
+    {"name":"one column without pipes is not a table","content":"Name\n----\nalpha","html":"<h2 id=\"name\">Name</h2>\n<p>alpha</p>\n","headings":[{"level":2,"text":"Name","id":"name"}],"words":"Name alpha","wordsTitled":"Name alpha","wordsShort":"Name alpha","mermaid":[]},
+    {"name":"one column with one pipe at the start","content":"| Name\n| ---\n| alpha","html":"<table>\n<thead>\n<tr>\n<th>Name</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>alpha</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Name alpha","wordsTitled":"Name alpha","wordsShort":"Name alpha","mermaid":[]},
+    {"name":"one column with one pipe at the end","content":"Name |\n--- |\nalpha |","html":"<table>\n<thead>\n<tr>\n<th>Name</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>alpha</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Name alpha","wordsTitled":"Name alpha","wordsShort":"Name alpha","mermaid":[]},
+    {"name":"marks inside cells","content":"| Name | Value |\n|---|---|\n| *alpha* | `code` |\n| **bravo** | [link](/url) |\n| ~~gone~~ | [[Clearing]] |\n| $a^2$ | https://example.com |","html":"<table>\n<thead>\n<tr>\n<th>Name</th>\n<th>Value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><em>alpha</em></td>\n<td><code>code</code></td>\n</tr>\n<tr>\n<td><strong>bravo</strong></td>\n<td><a href=\"/url\">link</a></td>\n</tr>\n<tr>\n<td><s>gone</s></td>\n<td><a href=\"/w/finance/Clearing.md\" data-kind=\"page\">Clearing</a></td>\n</tr>\n<tr>\n<td><span class=\"katex\"><span class=\"katex-mathml\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">a^2</annotation></semantics></math></span><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"katex-base\"><span class=\"katex-strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">a</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"katex-sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span></td>\n<td><a href=\"https://example.com\" rel=\"noopener noreferrer\" class=\"bare\">https://example.com</a></td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Name Value alpha code bravo link gone Clearing https://example.com","wordsTitled":"Name Value alpha code bravo link gone Clearing https://example.com","wordsShort":"Name Value alpha code bravo…","mermaid":[]},
+    {"name":"an escaped pipe","content":"| Name | Value |\n|---|---|\n| a \\| b | `c \\| d` |\n| a \\\\| b | c |","html":"<table>\n<thead>\n<tr>\n<th>Name</th>\n<th>Value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>a | b</td>\n<td><code>c | d</code></td>\n</tr>\n<tr>\n<td>a | b</td>\n<td>c</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Name Value a | b c | d a | b c","wordsTitled":"Name Value a | b c | d a | b c","wordsShort":"Name Value a | b c | d a | b c","mermaid":[]},
+    {"name":"a pipe inside code","content":"| Name | Value |\n|---|---|\n| `a | b` | c |","html":"<table>\n<thead>\n<tr>\n<th>Name</th>\n<th>Value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>`a</td>\n<td>b`</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Name Value `a b`","wordsTitled":"Name Value `a b`","wordsShort":"Name Value `a b`","mermaid":[]},
+    {"name":"fewer cells than the header","content":"| a | b | c |\n|---|---|---|\n| 1 |\n| 1 | 2 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n<th>c</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td></td>\n<td></td>\n</tr>\n<tr>\n<td>1</td>\n<td>2</td>\n<td></td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b c 1 1 2","wordsTitled":"a b c 1 1 2","wordsShort":"a b c 1 1 2","mermaid":[]},
+    {"name":"more cells than the header","content":"| a | b |\n|---|---|\n| 1 | 2 | 3 | 4 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2","wordsTitled":"a b 1 2","wordsShort":"a b 1 2","mermaid":[]},
+    {"name":"header and line with different numbers of columns","content":"| a | b |\n|---|\n| 1 | 2 |","html":"<p>| a | b |\n|---|\n| 1 | 2 |</p>\n","headings":[],"words":"| a | b | |---| | 1 | 2 |","wordsTitled":"| a | b | |---| | 1 | 2 |","wordsShort":"| a | b | |---| | 1 | 2 |","mermaid":[]},
+    {"name":"ends at a blank line","content":"| a | b |\n|---|---|\n| 1 | 2 |\n\nafter","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n<p>after</p>\n","headings":[],"words":"a b 1 2 after","wordsTitled":"a b 1 2 after","wordsShort":"a b 1 2 after","mermaid":[]},
+    {"name":"ends at another block","content":"| a | b |\n|---|---|\n| 1 | 2 |\n> quote\n\n| a | b |\n|---|---|\n| 1 | 2 |\n# heading\n\n| a | b |\n|---|---|\n| 1 | 2 |\n- item\n\n| a | b |\n|---|---|\n| 1 | 2 |\n```\ncode\n```","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n<blockquote>\n<p>quote</p>\n</blockquote>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n<h1 id=\"heading\">heading</h1>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n<ul>\n<li>item</li>\n</ul>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n<pre><code>code\n</code></pre>\n","headings":[{"level":1,"text":"heading","id":"heading"}],"words":"a b 1 2 quote a b 1 2 heading a b 1 2 item a b 1 2","wordsTitled":"a b 1 2 quote a b 1 2 heading a b 1 2 item a b 1 2","wordsShort":"a b 1 2 quote a b 1 2 heading…","mermaid":[]},
+    {"name":"a line of text continues the table","content":"| a | b |\n|---|---|\n| 1 | 2 |\ntext","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n<tr>\n<td>text</td>\n<td></td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2 text","wordsTitled":"a b 1 2 text","wordsShort":"a b 1 2 text","mermaid":[]},
+    {"name":"after a paragraph","content":"text\n| a | b |\n|---|---|\n| 1 | 2 |","html":"<p>text</p>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"text a b 1 2","wordsTitled":"text a b 1 2","wordsShort":"text a b 1 2","mermaid":[]},
+    {"name":"no body","content":"| a | b |\n|---|---|","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n</table>\n","headings":[],"words":"a b","wordsTitled":"a b","wordsShort":"a b","mermaid":[]},
+    {"name":"no body and then text after a blank line","content":"| a | b |\n|---|---|\n\ntext","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n</table>\n<p>text</p>\n","headings":[],"words":"a b text","wordsTitled":"a b text","wordsShort":"a b text","mermaid":[]},
+    {"name":"inside a quote","content":"> | a | b |\n> |---|---|\n> | 1 | 2 |","html":"<blockquote>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n</blockquote>\n","headings":[],"words":"a b 1 2","wordsTitled":"a b 1 2","wordsShort":"a b 1 2","mermaid":[]},
+    {"name":"inside a list","content":"- | a | b |\n  |---|---|\n  | 1 | 2 |\n- next","html":"<ul>\n<li>\n<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n</li>\n<li>next</li>\n</ul>\n","headings":[],"words":"a b 1 2 next","wordsTitled":"a b 1 2 next","wordsShort":"a b 1 2 next","mermaid":[]},
+    {"name":"indented","content":"   | a | b |\n   |---|---|\n   | 1 | 2 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2","wordsTitled":"a b 1 2","wordsShort":"a b 1 2","mermaid":[]},
+    {"name":"indented four is code","content":"    | a | b |\n    |---|---|\n    | 1 | 2 |","html":"<pre><code>| a | b |\n|---|---|\n| 1 | 2 |\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"the line indented four","content":"| a | b |\n    |---|---|\n| 1 | 2 |","html":"<p>| a | b |\n|---|---|\n| 1 | 2 |</p>\n","headings":[],"words":"| a | b | |---|---| | 1 | 2 |","wordsTitled":"| a | b | |---|---| | 1 | 2 |","wordsShort":"| a | b | |---|---| | 1 | 2 |","mermaid":[]},
+    {"name":"the line with spaces","content":"| a | b |\n| - | - |\n| 1 | 2 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2","wordsTitled":"a b 1 2","wordsShort":"a b 1 2","mermaid":[]},
+    {"name":"the line with one dash","content":"a | b\n- | -\n1 | 2","html":"<p>a | b</p>\n<ul>\n<li>| -\n1 | 2</li>\n</ul>\n","headings":[],"words":"a | b | - 1 | 2","wordsTitled":"a | b | - 1 | 2","wordsShort":"a | b | - 1 | 2","mermaid":[]},
+    {"name":"the line with colons only","content":"| a | b |\n|:|:|\n| 1 | 2 |","html":"<p>| a | b |\n|:|:|\n| 1 | 2 |</p>\n","headings":[],"words":"| a | b | |:|:| | 1 | 2 |","wordsTitled":"| a | b | |:|:| | 1 | 2 |","wordsShort":"| a | b | |:|:| | 1 | 2 |","mermaid":[]},
+    {"name":"the line with wrong characters","content":"| a | b |\n|-x-|---|\n| 1 | 2 |","html":"<p>| a | b |\n|-x-|---|\n| 1 | 2 |</p>\n","headings":[],"words":"| a | b | |-x-|---| | 1 | 2 |","wordsTitled":"| a | b | |-x-|---| | 1 | 2 |","wordsShort":"| a | b | |-x-|---| | 1 | 2 |","mermaid":[]},
+    {"name":"the line starting with a colon and a space","content":"| a | b |\n: --- | --- |\n| 1 | 2 |","html":"<p>| a | b |\n: --- | --- |\n| 1 | 2 |</p>\n","headings":[],"words":"| a | b | : --- | --- | | 1 | 2 |","wordsTitled":"| a | b | : --- | --- | | 1 | 2 |","wordsShort":"| a | b | : --- | --- | | 1 |…","mermaid":[]},
+    {"name":"the line with a dash first and no pipe","content":"a | b\n-- -- | --\n1 | 2","html":"<p>a | b\n-- -- | --\n1 | 2</p>\n","headings":[],"words":"a | b -- -- | -- 1 | 2","wordsTitled":"a | b -- -- | -- 1 | 2","wordsShort":"a | b -- -- | -- 1 | 2","mermaid":[]},
+    {"name":"empty cells","content":"| a | b |\n|---|---|\n|   |   |\n| | |\n||","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td></td>\n<td></td>\n</tr>\n<tr>\n<td></td>\n<td></td>\n</tr>\n<tr>\n<td></td>\n<td></td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b","wordsTitled":"a b","wordsShort":"a b","mermaid":[]},
+    {"name":"a row that is only a pipe","content":"| a | b |\n|---|---|\n|","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td></td>\n<td></td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b","wordsTitled":"a b","wordsShort":"a b","mermaid":[]},
+    {"name":"tabs between cells","content":"| a\t|\tb |\n|---|---|\n| 1\t|\t2 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2","wordsTitled":"a b 1 2","wordsShort":"a b 1 2","mermaid":[]},
+    {"name":"spaces after the last pipe","content":"| a | b |  \n|---|---|  \n| 1 | 2 |  ","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2","wordsTitled":"a b 1 2","wordsShort":"a b 1 2","mermaid":[]},
+    {"name":"a backslash at the end of a row","content":"| a | b |\n|---|---|\n| 1 | 2 \\","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2 \\</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2 \\","wordsTitled":"a b 1 2 \\","wordsShort":"a b 1 2 \\","mermaid":[]},
+    {"name":"a backslash before the last pipe","content":"| a | b |\n|---|---|\n| 1 | 2 \\|","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2 |</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2 |","wordsTitled":"a b 1 2 |","wordsShort":"a b 1 2 |","mermaid":[]},
+    {"name":"two tables","content":"| a | b |\n|---|---|\n| 1 | 2 |\n\n| c | d |\n|---|---|\n| 3 | 4 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n<table>\n<thead>\n<tr>\n<th>c</th>\n<th>d</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>3</td>\n<td>4</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 2 c d 3 4","wordsTitled":"a b 1 2 c d 3 4","wordsShort":"a b 1 2 c d 3 4","mermaid":[]},
+    {"name":"accents and wide characters","content":"| Nome | Preço |\n|---|--:|\n| Açaí | R$ 12,50 |\n| 東京 | 😀 |","html":"<table>\n<thead>\n<tr>\n<th>Nome</th>\n<th style=\"text-align:right\">Preço</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Açaí</td>\n<td style=\"text-align:right\">R$ 12,50</td>\n</tr>\n<tr>\n<td>東京</td>\n<td style=\"text-align:right\">😀</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"Nome Preço Açaí R$ 12,50 東京 😀","wordsTitled":"Nome Preço Açaí R$ 12,50 東京 😀","wordsShort":"Nome Preço Açaí R$ 12,50 東京 😀","mermaid":[]},
+    {"name":"a header with only pipes","content":"|||\n|---|---|\n| 1 | 2 |","html":"<table>\n<thead>\n<tr>\n<th></th>\n<th></th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"1 2","wordsTitled":"1 2","wordsShort":"1 2","mermaid":[]},
+    {"name":"the header starts as a list","content":"- a | b\n--- | ---\n1 | 2","html":"<table>\n<thead>\n<tr>\n<th>- a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"- a b 1 2","wordsTitled":"- a b 1 2","wordsShort":"- a b 1 2","mermaid":[]},
+    {"name":"a row that looks like a rule","content":"| a | b |\n|---|---|\n---\n| 1 | 2 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n</table>\n<hr>\n<p>| 1 | 2 |</p>\n","headings":[],"words":"a b | 1 | 2 |","wordsTitled":"a b | 1 | 2 |","wordsShort":"a b | 1 | 2 |","mermaid":[]},
+    {"name":"a line break inside a cell is not possible","content":"| a | b |\n|---|---|\n| 1\ncontinues | 2 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n<td></td>\n</tr>\n<tr>\n<td>continues</td>\n<td>2</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b 1 continues 2","wordsTitled":"a b 1 continues 2","wordsShort":"a b 1 continues 2","mermaid":[]},
+    {"name":"a link with a pipe in its title","content":"| a | b |\n|---|---|\n| [x](/u \"t|t\") | 2 |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>[x](/u &quot;t</td>\n<td>t&quot;)</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b [x](/u \"t t\")","wordsTitled":"a b [x](/u \"t t\")","wordsShort":"a b [x](/u \"t t\")","mermaid":[]},
+    {"name":"a wikilink with a label","content":"| a | b |\n|---|---|\n| [[Clearing\\|the clearing]] | [[Clearing|label]] |","html":"<table>\n<thead>\n<tr>\n<th>a</th>\n<th>b</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><a href=\"/w/finance/Clearing.md\" data-kind=\"page\">the clearing</a></td>\n<td>[[Clearing</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"a b the clearing [[Clearing","wordsTitled":"a b the clearing [[Clearing","wordsShort":"a b the clearing [[Clearing","mermaid":[]},
+    {"name":"many columns","content":"| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |\n|-|-|-|-|-|-|-|-|-|-|-|-|\n| a | b | c | d | e | f | g | h | i | j | k | l |","html":"<table>\n<thead>\n<tr>\n<th>1</th>\n<th>2</th>\n<th>3</th>\n<th>4</th>\n<th>5</th>\n<th>6</th>\n<th>7</th>\n<th>8</th>\n<th>9</th>\n<th>10</th>\n<th>11</th>\n<th>12</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>a</td>\n<td>b</td>\n<td>c</td>\n<td>d</td>\n<td>e</td>\n<td>f</td>\n<td>g</td>\n<td>h</td>\n<td>i</td>\n<td>j</td>\n<td>k</td>\n<td>l</td>\n</tr>\n</tbody>\n</table>\n","headings":[],"words":"1 2 3 4 5 6 7 8 9 10 11 12 a b c d e f g h i j k l","wordsTitled":"1 2 3 4 5 6 7 8 9 10 11 12 a b c d e f g h i j k l","wordsShort":"1 2 3 4 5 6 7 8 9 10 11 12 a b…","mermaid":[]}
+  ]
+}

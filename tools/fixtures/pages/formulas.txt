@@ -1,0 +1,185 @@
+=== in a line
+The area is $a^2$ here.
+=== at the start and at the end
+$a$ starts and ends $b$
+=== a dollar amount is not a formula
+It costs $5 and $10 today.
+=== two prices
+From $5.00 to $7.50, or $ 5 and 5 $.
+=== a price then a formula
+It costs $5 or $x$ dollars.
+=== a digit after the closing dollar
+$a$1 and $a$b and $a$_ and $a$.
+=== a letter before the opening dollar
+a$b$ 1$b$ _$b$ .$b$ ($b$)
+=== spaces inside
+$ a $ and $a $ and $ a$
+=== empty
+$$ and $ $ and $$$$ and $$ $$
+=== escaped dollars
+\$a$ and $a\$ and $a\$b$ and \\$a$ and $a\\$
+=== a formula with an escaped dollar inside
+$\text{cost: \$5}$
+=== across lines
+$a
++ b$
+=== not across paragraphs
+$a
+
+b$
+=== several in a line
+$a$ $b$ $c$, $d$; $e$.
+=== glued
+$a$$b$ and $a$ $b$ and $$a$$$b$
+=== a block
+$$
+\frac{a}{b}
+$$
+=== a block on one line
+$$\frac{a}{b}$$
+=== a block that opens with text on the line
+$$\frac{a}{b}
++ c$$
+=== a block that closes with text before
+$$
+a + b$$
+=== a block inside a line
+Text $$\sum_{i=1}^n i$$ more text.
+=== a block inside a line at the edges
+$$a$$ text and text $$b$$
+=== a block never closed
+$$
+a + b
+=== a block closed by the end of a quote
+> $$
+> a
+
+text
+=== a block with blank lines
+$$
+
+a
+
+$$
+=== a block in a list
+- item
+
+  $$
+  a^2
+  $$
+
+- $$b$$
+=== a block in a quote
+> $$
+> a^2
+> $$
+=== a block indented
+   $$
+   a
+   $$
+
+    $$
+    code
+    $$
+=== a block interrupts a paragraph
+text
+$$
+a
+$$
+text
+=== a block then text on the closing line
+$$
+a
+$$ text
+=== text before the opening marks on the line
+text $$
+a
+$$
+=== three dollars
+$$$a$$$ and $$$ and
+
+$$$
+a
+$$$
+=== a formula in a heading, a table, a link
+# The $E = mc^2$ law
+
+| a | b |
+|---|---|
+| $x$ | $$y$$ |
+
+[the $z$ link](/url) ![the $z$ image](/img)
+=== in emphasis and strikethrough
+*$a$* **$a$** ~~$a$~~ _$a$_
+=== marks inside a formula stay
+$a * b * c$ and $a_1 + a_2$ and $[a](b)$ and $`a`$
+=== inside code is text
+`$a$` and
+
+    $$a$$
+
+```
+$$
+a
+$$
+```
+=== a wrong formula
+$\frac{a$ and $\notacommand$ and $a^$ and $}$
+
+$$
+\begin{matrix} a & b
+$$
+=== commands that are refused
+$\href{https://example.com}{x}$ $\url{https://example.com}$ $\htmlClass{x}{y}$ $\includegraphics{a.png}$
+=== sizes and expansion
+$\rule{500em}{500em}$ $\def\a{\a\a}\a$
+=== text and accents
+$\text{Olá, São Paulo}$ $\mathrm{é}$ $x_\text{máx}$ $😀$
+=== environments
+$$
+\begin{aligned}
+a &= b + c \\
+  &= d
+\end{aligned}
+$$
+
+$$
+\begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}
+$$
+=== html characters
+$a < b > c \& d$ and $"quoted"$ and $a'$
+=== dollar at the very end and start
+$
+
+a $
+
+$ a
+=== a dollar before a line break
+a $
+b$ c
+=== backslash runs before the closing dollar
+$a\\$ $a\\\$ b$ $a\\\\$
+=== a formula then a dollar amount
+$x$ costs $5
+=== dollars around a wikilink and a link
+$[[Clearing]]$ and $[a](/b)$ and [[Clearing|$x$]]
+=== block marks with spaces after
+$$␠␠
+a
+$$␠␠
+=== block closed on a line with spaces before
+$$
+a
+  $$
+=== double dollars inside a line with one side glued
+a$$b$$ and $$b$$c and 1$$b$$2
+=== double dollar escaped
+\$$a$$ and $\$a$$ and $$a\$$ and $$a$\$
+=== a block in a footnote
+A[^1].
+
+[^1]: $$a^2$$
+=== the block with a number
+$$
+a (1)
+$$ (1)

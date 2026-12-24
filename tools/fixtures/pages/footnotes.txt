@@ -1,0 +1,221 @@
+=== one note
+Alpha[^1] bravo.
+
+[^1]: The note.
+=== two notes in order
+Alpha[^a] bravo[^b].
+
+[^a]: First.
+[^b]: Second.
+=== used out of order
+Alpha[^b] bravo[^a].
+
+[^a]: First.
+[^b]: Second.
+=== used twice
+Alpha[^n] bravo[^n] charlie[^n].
+
+[^n]: The note.
+=== never used
+Alpha.
+
+[^n]: The note nobody reads.
+=== used but not defined
+Alpha[^missing] bravo.
+=== defined after and before
+[^1]: Before.
+
+Alpha[^1] and[^2].
+
+[^2]: After.
+=== a note of several paragraphs
+Alpha[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.
+
+    > A quote.
+
+Not in the note.
+=== a note with a list and code
+Alpha[^1].
+
+[^1]: Text
+
+    - one
+    - two
+
+    ```js
+    const a = 1;
+    ```
+=== a note that ends with a list
+Alpha[^1].
+
+[^1]: - one
+    - two
+=== a note with a lazy line
+Alpha[^1].
+
+[^1]: The note
+continues here.
+=== an empty note
+Alpha[^1].
+
+[^1]:
+=== a note written in the line
+Alpha^[the note in the line] bravo.
+=== a note in the line with marks
+Alpha^[a *note* with `code` and [a link](/url)] bravo.
+=== a note in the line inside another
+Alpha^[outer ^[inner] end] bravo.
+=== three notes in the line nested
+A^[one ^[two ^[three]]] and ^[four].
+=== a note in the line with a bracket
+Alpha^[a [b] c] and ^[a \] b] and ^[unclosed.
+=== both kinds mixed
+A[^1] B^[inline] C[^2] D^[again].
+
+[^1]: one
+[^2]: two
+=== a reference inside a note in the line
+A^[see[^1] too].
+
+[^1]: one
+=== a reference inside a defined note
+A[^1].
+
+[^1]: see[^2] too
+[^2]: two
+=== a note that refers to itself
+A[^1].
+
+[^1]: again[^1]
+=== labels with marks
+A[^a-b] B[^a_b] C[^a.b] D[^1a] E[^ünï] F[^😀].
+
+[^a-b]: one
+[^a_b]: two
+[^a.b]: three
+[^1a]: four
+[^ünï]: five
+[^😀]: six
+=== labels with a space or a line break are not notes
+A[^a b] B[^a
+b].
+
+[^a b]: one
+=== an empty label
+A[^] B.
+
+[^]: one
+=== labels are case sensitive
+A[^Note] B[^note].
+
+[^note]: lower
+=== a definition without the colon
+A[^1].
+
+[^1] no colon
+=== a definition indented
+A[^1] B[^2].
+
+   [^1]: three spaces
+
+    [^2]: four spaces is code
+=== a definition inside a quote
+A[^1].
+
+> [^1]: quoted
+=== a definition inside a list
+A[^1].
+
+- [^1]: in an item
+=== a definition interrupts a paragraph
+A[^1].
+Text
+[^1]: note
+=== the same label defined twice
+A[^1].
+
+[^1]: first
+[^1]: second
+=== a reference in a heading, a table and a list
+# Title[^1]
+
+- item[^2]
+
+| a |
+|---|
+| b[^3] |
+
+[^1]: one
+[^2]: two
+[^3]: three
+=== a reference inside a link and an image
+[a[^1]](/url) ![b[^1]](/img)
+
+[^1]: one
+=== a reference inside emphasis and code
+*a[^1]* `b[^1]`
+
+[^1]: one
+=== a reference that looks like a link
+A[^1][x] B[^1](y)
+
+[^1]: one
+[x]: /url
+=== a label named as a link reference
+A[^x] B[^x][]
+
+[^x]: /url
+=== a note with a table
+A[^1].
+
+[^1]: | a |
+    |---|
+    | b |
+=== a note with a heading
+A[^1].
+
+[^1]: # Heading in a note
+=== a note with a formula and a wikilink
+A[^1].
+
+[^1]: $a^2$ and [[Clearing]]
+=== a note that ends with code
+A[^1].
+
+[^1]: text
+
+        code
+=== many references to many notes
+A[^1][^2][^3] B[^3][^2][^1] C[^2].
+
+[^1]: one
+[^2]: two
+[^3]: three
+=== an escaped reference
+A\[^1] B[\^1] C[^1\].
+
+[^1]: one
+=== a note in the line at the start and end
+^[start] middle ^[end]
+=== a note in the line with an empty text
+A^[] B.
+=== a note in the line across lines
+A^[one
+two] B.
+=== definitions only
+[^1]: one
+
+[^2]: two
+=== the first reference to a note is inside a note in the line
+A^[see[^1] too] B[^1] C[^1].
+
+[^1]: one
+=== a note in the line inside a note in the line, then references
+A^[one ^[two[^x]] three[^y]] B[^x] C[^y] D[^x].
+
+[^x]: ex
+[^y]: why

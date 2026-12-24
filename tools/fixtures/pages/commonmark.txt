@@ -1,0 +1,2086 @@
+=== tabs: a tab starts indented code
+→alpha→bravo
+=== tabs: two spaces and a tab
+  →alpha→bravo
+=== tabs: a tab after text stays
+alpha→bravo→charlie
+=== tabs: a tab inside a list item continues it
+- alpha
+
+→bravo
+=== tabs: two tabs inside a list item are code
+- alpha
+
+→→bravo
+=== tabs: a tab after the quote mark
+>→→alpha
+=== tabs: a tab after the bullet
+-→→alpha
+=== tabs: code with a tab inside
+    alpha
+→bravo
+=== tabs: nested bullets with tabs
+ - alpha
+   - bravo
+→ - charlie
+=== tabs: a heading with tabs
+#→Alpha
+=== tabs: a rule with tabs
+*→*→*→
+=== tabs: a tab then a fence
+→```
+alpha
+=== tabs: mixed in a quote
+> alpha
+>→bravo
+>→→charlie
+=== tabs: ordered item with a tab
+1.→alpha
+→bravo
+=== tabs: a tab between marker and nested marker
+-→- alpha
+=== escapes: every mark of ASCII
+\!\"\#\$\%\&\'\(\)\*\+\,\-\.\/\:\;\<\=\>\?\@\[\\\]\^\_\`\{\|\}\~
+=== escapes: other characters keep the backslash
+\→\A\a\ \3\φ\«\😀
+=== escapes: marks that would be syntax
+\*not emphasis*
+\<br/> not a tag
+\[not a link](/alpha)
+\`not code`
+1\. not a list
+\* not a list
+\# not a heading
+\[alpha]: /url "not a reference"
+\&auml; not an entity
+=== escapes: a backslash escapes a backslash
+\\*alpha*
+=== escapes: a backslash at the end of a line breaks it
+alpha\
+bravo
+=== escapes: a backslash at the very end
+alpha\
+=== escapes: not in code
+`` \[\` ``
+=== escapes: not in indented code
+    \[\]
+=== escapes: not in a fence
+~~~
+\[\]
+~~~
+=== escapes: not in an autolink
+<https://example.com?find=\*>
+=== escapes: in an address and a title
+[alpha](/bravo\* "ti\*tle")
+=== escapes: in a reference
+[alpha]
+
+[alpha]: /bravo\* "ti\*tle"
+=== escapes: in the words after a fence
+``` al\+pha
+bravo
+```
+=== escapes: a backslash before a space
+alpha\ bravo
+=== escapes: backslashes in a row
+\\\\ \\\ \\ \
+=== escapes: before a line break in a heading
+# alpha\
+=== escapes: before a character outside the first plane
+\😀 and \𝒜
+=== entities: by name
+&nbsp; &amp; &copy; &AElig; &Dcaron;
+&frac34; &HilbertSpace; &DifferentialD;
+&ClockwiseContourIntegral; &ngE;
+=== entities: by number
+&#35; &#1234; &#992; &#0;
+=== entities: by hexadecimal number
+&#X22; &#XD06; &#xcab;
+=== entities: not entities
+&nbsp &x; &#; &#x;
+&#87654321;
+&#abcdef0;
+&ThisIsNotDefined; &hi?;
+=== entities: without the semicolon
+&copy
+=== entities: an unknown name
+&MadeUpEntity;
+=== entities: in an address and a title
+[alpha](/f&ouml;&ouml; "f&ouml;&ouml;")
+=== entities: in a reference
+[alpha]
+
+[alpha]: /f&ouml;&ouml; "f&ouml;&ouml;"
+=== entities: in the words after a fence
+``` f&ouml;&ouml;
+alpha
+```
+=== entities: not in code
+`f&ouml;&ouml;`
+=== entities: not in indented code
+    f&ouml;f&ouml;
+=== entities: cannot be marks of structure
+&#42;alpha&#42;
+*bravo*
+
+&#42; charlie
+
+* delta
+=== entities: a line break by number is text
+alpha&#10;&#10;bravo
+=== entities: a tab by number
+&#9;alpha
+=== entities: a bracket by number is not a link
+[a](url &quot;tit&quot;)
+=== entities: numbers at the edges
+&#1; &#31; &#127; &#128; &#159; &#xD800; &#xDFFF; &#xFFFE; &#xFFFF; &#x10FFFF; &#x110000; &#1114112; &#9999999;
+=== entities: long numbers
+&#0000065; &#00000065; &#x000041; &#x0000041;
+=== entities: an entity then text
+&amp;amp; &amp;lt;b&amp;gt;
+=== entities: names with digits
+&frac12; &sup2; &there4; &blk14;
+=== entities: old names without semicolon are not read
+&amp &lt &gt &quot &copy alpha &AMP;
+=== precedence: a list item before code
+- `one
+- two`
+=== precedence: a rule before a list
+* alpha
+* * *
+* bravo
+=== rules: three kinds
+***
+---
+___
+=== rules: not enough or wrong characters
++++
+
+===
+
+--
+**
+__
+=== rules: up to three spaces
+ ***
+  ***
+   ***
+=== rules: four spaces is code
+    ***
+=== rules: four spaces after a paragraph
+Alpha
+    ***
+=== rules: more than three
+_____________________________________
+=== rules: with spaces between
+ - - -
+
+ **  * ** * ** * **
+
+-     -      -      -
+
+- - - -␠␠␠␠
+=== rules: no other characters
+_ _ _ _ a
+
+a------
+
+---a---
+=== rules: all the same character
+ *-*
+=== rules: between lists
+- alpha
+***
+- bravo
+=== rules: after a paragraph
+Alpha
+***
+bravo
+=== rules: a setext heading wins
+Alpha
+---
+bravo
+=== rules: inside a list item
+- Alpha
+- * * *
+=== headings: six levels
+# alpha
+## alpha
+### alpha
+#### alpha
+##### alpha
+###### alpha
+=== headings: seven marks
+####### alpha
+=== headings: a space is needed
+#5 bolt
+
+#hashtag
+=== headings: an escaped mark
+\## alpha
+=== headings: inline marks inside
+# alpha *bravo* \*charlie\*
+=== headings: spaces around
+#                  alpha␠␠␠␠␠␠␠␠␠␠␠␠␠␠␠␠␠␠␠␠␠
+=== headings: up to three spaces
+ ### alpha
+  ## bravo
+   # charlie
+=== headings: four spaces is code
+    # alpha
+=== headings: four spaces after text
+alpha
+    # bravo
+=== headings: closing marks
+## alpha ##
+  ###   bravo   ###
+=== headings: closing marks of another length
+# alpha ##################################
+##### bravo ##
+=== headings: spaces after the closing marks
+### alpha ###␠␠␠␠␠
+=== headings: closing marks with text after
+### alpha ### b
+=== headings: closing marks need a space
+# alpha#
+=== headings: escaped closing marks
+### alpha \###
+## alpha #\##
+# alpha \#
+=== headings: no blank line needed
+****
+## alpha
+****
+=== headings: interrupts a paragraph
+Alpha bravo
+# charlie
+delta echo
+=== headings: empty
+##␠
+#
+### ###
+=== headings: only closing marks
+# #
+## ##␠␠␠
+=== setext: two levels
+Alpha *bravo*
+=========
+
+Alpha *bravo*
+---------
+=== setext: several lines
+Alpha *bravo
+charlie*
+====
+=== setext: spaces around the text
+  Alpha *bravo
+charlie*→
+====
+=== setext: any length of line
+Alpha
+-------------------------
+
+Alpha
+=
+=== setext: indentation
+   Alpha
+---
+
+  Alpha
+-----
+
+  Alpha
+  ===
+=== setext: four spaces is code
+    Alpha
+    ---
+
+    Alpha
+---
+=== setext: the line may be indented
+Alpha
+   ----␠␠␠␠␠␠
+=== setext: but not four spaces
+Alpha
+    ---
+=== setext: no spaces inside the line
+Alpha
+= =
+
+Alpha
+--- -
+=== setext: trailing spaces and a backslash
+Alpha␠␠
+-----
+
+Alpha\
+----
+=== setext: block structure first
+`Alpha
+----
+`
+
+<a title="a lot
+---
+of dashes"/>
+=== setext: not in a quote
+> Alpha
+---
+=== setext: lazy line in a quote
+> alpha
+bravo
+===
+=== setext: not in a list
+- Alpha
+---
+=== setext: a paragraph before
+Alpha
+Bravo
+---
+=== setext: blank line before
+---
+Alpha
+---
+Bravo
+---
+Charlie
+=== setext: cannot be empty
+
+====
+=== setext: not after other blocks
+---
+---
+
+- alpha
+-----
+
+    alpha
+---
+
+> alpha
+-----
+=== setext: an escaped line
+\> alpha
+------
+=== setext: ways to avoid one
+Alpha
+
+bravo
+---
+charlie
+
+Alpha
+bravo
+
+---
+charlie
+
+Alpha
+bravo
+* * *
+charlie
+
+Alpha
+bravo
+\---
+charlie
+=== code: simple
+    a simple
+      indented block
+=== code: a list item wins
+  - alpha
+
+    bravo
+=== code: inside a list item
+1.  alpha
+
+    - bravo
+=== code: content is literal
+    <a/>
+    *hi*
+
+    - one
+=== code: chunks with blank lines
+    chunk1
+
+    chunk2
+␠␠
+␠
+␠
+    chunk3
+=== code: inner spaces stay
+    chunk1
+␠␠␠␠␠␠
+      chunk2
+=== code: cannot interrupt a paragraph
+Alpha
+    bravo
+=== code: text after it
+    alpha
+bravo
+=== code: between other blocks
+# Heading
+    alpha
+Heading
+------
+    alpha
+----
+=== code: first line more indented
+        alpha
+    bravo
+=== code: blank lines around are dropped
+
+␠␠␠␠
+    alpha
+␠␠␠␠
+
+=== code: trailing spaces stay
+    alpha␠␠
+=== fences: backticks
+```
+<
+ >
+```
+=== fences: tildes
+~~~
+<
+ >
+~~~
+=== fences: two marks are not enough
+``
+alpha
+``
+=== fences: closed by the same mark
+```
+aaa
+~~~
+```
+
+~~~
+aaa
+```
+~~~
+=== fences: closed by at least as many
+````
+aaa
+```
+``````
+
+~~~~
+aaa
+~~~
+~~~~
+=== fences: never closed
+```
+=== fences: never closed with text
+`````
+
+```
+aaa
+=== fences: closed by the end of a quote
+> ```
+> aaa
+
+bbb
+=== fences: only blank lines
+
+```
+
+␠␠
+```
+=== fences: empty
+```
+```
+=== fences: indented open
+ ```
+ aaa
+aaa
+```
+
+  ```
+aaa
+  aaa
+aaa
+  ```
+
+   ```
+   aaa
+    aaa
+  aaa
+   ```
+=== fences: four spaces is code
+    ```
+    aaa
+    ```
+=== fences: indented close
+```
+aaa
+  ```
+
+   ```
+aaa
+  ```
+=== fences: close indented four is not a close
+```
+aaa
+    ```
+=== fences: no spaces inside the marks
+``` ```
+aaa
+
+~~~~~~
+aaa
+~~~ ~~
+=== fences: interrupts a paragraph
+alpha
+```
+bravo
+```
+charlie
+=== fences: before other blocks
+alpha
+---
+~~~
+bravo
+~~~
+# charlie
+=== fences: the language
+```ruby
+def alpha(x)
+  return 3
+end
+```
+=== fences: the language is the first word
+~~~~    ruby startline=3 $%@#$
+def alpha(x)
+  return 3
+end
+~~~~~~~
+=== fences: a language of one character
+````;
+````
+=== fences: no backtick after backticks
+``` aa ```
+alpha
+=== fences: backticks after tildes
+~~~ aa ``` ~~~
+alpha
+~~~
+=== fences: the close has no words
+```
+``` aaa
+```
+=== html: a block stays text
+<table><tr><td>
+<pre>
+**Hello**,
+
+_world_.
+</pre>
+</td></tr></table>
+=== html: a tag alone
+<div>
+*alpha*
+
+*bravo*
+=== html: indented tag
+ <div>
+
+    <div>
+=== html: a comment
+<!-- alpha -->
+*bravo*
+=== html: a comment of several lines
+<!-- alpha
+
+bravo -->
+charlie
+=== html: an instruction
+<?php
+
+  echo '>';
+
+?>
+okay
+=== html: a declaration
+<!DOCTYPE html>
+=== html: character data
+<![CDATA[
+function matchwo(a,b)
+{
+  return 1;
+}
+]]>
+okay
+=== html: a script
+<script type="text/javascript">
+// alpha
+
+document.getElementById("bravo").innerHTML = "charlie";
+</script>
+okay
+=== html: a style
+<style
+  type="text/css">
+h1 {color:red;}
+
+p {color:blue;}
+</style>
+okay
+=== html: a tag inside a paragraph
+Alpha <b>bravo</b> charlie
+<div>
+delta
+</div>
+=== html: inside a quote and a list
+> <div>
+> alpha
+
+- <div>
+- bravo
+=== html: a closing tag
+</div>
+*alpha*
+=== html: a link reference inside
+<div>
+
+[alpha]: /url
+
+</div>
+
+[alpha]
+=== references: simple
+[alpha]: /url "title"
+
+[alpha]
+=== references: spread over lines
+   [alpha]:␠
+      /url␠␠
+           'the title'␠␠
+
+[alpha]
+=== references: marks in the label and title
+[Alpha*bravo\]]:my_(url) 'title (with parens)'
+
+[Alpha*bravo\]]
+=== references: title on the next line
+[Alpha bravo]:
+<my url>
+'title'
+
+[Alpha bravo]
+=== references: a title of several lines
+[alpha]: /url '
+title
+line1
+line2
+'
+
+[alpha]
+=== references: no blank line in a title
+[alpha]: /url 'title
+
+with blank line'
+
+[alpha]
+=== references: no title
+[alpha]:
+/url
+
+[alpha]
+=== references: no address
+[alpha]:
+
+[alpha]
+=== references: an empty address in angle brackets
+[alpha]: <>
+
+[alpha]
+=== references: title needs a space before
+[alpha]: <bravo>(charlie)
+
+[alpha]
+=== references: escapes
+[alpha]: /url\bar\*baz "foo\"bar\baz"
+
+[alpha]
+=== references: after the use
+[alpha]
+
+[alpha]: url
+=== references: the first one wins
+[alpha]
+
+[alpha]: first
+[alpha]: second
+=== references: case does not matter
+[ALPHA]: /url
+
+[Alpha]
+=== references: Unicode case folding
+[ΑΓΩ]: /φου
+
+[αγω]
+=== references: sharp s and capital sharp s
+[ẞ]: /one
+
+[ß] [SS] [ss]
+=== references: nothing shown
+[alpha]: /url
+=== references: nothing shown with a break
+[
+alpha
+]: /url
+bravo
+=== references: text after the title
+[alpha]: /url "title" ok
+=== references: text after the title on its line
+[alpha]: /url
+"title" ok
+=== references: not in code
+    [alpha]: /url "title"
+
+[alpha]
+=== references: not in a fence
+```
+[alpha]: /url
+```
+
+[alpha]
+=== references: cannot interrupt a paragraph
+Alpha
+[bravo]: /baz
+
+[bravo]
+=== references: after a heading or a rule
+# [Alpha]
+[alpha]: /url
+> bravo
+=== references: before a setext line
+[alpha]: /url
+bravo
+===
+[alpha]
+=== references: before text
+[alpha]: /url
+===
+[alpha]
+=== references: several in a row
+[alpha]: /alpha-url "alpha"
+[bravo]: /bravo-url 'bravo'
+[charlie]: /charlie-url (charlie)
+
+[alpha],
+[bravo],
+[charlie]
+=== references: inside a quote
+[alpha]
+
+> [alpha]: /url
+=== references: a label of only spaces
+[ ]: /url
+
+[ ]
+=== references: brackets inside a label
+[alpha[bravo]]: /url
+
+[alpha[bravo]]
+=== references: a long label
+[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]: /long
+
+[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]
+=== paragraphs: two
+alpha
+
+bravo
+=== paragraphs: lines inside
+alpha
+bravo
+
+charlie
+delta
+=== paragraphs: several blank lines
+alpha
+
+
+bravo
+=== paragraphs: spaces at the start of lines
+  alpha
+ bravo
+=== paragraphs: lines indented after the first
+alpha
+             bravo
+                                       charlie
+=== paragraphs: first line up to three spaces
+   alpha
+bravo
+=== paragraphs: four is code
+    alpha
+bravo
+=== paragraphs: spaces at the end
+alpha␠␠␠␠␠
+bravo␠␠␠␠␠
+=== paragraphs: blank lines at the edges
+␠␠
+
+alpha
+
+
+# bravo
+
+␠␠
+=== quotes: simple
+> # Alpha
+> bravo
+> charlie
+=== quotes: no space after the mark
+># Alpha
+>bravo
+> charlie
+=== quotes: up to three spaces
+   > # Alpha
+   > bravo
+ > charlie
+=== quotes: four is code
+    > # Alpha
+    > bravo
+    > charlie
+=== quotes: a lazy line
+> # Alpha
+> bravo
+charlie
+=== quotes: lazy and marked lines mixed
+> bravo
+charlie
+> alpha
+=== quotes: laziness only for paragraphs
+> alpha
+---
+=== quotes: a list after is not lazy
+> - alpha
+- bravo
+=== quotes: code after is not lazy
+>     alpha
+    bravo
+=== quotes: a fence after is not lazy
+> ```
+alpha
+```
+=== quotes: a lazy line that looks like code
+> alpha
+    - bravo
+=== quotes: empty
+>
+=== quotes: empty with several lines
+>
+>␠␠
+>␠
+=== quotes: blank lines at the edges
+>
+> alpha
+>␠␠
+=== quotes: a blank line separates
+> alpha
+
+> bravo
+=== quotes: joined
+> alpha
+> bravo
+=== quotes: two paragraphs
+> alpha
+>
+> bravo
+=== quotes: interrupts a paragraph
+alpha
+> bravo
+=== quotes: around a rule
+> aaa
+***
+> bbb
+=== quotes: a blank line ends the lazy part
+> bravo
+
+charlie
+=== quotes: a blank quoted line too
+> bravo
+>
+charlie
+=== quotes: nested with lazy lines
+> > > alpha
+bravo
+=== quotes: nested with fewer marks
+>>> alpha
+> bravo
+>>charlie
+=== quotes: code needs five spaces
+>     code
+
+>    not code
+=== quotes: then a heading, a list and a fence
+> alpha
+# bravo
+> charlie
+- delta
+> echo
+```
+foxtrot
+```
+=== items: a paragraph, code and a quote
+1.  A paragraph
+    with two lines.
+
+        indented code
+
+    > A block quote.
+=== items: content must be indented as the text
+- one
+
+ two
+
+- one
+
+  two
+=== items: more spaces after the marker
+ -    one
+
+     two
+
+ -    one
+
+      two
+=== items: inside a quote
+   > > 1.  one
+>>
+>>     two
+=== items: a quote without the indentation
+>>- one
+>>
+  >  > two
+=== items: a space is needed
+-one
+
+2.two
+=== items: blank lines inside
+- alpha
+
+
+  bravo
+=== items: every kind of block
+1.  alpha
+
+    ```
+    bravo
+    ```
+
+    charlie
+
+    > delta
+=== items: code inside
+- Alpha
+
+      bravo
+=== items: a number of nine digits
+123456789. ok
+=== items: a number of ten digits
+1234567890. not ok
+=== items: starts with zero
+0. ok
+
+003. ok
+=== items: a negative number
+-1. not ok
+=== items: code after the marker
+- alpha
+
+      bravo
+
+  10.  alpha
+
+           bravo
+=== items: starts with code
+1.     indented code
+
+   paragraph
+
+       more code
+=== items: starts with code, more spaces
+1.      indented code
+
+   paragraph
+
+       more code
+=== items: not enough indentation for the second paragraph
+   alpha
+
+bravo
+
+-    alpha
+
+  bravo
+
+-  alpha
+
+   bravo
+=== items: starts with a blank line
+-
+  alpha
+-
+  ```
+  bravo
+  ```
+-
+      charlie
+=== items: spaces after the marker of an empty start
+-␠␠␠
+  alpha
+=== items: only one blank line at the start
+-
+
+  alpha
+=== items: an empty item
+- alpha
+-
+- bravo
+=== items: an empty item with spaces
+- alpha
+-␠␠␠
+- bravo
+=== items: an empty numbered item
+1. alpha
+2.
+3. bravo
+=== items: a list of one empty item
+*
+=== items: an empty item cannot interrupt
+alpha
+*
+
+alpha
+1.
+=== items: indented one, two, three
+ 1.  A paragraph
+     with two lines.
+
+  2.  Second
+      paragraph.
+
+   3.  Third.
+=== items: indented four is code
+    1.  A paragraph
+        with two lines.
+=== items: lazy lines
+  1.  A paragraph
+with two lines.
+
+          indented code
+
+      > A block quote.
+=== items: lazy lines partly indented
+  1.  A paragraph
+    with two lines.
+=== items: lazy in nested structure
+> 1. > Blockquote
+continued here.
+
+> 1. > Blockquote
+> continued here.
+=== items: nested needs the indentation
+- alpha
+  - bravo
+    - charlie
+      - delta
+=== items: one space is not enough
+- alpha
+ - bravo
+  - charlie
+   - delta
+=== items: after a wide marker
+10) alpha
+    - bravo
+
+10) alpha
+   - bravo
+=== items: a list as the first block
+- - alpha
+
+1. - 2. bravo
+=== items: headings inside
+- # Alpha
+- Bravo
+  ---
+  charlie
+=== lists: a new marker starts a new list
+- alpha
+- bravo
++ charlie
+
+1. alpha
+2. bravo
+3) charlie
+=== lists: interrupts a paragraph
+Alpha
+- bravo
+- charlie
+=== lists: only one may interrupt
+The number of windows in my house is
+14.  The number of doors is 6.
+
+The number of windows in my house is
+1.  The number of doors is 6.
+=== lists: blank lines between items
+- alpha
+
+- bravo
+
+
+- charlie
+=== lists: blank lines in nested lists
+- alpha
+  - bravo
+    - charlie
+
+
+      delta
+=== lists: a comment does not separate here
+- alpha
+- bravo
+
+<!-- -->
+
+- charlie
+- delta
+=== lists: indentation need not match
+- a
+ - b
+  - c
+   - d
+  - e
+ - f
+- g
+
+1. a
+
+  2. b
+
+   3. c
+=== lists: four spaces is a lazy line
+- a
+ - b
+  - c
+   - d
+    - e
+
+1. a
+
+  2. b
+
+    3. c
+=== lists: loose because of one blank line
+- a
+- b
+
+- c
+=== lists: loose with an empty item
+* a
+*
+
+* c
+=== lists: loose because of two blocks
+- a
+- b
+
+  c
+- d
+=== lists: loose with a reference
+- a
+- b
+
+  [ref]: /url
+- d
+=== lists: tight with a blank line in a fence
+- a
+- ```
+  b
+
+
+  ```
+- c
+=== lists: tight with a loose list inside
+- a
+  - b
+
+    c
+- d
+=== lists: tight with a quote
+* a
+  > b
+  >
+* c
+=== lists: tight with a quote and a fence
+- a
+  > b
+  ```
+  c
+  ```
+- d
+=== lists: one item
+- a
+=== lists: a nested list of one item
+- a
+  - b
+=== lists: loose because of a fence after a blank line
+1. ```
+   alpha
+   ```
+
+   bravo
+=== lists: outer loose and inner tight
+* alpha
+  * bravo
+
+  charlie
+=== lists: outer loose and two inner tight
+- a
+  - b
+  - c
+
+- d
+  - e
+  - f
+=== lists: the start number
+7. seven
+8. eight
+
+0. zero
+1. one
+=== lists: parentheses
+1) one
+2) two
+=== lists: marks of every kind
++ plus
++ plus
+
+* star
+* star
+
+- dash
+- dash
+=== lists: text right after
+- alpha
+bravo
+
+1. alpha
+bravo
+=== lists: a rule ends a list
+- alpha
+- bravo
+- - -
+charlie
+=== lists: an ordered list not from one cannot interrupt
+alpha
+2. bravo
+
+alpha
+1. bravo
+=== inline: precedence of code
+`hi`lo`
+=== spans: simple
+`alpha`
+=== spans: two backticks with one inside
+`` alpha ` bravo ``
+=== spans: stripping one space
+` `` `
+=== spans: only one space is stripped
+`  ``  `
+=== spans: spaces on one side stay
+` a`
+=== spans: only spaces
+` `
+`  `
+=== spans: line breaks are spaces
+``
+alpha
+bravo␠␠
+charlie
+``
+=== spans: inner spaces stay
+`alpha   bravo␠
+charlie`
+=== spans: no escapes
+`alpha\`bravo`
+=== spans: other lengths
+``alpha`bravo``
+` alpha `` bravo `
+=== spans: before emphasis
+*alpha`*`
+=== spans: before links
+[not a `link](/alpha`)
+=== spans: before autolinks
+`<https://alpha.example/`>`
+
+<https://alpha.example/`>`
+=== spans: unmatched
+```alpha``
+
+`alpha
+
+`alpha``bravo``
+=== spans: a non breaking space is not stripped
+` a `
+=== emphasis: star, simple
+*alpha bravo*
+=== emphasis: star, space after the opener
+a * alpha bravo*
+=== emphasis: star, quotes around
+a*"alpha"*
+=== emphasis: star, a non breaking space
+* a *
+=== emphasis: star, inside a word
+alpha*bravo*
+
+5*6*78
+=== emphasis: underscore, simple
+_alpha bravo_
+=== emphasis: underscore, space after
+_ alpha bravo_
+=== emphasis: underscore, quotes
+a_"alpha"_
+=== emphasis: underscore, inside a word
+alpha_bravo_
+
+5_6_78
+
+пристаням_стремятся_
+=== emphasis: underscore, both flanks
+aa_"bb"_cc
+=== emphasis: underscore, after punctuation
+alpha-_(bravo)_
+=== emphasis: closer must match
+_alpha*
+=== emphasis: space before the closer
+*alpha bravo *
+=== emphasis: a line break before the closer
+*alpha bravo
+*
+=== emphasis: closer after punctuation before a letter
+*(*alpha)
+
+*(*alpha*)*
+=== emphasis: star closes inside a word
+*alpha*bravo
+=== emphasis: underscore, space before the closer
+_alpha bravo _
+=== emphasis: underscore, punctuation
+_(_alpha)
+
+_(_alpha_)_
+=== emphasis: underscore does not close inside a word
+_alpha_bravo
+
+_пристаням_стремятся
+
+_alpha_bravo_charlie_
+=== emphasis: underscore before punctuation
+_(bravo)_.
+=== strong: star, simple
+**alpha bravo**
+=== strong: star, space after
+** alpha bravo**
+=== strong: star, quotes
+a**"alpha"**
+=== strong: star, inside a word
+alpha**bravo**
+=== strong: underscore
+__alpha bravo__
+=== strong: underscore, space after
+__ alpha bravo__
+=== strong: underscore, a line break after
+__
+alpha bravo__
+=== strong: underscore, quotes
+a__"alpha"__
+=== strong: underscore, inside a word
+alpha__bravo__
+
+5__6__78
+
+пристаням__стремятся__
+=== strong: underscore, nested
+__alpha, __bravo__, charlie__
+=== strong: underscore, after punctuation
+alpha-__(bravo)__
+=== strong: star, space before the closer
+**alpha bravo **
+=== strong: star, punctuation
+**(**alpha)
+
+*(**alpha**)*
+=== strong: star, long
+**Gomphocarpus (*Gomphocarpus physocarpus*, syn.
+*Asclepias physocarpa*)**
+=== strong: star, quotes inside
+**alpha "*bravo*" alpha**
+=== strong: star, closes inside a word
+**alpha**bravo
+=== strong: underscore, space before the closer
+__alpha bravo __
+=== strong: underscore, punctuation
+__(__alpha)
+
+_(__alpha__)_
+=== strong: underscore, does not close inside a word
+__alpha__bravo
+
+__пристаням__стремятся
+
+__alpha__bravo__charlie__
+=== strong: underscore, before punctuation
+__(bravo)__.
+=== emphasis: around a link
+*alpha [bravo](/url)*
+=== emphasis: around a line break
+*alpha
+bravo*
+=== emphasis: nested
+_alpha __bravo__ charlie_
+
+_alpha _bravo_ charlie_
+
+__alpha_ bravo_
+
+*alpha *bravo**
+
+*alpha **bravo** charlie*
+
+*alpha**bravo**charlie*
+=== emphasis: rule of three
+*alpha**bravo*
+
+***alpha** bravo*
+
+*alpha **bravo***
+
+*alpha**bravo***
+
+alpha***bravo***charlie
+
+alpha******bravo*********charlie
+=== emphasis: deep nesting
+*alpha **bravo *charlie* delta** echo*
+
+*alpha [*bravo*](/url)*
+=== emphasis: empty
+** is not an empty emphasis
+
+**** is not an empty strong emphasis
+=== strong: around a link and a break
+**alpha [bravo](/url)**
+
+**alpha
+bravo**
+=== strong: nested
+__alpha _bravo_ charlie__
+
+__alpha __bravo__ charlie__
+
+____alpha__ bravo__
+
+**alpha **bravo****
+
+**alpha *bravo* charlie**
+
+**alpha*bravo*charlie**
+
+***alpha* bravo**
+
+**alpha *bravo***
+=== strong: deep nesting
+**alpha *bravo **charlie** delta* echo**
+
+**alpha [*bravo*](/url)**
+=== strong: empty
+__ is not an empty emphasis
+
+____ is not an empty strong emphasis
+=== emphasis: literal stars
+alpha ***
+
+alpha *\**
+
+alpha *_*
+
+alpha *****
+
+alpha **\***
+
+alpha **_**
+=== emphasis: uneven runs of stars
+**alpha*
+
+*alpha**
+
+***alpha**
+
+****alpha*
+
+**alpha***
+
+*alpha****
+=== emphasis: literal underscores
+alpha ___
+
+alpha _\__
+
+alpha _*_
+
+alpha _____
+
+alpha __\___
+
+alpha __*__
+=== emphasis: uneven runs of underscores
+__alpha_
+
+_alpha__
+
+___alpha__
+
+____alpha_
+
+__alpha___
+
+_alpha____
+=== emphasis: the same either way
+**alpha**
+
+*_alpha_*
+
+__alpha__
+
+_*alpha*_
+
+****alpha****
+
+____alpha____
+
+******alpha******
+=== emphasis: three
+***alpha***
+
+_____alpha_____
+=== emphasis: crossing
+*alpha _bravo* charlie_
+
+*alpha __bravo *charlie delta__ echo*
+=== emphasis: the first closer wins
+**alpha **bravo charlie**
+
+*alpha *bravo charlie*
+=== emphasis: links bind tighter
+*[bravo*](/url)
+
+_alpha [bravo_](/url)
+=== emphasis: code and autolinks bind tighter
+*a `*`*
+
+_a `_`_
+
+**a<https://alpha.example/?q=**>
+
+__a<https://alpha.example/?q=__>
+=== emphasis: Unicode punctuation and symbols around
+*£*bravo.
+
+*€*charlie.
+
+alpha*«bravo»*charlie
+
+alpha_«bravo»_charlie
+
+*alpha*。
+
+**（alpha）**bravo
+
+*𝒜*bravo and *😀*bravo and 😀*bravo*😀
+=== emphasis: Unicode spaces around
+alpha* bravo*
+
+alpha*　bravo　*
+
+* alpha *
+=== links: simple
+[link](/uri "title")
+
+[link](/uri)
+
+[](./target.md)
+
+[link]()
+
+[link](<>)
+
+[]()
+=== links: spaces in the address
+[link](/my uri)
+
+[link](</my uri>)
+=== links: line breaks in the address
+[link](alpha
+bravo)
+
+[link](<alpha
+bravo>)
+=== links: angle brackets
+[a](<b)c>)
+
+[link](<alpha\>)
+
+[a](<b)c
+[a](<b)c>
+[a](<b>c)
+=== links: parentheses
+[link](\(alpha\))
+
+[link](alpha(and(bravo)))
+
+[link](alpha(and(bravo))
+
+[link](alpha\(and\(bravo\))
+
+[link](<alpha(and(bravo)>)
+
+[link](alpha\)\:)
+=== links: fragments and queries
+[link](#fragment)
+
+[link](https://example.com#fragment)
+
+[link](https://example.com?alpha=3#frag)
+=== links: a backslash before a letter
+[link](alpha\bravo)
+=== links: entities in the address
+[link](alpha%20b&auml;)
+=== links: a title in the place of the address
+[link]("title")
+=== links: three kinds of title
+[link](/url "title")
+[link](/url 'title')
+[link](/url (title))
+=== links: escapes and entities in titles
+[link](/url "title \"&quot;")
+=== links: a non breaking space is not a separator
+[link](/url "title")
+=== links: nested quotes need an escape
+[link](/url "title "and" title")
+
+[link](/url 'title "and" title')
+=== links: spaces around
+[link](   /uri
+  "title"  )
+=== links: no space before the parenthesis
+[link] (/uri)
+=== links: brackets in the text
+[link [alpha [bravo]]](/uri)
+
+[link] bravo](/uri)
+
+[link [bravo](/uri)
+
+[link \[bravo](/uri)
+=== links: marks in the text
+[link *alpha **bravo** `#`*](/uri)
+
+[![moon](moon.jpg)](/uri)
+=== links: no links inside links
+[alpha [bravo](/uri)](/uri)
+
+[alpha *[bravo [charlie](/uri)](/uri)*](/uri)
+
+![[[alpha](uri1)](uri2)](uri3)
+=== links: before emphasis
+*[alpha*](/uri)
+
+[alpha *bravo](charlie*)
+
+*alpha [bravo* charlie]
+=== links: code and autolinks first
+[alpha`](/uri)`
+
+[alpha<https://example.com/?search=](uri)>
+=== links: full reference
+[alpha][bravo]
+
+[bravo]: /url "title"
+=== links: brackets in a reference text
+[link [alpha [bravo]]][ref]
+
+[link \[bravo][ref]
+
+[ref]: /uri
+=== links: marks in a reference text
+[link *alpha **bravo** `#`*][ref]
+
+[![moon](moon.jpg)][ref]
+
+[ref]: /uri
+=== links: no links inside reference links
+[alpha [bravo](/uri)][ref]
+
+[alpha *bravo [charlie][ref]*][ref]
+
+[ref]: /uri
+=== links: references before emphasis
+*[alpha*][ref]
+
+[alpha *bravo][ref]*
+
+[ref]: /uri
+=== links: references after code and autolinks
+[alpha`][ref]`
+
+[alpha<https://example.com/?search=][ref]>
+
+[ref]: /uri
+=== links: labels match without case
+[alpha][BaR]
+
+[bar]: /url "title"
+=== links: Unicode case folding of labels
+[ẞ]
+
+[SS]: /url
+=== links: spaces inside labels collapse
+[Alpha
+  bravo]: /url
+
+[Charlie][Alpha bravo]
+=== links: no space between the brackets
+[alpha] [bravo]
+
+[alpha]
+[bravo]
+
+[bravo]: /url "title"
+=== links: several definitions
+[alpha]: /url1
+
+[alpha]: /url2
+
+[bravo][alpha]
+=== links: matching is on the text
+[bravo][alpha\!]
+
+[alpha!]: /url
+=== links: labels cannot hold brackets
+[alpha][ref[]
+
+[ref[]: /uri
+
+[alpha][ref[bravo]]
+
+[ref[bravo]]: /uri
+
+[[[alpha]]]
+
+[[[alpha]]]: /url
+
+[alpha][ref\[]
+
+[ref\[]: /uri
+=== links: a backslash at the end of a label
+[bar\\]: /uri
+
+[bar\\]
+=== links: a label needs a character
+[]
+
+[]: /uri
+
+[
+ ]
+
+[
+ ]: /uri
+=== links: collapsed reference
+[alpha][]
+
+[alpha]: /url "title"
+
+[*alpha* bravo][]
+
+[*alpha* bravo]: /url "title"
+
+[Alpha][]
+=== links: no space in a collapsed reference
+[alpha]␠
+[]
+
+[alpha]: /url "title"
+=== links: shortcut reference
+[alpha]
+
+[alpha]: /url "title"
+
+[*alpha* bravo]
+
+[*alpha* bravo]: /url "title"
+
+[[*alpha* bravo]]
+
+[[bravo [alpha]
+
+[Alpha]
+=== links: a space after a shortcut
+[alpha] bravo
+
+[alpha]: /url
+=== links: an escaped shortcut
+\[alpha]
+
+[alpha]: /url "title"
+=== links: a shortcut inside emphasis
+[alpha*]: /url
+
+*[alpha*]
+=== links: full before shortcut
+[alpha][bravo]
+
+[alpha]: /url1
+[bravo]: /url2
+
+[alpha][]
+
+[alpha]()
+
+[alpha](not a link)
+=== links: three bracket pairs
+[alpha][bravo][charlie]
+
+[charlie]: /url
+
+[alpha][bravo][charlie]
+
+[charlie]: /url1
+[bravo]: /url2
+=== links: three bracket pairs, the first defined
+[alpha][bravo][charlie]
+
+[charlie]: /url1
+[alpha]: /url2
+=== images: simple
+![alpha](/url "title")
+
+![alpha *bravo*]
+
+[alpha *bravo*]: train.jpg "train & tracks"
+=== images: nested
+![alpha ![bravo](/url)](/url2)
+
+![alpha [bravo](/url)](/url2)
+=== images: the description is plain text
+![alpha *bravo*][]
+
+[alpha *bravo*]: train.jpg "train & tracks"
+
+![alpha *bravo*][alphabravo]
+
+[ALPHABRAVO]: train.jpg "train & tracks"
+=== images: forms of the address
+![alpha](train.jpg)
+
+My ![alpha bravo](/path/to/train.jpg  "title"   )
+
+![alpha](<url>)
+
+![](/url)
+=== images: references
+![alpha][bravo]
+
+[bravo]: /url
+
+![alpha][bravo]
+
+[BRAVO]: /url
+=== images: collapsed
+![alpha][]
+
+[alpha]: /url "title"
+
+![*alpha* bravo][]
+
+[*alpha* bravo]: /url "title"
+
+![Alpha][]
+=== images: no space between
+![alpha]␠
+[]
+
+[alpha]: /url "title"
+=== images: shortcut
+![alpha]
+
+[alpha]: /url "title"
+
+![*alpha* bravo]
+
+![[alpha]]
+
+[[alpha]]: /url "title"
+
+![Alpha]
+=== images: an escaped mark
+!\[alpha]
+
+\![alpha]
+
+[alpha]: /url "title"
+=== images: code, breaks and entities in the description
+![a `b` c
+d␠␠
+e &amp; f \* g](/url)
+=== autolinks: addresses
+<http://alpha.bravo.charlie>
+
+<https://alpha.bravo.charlie/test?q=hello&id=22&boolean>
+
+<irc://alpha.bravo:2233/charlie>
+
+<MAILTO:ALPHA@BRAVO.CHARLIE>
+=== autolinks: any scheme
+<a+b+c:d>
+
+<made-up-scheme://alpha,bravo>
+
+<https://../>
+
+<localhost:5001/alpha>
+=== autolinks: no spaces
+<https://alpha.bravo/charlie delta>
+=== autolinks: no escapes
+<https://example.com/\[\>
+=== autolinks: emails
+<alpha@bravo.example.com>
+
+<alpha+special@Bravo.charlie-bar0.com>
+=== autolinks: no escapes in emails
+<alpha\+@bravo.example.com>
+=== autolinks: not autolinks
+<>
+
+< https://alpha.bravo >
+
+<m:abc>
+
+<alpha.bravo.charlie>
+=== autolinks: a scheme of the wrong length
+<a:b>
+
+<abcdefghijklmnopqrstuvwxyzabcdefgh:x>
+
+<abcdefghijklmnopqrstuvwxyzabcdefg:x>
+=== raw: tags are text
+<a><bab><c2c>
+
+<a/><b2/>
+
+<a  /><b2
+data="alpha" >
+
+<a alpha="bravo" bam = 'charlie <em>"</em>'
+_boolean zoop:33=zoop:33 />
+
+Alpha <responsive-image src="alpha.jpg" />
+=== raw: not tags
+<33> <__>
+
+<a h*#ref="hi">
+
+<a href="hi'> <a href=hi'>
+
+< a><
+alpha><bravo/ >
+<alpha bravo=charlie
+bim!bop />
+
+<a href='bravo'title=title>
+=== raw: closing tags
+</a></alpha >
+
+</a href="alpha">
+=== raw: comments
+alpha <!-- this is a --
+comment - with hyphens -->
+
+alpha <!--> alpha -->
+
+alpha <!---> alpha -->
+=== raw: instructions and declarations
+alpha <?php echo $a; ?>
+
+alpha <!ELEMENT br EMPTY>
+
+alpha <![CDATA[>&<]]>
+=== raw: entities and escapes in attributes
+alpha <a href="&ouml;">
+
+alpha <a href="\*">
+
+<a href="\"">
+=== breaks: two spaces
+alpha␠␠
+bravo
+=== breaks: a backslash
+alpha\
+bravo
+=== breaks: more spaces
+alpha␠␠␠␠␠␠␠
+bravo
+=== breaks: spaces at the start of the next line
+alpha␠␠
+     bravo
+
+alpha\
+     bravo
+=== breaks: inside emphasis
+*alpha␠␠
+bravo*
+
+*alpha\
+bravo*
+=== breaks: not inside code
+`code␠␠
+span`
+
+`code\
+span`
+=== breaks: not inside a tag
+<a href="alpha␠␠
+bravo">
+
+<a href="alpha\
+bravo">
+=== breaks: not at the end of a block
+alpha\
+
+alpha␠␠
+
+### alpha\
+
+### alpha␠␠
+=== breaks: a soft break
+alpha
+bravo
+
+alpha␠
+ bravo
+=== breaks: a tab before the line break
+alpha→
+bravo
+=== text: plain
+hello $.;'there
+
+Alpha χρῆν
+
+Multiple     spaces
+=== text: characters that the HTML escapes
+1 < 2 && 3 > 2 "quoted" 'single'
