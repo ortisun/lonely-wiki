@@ -5,3 +5,5 @@
 pub mod db;
 pub mod errors;
 pub mod migrations;
+pub mod passwords;
+pub mod second_factor;
