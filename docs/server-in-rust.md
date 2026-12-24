@@ -34,6 +34,19 @@ The first stage, the foundation that every other module stands on, and of the se
 
 Started, the Rust server answers `/health`, signs people in with a token, a password, a second factor and an identity provider, keeps accounts, gives and takes access, keeps groups and the rules of folders, keeps the addresses of webhooks and tests one when asked, and asks Crossref for papers. It sends the files of the built screens. `store`, `meaning` and the sending of a webhook are built and tested, and nothing calls them yet: they work when `wiki` publishes a change. **The screens do not work with it yet**: they ask `/api/me` first, and that address is ported last, with the others that join several modules.
 
+The second stage: the modules that need only the foundation. The six that speak to no other server are built. Each takes a text and gives a text. Five have their cases in `fixtures/server/`, written by the TypeScript and read by both, and the texts of the sixth, the guides, are written from the TypeScript ([the tests](#the-tests)).
+
+| File of `crates/server/src` | What it ports | What it holds |
+|---|---|---|
+| `merge.rs` | `merge.ts` | Two edits of one text, joined, or refused when they meet. It compares the lines as the package `diff` does |
+| `related.rs` | `related.ts` | The words that carry the subject of a text, which the wiki searches for |
+| `mentions.rs` | `mentions.ts` | Who a comment names with `@`, and the marks around each name in its HTML |
+| `guides.rs`, `guides/texts.rs` | `guides.ts` | How each kind of document is written, with an example. `node tools/guides.mjs` writes the texts from the TypeScript |
+| `files.rs` | `files.ts` | The bytes of a document, and every document in one zip |
+| `stories.rs` | `stories.ts` | The command line of lonely-chart: what it runs with, its limits of time and of output, and the pages it built |
+
+**None of the six answers an address yet.** `POST /api/related`, `GET` and `POST /api/story` and `GET /api/export` read documents through the view of who asks, so they are added to the same files when `view` exists, and `GET /render/{hash}`, which sends the page that `POST /api/story` built, is added with them. Until then only one thing shows in a server that runs: it says at its start when it finds no command line of lonely-chart, as the Node server does.
+
 Every other module has its file already, with a comment that names the TypeScript file, the addresses it owns, what it needs and its tests. Its `routes()` returns no address. [The modules](#the-modules) lists them.
 
 ## Build, run and test
@@ -71,9 +84,12 @@ TEST_DATABASE_URL="$(tools/test-db.sh)" cargo test -p lonely-wiki-server --test 
 
 Each test has a database of its own. The first test migrates a template database, named after the migrations, so a new migration makes a new template. Every test then asks PostgreSQL for a copy of it, which is much faster than migrating again, and drops the copy at the end.
 
-Four things keep the two servers the same while both exist:
+The tests of the stories run a script for `/bin/sh` in the place of the command line of lonely-chart. Four of them need the real one. They find it as the TypeScript tests do, in `LONELY_CHART_BIN`, then in `data/bin/lonely-chart`, then in a checkout of lonely-chart beside this one, and without it they are skipped and say so. Two tests of the export open the archive with `unzip` and with Node, and are skipped on a machine that has neither.
+
+Five things keep the two servers the same while both exist:
 
 *   **`fixtures/core/`** holds the cases that both languages must agree on. `crates/core/tests/fixtures.rs` and `packages/core/test/fixtures.test.ts` read the same files, so `packages/core` and `crates/core` cannot come apart without a test failing.
+*   **`fixtures/server/`** holds the cases of the modules of the server that take a text and give a text: `merge`, `related`, `mentions`, `files` and `stories`. The TypeScript writes them: `apps/server/test/fixtures.test.ts` runs each function of `apps/server/src` on the inputs of `fixtures.cases.ts`, a few written by hand and most made by chance from a seed, and keeps what it answers. The same test then fails when the TypeScript answers something else, and the tests of `crates/server` fail when the Rust does. `TZ=UTC UPDATE_FIXTURES=1 pnpm vitest run apps/server/test/fixtures.test.ts` writes them again. The texts of `guides` are not cases: `node tools/guides.mjs` writes `crates/server/src/guides/texts.rs` from `guides.ts`, and the same TypeScript test fails when the file is not what the script would write.
 *   **`crates/server/tests/migrations.rs`** reads `apps/server/src/db.ts` and fails when the list of migrations in Rust is not the same statements in the same order.
 *   **`crates/server/tests/node/`** holds what the Node code itself answers, for the modules whose other side is another server: the signatures of `aws4fetch`, what `jose` says of 164 tokens, the passages and the vectors of the search by meaning, the papers of Crossref. `node crates/server/tests/node/fixtures.mjs` writes the files again, from the TypeScript of `apps/server/src`, with a `fetch` that asks no network. The Rust tests read them and expect the same.
 *   **`pnpm compare`** starts both servers, each on a new database, sends them the requests of `tools/compare/requests/`, and prints every answer that differs: the status, the body, the headers that matter and the cookies. It is not part of `pnpm check`.
@@ -85,7 +101,7 @@ Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with 
 | Crate | License | Used by | Why |
 |---|---|---|---|
 | `axum` 0.8 | MIT | server | The addresses and the middleware, on `tokio` and `hyper`. Without its default features: only HTTP/1, the query and the `tokio` listener |
-| `tokio` 1 | MIT | server | The runtime: the network, the timers, the signals, and the threads where a fingerprint is computed |
+| `tokio` 1 | MIT | server | The runtime: the network, the timers, the signals, and the threads where a fingerprint is computed. With its `process` and `io-util` features in the server, for the command line of lonely-chart |
 | `tokio-postgres` 0.7 | MIT or Apache-2.0 | server | The client of PostgreSQL. A statement is the same text with `$1` as in `pg` of Node, so the SQL of the TypeScript is copied and not rewritten |
 | `deadpool-postgres` 0.15 | MIT or Apache-2.0 | server | The pool, with a cache of prepared statements for each connection |
 | `serde` 1, `serde_json` 1 | MIT or Apache-2.0 | core, server | JSON in and out. `serde_json` keeps the order of the keys, as JavaScript does |
@@ -100,19 +116,21 @@ Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with 
 | `unicode-normalization` 0.1 | MIT or Apache-2.0, and Unicode-3.0 | core, server | NFKC of a password and NFC of a path, as `String.prototype.normalize` |
 | `fancy-regex` 0.22 | MIT | core | The patterns of `packages/core` that look ahead or back, which the `regex` crate does not do |
 | `saphyr-parser` 0.4 | MIT or Apache-2.0 | core | The events of YAML, for the front matter of a page |
-| `flate2` 1 | MIT or Apache-2.0 | core | Inflates the compressed diagram of a draw.io file, with its backend in Rust |
+| `flate2` 1 | MIT or Apache-2.0 | core, server | Inflates the compressed diagram of a draw.io file, and deflates the files of the export, with its backend in Rust. It also gives the checksum of each file of the zip |
 | `hyper-util` 0.1, `http-body-util` 0.1 | MIT | server | The client of HTTP for the requests to other servers, on the `hyper` that `axum` already brings. Only HTTP/1.1, no proxy, no compression |
 | `hyper-rustls` 0.27, `rustls` 0.23 | Apache-2.0 or ISC or MIT | server | TLS for those requests, in Rust: no OpenSSL of the system is linked. The key exchange that resists a quantum computer is preferred, as Node does |
 | `aws-lc-rs` 1 | ISC and (Apache-2.0 or ISC). Its `aws-lc-sys` adds MIT and BSD-3-Clause | server | The cryptography of `rustls`, and the check of the signature of a token of the identity provider. It compiles C: the build needs a C compiler |
 | `webpki-roots` 1 | CDLA-Permissive-2.0 | server | The certificates that Mozilla trusts, compiled in, so the server does not depend on the files of the machine |
 | `tower` 0.5, `http-body-util` 0.1 | MIT | the tests of the server | Call the application without a socket, and read a body |
 
-Later stages add, each with the module that needs it: `yrs` for writing together, `pulldown-cmark` or `comrak` with `ammonia` for Markdown, `lettre` for email. None is a dependency today.
+Later stages add, each with the module that needs it: `yrs` for writing together, a library for Markdown, `lettre` for email. None is a dependency today.
 
-Five choices have a reason that is not in the table:
+Seven choices have a reason that is not in the table:
 
 *   **`tokio-postgres` with `deadpool`, and not `sqlx`.** The Node server writes plain SQL with `$1` and reads rows by name. `tokio-postgres` does exactly that, with a small tree of dependencies and no macro. `sqlx` without its macros gives no check that this one lacks, and brings more. The cost: the Rust type of a parameter must be the one PostgreSQL expects (see [SQL](#sql)).
 *   **XML and YAML.** `xml.rs` is a port by hand of the reader that the Node server uses, because the problems of a diagram quote its messages. For YAML the events come from `saphyr-parser` and `yaml.rs` builds the values by the rules of the Node library. The message of a YAML error is not the same text in both, so the fixtures compare its start only.
+*   **The comparison of lines, by hand.** Whether two edits of a page meet depends on which lines each is said to replace, and two programs that both find a shortest difference do not always find the same one. `merge.rs` holds the search of `diff` 9.0.0 written again, about 150 lines, with the same choice where two paths are as long. It was measured on 2026-12-24: for the 2,026 comparisons of `fixtures/server/merge.json`, the port gives what the package gives every time, and `similar` 3.3.0 (Apache-2.0) gives it 1,726 times with its Myers, 1,727 with its patience and 1,873 with its LCS. With 30,000 generated merges in the place of the 1,000 that are kept, the port agrees on all of them and on their 60,026 comparisons.
+*   **The zip, by hand.** A zip without encryption, without parts and without the 64-bit fields is a header before each file, a directory and an end: about 100 lines over `flate2`, which the tree has already. The `zip` crate 9.10.1 (MIT) also reads archives and brings features and dependencies that the export does not use. The archive is checked against what `fflate` writes, entry by entry, and is opened by `unzip -t` and by the reader of `fflate`.
 *   **`hyper-util` with `hyper-rustls`, and not `reqwest`.** The five modules ask for little: a GET, a POST or a PUT with a few headers, a time limit, a limit on what is read of the answer, and one of three behaviors when the answer sends the wiki elsewhere. No cookie, no proxy, no compression, no HTTP/2. `hyper` and `tokio` are in the tree already, so the smaller client adds 13 crates to the 151 of the server. `reqwest` was not added to the server to count them: in the program below it brings 41 crates more than the smaller client. Measured on 2026-12-24 with a program that only makes one request over TLS (macOS arm64, release, stripped), against the same program with `tokio` alone at 581,936 bytes and 2.49 MB of memory:
 
     | Client | TLS provider | Bytes | Memory after one request | Crates |
@@ -194,6 +212,7 @@ The tests of a module are the tests of its TypeScript test file, one for one, wi
 *   A helper that the tests of one module need goes in that test file. `kit/mod.rs` changes only for what every module needs.
 *   A test file may start with `#![allow(clippy::unwrap_used, reason = "...")]`: a helper of a test fails the test.
 *   A test that needs a module that is not built is left out and listed in [the tests that wait](#the-tests-that-wait). Whoever ports that module adds it.
+*   A function that takes a text and gives a text is run in Node on many inputs, and what it answers is kept in `fixtures/server/<name>.json` for both tests to read: add the call and its inputs to `apps/server/test/fixtures.test.ts` and `fixtures.cases.ts`. A test file that asks no database does not say `mod kit;`.
 
 Then add `tools/compare/requests/<name>.mjs`, with requests to the addresses of the module, and run `pnpm compare <name>`. It shows what no test thought of: a header, the order of two keys, the words of an error for a body that nobody tried.
 
@@ -211,6 +230,12 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | `principals.ts` | `principals/` | `tests/accounts.rs`, `tests/groups.rs`, `tests/second_factor.rs` |
 | `app.ts`, what stands in front of every address | `app.rs`, `auth.rs`, `input.rs`, `web.rs`, `reply.rs` | `tests/http.rs`, and beside the code |
 | `main.ts`, without two flags | `main.rs` | Started by `pnpm compare` |
+| `merge.ts` | `merge.rs` | `tests/merge.rs`, and beside the code: the merges of `wiki.test.ts`, 1,013 merges and 2,026 comparisons of lines made by the Node code |
+| `related.ts`, without its address | `related.rs` | `tests/related.rs`: the first group of `related.test.ts`, and 376 texts |
+| `mentions.ts` | `mentions.rs` | `tests/mentions.rs`: the mentions of `highlights.test.ts`, and 604 texts |
+| `guides.ts` | `guides.rs`, `guides/texts.rs` | `tests/guides.rs`: the guides of `http.test.ts` as far as `crates/core` checks an example. The texts are compared by `apps/server/test/fixtures.test.ts` |
+| `files.ts`, without its address | `files.rs` | `tests/files.rs`, and beside the code: the export of `files.test.ts`, 235 contents and 6 archives |
+| `stories.ts`, without its addresses | `stories.rs` | `tests/stories.rs`, and beside the code: the stories of `http.test.ts` and `view.test.ts` asked of the module, 11 builds with a script, and the limits |
 | `webhooks.ts` | `webhooks.rs` | `tests/webhooks.rs`: `webhooks.test.ts` and the webhooks of `accounts.test.ts` |
 | `sources.ts` | `sources.rs` | `tests/sources.rs`: `sources.test.ts`, and the papers of `http.test.ts` |
 | `store.ts` | `store.rs` | `tests/store.rs`: `store.test.ts` asked of the module, and the signatures of `aws4fetch` |
@@ -223,15 +248,9 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | TypeScript | Rust | What it needs | Its tests |
 |---|---|---|---|
 | `markdown.ts` | `markdown.rs` | `pulldown-cmark` or `comrak`, and `ammonia`. Formulas and colored code are an open question (below) | The pages of `wiki.test.ts` and `http.test.ts` |
-| `merge.ts` | `merge.rs` | A crate that compares lines as the package `diff` does | The merges of `wiki.test.ts` |
 | `mermaid.ts` | `mermaid.rs` | An open question (below) | The diagrams of `wiki.test.ts` and `http.test.ts` |
-| `related.ts` | `related.rs` | Nothing | `related.test.ts` |
-| `stories.ts` | `stories.rs` | Nothing: it runs the command line of lonely-chart | The stories of `wiki.test.ts`, `view.test.ts` and `http.test.ts` |
-| `files.ts` | `files.rs` | A crate that writes a zip | `files.test.ts` |
-| `mentions.ts` | `mentions.rs` | Nothing | The mentions of `notices.test.ts` |
-| `guides.ts` | `guides.rs` | Only `crates/core` | The guides of `kit.test.ts` |
 
-Five of these, and `meaning`, which is built, own an address that reads documents through a view: `POST /api/preview`, `POST /api/related`, `GET` and `POST /api/story`, `GET /render/{hash}`, `GET /api/close` and `GET /api/export`. The rules of the module are ported in group A, and the address is added to the same file in group D, when `view` exists.
+Five modules own an address that reads documents through a view: `POST /api/preview` of `markdown`, `POST /api/related` of `related`, `GET` and `POST /api/story` of `stories`, `GET /api/close` of `meaning` and `GET /api/export` of `files`. `GET /render/{hash}` of `stories` reads no document and waits only to be written. The rules of the module are ported in group A, and the address is added to the same file in group D, when `view` exists. `related`, `stories`, `files` and `meaning` are built and wait for their addresses there.
 
 **Group B: needs group A**
 
@@ -291,7 +310,7 @@ Then the Node server is removed, with the fixtures test of `packages/core` kept 
 
 ## The tests that wait
 
-The tests of the TypeScript files that the foundation and the modules that are built touch, and where each one is.
+The tests of the TypeScript files that the built modules touch, and where each one is.
 
 **`accounts.test.ts`** (15 tests). Ported: the two of "passwords", the five of "an account", "says that it sends no email when the installation named no server" for `POST /api/account/mail`, "reads nothing until the owner opens the wiki, and nothing after it closes" asked of `/api/people` in the place of `/api/documents`, and "lets only the owner name an address, and shows its secret once", in `tests/webhooks.rs`. They wait:
 
@@ -302,7 +321,7 @@ The tests of the TypeScript files that the foundation and the modules that are b
 | "sends the address of a new person, and one for who forgot the password" | `mail` |
 | "gives a file as a download, never as a page of the wiki" | `wiki`, `view` |
 | "reads what is published now, outside the closed folders, and only that" | `wiki`, `view`, `comments` |
-| "gets the published story without sending one" | `stories`, `wiki` |
+| "gets the published story without sending one" | `wiki`, `view`, and `GET /api/story` |
 
 **`groups.test.ts`** (10 tests). Ported in full: "is made, renamed, given other members and removed by the owner only". Ported as far as the principals answer, with `Principals::hidden`, `limits` and `protected` in the place of the documents: "reads a closed folder through its members, and stops when someone leaves it", "follows the page when it moves", and "is refused for a page that the wiki does not have, and is one rule for each page". These three are ported again in full with `view`. They wait:
 
@@ -320,9 +339,34 @@ The tests of the TypeScript files that the foundation and the modules that are b
 | "is false for a visitor" | `shell` |
 | The same 30 tests, with `/api/me`, `/mcp` and `/api/forgot` as the TypeScript asks them | `shell`, `mcp`, `mail` |
 
-**`http.test.ts`** (22 tests). Ported: "asks for a session, and refuses a write from another site", asked of `/api/access` and `/api/visitors`, and "does not let an agent's token open the screens". Of "gives the documents close to a text, and papers only where the installation asks for them", the half about papers is in `tests/sources.rs`, without what `/api/me` says of them: the rest waits for `view` (`GET /api/close`) and `shell` (`/api/me`). The other 19 wait for `wiki`, `view`, `markdown`, `mermaid`, `stories`, `related`, `highlights`, `guides`, `example` and `mcp`.
+**`http.test.ts`** (22 tests). Ported: "asks for a session, and refuses a write from another site", asked of `/api/access` and `/api/visitors`, and "does not let an agent's token open the screens". Ported as far as a module answers, in `tests/guides.rs`, `tests/stories.rs` and `tests/sources.rs`: "gives a valid example of every kind", with the rules of `crates/core` in the place of `wiki.check`, the three tests of the stories below, with `Stories::build` in the place of the addresses, and the half about papers of "gives the documents close to a text, and papers only where the installation asks for them", without what `/api/me` says of them. They wait:
 
-`tests/http.rs` and `tests/accounts.rs` also test what no TypeScript test asks: the headers of every answer, the limit of a body, the answer to an address that does not exist, the files of the screens, the shape of `/api/access`, and the sign-in of an identity that a provider vouches for.
+| Test | Waits for |
+|---|---|
+| "gives the documents close to a text, and papers only where the installation asks for them": the documents, and what `/api/me` says of the papers | `wiki`, `view`, `shell`, and `POST /api/related` |
+| "offers the templates of a kind with its guide, and says how an image and a file are sent" | `wiki`, `mcp` |
+| "gives a valid example of every kind", through `wiki.check`, which also asks Mermaid, the type of a file and the compiler | `wiki`, `mermaid` |
+| "plays a story in an origin of its own, and refuses one with an error", through `POST /api/story`, `GET /render/{hash}` and a change that is refused | `wiki`, `view` |
+| "draws the documents a story names, also from the same change and after they move", and "plays a story written in XML", through a change that is published | `wiki`, `view` |
+| "builds again when a drawing changes, and warns when the change stops a story" | `wiki` |
+| The other 13 | `wiki`, `view`, `markdown`, `mermaid`, `highlights`, `example` and `mcp` |
+
+**`wiki.test.ts`** (16 tests). Ported: "joins different lines, and refuses the same ones", in `tests/merge.rs`. The other 15 wait for `wiki`. Three of them ask `merge` through a proposal: "publishes a proposal over what a person changed, and shows what it would do", "never joins a drawing, nor a deletion, and moves what changed" and "keeps the page whole when a proposal brings what is already there".
+
+**`related.test.ts`** (5 tests). Ported: the two of "the words that carry the subject of a text". The three of "the documents close to what a person writes" wait for `wiki` and `view`.
+
+**`files.test.ts`** (7 tests). Ported as far as `files` answers, in `tests/files.rs`, with the files of `examples/` in the place of a wiki that was filled: "holds every document at its path, and an image as its bytes", and the export of "is kept as its bytes, with versions, in the export and in the search when it is text". They wait:
+
+| Test | Waits for |
+|---|---|
+| The same two, with a wiki that was filled, its versions and its search | `wiki` |
+| "is refused when its bytes are not what its name says" | `wiki` |
+| "says what each file does, and leaves out what is the same" | `wiki` |
+| The three of "the mirror in git" | `wiki`, `mirror` |
+
+**`highlights.test.ts`** (19 tests). Ported: "is the longest name after an @, whatever its case" and "is marked in the text that is shown, outside code and links" of "a mention", in `tests/mentions.rs`. The third of that group, "tells the person named, once, even one who does not follow the page", waits for `wiki`, `comments` and `notices`. The other 16 belong to `highlights` and `comments`.
+
+**`view.test.ts`** (10 tests). Ported as far as `stories` answers: "lends no drawing to a story of whoever may not read it" is a story built with its drawing and without it. The test itself, where a view decides which of the two a person gets, waits with the other 9 for `wiki` and `view`.
 
 **`webhooks.test.ts`** (6 tests) and **`sources.test.ts`** (5 tests). Ported in full. The TypeScript tests of webhooks publish, propose, reject and comment through `wiki` and `comments`. Neither is built, so `tests/network/mod.rs` writes the rows that they leave, with their own statements, and calls `webhooks::changed` and `webhooks::commented` as `events` will. When `wiki` is ported, the six tests call it and that half of `tests/network/mod.rs` goes away.
 
@@ -348,7 +392,11 @@ The tests of the TypeScript files that the foundation and the modules that are b
 
 `tests/sources.rs`, `tests/store.rs`, `tests/meaning.rs` and `tests/oidc.rs` also test what no TypeScript test asks, against what the Node code answered for the same input (`tests/node/`): each work of Crossref and each refusal, the signature of each request to the bucket and the tries after a busy answer, each passage, vector and answer of the search by meaning, each token that `jose` believes or refuses, and when the keys of a provider are asked again.
 
-The other 11 test files of `apps/server/test` belong to modules that are not built.
+`tests/http.rs` and `tests/accounts.rs` also test what no TypeScript test asks: the headers of every answer, the limit of a body, the answer to an address that does not exist, the files of the screens, the shape of `/api/access`, and the sign-in of an identity that a provider vouches for.
+
+`tests/stories.rs` and `tests/files.rs` also test what no TypeScript test asks: the limits of time and of output of the command line, four builds at once, the folder of a build and its removal, the name of a page, and the archive in the hands of `unzip` and of `fflate`.
+
+The other 6 test files of `apps/server/test` belong to modules that are not built. `apps/server/test/fixtures.test.ts` is not ported: it writes the cases that the Rust tests read.
 
 ## Where the two servers differ today
 
@@ -358,6 +406,15 @@ Known, and small. Each is closed or accepted when the Rust server is whole.
 *   Hono looks for an address after `decodeURI`, which undoes every escape but those of the marks that divide an address. The Rust server undoes the escapes of letters, digits and plain marks before it looks, which is what finding an address needs, so `/api/%61ccess` is `/api/access` in both. An address with an escaped `%`, such as `%2561`, was not compared.
 *   The QR code of the second factor is a valid code of the same address, but not the same pattern of modules: the two libraries do not draw it the same way.
 *   A YAML error in the front matter has another text after `The front matter does not parse:`. Five tags of YAML, `!!binary`, `!!timestamp`, `!!set`, `!!omap` and `!!pairs`, are not read as the Node library reads them.
+*   The export keeps the time of each file in UTC. The Node server keeps the time of the clock on the wall of its machine, since a zip has no time zone. The two are the same in a container, whose clock is in UTC. The compressed bytes of an entry are not the same either: `fflate` and `flate2` compress with different programs, and both give back the same file.
+*   An export past what a zip of this kind holds, 4 GiB or 65,535 files, is an error 500 in the Rust server. As its code reads, `fflate` writes an archive that does not open. Neither was run.
+*   The Rust server ends a build of a story that takes too long or says too much with SIGKILL, where Node sends SIGTERM. The answer is the same.
+*   When the folder of the built stories cannot be made, the Node server does not start, as its code reads, and the Rust server starts and answers 500 to a story that is built. The Rust server makes the folder again when it was deleted while the server ran. Neither was run.
+*   The folder of a build is in `TMPDIR` or `/tmp`. Node also reads `TMP` and `TEMP`.
+*   A file of a story whose path has a `..` in it is refused by the Rust server with an error 500, and the Node server writes it where the path leads. The only caller gives paths that stay inside the folder of the story, so no story of today shows the difference: the Rust server holds the rule where the file is written, for a caller that comes later.
+*   What the command line of lonely-chart says is read as UTF-8, and cut at 4 MiB on each output. Where the cut falls inside a letter outside ASCII, the two servers may keep a different last letter. It was compared with a text in ASCII only.
+*   A mention is cut one unit late in both servers after the letter `İ`, which is two units of JavaScript in lower case and one as written. When that place falls inside a character of two units, such as in `İ@Ana𝒜`, the Node server sends two halves of the character and the Rust server sends U+FFFD twice.
+*   The letters of a word, in `related` and `mentions`, are those of the Unicode that each program knows: a letter that only one of the two versions has is a letter in one server only. No such letter was compared.
 *   `serde_json` and `JSON.parse` differ at the edges: a number such as `1e999`, half of a surrogate pair written as `\ud800`, and a body nested more than 128 levels deep are refused in Rust as not JSON.
 
 The modules that speak to other servers add these. None changes an answer of the wiki that `pnpm compare` or a test found.
