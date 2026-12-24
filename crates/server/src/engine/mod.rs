@@ -37,7 +37,7 @@ mod cache;
 mod interpreter;
 
 use std::collections::HashSet;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
 use cache::{Cache, key};
@@ -142,11 +142,22 @@ const TOO_LARGE_TO_CHECK: &str = "This diagram is too large to check. Divide it 
 /// What a formula that was stopped says, where KaTeX says what is wrong with a formula.
 const TOO_LARGE_TO_DRAW: &str = "This formula is too large to draw.";
 
+/// The engine of [`Engine::shared`].
+static SHARED: LazyLock<Arc<Engine>> = LazyLock::new(|| Arc::new(Engine::new()));
+
 impl Engine {
     /// An engine with the limits of the server. No interpreter is made until one is asked for.
     #[must_use]
     pub fn new() -> Self {
         Self::with_limits(Limits::default())
+    }
+
+    /// The one engine of the program, for whoever has no server to ask for its engine: a
+    /// `Wiki` made without one, as a test makes it. The modules of JavaScript are loaded once
+    /// for the whole program in the Node server, and this is the same.
+    #[must_use]
+    pub fn shared() -> Arc<Self> {
+        Arc::clone(&SHARED)
     }
 
     /// An engine with other limits, as a test makes one to see a limit hit.

@@ -1136,8 +1136,8 @@ fn example_edits() -> Vec<EditInput> {
         .collect()
 }
 
-/// The Mermaid diagrams of the example are not checked yet: `wiki` asks `mermaid` through a
-/// seam that finds no diagram until that module is built.
+/// "ships an example without problems, with one page left to write" of `http.test.ts`. The
+/// Mermaid diagrams of the example are checked as every other document of it.
 #[tokio::test]
 async fn ships_an_example_without_problems_with_one_page_left_to_write() {
     let (_kit, wiki) = checked().await;
