@@ -1,0 +1,583 @@
+{
+  "about": "A passage of a text, kept by its words: packages/core/src/passages.ts and crates/core/src/passages.rs. Every place is counted in UTF-16 code units, as a browser counts.",
+  "cases": [
+    {
+      "name": "every run of white space is one space",
+      "call": "squeeze",
+      "args": [
+        "The acquirer retries once.\n\nThe  issuer\tnever\r\nretries.  After a﻿refusal.  "
+      ],
+      "expected": "The acquirer retries once. The issuer never retries. After a refusal. "
+    },
+    {
+      "name": "a text without white space",
+      "call": "squeeze",
+      "args": [
+        "abc"
+      ],
+      "expected": "abc"
+    },
+    {
+      "name": "an empty text",
+      "call": "squeeze",
+      "args": [
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "a next-line character is not white space for a browser",
+      "call": "squeeze",
+      "args": [
+        "ab ᠎ c"
+      ],
+      "expected": "ab ᠎ c"
+    },
+    {
+      "name": "with the words around it, without the spaces at its ends",
+      "call": "passageAt",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        3,
+        13
+      ],
+      "expected": {
+        "quote": "acquirer",
+        "prefix": "The ",
+        "suffix": " retries once. The issuer never ",
+        "start": 4,
+        "end": 12
+      }
+    },
+    {
+      "name": "only a space",
+      "call": "passageAt",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        3,
+        4
+      ],
+      "expected": null
+    },
+    {
+      "name": "nothing between the places",
+      "call": "passageAt",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        5,
+        5
+      ],
+      "expected": null
+    },
+    {
+      "name": "the end before the start",
+      "call": "passageAt",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        9,
+        4
+      ],
+      "expected": null
+    },
+    {
+      "name": "the whole text",
+      "call": "passageAt",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        0,
+        114
+      ],
+      "expected": {
+        "quote": "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        "prefix": "",
+        "suffix": "",
+        "start": 0,
+        "end": 114
+      }
+    },
+    {
+      "name": "past the end",
+      "call": "passageAt",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        100,
+        500
+      ],
+      "expected": {
+        "quote": ", a day later.",
+        "prefix": ", the acquirer retries once more",
+        "suffix": "",
+        "start": 100,
+        "end": 500
+      }
+    },
+    {
+      "name": "at the start, with nothing before",
+      "call": "passageAt",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        0,
+        3
+      ],
+      "expected": {
+        "quote": "The",
+        "prefix": "",
+        "suffix": " acquirer retries once. The issu",
+        "start": 0,
+        "end": 3
+      }
+    },
+    {
+      "name": "with accents around it",
+      "call": "passageAt",
+      "args": [
+        "A liquidação é feita no dia seguinte. A compensação vem antes da liquidação, e não depois.",
+        40,
+        51
+      ],
+      "expected": {
+        "quote": "compensação",
+        "prefix": "ação é feita no dia seguinte. A ",
+        "suffix": " vem antes da liquidação, e não ",
+        "start": 40,
+        "end": 51
+      }
+    },
+    {
+      "name": "after a character of two units",
+      "call": "passageAt",
+      "args": [
+        "Fees 😀 are paid 😀 twice, fees 😀 are paid once.",
+        20,
+        25
+      ],
+      "expected": {
+        "quote": "twice",
+        "prefix": "Fees 😀 are paid 😀 ",
+        "suffix": ", fees 😀 are paid once.",
+        "start": 20,
+        "end": 25
+      }
+    },
+    {
+      "name": "found again by its words",
+      "call": "locate",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        {
+          "quote": "issuer never retries",
+          "prefix": "",
+          "suffix": ""
+        }
+      ],
+      "expected": {
+        "start": 31,
+        "end": 51
+      }
+    },
+    {
+      "name": "words that left the text",
+      "call": "locate",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        {
+          "quote": "the issuer always retries",
+          "prefix": "",
+          "suffix": ""
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "no words",
+      "call": "locate",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        {
+          "quote": "",
+          "prefix": "The ",
+          "suffix": ""
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "the second place, by what is around it",
+      "call": "locate",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        {
+          "quote": "acquirer retries once",
+          "prefix": "r retries. After a refusal, the ",
+          "suffix": " more, a day later."
+        }
+      ],
+      "expected": {
+        "start": 74,
+        "end": 95
+      }
+    },
+    {
+      "name": "the first place, when nothing around it is known",
+      "call": "locate",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        {
+          "quote": "acquirer retries once",
+          "prefix": "",
+          "suffix": ""
+        }
+      ],
+      "expected": {
+        "start": 4,
+        "end": 25
+      }
+    },
+    {
+      "name": "the second place, by what comes after only",
+      "call": "locate",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        {
+          "quote": "acquirer retries once",
+          "prefix": "",
+          "suffix": " more"
+        }
+      ],
+      "expected": {
+        "start": 74,
+        "end": 95
+      }
+    },
+    {
+      "name": "the second place, by what comes before only",
+      "call": "locate",
+      "args": [
+        "The acquirer retries once. The issuer never retries. After a refusal, the acquirer retries once more, a day later.",
+        {
+          "quote": "acquirer retries once",
+          "prefix": "refusal, the ",
+          "suffix": ""
+        }
+      ],
+      "expected": {
+        "start": 74,
+        "end": 95
+      }
+    },
+    {
+      "name": "after the text around it changed",
+      "call": "locate",
+      "args": [
+        "A new opening sentence. The acquirer retries once. Then: the issuer never retries, whatever the reason.",
+        {
+          "quote": "issuer never retries",
+          "prefix": " retries once. The ",
+          "suffix": ". After a refusal, the acquirer r"
+        }
+      ],
+      "expected": {
+        "start": 61,
+        "end": 81
+      }
+    },
+    {
+      "name": "with accents, the second place",
+      "call": "locate",
+      "args": [
+        "A liquidação é feita no dia seguinte. A compensação vem antes da liquidação, e não depois.",
+        {
+          "quote": "liquidação",
+          "prefix": "vem antes da ",
+          "suffix": ", e não depois."
+        }
+      ],
+      "expected": {
+        "start": 65,
+        "end": 75
+      }
+    },
+    {
+      "name": "with accents, the first place",
+      "call": "locate",
+      "args": [
+        "A liquidação é feita no dia seguinte. A compensação vem antes da liquidação, e não depois.",
+        {
+          "quote": "liquidação",
+          "prefix": "A ",
+          "suffix": " é feita"
+        }
+      ],
+      "expected": {
+        "start": 2,
+        "end": 12
+      }
+    },
+    {
+      "name": "after characters of two units",
+      "call": "locate",
+      "args": [
+        "Fees 😀 are paid 😀 twice, fees 😀 are paid once.",
+        {
+          "quote": "are paid",
+          "prefix": "fees 😀 ",
+          "suffix": " once."
+        }
+      ],
+      "expected": {
+        "start": 35,
+        "end": 43
+      }
+    },
+    {
+      "name": "words that overlap themselves",
+      "call": "locate",
+      "args": [
+        "aaaa b aaaa",
+        {
+          "quote": "aaa",
+          "prefix": "a",
+          "suffix": ""
+        }
+      ],
+      "expected": {
+        "start": 1,
+        "end": 4
+      }
+    },
+    {
+      "name": "a prefix longer than what is before",
+      "call": "locate",
+      "args": [
+        "ab cd",
+        {
+          "quote": "ab",
+          "prefix": "this is a long prefix ",
+          "suffix": " cd"
+        }
+      ],
+      "expected": {
+        "start": 0,
+        "end": 2
+      }
+    },
+    {
+      "name": "under the marks of three people",
+      "call": "popular",
+      "args": [
+        [
+          {
+            "person": 1,
+            "start": 0,
+            "end": 25
+          },
+          {
+            "person": 2,
+            "start": 4,
+            "end": 25
+          },
+          {
+            "person": 3,
+            "start": 13,
+            "end": 40
+          },
+          {
+            "person": 3,
+            "start": 13,
+            "end": 20
+          },
+          {
+            "person": 4,
+            "start": 60,
+            "end": 70
+          }
+        ],
+        3
+      ],
+      "expected": [
+        {
+          "start": 13,
+          "end": 25,
+          "people": 3
+        }
+      ]
+    },
+    {
+      "name": "under the marks of two",
+      "call": "popular",
+      "args": [
+        [
+          {
+            "person": 1,
+            "start": 0,
+            "end": 25
+          },
+          {
+            "person": 2,
+            "start": 4,
+            "end": 25
+          },
+          {
+            "person": 3,
+            "start": 13,
+            "end": 40
+          },
+          {
+            "person": 3,
+            "start": 13,
+            "end": 20
+          },
+          {
+            "person": 4,
+            "start": 60,
+            "end": 70
+          }
+        ],
+        2
+      ],
+      "expected": [
+        {
+          "start": 4,
+          "end": 25,
+          "people": 3
+        }
+      ]
+    },
+    {
+      "name": "under the marks of four",
+      "call": "popular",
+      "args": [
+        [
+          {
+            "person": 1,
+            "start": 0,
+            "end": 25
+          },
+          {
+            "person": 2,
+            "start": 4,
+            "end": 25
+          },
+          {
+            "person": 3,
+            "start": 13,
+            "end": 40
+          },
+          {
+            "person": 3,
+            "start": 13,
+            "end": 20
+          },
+          {
+            "person": 4,
+            "start": 60,
+            "end": 70
+          }
+        ],
+        4
+      ],
+      "expected": []
+    },
+    {
+      "name": "two marks that only touch",
+      "call": "popular",
+      "args": [
+        [
+          {
+            "person": 1,
+            "start": 0,
+            "end": 11
+          },
+          {
+            "person": 2,
+            "start": 9,
+            "end": 30
+          }
+        ],
+        2
+      ],
+      "expected": []
+    },
+    {
+      "name": "no marks",
+      "call": "popular",
+      "args": [
+        [],
+        2
+      ],
+      "expected": []
+    },
+    {
+      "name": "two stretches, joined when they are side by side",
+      "call": "popular",
+      "args": [
+        [
+          {
+            "person": 1,
+            "start": 0,
+            "end": 10
+          },
+          {
+            "person": 2,
+            "start": 0,
+            "end": 5
+          },
+          {
+            "person": 3,
+            "start": 5,
+            "end": 10
+          },
+          {
+            "person": 1,
+            "start": 20,
+            "end": 30
+          },
+          {
+            "person": 2,
+            "start": 22,
+            "end": 28
+          }
+        ],
+        2
+      ],
+      "expected": [
+        {
+          "start": 0,
+          "end": 10,
+          "people": 2
+        },
+        {
+          "start": 22,
+          "end": 28,
+          "people": 2
+        }
+      ]
+    },
+    {
+      "name": "the example of the documentation",
+      "call": "popular",
+      "args": [
+        [
+          {
+            "person": 1,
+            "start": 0,
+            "end": 10
+          },
+          {
+            "person": 2,
+            "start": 4,
+            "end": 14
+          }
+        ],
+        2
+      ],
+      "expected": [
+        {
+          "start": 4,
+          "end": 10,
+          "people": 2
+        }
+      ]
+    }
+  ]
+}
