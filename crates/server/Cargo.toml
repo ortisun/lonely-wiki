@@ -37,6 +37,13 @@ tokio-postgres.workspace = true
 tower.workspace = true
 unicode-normalization.workspace = true
 url.workspace = true
+# The pages (mermaid, engine).
+flate2.workspace = true
+rquickjs.workspace = true
+
+# build.rs packs the scripts of the interpreter into the program.
+[build-dependencies]
+flate2.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true

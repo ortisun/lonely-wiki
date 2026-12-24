@@ -48,6 +48,9 @@ saphyr-parser = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 unicode-normalization = "0.1"
+# The pages: the interpreter of JavaScript that draws formulas, colors code and checks a Mermaid
+# diagram (decision 13).
+rquickjs = "0.15.0"
 
 [profile.release]
 lto = "thin"

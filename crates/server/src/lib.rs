@@ -16,6 +16,7 @@ pub mod app;
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod engine;
 pub mod errors;
 pub mod events;
 pub mod input;
