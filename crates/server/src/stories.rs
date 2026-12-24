@@ -138,8 +138,8 @@ impl Stories {
     /// stay inside the folder of the story.
     ///
     /// # Errors
-    /// When the command line cannot be read, or a file of the story or its page cannot be
-    /// written. A story that the command line refuses is not an error: it is
+    /// When a path has a `..` in it, when the command line cannot be read, or when a file of
+    /// the story or its page cannot be written. A story that the command line refuses is not an error: it is
     /// [`StoryResult::Refused`].
     pub async fn build(&self, content: &str, files: &HashMap<String, Vec<u8>>) -> Result<StoryResult> {
         let Some(command) = self.command.as_deref().filter(|command| command.exists()) else {
@@ -147,6 +147,11 @@ impl Stories {
                 diagnostics: "The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path.".to_owned(),
             });
         };
+        // The caller gives paths that stay inside the folder of the story. One that climbs out
+        // of it would be written beside the files of the machine, so it is never written.
+        if let Some(path) = files.keys().find(|path| path.split(['/', '\\']).any(|part| part == "..")) {
+            return Err(Error::internal(format!("A file of a story has a path that leaves its folder: `{path}`.")));
+        }
         // Another build of lonely-chart writes another page for the same story.
         let written = tokio::fs::metadata(command).await?;
         let mut digest = Sha256::new();

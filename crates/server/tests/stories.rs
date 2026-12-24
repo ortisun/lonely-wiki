@@ -334,6 +334,22 @@ async fn builds_in_a_folder_of_its_own_and_removes_it() {
 }
 
 #[tokio::test]
+async fn writes_no_file_outside_the_folder_of_the_story() {
+    // The TypeScript writes whatever path it is given, and its only caller gives safe ones.
+    // The Rust server refuses a path that climbs, so a later caller cannot write elsewhere.
+    let stories = Stories::new(Some(program("writes")), fresh("cache"));
+    let outside = std::env::temp_dir().join("lonely-wiki-climbs.txt");
+    let _ = std::fs::remove_file(&outside);
+    for path in ["../lonely-wiki-climbs.txt", "a/../../lonely-wiki-climbs.txt", "a\\..\\b"] {
+        let refused = stories.build("story", &with(path, "x")).await.unwrap_err();
+        assert_eq!(refused.status(), 500, "{path}");
+    }
+    assert!(!outside.exists());
+    // Two dots inside a name are a name like any other.
+    assert_eq!(state(&stories.build("story", &with("a..b/c.txt", "x")).await.unwrap()), "ready");
+}
+
+#[tokio::test]
 async fn names_a_page_by_the_story_its_files_and_the_program() {
     let cache = fresh("cache");
     let stories = Stories::new(Some(program("writes")), cache.clone());
