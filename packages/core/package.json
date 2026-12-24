@@ -10,7 +10,8 @@
     "./links": "./src/links.ts",
     "./passages": "./src/passages.ts",
     "./paths": "./src/paths.ts",
-    "./review": "./src/review.ts"
+    "./review": "./src/review.ts",
+    "./suggest": "./src/suggest.ts"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",
