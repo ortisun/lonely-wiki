@@ -82,6 +82,11 @@ export class View {
     return this.wiki.search(words, limit, this.hidden);
   }
 
+  /** The documents close to a text that this reader writes at `path`. */
+  related(text: string, path: string, limit?: number) {
+    return this.wiki.related(text, path, limit, this.hidden);
+  }
+
   async graph() {
     const { nodes, edges } = await this.wiki.graph();
     const seen = nodes.filter(({ path }) => this.sees(path));

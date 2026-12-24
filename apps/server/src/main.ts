@@ -15,6 +15,7 @@ import { Meaning } from "./meaning.ts";
 import { Mirror } from "./mirror.ts";
 import { Oidc } from "./oidc.ts";
 import { Principals } from "./principals.ts";
+import { Sources } from "./sources.ts";
 import { Stories } from "./stories.ts";
 import { Files, s3 } from "./store.ts";
 import { Together } from "./together.ts";
@@ -44,7 +45,7 @@ const follow = () => { void mirror?.sync(); void meaning?.sync(); };
 wiki.onPublished = follow;
 // Several people write one text at once, over connections that the server keeps open.
 const together = new Together(wiki, principals);
-const app = createApp({ wiki, principals, together, web: config.web, drawio: config.drawio, mirror, meaning, mail, address: config.address, popular: config.popular, oidc: config.oidc && new Oidc(principals, config.oidc) });
+const app = createApp({ wiki, principals, together, sources: config.sources ? new Sources() : undefined, web: config.web, drawio: config.drawio, mirror, meaning, mail, address: config.address, popular: config.popular, oidc: config.oidc && new Oidc(principals, config.oidc) });
 // A notice waits some minutes for others, so the email is looked at every minute.
 if (mail) setInterval(() => void mail.sync(), 60_000).unref();
 const token = await principals.ownerToken(process.argv.includes("--sign-in"));
