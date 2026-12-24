@@ -200,6 +200,21 @@ Every document prints, from the menu of the browser or from **Print**, the last 
 *   **A lonely-chart story is a line** that says where it plays. It is a frame that moves, and one still picture of it would tell little.
 *   **A diagram is drawn for paper first.** A diagram is drawn for its theme. In the dark theme, **Print** draws the page in the light one, waits for each diagram, opens the dialog, and returns to the dark theme when the dialog closes. Printed from the menu of the browser instead, there is no time to draw again: a diagram keeps the dark ground on which it reads, and a draw.io diagram, whose frame the wiki cannot ask for its ground, is a line that names the button.
 
+## Writing a text together
+
+Two people who open the same page to edit are in the same text. Nothing is asked and nothing is turned on.
+
+*   **The line under the bar says who else is here,** each name beside a small square in the color of that person's cursor in the text. The name is what tells who it is; the color only ties the name to the cursor. While a person writes alone the line is not there.
+*   **The cursor and the selection of each person are drawn in the text** in their color. The name appears over a cursor when the pointer is on it.
+*   **Undo takes back one's own words only.** Taking back what someone else just wrote would look like the text fighting them.
+*   **Saving is one person's act, and everyone is told.** Whoever presses **Publish** or **Propose** gives the message and is the author of the change. The others read in the line "Bia published this text. You go on from that version.", and their own **Publish** waits until something new is written. The line is a status for a screen reader, so it is said without taking the keyboard from the text.
+*   **Closing the editor discards nothing while others are in the text,** so the button says **Leave** and not **Discard**. The last person to close it does discard, and the button says so.
+*   **A connection that drops says what to do:** go on writing. The words join the others' when it returns, and saving waits until then, because a save made meanwhile would not carry what the others wrote.
+*   **A draft is never dropped silently.** The browser keeps a draft of a text that a person writes alone, as before. While others are in the text it keeps none: the text is with them, and a copy would be one more version of it. A draft goes on when nobody wrote in the text since. When others did, the text of the session is shown, and a notice offers **Copy my draft** and **Forget it**.
+*   **Closing the tab is leaving.** The text stays with whoever is still in it. When the last person closes the editor or the tab, the unsaved text goes, and the browser asks first, as it does for any unsaved text.
+*   **When a session cannot open, the editor opens as it always did,** after four seconds at most, and saving joins the versions as before. Writing together is something the wiki adds, not something the editor depends on.
+*   A drawing is edited by one person at a time, and so is a document that does not exist yet.
+
 ## Following and notices
 
 A person chooses what they are told about, and reads it in one place.

@@ -14,6 +14,8 @@ import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
 import { blank, fill, isTemplate } from "./templates.ts";
+import { TogetherLine } from "./together-line.tsx";
+import { others, useTogether } from "./together-state.ts";
 import { rich, t } from "./words.ts";
 
 const TextEditor = lazy(() => import("./text-editor.tsx"));
@@ -94,7 +96,49 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
   const [base, setBase] = useState(left ? left.base : opened.revision);
   const [other, setOther] = useState<{ before: string; now: WikiDocument } | null>(null);
   const isNew = opened.revision === null;
-  const changed = content !== opened.content;
+  // A text that exists is written with whoever else has it open: a page, a Mermaid diagram, a story.
+  const shared = useTogether(path, !isNew && !hasCanvas(kind) && !isBytes(kind));
+  // The session that the editor is bound to. Without one, the person writes alone, as always.
+  const session = shared.stage === "alone" ? null : shared.session;
+  const joined = shared.stage === "together";
+  // The version that the text goes on from, which moves when someone of the session publishes.
+  const [published, setPublished] = useState({ revision: opened.revision, content: opened.content });
+  useEffect(() => {
+    if (shared.base === null || shared.base === published.revision) return undefined;
+    let late = false;
+    get<FullRevision>(`/revisions/${shared.base}`).then((revision) => { if (!late) setPublished({ revision: revision.id, content: revision.content }); }, () => undefined);
+    return () => { late = true; };
+  }, [shared.base, published.revision]);
+  // The version that the person said the text already has, after reading what changed outside.
+  const [over, setOver] = useState<number | null>(null);
+  const from = over ?? (session ? shared.base : base);
+  // A draft that other people wrote over meanwhile is not in the text. It is kept until the person lets it go.
+  const keptKey = `${draftKey}:kept`;
+  const [kept, setKept] = useState<string | null>(() => localStorage.getItem(keptKey));
+  const [copied, setCopied] = useState(false);
+  // Whether the text on the screen is the draft that this browser kept.
+  const [resumed, setResumed] = useState(false);
+  const entered = useRef(false);
+  useEffect(() => {
+    if (!shared.session || shared.stage !== "together" || entered.current) return;
+    entered.current = true;
+    const now = shared.session.text.toString();
+    setContent(now);
+    if (draft === null) return;
+    // Nobody wrote since the version that the draft was written over, so the draft goes on.
+    if (draft === now) setResumed(true);
+    else if (left?.base === shared.seed && shared.seed === opened.revision && now === opened.content) {
+      shared.session.put(draft);
+      setContent(draft);
+      setResumed(true);
+    } else {
+      localStorage.setItem(keptKey, draft);
+      setKept(draft);
+    }
+  }, [shared.session, shared.stage]);
+  const changed = content !== published.content;
+  // With others in the text, the text is with them, and a copy kept here would be one more version of it.
+  const accompanied = joined && others(shared).length > 0;
   const inPlace = useContext(DiagramsInPlace);
   const text = useRef<TextHandle | null>(null);
   // The files put in a page while it is written. They are saved with the page, in the same
@@ -117,25 +161,28 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
   useEffect(() => {
     if (!within) setUnsaved(changed);
     try {
-      if (changed) localStorage.setItem(draftKey, JSON.stringify({ base, content }));
+      if (changed && !accompanied) localStorage.setItem(draftKey, JSON.stringify({ base: from, content }));
       else localStorage.removeItem(draftKey);
     } catch {
       // The storage of the browser is full. The text is still on the screen, and leaving asks.
     }
-  }, [changed, content, draftKey, base, within]);
+  }, [changed, content, draftKey, from, within, accompanied]);
   useEffect(() => () => { if (!within) setUnsaved(false); }, [within]);
   // What refused the last attempt may be what the person just corrected.
   useEffect(clear, [clear, content]);
 
   const save = (publish: boolean) => run(async () => {
-    const result = await submit(message.trim() || (isNew ? t("Create {path}", { path }) : t("Edit {path}", { path })),
-      // A file whose embed was erased from the text is not saved: nothing would show it.
-      [{ action: "write", path, content, base_revision: base },
-        ...Object.entries(attached).filter(([file]) => content.toLowerCase().includes(`[[${file.toLowerCase()}`))
-          .map(([file, bytes]) => ({ action: "write" as const, path: file, content: bytes, base_revision: null }))], publish).catch(async (reason: unknown) => {
+    const words = message.trim() || (isNew ? t("Create {path}", { path }) : t("Edit {path}", { path }));
+    // A file whose embed was erased from the text is not saved: nothing would show it.
+    const files = Object.entries(attached).filter(([file]) => content.toLowerCase().includes(`[[${file.toLowerCase()}`))
+      .map(([file, bytes]) => ({ action: "write" as const, path: file, content: bytes, base_revision: null }));
+    // In a session the wiki saves the text that it has, which is the one everyone sees, once it got the last words written here.
+    const result = await (joined && shared.session
+      ? post<Saved>("/together/save", { path, message: words, publish, vector: shared.session.vector(), edits: files, ...(over === null ? {} : { base: over }) })
+      : submit(words, [{ action: "write", path, content, base_revision: from }, ...files], publish)).catch(async (reason: unknown) => {
       const reports = reason instanceof ApiError && Array.isArray(reason.details) ? reason.details as EditReport[] : [];
-      if (base && reports.some((one) => one.conflict)) {
-        const [before, now] = await Promise.all([get<FullRevision>(`/revisions/${base}`), get<WikiDocument>(query("/document", { path }))]);
+      if (from && reports.some((one) => one.conflict)) {
+        const [before, now] = await Promise.all([get<FullRevision>(`/revisions/${from}`), get<WikiDocument>(query("/document", { path }))]);
         setOther({ before: before.content, now });
       }
       throw reason;
@@ -144,6 +191,8 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
     if (!within) setUnsaved(false);
     onSaved(result);
   });
+  // While the connection of a session is down, a save would not carry what the others wrote.
+  const waits = shared.stage === "away";
   const discard = () => {
     localStorage.removeItem(draftKey);
     if (!within) setUnsaved(false);
@@ -165,22 +214,29 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
         <h1>{isNew ? t("New: {path}", { path }) : path}</h1>
         <input aria-label={t("What changed and why")} placeholder={t("What changed and why")} value={message} maxLength={2000}
           onChange={(event) => setMessage(event.target.value)} />
-        {opened.may_publish && <button className="primary" disabled={busy || (!changed && !isNew)}>{t("Publish")}</button>}
-        <button type="button" className={opened.may_publish ? "" : "primary"} disabled={busy || (!changed && !isNew)} onClick={() => void save(false)}>{t("Propose")}</button>
-        <button type="button" className="quiet-button" onClick={discard}>{changed ? t("Discard") : t("Close")}</button>
+        {opened.may_publish && <button className="primary" disabled={busy || waits || (!changed && !isNew)}>{t("Publish")}</button>}
+        <button type="button" className={opened.may_publish ? "" : "primary"} disabled={busy || waits || (!changed && !isNew)} onClick={() => void save(false)}>{t("Propose")}</button>
+        {/* With others in the text, closing the editor discards nothing: the text stays with them. */}
+        <button type="button" className="quiet-button" onClick={discard}>{!changed ? t("Close") : accompanied ? t("Leave|the editor") : t("Discard")}</button>
       </form>
+      <TogetherLine shared={shared} />
       {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
       {other && (
         <section className="conflict" aria-label={t("Changed meanwhile")}>
           <p role="alert">{rich("<strong>{author} changed this while you wrote,</strong> in the same place as you. Nothing was saved. This is what changed:", { author: other.now.author, strong: (words) => <strong>{words}</strong> })}</p>
           <Compare kind={kind} path={path} title={path} before={other.before} after={other.now.content} />
           <div className="actions">
-            <button type="button" onClick={() => { setBase(other.now.revision); setOther(null); }}>{t("My text has it now: let me save")}</button>
+            <button type="button" onClick={() => { setBase(other.now.revision); setOver(other.now.revision); setOther(null); }}>{t("My text has it now: let me save")}</button>
             <a href={pageUrl(path)} target="_blank" rel="noreferrer">{t("Open the current version beside")}</a>
           </div>
         </section>
       )}
-      {draft !== null && changed && <p className="notice">{t("This is the draft you left in this browser.")}</p>}
+      {(session ? resumed : draft !== null) && changed && kept === null && <p className="notice">{t("This is the draft you left in this browser.")}</p>}
+      {kept !== null && (
+        <p className="notice">{t("Other people wrote in this text after you left a draft in this browser, so the draft is not in it.")}
+          <button type="button" onClick={() => void navigator.clipboard.writeText(kept).then(() => setCopied(true), () => undefined)}>{copied ? t("Copied") : t("Copy my draft")}</button>
+          <button type="button" className="quiet-button" onClick={() => { localStorage.removeItem(keptKey); setKept(null); }}>{t("Forget it")}</button></p>
+      )}
       {kind === "page" && !within && (
         <div className="editor-tools">
           {inPlace && <InsertDiagram page={path} documents={documents} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)} />}
@@ -197,8 +253,11 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
           : (
             <div className="edit-sides">
               <Suspense fallback={<p className="quiet">{t("Loading the editor…")}</p>}>
-                <TextEditor content={draft ?? opened.content} label={t("The text of {path}", { path })} plain={kind !== "page"} documents={documents} handle={text} onChange={setContent}
-                  onFiles={kind === "page" ? (files) => void attach(files) : undefined} />
+                {/* The text of a session arrives first, so that the editor opens with what the others wrote. */}
+                {shared.stage === "opening" ? <p className="quiet">{t("Loading the editor…")}</p> : (
+                  <TextEditor key={session ? "together" : "alone"} content={draft ?? opened.content} label={t("The text of {path}", { path })} plain={kind !== "page"} documents={documents} handle={text}
+                    together={session?.binding} onChange={setContent} onFiles={kind === "page" ? (files) => void attach(files) : undefined} />
+                )}
               </Suspense>
               <div className="preview" aria-label={t("Preview")}>
                 {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} pending={attached} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}

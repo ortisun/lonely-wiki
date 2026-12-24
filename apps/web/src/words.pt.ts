@@ -193,6 +193,28 @@ export const PT: Readonly<Record<string, string>> = {
 
   "The email of the wiki is not going out. It is tried again within a minute.": "O e-mail da wiki não está saindo. Ele é tentado de novo em até um minuto.",
 
+  // Several people writing one text at the same time
+  "Writing this with": "Escrevendo com",
+  "<strong>{name}</strong> published this text. You go on from that version.": "<strong>{name}</strong> publicou este texto. Você continua a partir dessa versão.",
+  "<strong>{name}</strong> proposed this text for review. You go on writing.": "<strong>{name}</strong> propôs este texto para revisão. Você continua escrevendo.",
+  "<strong>{name}</strong> published another version of this document outside this session. Saving joins it with this text.":
+    "<strong>{name}</strong> publicou outra versão deste documento fora desta sessão. Ao salvar, a wiki junta essa versão com este texto.",
+  "The connection dropped. Go on writing: your words join the others' when it returns, and saving waits for it.":
+    "A conexão caiu. Continue escrevendo: o que você escrever se junta ao texto dos outros quando ela voltar, e o salvamento espera por ela.",
+  "This session ended for you, because your access to this document changed. Your text is still here.":
+    "Esta sessão terminou para você, porque seu acesso a este documento mudou. Seu texto continua aqui.",
+  "The others saved and left while this window was away. Your text is here, and saving joins it with theirs.":
+    "Os outros salvaram e saíram enquanto esta janela estava sem conexão. Seu texto está aqui, e ao salvar a wiki o junta com o deles.",
+  "Twenty windows already write this text, so you write alone. Saving joins your text with theirs.":
+    "Vinte janelas já escrevem este texto, então você escreve sem os outros. Ao salvar, a wiki junta seu texto com o deles.",
+  "Hide this notice": "Ocultar este aviso",
+  "Leave|the editor": "Sair",
+  "Other people wrote in this text after you left a draft in this browser, so the draft is not in it.":
+    "Outras pessoas escreveram neste texto depois que você deixou um rascunho neste navegador, então o rascunho não está nele.",
+  "Copy my draft": "Copiar meu rascunho",
+  "Copied": "Copiado",
+  "Forget it": "Esquecer",
+
   // The day a page is read again by, and how often documents are opened
   "Review|of a page": "Revisão",
   "Read again by {day}": "Reler até {day}",

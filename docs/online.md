@@ -129,6 +129,7 @@ The wiki changes its tables by itself when it starts. To go back to the version 
 | `password authentication failed` in the log | PostgreSQL keeps the password of its first start. Put that one back in `.env` |
 | A picture does not open, and the wiki says `The storage of files … answered 403` | The key does not read the bucket, or `FILES_REGION` is not the region of the bucket. The message carries what the service answered |
 | The wiki says `The storage of files … does not have this file any more` | The object was deleted in the bucket. Put it back from the copy of the bucket, under the same name |
+| Two people edit the same page and do not see each other | The connection that carries the text (`/api/together`, a WebSocket) does not pass. The Caddy of this folder carries it. Another proxy, or a firewall in front, has to let the `Upgrade` header through. Each person still writes and saves, and the wiki joins the versions |
 | **Upkeep** says `The email was not sent` | The reason follows it. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
 | You lost your password, or the phone with your second factor | `docker compose exec wiki node apps/server/src/main.ts --new-owner-address` writes a new address for the owner. It forgets the password and turns the second factor off |
 

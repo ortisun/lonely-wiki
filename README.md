@@ -3,6 +3,7 @@
 A wiki where pages and diagrams are the same kind of thing: both have versions, both link to each other, and an agent can read and propose both.
 
 *   **Versions.** Every save is a change with an author and a message. A page shows who created it, who edited it last and how many revisions it has. Any revision can be read, compared and restored, a deleted one too.
+*   **Written together.** People who open the same page to edit write it at the same time: each one sees the words of the others as they are typed, with a cursor under each name. Saving is still a change with an author and a message.
 *   **Pages in Markdown.** Tables, code colored by its language, formulas between `$`, notes at the foot with `[^1]`, tasks with `- [ ]`, and diagrams drawn where they are written. HTML in a page is shown as text.
 *   **Linked subjects.** `[[Page]]` links, links back, relations with a name such as `depends-on`, and a graph. A shape inside a diagram links to a page as a word does.
 *   **Living diagrams.** Stories of [lonely-chart](https://github.com/ortisun/lonely-chart), Excalidraw, draw.io, BPMN and Mermaid, each with its own editor. Mermaid 13 draws every kind of diagram it knows, from a document of its own or from a block of code named `mermaid` in a page. A story is edited as text. The editor of a diagram opens over the page that shows it, and a page draws a new diagram without leaving its text.
