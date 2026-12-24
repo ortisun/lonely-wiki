@@ -20,6 +20,7 @@ Nothing is promised. What use shows comes next: the first weeks with real pages 
 *   A file is downloaded, not opened: the wiki shows no PDF and no spreadsheet inside a page.
 *   In the visual editor a table and a formula are edited as their source: the drawing gives way to the text when the caret enters. A table has no buttons to add a row or a column.
 *   The visual editor leaves as written what it does not draw: a note at the foot, an image written as `![words](address)`, HTML, and a table inside a quotation or a list. Code is not colored while it is edited, a Mermaid block shows its source, and a diagram or a story embedded in the page is a card with its name. **Preview** draws all of them.
+*   In the visual editor the cursor of another person is not seen while it is inside something drawn in the place of its source: a table, a formula, or a mark that is hidden.
 *   A link in the visual editor is not followed, and one that finds no page is not marked. The problems of the page are listed when it is saved.
 *   The visual editor draws again the whole page at each key. It took 1.1 ms for a page of 35,000 characters and 4.5 ms for one of 173,500, measured in the tests. It was not tried in a browser with a page larger than the examples.
 *   The visual editor was used with a keyboard and a pointer in a desktop browser at two sizes. It was not tried with a touch keyboard on a real phone, with a screen reader, or with an input method for Chinese, Japanese or Korean.

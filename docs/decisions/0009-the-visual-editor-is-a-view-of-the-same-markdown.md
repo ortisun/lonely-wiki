@@ -8,7 +8,7 @@ Accepted on 2026-12-23. The owner asked for a visual editor, so that someone who
 
 *   The text of the editor is the Markdown that is saved, in both modes. The visual mode decorates it: it hides a mark while the caret is away, and draws a box, a rule, a table, a formula or a figure in the place of some characters. It never rewrites what a person did not touch.
 *   There is no second model of the document and no conversion there and back. An editor with a model of its own (ProseMirror, Tiptap, Milkdown, Lexical, CKEditor) reads the Markdown into its model and writes it out again, and what its model does not know comes out changed: a `[[link]]`, an `![[embed]]`, the properties at the top, a formula, a note at the foot. The text is what the wiki versions, compares, merges, exports and gives to agents, so a page that was only opened would show a change that nobody made.
-*   One text serves several people. A text that many edit at once is one CodeMirror document, and both modes show it. Two models would need two ways of merging.
+*   One text serves several people. A text that several people write at once ([decision 10](0010-people-write-one-text-through-yjs.md)) is one CodeMirror document, and both modes show it: one person writes in Visual while another writes the Markdown. Two models would need two ways of merging.
 *   The mode is one compartment of the same editor, so the caret and the history of undo cross the switch.
 *   Nothing large is added. The four packages that became direct dependencies were already installed with CodeMirror: `@codemirror/language` 6.13.1, `@lezer/markdown` 1.8.3, `@lezer/common` 1.5.7 and `@lezer/highlight` 1.2.5, all under the MIT license.
 
