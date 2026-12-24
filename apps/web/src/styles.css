@@ -294,6 +294,41 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .editor-tools .attach > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .editor-tools .attach:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* The editor of a page: its two modes, the toolbar that gives the words their form, and the panel of a link */
+.editor-bar .segmented { flex: none; }
+.editor-bar > .quiet-button[aria-pressed="true"] { background: var(--selected); border-color: var(--accent); font-weight: 600; }
+.edit-sides:not(:has(> .preview)) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.edit-sides:not(:has(> .preview)) .text-editor { border-right: 0; border-bottom: 0; }
+.format-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 12px; border-bottom: 1px solid var(--divider); background: var(--panel); }
+.format-bar > button, .format-menu > button { justify-content: center; min-width: 32px; min-height: 32px; padding: 0 6px; border-color: transparent; background: none; color: var(--muted); }
+.format-bar > button:hover, .format-menu > button:hover { background: var(--hover); color: var(--text); }
+.format-bar [aria-pressed="true"], .format-menu > [aria-expanded="true"] { background: var(--selected); border-color: var(--accent); color: var(--text); }
+.format-bar [aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.format-bar [aria-disabled="true"]:hover { background: none; color: var(--muted); }
+.format-bar .first { margin-left: 8px; }
+.format-menu { position: relative; }
+.format-menu > button { gap: 5px; padding: 0 6px 0 8px; font-weight: 500; }
+.format-menu > button > span { min-width: 62px; text-align: left; }
+.format-menu > button > .icon:last-child { rotate: 90deg; }
+.format-menu [role="menu"] { position: absolute; z-index: 7; left: 0; top: 100%; display: grid; min-width: 220px; margin-top: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--floating); box-shadow: var(--shadow); }
+.format-menu [role="menu"] button { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; background: none; text-align: left; font-weight: 400; }
+.format-menu [role="menu"] button:hover, .format-menu [role="menu"] button:focus-visible { background: var(--hover); }
+.format-menu [role="menu"] [aria-checked="true"] { font-weight: 600; }
+.format-menu .checked { display: grid; place-items: center; color: var(--accent); }
+.format-menu .level-1 .level-name { font-size: 19px; font-weight: 600; }
+.format-menu .level-2 .level-name { font-size: 17px; font-weight: 600; }
+.format-menu .level-3 .level-name { font-size: 15px; font-weight: 600; }
+.format-menu kbd { color: var(--muted); font-size: 12px; }
+.link-panel { flex: 0 0 calc(100% + 24px); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin: 4px -12px -4px; padding: 10px 16px 12px; border-top: 1px solid var(--divider); background: var(--side); }
+.link-panel label { position: relative; display: block; flex: 1 1 200px; max-width: 320px; margin: 0; font-size: 13px; font-weight: 500; }
+.link-panel label.link-to { flex: 2 1 260px; max-width: 460px; }
+.link-panel label > input { display: block; margin-top: 4px; }
+.link-panel ul { position: absolute; z-index: 7; left: 0; right: 0; top: 100%; max-height: 260px; overflow-y: auto; margin: 4px 0 0; padding: 4px; list-style: none; border: 1px solid var(--line); border-radius: 8px; background: var(--floating); box-shadow: var(--shadow); font-size: 14px; font-weight: 400; }
+.link-panel li { padding: 6px 10px; border-radius: 5px; cursor: pointer; overflow-wrap: anywhere; }
+.link-panel li[aria-selected="true"] { background: var(--selected); }
+.link-panel li .quiet { font-size: 12.5px; }
+.link-panel .problem { flex-basis: 100%; margin: 0; }
+
 /* What a person was told. One that was not read has a mark at its side and heavier words. */
 .notices { list-style: none; padding: 0; margin: 16px 0 32px; border-top: 1px solid var(--divider); }
 .notices li { position: relative; padding: 12px 0 12px 18px; border-bottom: 1px solid var(--divider); }
@@ -520,6 +555,12 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
   .edit-sides { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
   .text-editor { border-right: 0; border-bottom: 1px solid var(--divider); }
   .preview { padding: 16px 20px 80px; }
+  .format-bar { padding: 2px 8px; }
+  .format-bar > button, .format-menu > button { min-width: 40px; min-height: 40px; }
+  .format-bar .first { margin-left: 0; }
+  .format-menu > button > span { display: none; }
+  .link-panel { flex-basis: calc(100% + 16px); margin: 2px -8px -2px; }
+  .link-panel label, .link-panel label.link-to { flex-basis: 100%; max-width: none; }
   .overlay { padding: 0; }
   .dialog { border: 0; border-radius: 0; }
   .toast { bottom: 76px; }

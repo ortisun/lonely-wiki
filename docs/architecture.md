@@ -28,6 +28,7 @@ flowchart LR
 | `apps/server/src/settings.ts`, `favorites.ts` | The name, the logo and the menu that the owner gives the wiki, and the documents that each person marked ([the wiki of its people](#the-wiki-of-its-people)) |
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
+| `apps/web/src/visual` | The visual editor of a page: what it finds in the text, what it draws over it, and the commands of the toolbar ([the visual editor](#the-visual-editor-of-a-page)) |
 | `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
 
 ## How a save works
@@ -424,6 +425,42 @@ A page is Markdown, and the server draws it as HTML (`markdown.ts`), so a page a
 *   **A formula** is drawn by the server with the same KaTeX whose styles and fonts the screens load, and a test keeps the two versions equal: another version names its classes differently and the indexes fall out of place. `$5 and $10` is not a formula, since a formula does not close before a digit. A wrong formula is shown in the color of an error. KaTeX trusts no input, so a command that would write a link or HTML is refused.
 *   **A note** gets anchors of its own in each text, so a comment under a page does not answer to the numbers of the page.
 *   **A box of a task** cannot be changed on the page: a page changes by a new version.
+
+## The visual editor of a page
+
+A page is edited in one CodeMirror editor that holds one text, the Markdown that is saved. The visual mode is a way of showing that text, not another document: it draws over the characters and never rewrites them ([decision 9](decisions/0009-the-visual-editor-is-a-view-of-the-same-markdown.md)).
+
+```mermaid
+flowchart LR
+  keys([Typing, the toolbar,<br/>a box of a task]) -->|changes of a range| text[The text of the page<br/>Markdown, one document]
+  text --> tree[Syntax tree<br/>@lezer/markdown with pageGrammar]
+  tree --> pieces[pieces.ts<br/>what to hide, dress and draw]
+  caret([The caret]) --> pieces
+  pieces --> decorations[Decorations and widgets<br/>live.ts]
+  decorations -->|compartment filled| visual[Visual mode]
+  text -->|compartment empty| markdown[Markdown mode]
+  text --> saved[(Saved, compared,<br/>previewed)]
+```
+
+| File of `apps/web/src/visual` | What it holds |
+|---|---|
+| `marks.ts` | What the wiki adds to Markdown: `[[links]]`, `![[embeds]]`, formulas and the properties at the top, each found by a small function, and `pageGrammar`, which gives them to the parser |
+| `pieces.ts` | For a text and a caret, the list of what the visual mode hides, dresses and draws. It touches no screen |
+| `live.ts` | The pieces as decorations of CodeMirror, the widgets (a box, a rule, a formula, a table, a figure), the look of a page, the keys, and the compartment of the mode |
+| `commands.ts` | What the toolbar does, each command a function from the state of the editor to a change |
+| `toolbar.tsx`, `link-panel.tsx`, `keys.ts` | The toolbar, the panel of a link and the shortcuts |
+| `mode.tsx`, `figures.ts`, `handle.ts` | The choice of the mode, kept by the browser; what an embed shows; and what the editor gives to the toolbar |
+
+*   **One grammar for both modes.** `@lezer/markdown` reads tables, tasks and struck words, and `pageGrammar` adds four nodes: `WikiLink`, `Embed`, `Formula` and `FormulaBlock`. They are found by the parser, so one inside a span or a block of code is not a link or a formula, and `$a*b$ and $c*d$` is two formulas and not slanted words. The functions follow the rules of the server: the pattern of a link of `packages/core`, and the rules of `@vscode/markdown-it-katex` for where a formula opens and closes. The properties at the top are found by lines, with the pattern of the server, and everything before their end is left as written.
+*   **The pieces are data.** `pieces(state, figures)` walks the tree once and answers hides, marks, lines, widgets and what is drawn after a place. `apps/web/test/visual.test.ts` reads the list and prints the text as a person sees it, so the tests need no browser.
+*   **One rule for the source.** A mark is hidden unless the caret or the selection touches what it belongs to, ends included. The caret is then never beside a hidden character, and the editor needs no rule about ranges that the caret jumps over.
+*   **The decorations are in a state field.** A table and a formula of a block replace whole lines, which CodeMirror accepts only from a field. The field is built again when the text, the selection or the tree changes. That walks the whole page: 1.1 ms for 35,000 characters and 4.5 ms for 173,500, measured in the tests.
+*   **The mode is a compartment.** `showVisual` fills or empties one compartment, which holds the decorations, the look of a page and an empty set of colors. The editor is not built again and its text is not replaced, so the caret and the history of undo cross the switch. A text that several people write at once ([decision 10](decisions/0010-people-write-one-text-through-yjs.md)) is still one text: both modes show it, each person chooses a mode, and what the toolbar writes reaches the others as typing does. The setup of the editor, with its history, is outside the compartment. The line numbers are hidden by the look, not removed.
+*   **A command is a function.** `toggleInline`, `setHeading`, `toggleBlock`, `toggleCode`, `toggleTask`, `insertTable`, `insertRule`, `writeLink` and `removeLink` take the state and answer a transaction with changes of a range, or nothing when there is nothing to do. `formatsAt` says which formats the caret is in, for the pressed buttons. None reads or writes the whole text.
+*   **What an embed shows** is found in the browser with the `Resolver` of `packages/core`, the one that the server uses, over the list of documents that the screens already have. A picture is asked at `/raw/<revision>`, and a file that waits to be saved is drawn from its bytes. Nothing comes from another server, and the security policy is the same as before.
+*   **A formula** is drawn by the KaTeX that the screens already load the styles of, with the options of the server, so the editor shows what the page will. Its script arrives with the first formula.
+*   **The toolbar is a chunk of its own**, loaded with the editor. The first load of the screens grew by 5.5 kB, the icons and the choice of the mode.
+*   **The toolbar learns of the editor** through a handle that tells when it is filled, since the editor arrives after the first drawing, and through one listener of the editor for the caret.
 
 ## A story over the drawings of the wiki
 
