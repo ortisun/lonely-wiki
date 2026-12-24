@@ -116,6 +116,33 @@ export class Highlights {
     };
   }
 
+  /**
+   * The passages of a page that enough people highlighted, each with how many: what an agent
+   * is told, since it has no highlights of its own. Nothing of who highlighted, and no note.
+   *
+   * # Errors
+   *
+   * 404 when the reader does not read the document.
+   */
+  async shared(view: View, path: string): Promise<{ path: string; at_least: number; passages: { quote: string; readers: number }[] }> {
+    const document = await view.read(path);
+    // Only the text of a page is highlighted. A diagram has none, and says so with an empty list.
+    if (document.kind !== "page") return { path: document.path as string, at_least: this.least, passages: [] };
+    const text = textOf(renderPage(document.content, await view.finder(document.path)).html);
+    const rows = await this.db.query<Passage & { principal_id: number }>(
+      `select h.principal_id, h.quote, h.prefix, h.suffix from highlights h join principals p on p.id = h.principal_id
+       where h.document_id = $1 and p.revoked_at is null order by h.id`, [document.id],
+    );
+    const marks = rows.flatMap((row) => { const at = locate(text, row); return at ? [{ person: row.principal_id, ...at }] : []; });
+    return {
+      path: document.path as string, at_least: this.least,
+      passages: popular(marks, this.least).flatMap(({ start, end, people }) => {
+        const passage = passageAt(text, start, end);
+        return passage ? [{ quote: passage.quote, readers: people }] : [];
+      }),
+    };
+  }
+
   /** The highlights of the reader in the whole wiki, the document highlighted last first. */
   async all(view: View) {
     person(view.user);

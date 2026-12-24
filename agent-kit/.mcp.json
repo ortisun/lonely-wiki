@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "lonely-wiki": {
+      "type": "http",
+      "url": "${LONELY_WIKI_URL:-http://127.0.0.1:4780}/mcp",
+      "headers": {
+        "Authorization": "Bearer ${LONELY_WIKI_TOKEN}"
+      }
+    }
+  }
+}
