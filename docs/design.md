@@ -248,11 +248,68 @@ A page carries pictures and attachments. Each one is a document of the wiki, wit
 
 *   **Three ways in, one result.** In the editor of a page, **Attach a file** chooses files from the machine, a picture in the clipboard is pasted in the text, and a file is dropped on the text. The embed goes where the cursor is, or where the file fell, on lines of its own.
 *   **Saved with the page.** The files wait in the browser until **Publish** or **Propose**, and go in the same change as the page. A proposal therefore carries the page and its files together, and a reviewer decides them as one. A file whose embed was erased from the text is not saved.
-*   **The preview shows what waits.** A picture is drawn and a file gets its card before anything is saved.
+*   **What waits is shown.** A picture is drawn and a file gets its card before anything is saved, in the visual text and in the preview.
 *   **Where it goes.** Beside the page, under its own name. A picture from the clipboard has no name of its own, so it takes the name of the page and the moment, `Clearing 2026-12-23 205248.png`. A name already taken gets a number.
 *   **A file is not opened by the wiki.** It is shown as a card: the name, what it is, its size, and **Download**. The browser saves it and the tool of the person opens it. An image is drawn.
 *   **What is refused is said at once**, above the text: a kind the wiki does not keep, with the list of those it keeps, and a file larger than 6 MiB, with its size.
 *   A draft left in the browser keeps the text and not the files that waited. Attach them again.
+
+## The visual editor of a page
+
+A page is written as it reads. Its editor has two modes, **Visual** and **Markdown**, in a control of two options in the bar of the editor. Visual comes first, since most people who write a page know no Markdown, and the browser remembers the choice. Both modes show the same text in the same editor: Visual draws it, and Markdown shows it as it is saved, as before. Changing the mode keeps the text, the caret and what can be undone. A Mermaid diagram and a story are text of another kind, with one mode and no control.
+
+| What is written | What Visual draws | The source shows when |
+|---|---|---|
+| `# Title`, down to six `#` | The heading in its size | The caret is on the line |
+| `**bold**`, `_italic_`, `~~struck~~`, `` `code` `` | The words in their form | The caret or the selection touches the words |
+| `[words](address)`, `[[Page]]`, `[[Page\|words]]` | The words, in the color of a link and underlined | The caret touches the link |
+| `- item`, `1. item` | A dot over the mark, the number as written, and the lines of an item aligned | Always: the mark is on the screen |
+| `- [ ] task`, `- [x] task` | A box, which a click checks | The caret touches the brackets |
+| `> words` | A bar at the left, in the muted color | The caret is on the line |
+| `---` | A rule | The caret is on the line |
+| ` ``` ` and the code under it | The code in the mono font on its ground, with muted fences | Always |
+| `![[path]]` | The picture, or a card with the title and the kind of the document | The caret touches the embed. The figure stays under it |
+| A table | The table. A click on a cell puts the caret in that cell | The caret is in the table |
+| `$a^2$`, `$$` around a block | The formula | The caret touches the formula |
+| The properties at the top | A quiet block in the mono font | Always |
+
+*   **Showing the text never changes it.** Opening a page, moving the caret and changing the mode write nothing. Only typing, the toolbar and the box of a task do. A person can therefore open any page in Visual and close it without a change to review.
+*   **A mark is hidden only while the caret is away.** So the caret is never beside a character that is not on the screen, and what Backspace erases is always seen.
+*   **The font, the measure and the sizes are those of a page**, and there are no line numbers, so a line breaks where it will break for a reader.
+*   **What Visual does not draw stays as written**, and nothing is lost: a note at the foot, an image written as `![words](address)`, HTML, and a table inside a quotation or a list. Code is not colored while it is edited, and a Mermaid block shows its source.
+*   **An embed that finds no document says so** in its card. A link that finds no page is not marked: the editor does not know every old path that still finds a page, and a wrong mark would be worse than none. The problems are listed when the page is saved.
+*   **A link is not followed from the editor.** A click puts the caret in it, as in any text.
+*   **A picture comes from this wiki**, and one that waits to be saved is drawn from its own bytes. Nothing in the editor loads from another server.
+
+**The toolbar** is above the text in both modes, since it writes Markdown in either. Mod is Command on a Mac and Control elsewhere.
+
+| Button | Keys | What it writes |
+|---|---|---|
+| Bold | Mod-B | `**words**` |
+| Italic | Mod-I | `_words_`, and `*words*` inside a word, where an underscore says nothing |
+| Strikethrough | Mod-Shift-X | `~~words~~` |
+| Text or heading, a menu | Mod-Alt-0 for text, Mod-Alt-1 to 3 for a heading | `# `, `## ` or `### ` before the line, or nothing |
+| Bullet list | Mod-Shift-8 | `- ` before each line |
+| Numbered list | Mod-Shift-7 | `1. `, `2. ` and so on |
+| Task list | Mod-Shift-9 | `- [ ] ` before each line |
+| Quotation | Mod-Shift-. | `> ` before each line |
+| Code | Mod-E | `` `words` `` in a line. Whole lines, or an empty line, get a block between fences |
+| Link | Mod-K | Opens the panel of a link |
+| Table | | Two columns, with a header row and two rows under it |
+| Horizontal rule | | `---` on a line of its own |
+
+*   **A format takes the selection.** Without one it takes the word at the caret, and where there is no word it writes the two marks with the caret between them. The same button takes the format away. With the caret at the end of the formatted words, the button ends the format instead, so that bold, some words, and bold again work as in a word processor.
+*   **A button of a block acts on every line of the selection**, and changes a list of one kind into another. The shortcut of a heading, pressed on a heading of that level, makes it text again.
+*   **A button is pressed while the caret is in its format**, with a border and a ground, and says so to a screen reader. The menu of the headings shows the level of the line.
+*   **Inside code, a formula or the properties** a format means nothing. The buttons are dimmed, say that they are not available, and do nothing. Code stays, to take a block of code away.
+*   **Mod-Shift-Enter checks or clears the task of the line**, for whoever does not use a pointer. The boxes are not stops of the Tab key.
+*   **The toolbar is one stop of the Tab key.** The arrows, Home and End move inside it, and Escape returns to the text. Alt-F10 goes from the text to the toolbar. A click on a button leaves the caret and the selection where they were.
+*   **Two keys changed their meaning in the text of a page.** Mod-K goes to the search everywhere else, and Mod-I selected the syntax around the caret. A link and italic are what these keys mean in every editor of documents.
+*   **On a phone** the toolbar takes two rows, its buttons are 40 pixels, and the menu of the headings shows its icon alone.
+
+**The panel of a link** opens under the toolbar, in the page and not in a dialog of the browser. It asks for the words and for where they lead, in one field: the title of a page, which the panel completes from the documents of the wiki, or an address that starts with `https://`, `http://` or `mailto:`. A page is written as `[[Page]]`, or `[[Page|words]]` when the words are not its title, with the path in the place of the title when two documents have that title or the document is not a page, as the completion of `[[` does. An address is written as `[words](address)`. Anything else is refused with a sentence that says what to write. With the caret in a link, the panel is filled with it and has **Remove the link**, which keeps the words. Escape closes the panel and returns to the text.
+
+**The preview is hidden in Visual** until **Preview** is pressed, and the browser remembers that too. The text already reads as the page, and two drawings of the same page side by side would give each half the width, less than the measure of a page on most screens. It stays one button away because it draws what Visual leaves as written: diagrams, stories, colored code and notes. Beside the Markdown it is always there, as before.
 
 ## A Mermaid diagram
 
