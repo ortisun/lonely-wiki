@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 
 import type { DocumentEntry } from "./api.ts";
 import { kindName } from "./kind-names.ts";
+import { type Figures, type PageHandle, pageEditing, pageGrammar, showVisual } from "./visual/live.ts";
 
 const look = EditorView.theme({
   "&": { height: "100%", fontSize: "14px", backgroundColor: "var(--panel)", color: "var(--text)" },
@@ -19,10 +20,14 @@ const look = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--on-accent)" },
 });
 
-export default function TextEditor({ content, label, plain, documents, handle, onChange, onFiles }: {
+export default function TextEditor({ content, label, plain, documents, handle, visual = false, figures, onChange, onFiles }: {
   content: string; label: string; plain: boolean; documents: readonly DocumentEntry[];
+  /** A page reads as it will be drawn, over the same text. Otherwise the text is shown as it is written. */
+  visual?: boolean;
+  /** Finds what an embed of the page shows, for the visual mode. */
+  figures?: Figures | undefined;
   /** Filled while the editor lives, for a button outside it to write where the cursor is. */
-  handle?: { current: { insert: (text: string) => void } | null };
+  handle?: { current: PageHandle | null };
   onChange: (text: string) => void;
   /** Called with the files that the person pasted or dropped in the text, after the cursor went where they fell. */
   onFiles?: ((files: File[]) => void) | undefined;
@@ -30,6 +35,9 @@ export default function TextEditor({ content, label, plain, documents, handle, o
   const place = useRef<HTMLDivElement>(null);
   const report = useRef(onChange);
   report.current = onChange;
+  const figure = useRef(figures);
+  figure.current = figures;
+  const editor = useRef<EditorView | null>(null);
   const known = useRef(documents);
   known.current = documents;
   const files = useRef(onFiles);
@@ -60,7 +68,7 @@ export default function TextEditor({ content, label, plain, documents, handle, o
       doc: content, parent: place.current as HTMLElement,
       extensions: [
         basicSetup, look, EditorView.lineWrapping, EditorView.contentAttributes.of({ "aria-label": label, spellcheck: plain ? "false" : "true" }),
-        ...(plain ? [] : [markdown()]), autocompletion({ override: [complete] }),
+        ...(plain ? [] : [markdown({ extensions: pageGrammar }), pageEditing(visual, (target) => figure.current?.(target) ?? null)]), autocompletion({ override: [complete] }),
         EditorView.updateListener.of((update) => { if (update.docChanged) report.current(update.state.doc.toString()); }),
         EditorView.domEventHandlers({
           // A copy from a text editor brings its words and a picture of them: the words are what was meant.
@@ -84,8 +92,10 @@ export default function TextEditor({ content, label, plain, documents, handle, o
       ],
     });
     view.focus();
+    editor.current = view;
     if (handle) {
       handle.current = {
+        view,
         insert: (text) => {
           const all = view.state.doc.toString();
           // A cursor that never left the start says nothing about where: the end of the page is the safe place.
@@ -107,5 +117,9 @@ export default function TextEditor({ content, label, plain, documents, handle, o
       view.destroy();
     };
   }, []);
+  // The mode changes inside the same editor, so the text, the caret and the history of undo stay.
+  useEffect(() => {
+    if (editor.current && !plain) showVisual(editor.current, visual);
+  }, [visual, figures, plain]);
   return <div className="text-editor" ref={place} />;
 }

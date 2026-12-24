@@ -14,9 +14,13 @@ import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
 import { blank, fill, isTemplate } from "./templates.ts";
+import { useFigures } from "./visual/figures.ts";
+import { type PageHandle, watched } from "./visual/handle.ts";
+import { ModeSwitch, useEditorMode } from "./visual/mode.tsx";
 import { rich, t } from "./words.ts";
 
 const TextEditor = lazy(() => import("./text-editor.tsx"));
+const FormatBar = lazy(() => import("./visual/toolbar.tsx"));
 
 /** What the text editor lets a button do: put a text where the cursor is. */
 export interface TextHandle { insert: (text: string) => void }
@@ -96,11 +100,13 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
   const isNew = opened.revision === null;
   const changed = content !== opened.content;
   const inPlace = useContext(DiagramsInPlace);
-  const text = useRef<TextHandle | null>(null);
+  const [text] = useState(() => watched<PageHandle>());
   // The files put in a page while it is written. They are saved with the page, in the same
   // change, so a proposal carries the page and its files together.
   const [attached, setAttached] = useState<Pending>({});
   const [refusedFile, setRefusedFile] = useState("");
+  const mode = useEditorMode();
+  const figures = useFigures(path, documents, attached);
   const attach = async (files: readonly File[]) => {
     setRefusedFile("");
     const taken = new Set([...documents.map((one) => one.path.toLowerCase()), ...Object.keys(attached).map((one) => one.toLowerCase())]);
@@ -163,6 +169,7 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
     <Root className="editor" ref={root as React.Ref<HTMLDivElement>} tabIndex={within ? -1 : undefined} onKeyDown={within ? escape : undefined}>
       <form className="editor-bar" onSubmit={(event) => { event.preventDefault(); void save(opened.may_publish); }}>
         <h1>{isNew ? t("New: {path}", { path }) : path}</h1>
+        {kind === "page" && <ModeSwitch mode={mode} />}
         <input aria-label={t("What changed and why")} placeholder={t("What changed and why")} value={message} maxLength={2000}
           onChange={(event) => setMessage(event.target.value)} />
         {opened.may_publish && <button className="primary" disabled={busy || (!changed && !isNew)}>{t("Publish")}</button>}
@@ -191,6 +198,7 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
           <span className="quiet attach-hint">{t("Or paste an image, or drop a file, in the text.")}</span>
         </div>
       )}
+      {kind === "page" && <Suspense fallback={null}><FormatBar text={text} documents={documents} /></Suspense>}
       {refusedFile && <p className="problem editor-problem" role="alert">{refusedFile}</p>}
       {hasCanvas(kind) ? <DiagramEdit kind={kind} content={draft ?? opened.content} onChange={setContent} />
         : isBytes(kind) ? <FilePick path={path} kind={kind} onPick={setContent} />
@@ -198,11 +206,12 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
             <div className="edit-sides">
               <Suspense fallback={<p className="quiet">{t("Loading the editor…")}</p>}>
                 <TextEditor content={draft ?? opened.content} label={t("The text of {path}", { path })} plain={kind !== "page"} documents={documents} handle={text} onChange={setContent}
+                  visual={kind === "page" && mode.visual} figures={figures}
                   onFiles={kind === "page" ? (files) => void attach(files) : undefined} />
               </Suspense>
-              <div className="preview" aria-label={t("Preview")}>
+              {(kind !== "page" || mode.preview) && <div className="preview" aria-label={t("Preview")}>
                 {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} pending={attached} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
-              </div>
+              </div>}
             </div>
           )}
     </Root>
