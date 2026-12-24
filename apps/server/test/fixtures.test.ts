@@ -1,6 +1,7 @@
 // The cases that the TypeScript of this server and the Rust of `crates/server` must answer in
 // the same way, for the modules that take a text and give a text: `merge`, `related`,
-// `mentions`, `files`, `stories` and `guides`. They are in `fixtures/server/`, one file for each
+// `mentions`, `files`, `stories` and `guides`, and for `notices` and `mail`, whose cases are in
+// `fixtures.notices.ts`. They are in `fixtures/server/`, one file for each
 // module, and the tests of both languages read them (`crates/server/tests/` holds the other
 // readers), so the two cannot come apart without a test failing.
 //
@@ -29,6 +30,7 @@ import { merge } from "../src/merge.ts";
 import { keywords } from "../src/related.ts";
 import { Stories } from "../src/stories.ts";
 import { Chance, type Leaf, archives, contents, cut, merges, proses, shown, spoken, tellings } from "./fixtures.cases.ts";
+import { NOTICE_CALLS, type Telling, noticeInputs, tellingsOfNotices } from "./fixtures.notices.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const folder = process.env.SERVER_FIXTURES ?? join(root, "fixtures/server");
@@ -131,6 +133,7 @@ const CALLS: Readonly<Record<string, (...args: any[]) => unknown>> = {
   build, without, page,
   // What Node gives as `mtimeMs` for a file, written as the name of a built story has it.
   mtimeMs: (seconds: number, nanoseconds: number) => String(seconds * 1e3 + nanoseconds / 1e6),
+  ...NOTICE_CALLS,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -172,13 +175,14 @@ function inputs(): Record<string, { about: string; cases: Case[] }> {
           .map(([seconds, nanoseconds]) => ({ name: `the milliseconds of ${seconds} s and ${nanoseconds} ns`, call: "mtimeMs", args: [seconds, nanoseconds] })),
       ],
     },
+    ...noticeInputs(),
   };
 }
 
 // ---------------------------------------------------------------------------------------------
 // The cases of four modules, one call each
 
-const FILES = ["files.json", "mentions.json", "related.json", "stories.json"];
+const FILES = ["files.json", "follows.json", "mail.json", "mentions.json", "related.json", "stories.json"];
 const read = (file: string): { about: string; cases: Case[] } => JSON.parse(readFileSync(join(folder, file), "utf8")) as { about: string; cases: Case[] };
 /** The time of an entry is compared only where the clock on the wall is the one of the files. */
 const timeless = (value: unknown): unknown => (utc || !Array.isArray(value) ? value : value.map((one: Record<string, unknown>) => ({ ...one, time: 0 })));
@@ -267,6 +271,31 @@ describe("fixtures/server/merge.json", () => {
       expect(changes(cut(text(base)), cut(text(theirs))), `case ${at}, theirs`).toEqual(toTheirs);
     }
   });
+});
+
+// ---------------------------------------------------------------------------------------------
+// notices: a wiki that lives for a while, with the rows that it wrote and what `notices` answered
+
+describe("fixtures/server/notices.json", () => {
+  const file = join(folder, "notices.json");
+  const about = "Who is told what: apps/server/src/notices.ts and crates/server/src/notices.rs, with the email that gathers it. Written by apps/server/test/fixtures.test.ts, which lives each telling through wiki.ts and comments.ts. A step is an access that is given, the rows that a change or a comment wrote with what notices is then told, something a person does, or a question with what the TypeScript answered. Every moment is written as the first one of 2026.";
+  if (update) {
+    it("is written again", async () => {
+      const lines = (await tellingsOfNotices()).map(({ name, steps }) => `{"name": ${JSON.stringify(name)}, "steps": [\n${steps.map((step) => JSON.stringify(step)).join(",\n")}\n]}`);
+      writeFileSync(file, `{\n"about": ${JSON.stringify(about)},\n"tellings": [\n${lines.join(",\n")}\n]\n}\n`);
+    }, 300_000);
+    return;
+  }
+  const { tellings: kept } = JSON.parse(readFileSync(file, "utf8")) as { tellings: Telling[] };
+
+  it(`notices: lives the ${kept.length} tellings as the file says`, async () => {
+    const lived = await tellingsOfNotices();
+    expect(lived.map(({ name }) => name)).toEqual(kept.map(({ name }) => name));
+    for (const [at, { name, steps }] of lived.entries()) {
+      for (const [place, step] of steps.entries()) expect(JSON.parse(JSON.stringify(step)), `${name}, step ${place}`).toEqual(kept[at]?.steps[place]);
+      expect(steps.length, name).toBe(kept[at]?.steps.length);
+    }
+  }, 300_000);
 });
 
 // ---------------------------------------------------------------------------------------------
