@@ -326,6 +326,30 @@ A page is written as it reads. Its editor has two modes, **Visual** and **Markdo
 
 **The preview is hidden in Visual** until **Preview** is pressed, and the browser remembers that too. The text already reads as the page, and two drawings of the same page side by side would give each half the width, less than the measure of a page on most screens. It stays one button away because it draws what Visual leaves as written: diagrams, stories, colored code and notes. Beside the Markdown it is always there, as before.
 
+## Suggestions beside the text
+
+While a page is written, the wiki says what it knows about the text in a panel at the end of the editor, **Suggestions**. It is a column of four lists, each with how many items it has, and a sentence in its place when it has none, which says what will appear there.
+
+| List | What it shows | What a press does |
+|---|---|---|
+| **Could be links** | The words that are the name of another document: "settlement" names **Settlement** | **Link** turns the words into a link and keeps them as written. **Link all** does it for every one |
+| **Close to what you write** | The documents that speak of the same things as the paragraph where the cursor is, each with the passage that has the words | **Link** writes a link where the cursor is. **Embed** shows a drawing inside the page. A document that the text links to already says so, and offers nothing |
+| **To look at again** | A long sentence, a long paragraph, a repeated word, `TODO`, a skipped heading, a picture with no description, sections with no opening, a link to nothing, a title that another page has | **Show it in the text** selects the place |
+| **Papers** | Published works for the words that the person types, when the installation asks Crossref | **Cite** puts a mark where the cursor is and the work in a note at the foot of the page |
+
+The rules of the panel:
+
+*   **Nothing changes without a press.** A suggestion is a line in a list. The text is the person's, and the wiki writes in it only what a button names.
+*   **It follows the pause, not the key.** The lists are read again half a second after the person stops, so nothing moves under the eyes of who is typing.
+*   **A suggestion says its rule.** "A sentence of more than 40 words", never "this could be clearer". The person can check it, and can disagree.
+*   **The switch counts.** The button **Suggestions**, in the bar of the editor, shows how many links and places wait, also while the panel is closed. The panel is open from the start in a window of 1,200 pixels or more, closed in a narrower one, and then as the person left it.
+*   **On a phone** the panel takes the lower half of the editor, in the place of the preview.
+*   **Papers leave the wiki, and the screen says so.** Under the field: "These words go to Crossref, a public index of published works. Nothing else of the wiki is sent." Nothing is asked before the press on **Search**.
+
+A citation has one plain form: who, when, what, where, and the address that finds it. The note is named after the first author and the year, as `[^lima2021]`, so the Markdown stays readable.
+
+Only a page has the panel. A drawing and a story have no prose to read.
+
 ## A Mermaid diagram
 
 A Mermaid diagram keeps the look of Mermaid, as a sketch of Excalidraw keeps its own: its default theme on the light ground and its dark theme on the dark one, changed with the switch of the wiki. Its author can name another theme in the diagram. It sits in the same frame as every figure, in the middle, laid out for the width it has. Its letters are Mermaid's, since Mermaid measures them to size the shapes. No rule of the wiki reaches inside the drawing: the rules of the graph name the stage of the graph, because both call their shapes `node` and `edge`.

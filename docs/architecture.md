@@ -30,6 +30,7 @@ flowchart LR
 | `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
 | `apps/web/src/visual` | The visual editor of a page: what it finds in the text, what it draws over it, and the commands of the toolbar ([the visual editor](#the-visual-editor-of-a-page)) |
+| `packages/core/src/suggest.ts`, `apps/server/src/related.ts`, `sources.ts`, `apps/web/src/suggestions.tsx`, `cite.ts` | What the wiki suggests beside the text of a page: the rules that read the text, the documents close to a paragraph, the papers asked of Crossref, the panel, and the form of a citation ([what the wiki suggests](#what-the-wiki-suggests-while-a-page-is-written)) |
 | `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
 
 ## How a save works
@@ -491,6 +492,32 @@ flowchart LR
 *   **The room decides the layout.** The screens tell Mermaid the width of the place, and a flowchart or a state diagram is laid out for it. A sequence diagram or a gantt chart keeps its form and is made smaller.
 *   **Links.** `[[ ]]` is a shape in Mermaid, so a link to a page goes in a comment: `%% [[Page]]`.
 
+## What the wiki suggests while a page is written
+
+The panel **Suggestions** of the editor of a page has four lists, and three places make them ([decision 11](decisions/0011-suggestions-are-rules-and-papers-come-from-crossref.md)). No language model reads the text.
+
+```mermaid
+flowchart LR
+  text["The text in the editor"] -->|"half a second after a pause"| rules["suggest.ts, in the browser"]
+  rules --> links["Could be links"]
+  rules --> places["To look at again"]
+  text -->|"the paragraph of the cursor"| related["POST /api/related"]
+  related -->|"keywords, then the index"| close["Close to what you write"]
+  person["A press on Search"] --> sources["GET /api/sources"]
+  sources -->|"the words only"| crossref[("Crossref")]
+  sources --> papers["Papers"]
+```
+
+The boxes at the right are the lists of the panel. Crossref is the only part outside the wiki, and only a press reaches it.
+
+**In the browser** (`packages/core/src/suggest.ts`). `mentions` strikes out of the text what is not prose (the properties, code, formulas, links, addresses, headings, the notes at the foot), folds it to lower case without accents, and looks for every title and file name that finds one document and only one. The longest name wins, a name of fewer than four letters is left, and a document that the page links to already is not offered again. `advice` reads the same prose for what a reader would stumble on. Each finding has its place in the text, so a press replaces or selects exactly those characters. The functions read no file and parse no YAML, since they run at every pause.
+
+**The close documents** (`apps/server/src/related.ts`, `Wiki.related`). `keywords` takes the words of a paragraph that are not in every text, the most written first, twelve at most. The index of the search is then asked for any of them, where the search of the screens asks for all. The order is how many of the words a document has, then the rank of the index: a page with four of the words is closer than one whose title is one of them. The page itself and the templates are left out, and so is what the reader may not read. Only who may propose asks.
+
+**Papers** (`apps/server/src/sources.ts`). Off unless the installation sets `SOURCES=crossref`. The server asks `api.crossref.org/works` with the words of the question, five works, and the six fields it reads. The request carries no cookie, no address of the wiki and no name of a person. The browser never talks to Crossref, so the rule that the screens load nothing from another server holds.
+
+**A citation** (`apps/web/src/cite.ts`) is a note at the foot of the page, which the Markdown of the wiki already draws. Citing a work that the page cites already reuses its note.
+
 ## Search, by words and by meaning
 
 The search by words is the index of PostgreSQL, in Portuguese, in English and without accents. It answers at each key.
@@ -536,6 +563,7 @@ Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a versi
 
 | What | What stops it |
 |---|---|
+| The answer of Crossref | Read as data and never shown as HTML. A title loses its tags and the marks that mean something in a page, an identifier must have the form of a DOI, and each field has a most length. A redirect is refused, and the wiki waits eight seconds at most |
 | HTML in a page | Shown as text. The security policy of the screens also refuses inline scripts |
 | A file that says it is a PDF and is HTML, or a script | Its first bytes must be those of its format, and it is only ever given as a download, with a type the browser may not guess again |
 | A story, which runs its own script | An isolated frame with an origin of its own: no cookie, no access to the wiki |
