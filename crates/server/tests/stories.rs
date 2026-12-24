@@ -10,9 +10,9 @@
 //!
 //! The tests with the real command line find it as the TypeScript tests do, in
 //! `LONELY_CHART_BIN`, in `data/bin/lonely-chart` or in a checkout of lonely-chart beside this
-//! one, and are skipped when there is none. The same stories through `GET` and `POST
-//! /api/story` and through a change that is published wait for `wiki` and `view`:
-//! `docs/server-in-rust.md` lists them.
+//! one, and are skipped when there is none. Each story test of `http.test.ts` is here twice:
+//! asked of the module, and then as the TypeScript asks it, through `POST /api/story`,
+//! `GET /render/{hash}` and a change that is published.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -29,6 +29,7 @@ use kit::Kit;
 use lonely_wiki_core::Kind;
 use lonely_wiki_server::guides::guide;
 use lonely_wiki_server::stories::{self, Stories, StoryResult};
+use lonely_wiki_server::wiki::{self, EditInput, everything};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -342,6 +343,128 @@ async fn lends_no_drawing_to_a_story_that_comes_without_it() {
     let refused = stories.build(story, &none()).await.unwrap();
     let StoryResult::Refused { diagnostics } = &refused else { panic!("a story without its drawing is refused: {refused:?}") };
     assert!(diagnostics.contains("no file"), "{diagnostics}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// The same tests as `http.test.ts` asks them: through the addresses and a change
+
+/// A wiki whose stories the real command line builds, and the cookie of its owner. Nothing,
+/// and a line that says so, where the machine has no command line.
+async fn played(test: &str) -> Option<(Kit, String)> {
+    let Some(command) = compiler() else {
+        println!("skipped: {test} needs the command line of lonely-chart. Set LONELY_CHART_BIN.");
+        return None;
+    };
+    let kit = Kit::with(|config| config.lonely_chart = Some(command)).await;
+    let cookie = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
+    Some((kit, cookie))
+}
+
+/// `save` of `http.test.ts`: a change that is published.
+async fn save(kit: &Kit, cookie: &str, edits: Value) -> kit::Answer {
+    kit.ask("POST", "/api/changes", cookie, Some(json!({ "message": "x", "publish": true, "edits": edits }))).await
+}
+
+/// `state` of `http.test.ts`: whether the story that the wiki has at a path plays.
+async fn plays(kit: &Kit, path: &str) -> &'static str {
+    let wiki = wiki::of(&kit.state);
+    let read = wiki.read(path).await.unwrap();
+    state(&wiki.story(path, read["content"].as_str().unwrap(), &everything).await.unwrap())
+}
+
+async fn revision(kit: &Kit, path: &str) -> i32 {
+    i32::try_from(wiki::of(&kit.state).read(path).await.unwrap()["revision"].as_i64().unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error_through_the_addresses() {
+    let Some((kit, cookie)) = played("plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error_through_the_addresses").await
+    else {
+        return;
+    };
+    let story = json!({ "path": "g.lcl", "content": guide(Kind::LonelyChart).example });
+    let built = kit.ask("POST", "/api/story", &cookie, Some(story)).await.json();
+    assert_eq!(built["state"], "ready", "{built}");
+    let page = kit.ask("GET", &format!("/render/{}", built["hash"].as_str().unwrap()), &cookie, None).await;
+    assert_eq!(page.status, 200);
+    assert!(page.header("content-security-policy").starts_with("sandbox allow-scripts"));
+    assert!(!page.header("content-security-policy").contains("allow-same-origin"));
+    let refused = save(&kit, &cookie, json!([{ "action": "write", "path": "s.lcl", "content": "lcl: 1.0\nfoo" }])).await;
+    assert_eq!(refused.status, 422);
+    assert!(refused.error().contains("LCL-P016"), "{}", refused.error());
+}
+
+#[tokio::test]
+async fn draws_the_documents_a_story_names_also_from_the_same_change_and_after_they_move() {
+    let Some((kit, cookie)) = played("draws_the_documents_a_story_names_also_from_the_same_change_and_after_they_move").await else {
+        return;
+    };
+    let story = json!({ "action": "write", "path": "d/s.lcl", "content": told("flow.mmd") });
+    assert_eq!(save(&kit, &cookie, json!([story])).await.status, 422);
+    let drawing = json!({ "action": "write", "path": "d/flow.mmd", "content": "flowchart LR\n a --> b\n" });
+    assert_eq!(save(&kit, &cookie, json!([story, drawing])).await.status, 200);
+    assert_eq!(plays(&kit, "d/s.lcl").await, "ready");
+    let wiki = wiki::of(&kit.state);
+    let story = wiki.read("d/s.lcl").await.unwrap();
+    let outgoing = wiki.outgoing(i32::try_from(story["id"].as_i64().unwrap()).unwrap()).await.unwrap();
+    assert_eq!(outgoing.len(), 1);
+    assert_eq!((&outgoing[0]["path"], &outgoing[0]["relation"]), (&json!("d/flow.mmd"), &json!("draws")));
+    let moves = json!({ "action": "write", "path": "d/flow.mmd", "new_path": "elsewhere/way.mmd", "base_revision": revision(&kit, "d/flow.mmd").await });
+    assert_eq!(save(&kit, &cookie, json!([moves])).await.status, 200);
+    assert_eq!(plays(&kit, "d/s.lcl").await, "ready");
+}
+
+#[tokio::test]
+async fn builds_again_when_a_drawing_changes_and_warns_when_the_change_stops_a_story() {
+    let Some((kit, cookie)) = played("builds_again_when_a_drawing_changes_and_warns_when_the_change_stops_a_story").await else { return };
+    let filled = json!([
+        { "action": "write", "path": "s.lcl", "content": told("flow.mmd") },
+        { "action": "write", "path": "flow.mmd", "content": "flowchart LR\n a --> b\n" },
+    ]);
+    assert_eq!(save(&kit, &cookie, filled).await.status, 200);
+    let wiki = wiki::of(&kit.state);
+    let read = wiki.read("s.lcl").await.unwrap();
+    let content = read["content"].as_str().unwrap();
+    let before = wiki.story("s.lcl", content, &everything).await.unwrap();
+    let revision = revision(&kit, "flow.mmd").await;
+    let write = |text: &str| EditInput::write("flow.mmd", text, Some(revision));
+    let bad = wiki.check(vec![write("flowchart LR\n z --> b\n")], &everything).await.unwrap();
+    assert_eq!(bad[0].problems, Vec::<String>::new());
+    assert!(bad[0].warnings.join(",").contains("`s.lcl` shows this and would stop playing"), "{:?}", bad[0].warnings);
+    let gone = wiki.check(vec![EditInput::delete("flow.mmd", Some(revision))], &everything).await.unwrap();
+    assert!(gone[0].warnings.join(",").contains("would stop playing"), "{:?}", gone[0].warnings);
+    let fine = wiki.check(vec![write("flowchart LR\n a --> c\n")], &everything).await.unwrap();
+    assert_eq!(fine[0].warnings, Vec::<String>::new());
+    let next = json!([{ "action": "write", "path": "flow.mmd", "content": "flowchart LR\n a --> c\n", "base_revision": revision }]);
+    assert_eq!(save(&kit, &cookie, next).await.status, 200);
+    let after = wiki.story("s.lcl", content, &everything).await.unwrap();
+    let (StoryResult::Ready { hash: before, .. }, StoryResult::Ready { hash: after, .. }) = (&before, &after) else {
+        panic!("the story plays before and after: {before:?} {after:?}")
+    };
+    assert_ne!(before, after);
+}
+
+#[tokio::test]
+async fn plays_a_story_written_in_xml_through_a_change() {
+    let Some((kit, cookie)) = played("plays_a_story_written_in_xml_through_a_change").await else { return };
+    let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <!-- [[flow.mmd]] -->
+  <document id="x" title="In XML" language="en"/>
+  <model><entities><entity id="a" title="A"/></entities></model>
+  <views><mermaid id="v" source="flow.mmd"><appearances><appearance entity="a" node="a"/></appearances></mermaid></views>
+  <stories><story id="main"><scenes><scene id="s" view="v"/></scenes></story></stories>
+</lcl>
+"#;
+    let edits = json!([
+        { "action": "write", "path": "x.lcl.xml", "content": xml },
+        { "action": "write", "path": "flow.mmd", "content": "flowchart LR\n a --> b\n" },
+    ]);
+    let saved = save(&kit, &cookie, edits).await;
+    assert_eq!(saved.json()["status"], "published", "{}", saved.text());
+    let read = wiki::of(&kit.state).read("x.lcl.xml").await.unwrap();
+    assert_eq!((&read["title"], &read["kind"]), (&json!("In XML"), &json!("lonely-chart")));
+    assert_eq!(plays(&kit, "x.lcl.xml").await, "ready");
 }
 
 // ---------------------------------------------------------------------------------------------

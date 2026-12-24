@@ -3,7 +3,8 @@
 //! out.
 //!
 //! "joins different lines, and refuses the same ones" asks `merge` alone: it is in
-//! `tests/merge.rs`.
+//! `tests/merge.rs`. The last two tests are the ones of `http.test.ts` that ask `wiki.check`
+//! of the example wiki and of the example of each guide.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -1082,4 +1083,90 @@ async fn keeps_an_image_and_a_file_and_what_a_document_says_to_the_search() {
     assert_eq!(paths(&wiki.search("Long", None, &[]).await.unwrap()), ["long.md"]);
     assert_eq!(wiki.search("lastword", None, &[]).await.unwrap().len(), 0, "past 200,000 characters nothing is read");
     assert_eq!(world.read("long.md").await["content"], long);
+}
+
+// ---------------------------------------------------------------------------------------------
+// What `http.test.ts` asks of `wiki.check`
+// ---------------------------------------------------------------------------------------------
+
+/// The command line of lonely-chart, as `config.lonelyChart` of the TypeScript finds it.
+fn compiler() -> Option<PathBuf> {
+    if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
+        return Some(PathBuf::from(named));
+    }
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let data = std::env::var("WIKI_DATA").map_or_else(|_| root.join("data"), PathBuf::from);
+    [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")].into_iter().find(|file| file.exists())
+}
+
+/// A wiki whose stories are checked by the command line, where the machine has one.
+async fn checked() -> (Kit, Wiki) {
+    let kit = Kit::new().await;
+    let wiki = Wiki::new(kit.db().clone(), Arc::new(Stories::new(compiler(), fresh("cache"))), Arc::new(Files::new(None)));
+    (kit, wiki)
+}
+
+/// `exampleEdits()` of `apps/server/src/example.ts`: every file of `examples/payments`, in the
+/// order of its path, an image and a file as base64.
+fn example_edits() -> Vec<EditInput> {
+    use base64::Engine as _;
+    fn walk(folder: &std::path::Path, found: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() { walk(&path, found) } else { found.push(path) }
+        }
+    }
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/payments");
+    let mut files = Vec::new();
+    walk(&folder, &mut files);
+    files.sort();
+    files
+        .iter()
+        .filter_map(|file| {
+            let path = file.strip_prefix(&folder).unwrap().to_str().unwrap().to_owned();
+            let kind = lonely_wiki_core::kind_of(&path)?;
+            let bytes = std::fs::read(file).unwrap();
+            let content = if lonely_wiki_core::is_bytes(Some(kind)) {
+                base64::engine::general_purpose::STANDARD.encode(bytes)
+            } else {
+                String::from_utf8(bytes).unwrap()
+            };
+            Some(EditInput::write(&path, &content, None))
+        })
+        .collect()
+}
+
+/// The Mermaid diagrams of the example are not checked yet: `wiki` asks `mermaid` through a
+/// seam that finds no diagram until that module is built.
+#[tokio::test]
+async fn ships_an_example_without_problems_with_one_page_left_to_write() {
+    let (_kit, wiki) = checked().await;
+    let reports = wiki.check(example_edits(), &everything).await.unwrap();
+    assert!(reports.len() > 8);
+    assert_eq!(reports.iter().flat_map(|one| one.problems.clone()).collect::<Vec<_>>(), Vec::<String>::new());
+    let missing: Vec<&String> = reports.iter().flat_map(|one| &one.warnings).filter(|one| one.contains("[[")).collect();
+    assert_eq!(missing, ["`[[Fraud score]]` names no document, or more than one."]);
+}
+
+/// "gives a valid example of every kind" of `http.test.ts`, through `wiki.check`: the type of
+/// the image and of the file, and the story with the command line where the machine has one.
+#[tokio::test]
+async fn gives_a_valid_example_of_every_kind() {
+    use lonely_wiki_core::Kind as Document;
+    let (_kit, wiki) = checked().await;
+    let paths = [
+        (Document::Page, "g.md"),
+        (Document::LonelyChart, "g.lcl"),
+        (Document::Excalidraw, "g.excalidraw"),
+        (Document::Drawio, "g.drawio"),
+        (Document::Bpmn, "g.bpmn"),
+        (Document::Mermaid, "g.mmd"),
+        (Document::Image, "g.png"),
+        (Document::File, "g.csv"),
+    ];
+    assert_eq!(lonely_wiki_server::guides::guides().count(), paths.len());
+    let edits = paths.iter().map(|(kind, path)| EditInput::write(path, lonely_wiki_server::guides::guide(*kind).example, None)).collect();
+    let reports = wiki.check(edits, &everything).await.unwrap();
+    assert_eq!(reports.len(), paths.len());
+    assert_eq!(reports.iter().flat_map(|one| one.problems.clone()).collect::<Vec<_>>(), Vec::<String>::new());
 }

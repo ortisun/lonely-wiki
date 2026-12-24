@@ -1,22 +1,27 @@
-//! The rows that `wiki.ts` and `comments.ts` write, for the tests of `notices` and `mail`
-//! while `wiki` and `comments` are not ported.
+//! The changes and the comments of the tests of `notices` and `mail`.
 //!
 //! A test of the TypeScript publishes a change with `wiki.submit` and comments with
-//! `comments.add`, and those tell the notices. Here [`Written`] puts in the database the rows
-//! that they would have put, the columns that `notices` reads and no more, and then tells the
-//! notices, as `wiki.onChange` and `comments.onAdded` of those tests do. It checks nothing of
-//! what `wiki` checks: a test names only changes that the wiki takes.
+//! `comments.add`, and those tell the notices. Here [`Written`] sends the change to `wiki` and
+//! then tells the notices, as `wiki.onChange` of those tests does. `comments` is not ported, so
+//! a comment is the row that `comments.add` would have put, with the columns that `notices`
+//! reads and no more, and then the notices are told, as `comments.onAdded` does.
 //!
-//! `fixtures/server/notices.json` holds the rows that the real `wiki.ts` wrote, and
-//! `tests/notices.rs` lives them again, so what this file writes by hand is not the only proof.
+//! `fixtures/server/notices.json` holds the rows that the real `wiki.ts` and `comments.ts`
+//! wrote, and `tests/notices.rs` lives them again, so the row of a comment that this file
+//! writes by hand is not the only proof.
 #![allow(dead_code, clippy::missing_panics_doc, clippy::must_use_candidate)]
 
-use lonely_wiki_core::{extract, fold, kind_of, name_of};
+use std::sync::Arc;
+
+use lonely_wiki_core::fold;
 use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::events::Change;
 use lonely_wiki_server::notices;
 use lonely_wiki_server::principals::Principal;
 use lonely_wiki_server::state::AppState;
+use lonely_wiki_server::store::Files;
+use lonely_wiki_server::stories::Stories;
+use lonely_wiki_server::wiki::{Action, EditInput, Submit, Wiki, everything};
 
 use crate::kit::Kit;
 
@@ -71,53 +76,47 @@ impl Written {
         Self { state }
     }
 
+    /// The wiki of the tests of the TypeScript: it tells nobody by itself, and the test tells
+    /// the notices, as `wiki.onChange` of those tests does.
+    fn wiki(&self) -> Wiki {
+        let stories = Stories::new(None, self.state.config().data.join("stories"));
+        Wiki::new(self.state.db().clone(), Arc::new(stories), Arc::new(Files::new(None)))
+    }
+
     /// `wiki.submit`: a change that is published at once, or that waits for a review. Answers
-    /// its number.
+    /// its number. An edit goes over the revision that its document has now.
     pub async fn write(&self, author: &Principal, message: &str, publish: bool, edits: &[Edit]) -> i32 {
         let db = self.state.db();
-        let change: i32 = db
-            .one("insert into changes (status, author_id, message) values ('proposed', $1, $2) returning id", &[&author.id, &message])
-            .await
-            .unwrap()
-            .get("id");
+        let mut inputs = Vec::new();
         for Edit { action, path, new_path, content } in edits {
             let base: Option<i32> = db
                 .first("select current_revision_id from documents where path_key = $1 and not deleted", &[&fold(path)])
                 .await
                 .unwrap()
                 .and_then(|row| row.get("current_revision_id"));
-            db.execute(
-                "insert into edits (change_id, action, path, new_path, content, base_revision_id) values ($1, $2, $3, $4, $5, $6)",
-                &[&change, action, path, new_path, content, &base],
-            )
-            .await
-            .unwrap();
+            inputs.push(EditInput {
+                action: if *action == "delete" { Action::Delete } else { Action::Write },
+                path: path.clone(),
+                new_path: new_path.clone(),
+                content: content.clone(),
+                base_revision: base.map(i64::from),
+            });
         }
-        if publish {
-            self.apply(change, author, "").await;
-        }
+        let change =
+            self.wiki().submit(author, Submit { message: message.to_owned(), publish, edits: inputs }, &everything).await.unwrap().id;
         notices::changed(&self.state, change, if publish { Change::Published } else { Change::Proposed }).await.unwrap();
         change
     }
 
     /// `wiki.approve`: a person publishes a proposal.
     pub async fn approve(&self, person: &Principal, change: i32) {
-        self.apply(change, person, "").await;
+        self.wiki().approve(person, change, "", &everything).await.unwrap();
         notices::changed(&self.state, change, Change::Published).await.unwrap();
     }
 
     /// `wiki.reject`: a person refuses a proposal, and says why.
     pub async fn reject(&self, person: &Principal, change: i32, note: &str) {
-        let rows = self
-            .state
-            .db()
-            .execute(
-                "update changes set status = 'rejected', decided_by = $2, decided_at = now(), note = $3 where id = $1 and status = 'proposed'",
-                &[&change, &person.id, &note.trim()],
-            )
-            .await
-            .unwrap();
-        assert_eq!(rows, 1, "the change {change} waits for a decision");
+        self.wiki().reject(person, change, note).await.unwrap();
         notices::changed(&self.state, change, Change::Rejected).await.unwrap();
     }
 
@@ -148,74 +147,6 @@ impl Written {
             .get("id");
         notices::commented(&self.state, id).await.unwrap();
         id
-    }
-
-    /// What `apply` of `wiki.ts` writes: the decision, a revision for each edit, and the
-    /// document as it is after it.
-    async fn apply(&self, change: i32, decider: &Principal, note: &str) {
-        let db = self.state.db();
-        let rows = db
-            .execute(
-                "update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3 where id = $1 and status = 'proposed'",
-                &[&change, &decider.id, &note],
-            )
-            .await
-            .unwrap();
-        assert_eq!(rows, 1, "the change {change} waits for a decision");
-        let edits =
-            db.query("select id, action, path, new_path, content from edits where change_id = $1 order by id", &[&change]).await.unwrap();
-        for edit in &edits {
-            let (id, action, from, new_path, content): (i32, String, String, Option<String>, Option<String>) =
-                (edit.get("id"), edit.get("action"), edit.get("path"), edit.get("new_path"), edit.get("content"));
-            let path = new_path.unwrap_or_else(|| from.clone());
-            let live = db
-                .first(
-                    "select d.id, d.title, r.content from documents d join revisions r on r.id = d.current_revision_id where d.path_key = $1 and not d.deleted",
-                    &[&fold(&from)],
-                )
-                .await
-                .unwrap();
-            let (document, title, kept): (i32, Option<String>, Option<String>) = match live {
-                Some(row) => (row.get("id"), Some(row.get("title")), Some(row.get("content"))),
-                None => {
-                    // A path that was deleted continues its history.
-                    let gone = db
-                        .first("select id from documents where path_key = $1 and deleted order by id desc limit 1", &[&fold(&path)])
-                        .await
-                        .unwrap();
-                    let id = match gone {
-                        Some(row) => row.get("id"),
-                        None => db
-                            .one(
-                                "insert into documents (path, path_key, kind, title, deleted) values ($1, $2, 'page', $1, true) returning id",
-                                &[&path, &fold(&path)],
-                            )
-                            .await
-                            .unwrap()
-                            .get("id"),
-                    };
-                    (id, None, None)
-                }
-            };
-            let kind = kind_of(&path).unwrap_or_else(|| panic!("{path} is a document of a kind"));
-            let content = content.or(kept).unwrap_or_default();
-            let title = if action == "delete" { title.unwrap_or_else(|| name_of(&path)) } else { extract(kind, &path, &content).title };
-            let revision: i32 = db
-                .one(
-                    "insert into revisions (document_id, change_id, action, path, kind, title, content) values ($1, $2, $3, $4, 'page', $5, $6) returning id",
-                    &[&document, &change, &action, &path, &title, &content],
-                )
-                .await
-                .unwrap()
-                .get("id");
-            db.execute("update edits set content = null, revision_id = $1 where id = $2", &[&revision, &id]).await.unwrap();
-            db.execute(
-                "update documents set path = $2, path_key = $3, title = $4, deleted = $5, current_revision_id = $6 where id = $1",
-                &[&document, &path, &fold(&path), &title, &(action == "delete"), &revision],
-            )
-            .await
-            .unwrap();
-        }
     }
 }
 
