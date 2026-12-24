@@ -21,7 +21,7 @@ use axum::Router;
 use axum::extract::{RawQuery, State};
 use axum::response::Response;
 use axum::routing::get;
-use lonely_wiki_core::js::{Pattern, decode_uri_component, is_space, number as written, start16, trim};
+use lonely_wiki_core::js::{Pattern, decode_uri_component, start16, trim};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -84,57 +84,6 @@ fn first(value: Option<&Value>) -> Option<&Value> {
     value?.as_array()?.first()
 }
 
-/// A value as `String(value)` of JavaScript writes it inside a list that is made a number.
-fn text_of(value: &Value) -> String {
-    match value {
-        Value::Null => String::new(),
-        Value::Bool(value) => value.to_string(),
-        Value::Number(value) => written(value.as_f64().unwrap_or(f64::NAN)),
-        Value::String(value) => value.clone(),
-        Value::Array(values) => values.iter().map(text_of).collect::<Vec<_>>().join(","),
-        Value::Object(_) => "[object Object]".to_owned(),
-    }
-}
-
-/// A text as `Number(text)` of JavaScript reads it.
-fn number_of_text(text: &str) -> f64 {
-    let text = text.trim_matches(is_space);
-    if text.is_empty() {
-        return 0.0;
-    }
-    let radix = |digits: &str, radix: u32| -> f64 {
-        if digits.is_empty() || !digits.chars().all(|digit| digit.is_digit(radix)) {
-            return f64::NAN;
-        }
-        digits.chars().fold(0.0, |sum, digit| sum * f64::from(radix) + f64::from(digit.to_digit(radix).unwrap_or(0)))
-    };
-    for (prefixes, base) in [(["0x", "0X"], 16), (["0o", "0O"], 8), (["0b", "0B"], 2)] {
-        if let Some(digits) = prefixes.iter().find_map(|prefix| text.strip_prefix(prefix)) {
-            return radix(digits, base);
-        }
-    }
-    match text {
-        "Infinity" | "+Infinity" => return f64::INFINITY,
-        "-Infinity" => return f64::NEG_INFINITY,
-        _ => {}
-    }
-    // Rust also reads `inf`, `nan` and `infinity`, which JavaScript does not.
-    let decimal = text.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'));
-    if decimal { text.parse().unwrap_or(f64::NAN) } else { f64::NAN }
-}
-
-/// A value of JSON as `Number(value)` of JavaScript reads it. Nothing is `undefined`.
-fn number_of(value: Option<&Value>) -> f64 {
-    match value {
-        None | Some(Value::Object(_)) => f64::NAN,
-        Some(Value::Null) => 0.0,
-        Some(Value::Bool(value)) => f64::from(u8::from(*value)),
-        Some(Value::Number(value)) => value.as_f64().unwrap_or(f64::NAN),
-        Some(Value::String(value)) => number_of_text(value),
-        Some(list @ Value::Array(_)) => number_of_text(&text_of(list)),
-    }
-}
-
 /// A text as `encodeURI` of JavaScript writes it: what an address may hold stays, and the
 /// rest is escaped.
 fn encode_uri(text: &str) -> String {
@@ -173,7 +122,7 @@ fn read(item: &Value) -> Option<Source> {
                 .collect()
         })
         .unwrap_or_default();
-    let year = number_of(first(first(work.get("issued").and_then(Value::as_object).and_then(|issued| issued.get("date-parts")))));
+    let year = fetch::number(first(first(work.get("issued").and_then(Value::as_object).and_then(|issued| issued.get("date-parts")))));
     #[allow(clippy::cast_possible_truncation)]
     let year = (year.fract() == 0.0 && year > 0.0 && year < 3000.0).then_some(year as i64);
     Some(Source {
@@ -356,22 +305,6 @@ mod tests {
             assert_eq!(query(Some(raw), "q").as_deref(), read, "{raw}");
         }
         assert_eq!(query(None, "q"), None);
-    }
-
-    #[test]
-    fn reads_a_number_as_javascript_does() {
-        // What `Number(value)` gives in Node for the same values.
-        for (text, read) in
-            [("", 0.0), (" 12 ", 12.0), ("0x7d1", 2001.0), ("0b101", 5.0), ("0o17", 15.0), ("1e3", 1000.0), (".5", 0.5), ("5.", 5.0)]
-        {
-            assert!((number_of_text(text) - read).abs() < f64::EPSILON, "{text}");
-        }
-        for text in ["x", "0x", "0xg", "1 2", "inf", "nan", "infinity", "1_000", "--1", "0x-1"] {
-            assert!(number_of_text(text).is_nan(), "{text}");
-        }
-        assert!(number_of_text("-Infinity").is_infinite());
-        assert_eq!(text_of(&serde_json::json!([1, [2, null], "a", true, {}])), "1,2,,a,true,[object Object]");
-        assert!(number_of(None).is_nan());
     }
 
     #[test]

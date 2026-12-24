@@ -55,6 +55,7 @@ use hyper_rustls::HttpsConnector;
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::TokioExecutor;
+use lonely_wiki_core::js::{is_space, number as written};
 use serde_json::Value;
 use url::Url;
 
@@ -224,7 +225,64 @@ impl Answer {
     /// # Errors
     /// When the body is not JSON.
     pub fn json_or_reason(&self) -> Result<Value, String> {
-        serde_json::from_str(&self.text()).map_err(|error| error.to_string())
+        // A body that ends too soon, or is empty, has the words of Node. Any other has the words
+        // of the reader of this server, which are not those of Node.
+        serde_json::from_str(&self.text())
+            .map_err(|error| if error.is_eof() { "Unexpected end of JSON input".to_owned() } else { error.to_string() })
+    }
+}
+
+/// A value as `String(value)` of JavaScript writes it inside a list that is made a number.
+fn text_of(value: &Value) -> String {
+    match value {
+        Value::Null => String::new(),
+        Value::Bool(value) => value.to_string(),
+        Value::Number(value) => written(value.as_f64().unwrap_or(f64::NAN)),
+        Value::String(value) => value.clone(),
+        Value::Array(values) => values.iter().map(text_of).collect::<Vec<_>>().join(","),
+        Value::Object(_) => "[object Object]".to_owned(),
+    }
+}
+
+/// A text as `Number(text)` of JavaScript reads it.
+fn number_of_text(text: &str) -> f64 {
+    let text = text.trim_matches(is_space);
+    if text.is_empty() {
+        return 0.0;
+    }
+    let radix = |digits: &str, radix: u32| -> f64 {
+        if digits.is_empty() || !digits.chars().all(|digit| digit.is_digit(radix)) {
+            return f64::NAN;
+        }
+        digits.chars().fold(0.0, |sum, digit| sum * f64::from(radix) + f64::from(digit.to_digit(radix).unwrap_or(0)))
+    };
+    for (prefixes, base) in [(["0x", "0X"], 16), (["0o", "0O"], 8), (["0b", "0B"], 2)] {
+        if let Some(digits) = prefixes.iter().find_map(|prefix| text.strip_prefix(prefix)) {
+            return radix(digits, base);
+        }
+    }
+    match text {
+        "Infinity" | "+Infinity" => return f64::INFINITY,
+        "-Infinity" => return f64::NEG_INFINITY,
+        _ => {}
+    }
+    // Rust also reads `inf`, `nan` and `infinity`, which JavaScript does not.
+    let decimal = text.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'));
+    if decimal { text.parse().unwrap_or(f64::NAN) } else { f64::NAN }
+}
+
+/// A value of an answer as `Number(value)` of JavaScript reads it: a text that writes a number
+/// is that number, `null` is 0, `true` is 1, and what is no number is `NaN`. Nothing is
+/// `undefined`, which is `NaN` too.
+#[must_use]
+pub fn number(value: Option<&Value>) -> f64 {
+    match value {
+        None | Some(Value::Object(_)) => f64::NAN,
+        Some(Value::Null) => 0.0,
+        Some(Value::Bool(value)) => f64::from(u8::from(*value)),
+        Some(Value::Number(value)) => value.as_f64().unwrap_or(f64::NAN),
+        Some(Value::String(value)) => number_of_text(value),
+        Some(list @ Value::Array(_)) => number_of_text(&text_of(list)),
     }
 }
 
@@ -606,5 +664,21 @@ mod tests {
         assert_eq!(Answer::new(200, &b"a\xffb"[..]).text(), "a\u{fffd}b");
         assert!(!Answer::new(404, "").ok() && Answer::new(204, "").ok() && !Answer::new(302, "").ok());
         assert_eq!(Failure::new("connect ECONNREFUSED").reason(), "connect ECONNREFUSED");
+    }
+
+    #[test]
+    fn reads_a_number_as_javascript_does() {
+        // What `Number(value)` gives in Node for the same values.
+        for (text, read) in
+            [("", 0.0), (" 12 ", 12.0), ("0x7d1", 2001.0), ("0b101", 5.0), ("0o17", 15.0), ("1e3", 1000.0), (".5", 0.5), ("5.", 5.0)]
+        {
+            assert!((number_of_text(text) - read).abs() < f64::EPSILON, "{text}");
+        }
+        for text in ["x", "0x", "0xg", "1 2", "inf", "nan", "infinity", "1_000", "--1", "0x-1"] {
+            assert!(number_of_text(text).is_nan(), "{text}");
+        }
+        assert!(number_of_text("-Infinity").is_infinite());
+        assert_eq!(text_of(&serde_json::json!([1, [2, null], "a", true, {}])), "1,2,,a,true,[object Object]");
+        assert!(number(None).is_nan());
     }
 }
