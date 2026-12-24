@@ -468,3 +468,23 @@ async fn says_which_document_only_some_people_change() {
     let refused = world.ask(owner, &format!("/api/changes/{id}/reject"), Some(json!({ "note": "No" }))).await;
     assert_eq!((refused.status, refused.text().as_str()), (200, "{}"));
 }
+
+/// "a template is an ordinary document that upkeep does not ask anyone to link" of
+/// `own.test.ts`, which needs only the documents. `/api/upkeep` is asked of the view.
+#[tokio::test]
+async fn a_template_is_an_ordinary_document_that_upkeep_does_not_ask_anyone_to_link() {
+    let world = world().await;
+    let (owner, eva) = (world.owner.as_str(), world.eva.as_str());
+    let edits = json!([
+        write("Home.md", "# Home", None),
+        write("Alone.md", "# Alone", None),
+        write("Templates/Decision.md", "**{{title}}.** By {{author}} on {{date}}.", None),
+        write("notes/templates/Old.md", "old", None),
+    ]);
+    assert_eq!(world.publish(owner, edits).await.status, 200);
+    let paths = |answer: Value| answer.as_array().unwrap().iter().map(|one| one["path"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
+    assert!(paths(world.ask(eva, "/api/documents", None).await.json()).contains(&"Templates/Decision.md".to_owned()));
+    assert_eq!(paths(world.ask(eva, "/api/search?q=author", None).await.json()), ["Templates/Decision.md"]);
+    let upkeep = serde_json::to_value(world.view(eva).await.upkeep().await.unwrap()).unwrap();
+    assert_eq!(paths(upkeep["unlinked"].clone()), ["Alone.md", "Home.md", "notes/templates/Old.md"]);
+}

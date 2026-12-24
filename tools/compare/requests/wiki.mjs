@@ -18,7 +18,7 @@ const PDF = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n", "latin1").to
 const SVG = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString("base64");
 const query = (path) => encodeURIComponent(path);
 
-export default async function wiki({ ask, ownerToken }) {
+export default async function wiki({ ask, base, ownerToken }) {
   const owner = { cookie: (await ask("POST", "/api/session", { body: { token: ownerToken } })).cookie };
   const made = {};
   const access = async (name, kind, role, more = {}) => {
@@ -34,10 +34,31 @@ export default async function wiki({ ask, ownerToken }) {
   const bot = await access("bot", "agent", "proposer", { publish_under: ["drafts"] });
   const spy = await access("spy", "agent", "reader");
   const everyone = { owner, eva, bia, caio, rui, bot, spy, nobody: {} };
+  // Who follows what, from the start: every change of this session then tells someone.
+  await ask("POST", "/api/follow", { ...rui, body: { folder: "", on: true } });
+  await ask("POST", "/api/follow", { ...bia, body: { folder: "concepts", on: true } });
+  await ask("POST", "/api/follow", { ...caio, body: { folder: "staff/", on: true } });
   const each = async (method, path, body) => {
     for (const [name, who] of Object.entries(everyone)) await ask(method, path, { ...who, body, note: `as ${name}` });
   };
 
+  /**
+   * The graph as someone sees it. Its statement names no order for the links, so PostgreSQL
+   * gives them in the order of its own pages, which is not the same in two databases. The
+   * graph is asked here, outside `ask`, and goes into the lines to compare with its links in
+   * order, as the note of a request for the headers.
+   */
+  const graph = async (who = {}, name = "") => {
+    const response = await fetch(`${base}/api/graph`, { headers: who.cookie ? { cookie: who.cookie } : (who.headers ?? {}) });
+    const text = await response.text();
+    let said = `${response.status} ${text}`;
+    if (response.status === 200) {
+      const { nodes, edges } = JSON.parse(text);
+      edges.sort((a, b) => a.from - b.from || a.to - b.to || a.relation.localeCompare(b.relation));
+      said = JSON.stringify({ nodes, edges });
+    }
+    await ask("HEAD", "/api/graph", { cookie: who.cookie, headers: who.headers, note: `${name ? `as ${name}: ` : ""}${said}` });
+  };
   const write = (path, content, base_revision) => ({ action: "write", path, content, ...(base_revision === undefined ? {} : { base_revision }) });
   const move = (path, new_path, base_revision, content) => ({ action: "write", path, new_path, base_revision, ...(content === undefined ? {} : { content }) });
   const remove = (path, base_revision) => ({ action: "delete", path, base_revision });
@@ -85,7 +106,7 @@ export default async function wiki({ ask, ownerToken }) {
   await publish(owner, "Fill the wiki again", ...kinds);
   await each("GET", "/api/documents");
   await ask("GET", "/api/changes/1", owner);
-  await ask("GET", "/api/graph", owner);
+  await graph(owner);
 
   // History, versions and the bytes of a file.
   for (const path of ["Home.md", "home.md", "HOME", "Home", "concepts/Clearing", "concepts/clearing.MD", "pictures/dot.png", "pictures/dot", "nothing.md", "", " ", "notes/Ação & reação 😀.md", "notes/ação & reação 😀"]) {
@@ -188,7 +209,7 @@ export default async function wiki({ ask, ownerToken }) {
   await publish(eva, "Twice in one change", write("twice.md", "a"), write("Twice.md", "b"));
   await publish(eva, "A delete and a write", write("gone.md", "a"), remove("gone.md", null));
   await ask("GET", "/api/documents", owner);
-  await ask("GET", "/api/graph", rui);
+  await graph(rui);
 
   // A deletion, the history after it, a revision that is restored, a page that comes back.
   const settlement = await at("concepts/settlement.md");
@@ -227,7 +248,7 @@ export default async function wiki({ ask, ownerToken }) {
   await ask("GET", "/api/search?q=bank&limit=1", owner);
   await ask("POST", "/api/search?q=bank", owner);
   await each("GET", "/api/search?q=bank");
-  await each("GET", "/api/graph");
+  for (const [name, who] of Object.entries(everyone)) await graph(who, name);
 
   // Folders that are closed, a page that is closed, and a folder that only some people change.
   const team = await ask("POST", "/api/groups", { ...owner, body: { name: "People team", members: [made.Bia] } });
@@ -239,8 +260,9 @@ export default async function wiki({ ask, ownerToken }) {
   await ask("POST", "/api/closed", { ...owner, body: { folder: "staff", readers: [made.Caio], groups: [team.json?.id] } });
   await ask("POST", "/api/closed", { ...owner, body: { folder: "rules/Fees 2026.pdf", readers: [] } });
   await ask("POST", "/api/closed", { ...owner, body: { folder: "policies", readers: [], groups: [team.json?.id], mode: "write" } });
-  const seen = ["/api/documents", "/api/graph", "/api/search?q=pay", "/api/search?q=fees", "/api/history?path=staff/Pay.md", "/api/history?path=rules/Fees%202026.pdf", `/api/revisions/${pay}`, `/raw/${photo}`, "/raw/16", "/api/revisions/16", "/api/changes", "/api/changes?status=proposed", `/api/changes/${mixed}`, "/api/history?path=Open.md", "/api/history?path=policies/Leave.md"];
+  const seen = ["/api/documents", "/api/search?q=pay", "/api/search?q=fees", "/api/history?path=staff/Pay.md", "/api/history?path=rules/Fees%202026.pdf", `/api/revisions/${pay}`, `/raw/${photo}`, "/raw/16", "/api/revisions/16", "/api/changes", "/api/changes?status=proposed", `/api/changes/${mixed}`, "/api/history?path=Open.md", "/api/history?path=policies/Leave.md"];
   for (const path of seen) await each("GET", path);
+  for (const [name, who] of Object.entries(everyone)) await graph(who, name);
   await each("POST", `/api/revisions/${pay}/restore`);
   await each("POST", "/api/check", { edits: [write("staff/New.md", "# New\n"), write("policies/New.md", "# New\n"), write("Open.md", "# Open\n\nSee [[Pay]], [[org.mmd]] and [[Leave]].\n", await at("Open.md")), write("staff/Pay.md", "x", pay)] });
   await each("POST", "/api/changes", { message: "Into the closed folder", publish: true, edits: [write("staff/By someone.md", "# By someone\n")] });
@@ -267,7 +289,8 @@ export default async function wiki({ ask, ownerToken }) {
 
   // A wiki that anybody reads: what a visitor gets.
   await ask("POST", "/api/visitors", { ...owner, body: { on: true } });
-  for (const path of ["/api/documents", "/api/search?q=bank", "/api/search?q=pay", "/api/graph", "/raw/15", "/raw/16", `/raw/${photo}`, "/api/history?path=Home.md", "/api/revisions/1", "/api/changes", "/api/changes/1"]) await ask("GET", path);
+  await graph();
+  for (const path of ["/api/documents", "/api/search?q=bank", "/api/search?q=pay", "/raw/15", "/raw/16", `/raw/${photo}`, "/api/history?path=Home.md", "/api/revisions/1", "/api/changes", "/api/changes/1"]) await ask("GET", path);
   await ask("POST", "/api/changes", { body: { message: "By a visitor", publish: true, edits: [write("v.md", "x")] } });
   await ask("POST", "/api/check", { body: { edits: [write("v.md", "x")] } });
   await ask("POST", "/api/revisions/1/restore");
@@ -337,5 +360,9 @@ export default async function wiki({ ask, ownerToken }) {
   await publish(eva, "Another spelling of one that is taken", write("cafe\u0301.md", "five"), write("CAFÉ.md", "six"));
   await ask("GET", "/api/documents", owner);
   await ask("GET", "/api/changes", owner);
-  await ask("GET", "/api/graph", owner);
+  await graph(owner);
+
+  // What each person was told of all of the above.
+  await each("GET", "/api/notices");
+  await each("GET", "/api/following");
 }

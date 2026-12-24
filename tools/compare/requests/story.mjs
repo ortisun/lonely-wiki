@@ -19,7 +19,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 
 export const env = process.env.LONELY_CHART_BIN ? { LONELY_CHART_BIN: process.env.LONELY_CHART_BIN } : {};
 
-export default async function story({ ask, ownerToken }) {
+export default async function story({ ask, base, ownerToken }) {
   const owner = { cookie: (await ask("POST", "/api/session", { body: { token: ownerToken } })).cookie };
   const access = async (name, kind, role) => {
     const made = await ask("POST", "/api/access", { ...owner, body: { name, kind, role } });
@@ -53,7 +53,10 @@ export default async function story({ ask, ownerToken }) {
   }
   await ask("GET", "/api/story?path=d/flow.mmd", owner);
   await ask("GET", "/api/story?path=D/S", owner);
-  await ask("GET", "/api/graph", owner);
+  // The links of the graph come in the order of the database, which names none: see wiki.mjs.
+  const drawn = await fetch(`${base}/api/graph`, { headers: { cookie: owner.cookie } }).then((answer) => answer.json());
+  drawn.edges.sort((a, b) => a.from - b.from || a.to - b.to || a.relation.localeCompare(b.relation));
+  await ask("HEAD", "/api/graph", { ...owner, note: JSON.stringify(drawn) });
 
   // The drawing changes, and moves: the story is built again, and plays where the drawing went.
   const flow = await at("d/flow.mmd");
