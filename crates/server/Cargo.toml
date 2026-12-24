@@ -37,7 +37,8 @@ tokio-postgres.workspace = true
 tower.workspace = true
 unicode-normalization.workspace = true
 url.workspace = true
-# The pages (mermaid, engine).
+# The pages (markdown, mermaid, engine).
+entities.workspace = true
 flate2.workspace = true
 rquickjs.workspace = true
 
