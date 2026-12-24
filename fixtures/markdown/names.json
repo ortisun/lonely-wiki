@@ -1,0 +1,558 @@
+{
+  "about": "The anchor of a heading and the address of a document: slug and pageUrl of apps/server/src/markdown.ts.",
+  "made": "Made by `node tools/fixtures/markdown.mjs`. Do not edit: change the script and run it again.",
+  "cases": [
+    {
+      "name": "the anchor of \"\"",
+      "call": "slug",
+      "args": [
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the anchor of \" \"",
+      "call": "slug",
+      "args": [
+        " "
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the anchor of \"a\"",
+      "call": "slug",
+      "args": [
+        "a"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the anchor of \"A b\"",
+      "call": "slug",
+      "args": [
+        "A b"
+      ],
+      "expected": "a-b"
+    },
+    {
+      "name": "the anchor of \"Olá, São Paulo!\"",
+      "call": "slug",
+      "args": [
+        "Olá, São Paulo!"
+      ],
+      "expected": "ola-sao-paulo"
+    },
+    {
+      "name": "the anchor of \"Ação e reação\"",
+      "call": "slug",
+      "args": [
+        "Ação e reação"
+      ],
+      "expected": "acao-e-reacao"
+    },
+    {
+      "name": "the anchor of \"Über uns\"",
+      "call": "slug",
+      "args": [
+        "Über uns"
+      ],
+      "expected": "uber-uns"
+    },
+    {
+      "name": "the anchor of \"Ça va\"",
+      "call": "slug",
+      "args": [
+        "Ça va"
+      ],
+      "expected": "ca-va"
+    },
+    {
+      "name": "the anchor of \"Ελληνικά\"",
+      "call": "slug",
+      "args": [
+        "Ελληνικά"
+      ],
+      "expected": "ελληνικα"
+    },
+    {
+      "name": "the anchor of \"Привет мир\"",
+      "call": "slug",
+      "args": [
+        "Привет мир"
+      ],
+      "expected": "привет-мир"
+    },
+    {
+      "name": "the anchor of \"東京タワー\"",
+      "call": "slug",
+      "args": [
+        "東京タワー"
+      ],
+      "expected": "東京タワー"
+    },
+    {
+      "name": "the anchor of \"مرحبا\"",
+      "call": "slug",
+      "args": [
+        "مرحبا"
+      ],
+      "expected": "مرحبا"
+    },
+    {
+      "name": "the anchor of \"  spaces  around  \"",
+      "call": "slug",
+      "args": [
+        "  spaces  around  "
+      ],
+      "expected": "spaces-around"
+    },
+    {
+      "name": "the anchor of \"--dashes--\"",
+      "call": "slug",
+      "args": [
+        "--dashes--"
+      ],
+      "expected": "dashes"
+    },
+    {
+      "name": "the anchor of \"-a-\"",
+      "call": "slug",
+      "args": [
+        "-a-"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the anchor of \"a--b\"",
+      "call": "slug",
+      "args": [
+        "a--b"
+      ],
+      "expected": "a-b"
+    },
+    {
+      "name": "the anchor of \"a - b\"",
+      "call": "slug",
+      "args": [
+        "a - b"
+      ],
+      "expected": "a-b"
+    },
+    {
+      "name": "the anchor of \"!!!\"",
+      "call": "slug",
+      "args": [
+        "!!!"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the anchor of \"😀\"",
+      "call": "slug",
+      "args": [
+        "😀"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the anchor of \"a😀b\"",
+      "call": "slug",
+      "args": [
+        "a😀b"
+      ],
+      "expected": "a-b"
+    },
+    {
+      "name": "the anchor of \"C++ & C#\"",
+      "call": "slug",
+      "args": [
+        "C++ & C#"
+      ],
+      "expected": "c-c"
+    },
+    {
+      "name": "the anchor of \"100%\"",
+      "call": "slug",
+      "args": [
+        "100%"
+      ],
+      "expected": "100"
+    },
+    {
+      "name": "the anchor of \"snake_case\"",
+      "call": "slug",
+      "args": [
+        "snake_case"
+      ],
+      "expected": "snake-case"
+    },
+    {
+      "name": "the anchor of \"a‿b\"",
+      "call": "slug",
+      "args": [
+        "a‿b"
+      ],
+      "expected": "a-b"
+    },
+    {
+      "name": "the anchor of \"a.b/c\"",
+      "call": "slug",
+      "args": [
+        "a.b/c"
+      ],
+      "expected": "a-b-c"
+    },
+    {
+      "name": "the anchor of \"Café\"",
+      "call": "slug",
+      "args": [
+        "Café"
+      ],
+      "expected": "cafe"
+    },
+    {
+      "name": "the anchor of \"Café\"",
+      "call": "slug",
+      "args": [
+        "Café"
+      ],
+      "expected": "cafe"
+    },
+    {
+      "name": "the anchor of \"ﬁne\"",
+      "call": "slug",
+      "args": [
+        "ﬁne"
+      ],
+      "expected": "ﬁne"
+    },
+    {
+      "name": "the anchor of \"Å\"",
+      "call": "slug",
+      "args": [
+        "Å"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the anchor of \"½\"",
+      "call": "slug",
+      "args": [
+        "½"
+      ],
+      "expected": "½"
+    },
+    {
+      "name": "the anchor of \"ǅ\"",
+      "call": "slug",
+      "args": [
+        "ǅ"
+      ],
+      "expected": "ǆ"
+    },
+    {
+      "name": "the anchor of \"İstanbul\"",
+      "call": "slug",
+      "args": [
+        "İstanbul"
+      ],
+      "expected": "istanbul"
+    },
+    {
+      "name": "the anchor of \"ß\"",
+      "call": "slug",
+      "args": [
+        "ß"
+      ],
+      "expected": "ß"
+    },
+    {
+      "name": "the anchor of \"ẞ\"",
+      "call": "slug",
+      "args": [
+        "ẞ"
+      ],
+      "expected": "ß"
+    },
+    {
+      "name": "the anchor of \"ŉ\"",
+      "call": "slug",
+      "args": [
+        "ŉ"
+      ],
+      "expected": "ŉ"
+    },
+    {
+      "name": "the anchor of \"Ⅷ\"",
+      "call": "slug",
+      "args": [
+        "Ⅷ"
+      ],
+      "expected": "ⅷ"
+    },
+    {
+      "name": "the anchor of \"①\"",
+      "call": "slug",
+      "args": [
+        "①"
+      ],
+      "expected": "①"
+    },
+    {
+      "name": "the anchor of \"٣\"",
+      "call": "slug",
+      "args": [
+        "٣"
+      ],
+      "expected": "٣"
+    },
+    {
+      "name": "the anchor of \"à́b\"",
+      "call": "slug",
+      "args": [
+        "à́b"
+      ],
+      "expected": "ab"
+    },
+    {
+      "name": "the anchor of \"̀\"",
+      "call": "slug",
+      "args": [
+        "̀"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the anchor of \"a‍b\"",
+      "call": "slug",
+      "args": [
+        "a‍b"
+      ],
+      "expected": "a-b"
+    },
+    {
+      "name": "the anchor of \"a­b\"",
+      "call": "slug",
+      "args": [
+        "a­b"
+      ],
+      "expected": "a-b"
+    },
+    {
+      "name": "the anchor of \"한글\"",
+      "call": "slug",
+      "args": [
+        "한글"
+      ],
+      "expected": "한글"
+    },
+    {
+      "name": "the anchor of \"가\"",
+      "call": "slug",
+      "args": [
+        "가"
+      ],
+      "expected": "가"
+    },
+    {
+      "name": "the anchor of \"ǆ\"",
+      "call": "slug",
+      "args": [
+        "ǆ"
+      ],
+      "expected": "ǆ"
+    },
+    {
+      "name": "the anchor of \"Ǆ\"",
+      "call": "slug",
+      "args": [
+        "Ǆ"
+      ],
+      "expected": "ǆ"
+    },
+    {
+      "name": "the anchor of \"ς Σ σ\"",
+      "call": "slug",
+      "args": [
+        "ς Σ σ"
+      ],
+      "expected": "ς-σ-σ"
+    },
+    {
+      "name": "the anchor of \"a\\tb\\nc\"",
+      "call": "slug",
+      "args": [
+        "a\tb\nc"
+      ],
+      "expected": "a-b-c"
+    },
+    {
+      "name": "the anchor of \"１２３\"",
+      "call": "slug",
+      "args": [
+        "１２３"
+      ],
+      "expected": "１２３"
+    },
+    {
+      "name": "the anchor of \"ＡＢＣ\"",
+      "call": "slug",
+      "args": [
+        "ＡＢＣ"
+      ],
+      "expected": "ａｂｃ"
+    },
+    {
+      "name": "the address of \"\"",
+      "call": "pageUrl",
+      "args": [
+        ""
+      ],
+      "expected": "/w/"
+    },
+    {
+      "name": "the address of \"a.md\"",
+      "call": "pageUrl",
+      "args": [
+        "a.md"
+      ],
+      "expected": "/w/a.md"
+    },
+    {
+      "name": "the address of \"finance/Clearing.md\"",
+      "call": "pageUrl",
+      "args": [
+        "finance/Clearing.md"
+      ],
+      "expected": "/w/finance/Clearing.md"
+    },
+    {
+      "name": "the address of \"guides/Olá mundo.md\"",
+      "call": "pageUrl",
+      "args": [
+        "guides/Olá mundo.md"
+      ],
+      "expected": "/w/guides/Ol%C3%A1%20mundo.md"
+    },
+    {
+      "name": "the address of \"a b/c d.md\"",
+      "call": "pageUrl",
+      "args": [
+        "a b/c d.md"
+      ],
+      "expected": "/w/a%20b/c%20d.md"
+    },
+    {
+      "name": "the address of \"a/b/c/d.md\"",
+      "call": "pageUrl",
+      "args": [
+        "a/b/c/d.md"
+      ],
+      "expected": "/w/a/b/c/d.md"
+    },
+    {
+      "name": "the address of \"/a\"",
+      "call": "pageUrl",
+      "args": [
+        "/a"
+      ],
+      "expected": "/w//a"
+    },
+    {
+      "name": "the address of \"a/\"",
+      "call": "pageUrl",
+      "args": [
+        "a/"
+      ],
+      "expected": "/w/a/"
+    },
+    {
+      "name": "the address of \"a//b\"",
+      "call": "pageUrl",
+      "args": [
+        "a//b"
+      ],
+      "expected": "/w/a//b"
+    },
+    {
+      "name": "the address of \"100%.md\"",
+      "call": "pageUrl",
+      "args": [
+        "100%.md"
+      ],
+      "expected": "/w/100%25.md"
+    },
+    {
+      "name": "the address of \"a?b#c.md\"",
+      "call": "pageUrl",
+      "args": [
+        "a?b#c.md"
+      ],
+      "expected": "/w/a%3Fb%23c.md"
+    },
+    {
+      "name": "the address of \"a&b=c.md\"",
+      "call": "pageUrl",
+      "args": [
+        "a&b=c.md"
+      ],
+      "expected": "/w/a%26b%3Dc.md"
+    },
+    {
+      "name": "the address of \"a+b.md\"",
+      "call": "pageUrl",
+      "args": [
+        "a+b.md"
+      ],
+      "expected": "/w/a%2Bb.md"
+    },
+    {
+      "name": "the address of \"(a)[b]!*'.md\"",
+      "call": "pageUrl",
+      "args": [
+        "(a)[b]!*'.md"
+      ],
+      "expected": "/w/(a)%5Bb%5D!*'.md"
+    },
+    {
+      "name": "the address of \"~a_b-c.d\"",
+      "call": "pageUrl",
+      "args": [
+        "~a_b-c.d"
+      ],
+      "expected": "/w/~a_b-c.d"
+    },
+    {
+      "name": "the address of \"😀.md\"",
+      "call": "pageUrl",
+      "args": [
+        "😀.md"
+      ],
+      "expected": "/w/%F0%9F%98%80.md"
+    },
+    {
+      "name": "the address of \"東京/タワー.png\"",
+      "call": "pageUrl",
+      "args": [
+        "東京/タワー.png"
+      ],
+      "expected": "/w/%E6%9D%B1%E4%BA%AC/%E3%82%BF%E3%83%AF%E3%83%BC.png"
+    },
+    {
+      "name": "the address of \"q\\\"u<o>te.md\"",
+      "call": "pageUrl",
+      "args": [
+        "q\"u<o>te.md"
+      ],
+      "expected": "/w/q%22u%3Co%3Ete.md"
+    },
+    {
+      "name": "the address of \"a;b,c:d@e$f.md\"",
+      "call": "pageUrl",
+      "args": [
+        "a;b,c:d@e$f.md"
+      ],
+      "expected": "/w/a%3Bb%2Cc%3Ad%40e%24f.md"
+    }
+  ]
+}

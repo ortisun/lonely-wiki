@@ -1,0 +1,76 @@
+=== to do and done
+- [ ] to do
+- [x] done
+- [X] also done
+=== in a numbered list
+1. [ ] to do
+2. [x] done
+=== not a task without the space after
+- [ ]to do
+- [x]done
+=== not a task with other characters
+- [y] no
+- [] no
+- [  ] no
+- [xx] no
+=== only the box
+- [ ]
+- [x]
+- [ ]␠
+- [x]␠␠
+=== the box and then marks
+- [ ] *alpha*
+- [x] `code`
+- [ ] [link](/url)
+- [x] [[Clearing]]
+=== the box written with marks is not one
+- *[ ]* alpha
+- \[ ] alpha
+- `[ ]` alpha
+=== a loose list
+- [ ] alpha
+
+- [x] bravo
+=== nested
+- [ ] alpha
+  - [x] bravo
+    - [ ] charlie
+- plain
+  - [x] delta
+=== the box in a second paragraph is not one
+- alpha
+
+  [ ] bravo
+=== the box after a heading in an item is not one
+- # [ ] alpha
+=== a quote in an item
+- > [ ] alpha
+=== outside a list
+[ ] alpha
+
+[x] bravo
+=== in a quote
+> - [ ] alpha
+> - [x] bravo
+=== a link that looks like a box
+- [x] alpha
+
+[x]: /url
+=== a link that looks like an empty box
+- [ ] alpha
+
+[ ]: /url
+=== followed by a soft break
+- [ ] alpha
+  bravo
+- [x] charlie\
+  delta
+=== with a tab after the box
+- [ ]→alpha
+=== mixed with plain items
+- plain
+- [ ] task
+- plain again
+=== an item with a class from nothing else
+* [x] star
++ [ ] plus

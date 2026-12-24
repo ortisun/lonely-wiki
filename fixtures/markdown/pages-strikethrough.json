@@ -1,0 +1,111 @@
+{
+  "about": "Strikethrough. What apps/server/src/markdown.ts answers, for crates/server/src/markdown/ to answer the same.",
+  "made": "Made by `node tools/fixtures/markdown.mjs`. Do not edit: change the script or tools/fixtures/pages/ and run it again.",
+  "documents": {
+    "Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "finance/Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "Olá mundo": {
+      "path": "guides/Olá mundo.md",
+      "kind": "page",
+      "title": "Olá, mundo & <amigos>",
+      "revision": 12
+    },
+    "logo.png": {
+      "path": "art/logo \"big\" <1>.png",
+      "kind": "image",
+      "title": "The <logo> & \"mark\"",
+      "revision": 7
+    },
+    "report.pdf": {
+      "path": "files/Q3 report.final.pdf",
+      "kind": "file",
+      "title": "Q3 report",
+      "revision": 41
+    },
+    "noext": {
+      "path": "files/LICENSE",
+      "kind": "file",
+      "title": "License",
+      "revision": 5
+    },
+    "strasse": {
+      "path": "files/maß.straße",
+      "kind": "file",
+      "title": "Maß",
+      "revision": 6
+    },
+    "flow": {
+      "path": "diagrams/flow.mmd",
+      "kind": "mermaid",
+      "title": "Flow of <money>",
+      "revision": 2
+    },
+    "story": {
+      "path": "stories/dns.lcl",
+      "kind": "lonely-chart",
+      "title": "How DNS answers",
+      "revision": 9
+    },
+    "sketch": {
+      "path": "drawings/sketch.excalidraw",
+      "kind": "excalidraw",
+      "title": "Sketch",
+      "revision": 1
+    },
+    "net": {
+      "path": "drawings/net.drawio",
+      "kind": "drawio",
+      "title": "Network",
+      "revision": 8
+    },
+    "process": {
+      "path": "processes/pay.bpmn",
+      "kind": "bpmn",
+      "title": "Payment",
+      "revision": 4
+    },
+    "https://example.com": {
+      "path": "odd/https:/example.com.md",
+      "kind": "page",
+      "title": "An address as a name",
+      "revision": 10
+    }
+  },
+  "still": {
+    "kindName": "A <{kind}> & more",
+    "download": "Save \"it\" <now>"
+  },
+  "cases": [
+    {"name":"simple","content":"~~gone~~","html":"<p><s>gone</s></p>\n","headings":[],"words":"gone","wordsTitled":"gone","wordsShort":"gone","mermaid":[]},
+    {"name":"inside a sentence","content":"alpha ~~bravo~~ charlie","html":"<p>alpha <s>bravo</s> charlie</p>\n","headings":[],"words":"alpha bravo charlie","wordsTitled":"alpha bravo charlie","wordsShort":"alpha bravo charlie","mermaid":[]},
+    {"name":"one tilde is not","content":"~gone~","html":"<p>~gone~</p>\n","headings":[],"words":"~gone~","wordsTitled":"~gone~","wordsShort":"~gone~","mermaid":[]},
+    {"name":"three tildes","content":"~~~gone~~~ in a line is a fence that never closes","html":"<pre><code class=\"language-gone~~~\"></code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"three tildes inside a line","content":"alpha ~~~gone~~~ bravo","html":"<p>alpha ~<s>gone</s>~ bravo</p>\n","headings":[],"words":"alpha ~gone~ bravo","wordsTitled":"alpha ~gone~ bravo","wordsShort":"alpha ~gone~ bravo","mermaid":[]},
+    {"name":"four tildes","content":"alpha ~~~~gone~~~~ bravo","html":"<p>alpha <s><s>gone</s></s> bravo</p>\n","headings":[],"words":"alpha gone bravo","wordsTitled":"alpha gone bravo","wordsShort":"alpha gone bravo","mermaid":[]},
+    {"name":"five and uneven","content":"alpha ~~~~~gone~~ bravo ~~gone~~~~~ charlie ~~~gone~~ delta ~~gone~~~ echo","html":"<p>alpha ~<s><s>gone</s> bravo <s>gone</s></s>~ charlie ~<s>gone</s> delta <s>gone</s>~ echo</p>\n","headings":[],"words":"alpha ~gone bravo gone~ charlie ~gone delta gone~ echo","wordsTitled":"alpha ~gone bravo gone~ charlie ~gone delta gone~ echo","wordsShort":"alpha ~gone bravo gone~…","mermaid":[]},
+    {"name":"spaces inside","content":"alpha ~~ gone ~~ bravo ~~gone ~~ charlie ~~ gone~~","html":"<p>alpha ~~ gone ~~ bravo <s>gone ~~ charlie ~~ gone</s></p>\n","headings":[],"words":"alpha ~~ gone ~~ bravo gone ~~ charlie ~~ gone","wordsTitled":"alpha ~~ gone ~~ bravo gone ~~ charlie ~~ gone","wordsShort":"alpha ~~ gone ~~ bravo gone ~~…","mermaid":[]},
+    {"name":"inside a word","content":"al~~ph~~a","html":"<p>al<s>ph</s>a</p>\n","headings":[],"words":"alpha","wordsTitled":"alpha","wordsShort":"alpha","mermaid":[]},
+    {"name":"with emphasis","content":"~~*gone*~~ *~~gone~~* **~~gone~~** ~~**gone**~~ ~~_gone_~~","html":"<p><s><em>gone</em></s> <em><s>gone</s></em> <strong><s>gone</s></strong> <s><strong>gone</strong></s> <s><em>gone</em></s></p>\n","headings":[],"words":"gone gone gone gone gone","wordsTitled":"gone gone gone gone gone","wordsShort":"gone gone gone gone gone","mermaid":[]},
+    {"name":"crossing emphasis","content":"~~alpha *bravo~~ charlie*\n\n*alpha ~~bravo* charlie~~","html":"<p><s>alpha *bravo</s> charlie*</p>\n<p><em>alpha ~~bravo</em> charlie~~</p>\n","headings":[],"words":"alpha *bravo charlie* alpha ~~bravo charlie~~","wordsTitled":"alpha *bravo charlie* alpha ~~bravo charlie~~","wordsShort":"alpha *bravo charlie* alpha…","mermaid":[]},
+    {"name":"nested","content":"~~alpha ~~bravo~~ charlie~~","html":"<p><s>alpha <s>bravo</s> charlie</s></p>\n","headings":[],"words":"alpha bravo charlie","wordsTitled":"alpha bravo charlie","wordsShort":"alpha bravo charlie","mermaid":[]},
+    {"name":"around a link","content":"~~[alpha](/url)~~ [~~alpha~~](/url)","html":"<p><s><a href=\"/url\">alpha</a></s> <a href=\"/url\"><s>alpha</s></a></p>\n","headings":[],"words":"alpha alpha","wordsTitled":"alpha alpha","wordsShort":"alpha alpha","mermaid":[]},
+    {"name":"around code","content":"~~`alpha`~~ `~~alpha~~`","html":"<p><s><code>alpha</code></s> <code>~~alpha~~</code></p>\n","headings":[],"words":"alpha ~~alpha~~","wordsTitled":"alpha ~~alpha~~","wordsShort":"alpha ~~alpha~~","mermaid":[]},
+    {"name":"escaped","content":"\\~~alpha~~ ~\\~alpha~~ ~~alpha\\~~","html":"<p>~~alpha~~ ~~alpha~~ ~~alpha~~</p>\n","headings":[],"words":"~~alpha~~ ~~alpha~~ ~~alpha~~","wordsTitled":"~~alpha~~ ~~alpha~~ ~~alpha~~","wordsShort":"~~alpha~~ ~~alpha~~ ~~alpha~~","mermaid":[]},
+    {"name":"across lines","content":"~~alpha\nbravo~~","html":"<p><s>alpha\nbravo</s></p>\n","headings":[],"words":"alpha bravo","wordsTitled":"alpha bravo","wordsShort":"alpha bravo","mermaid":[]},
+    {"name":"not across paragraphs","content":"~~alpha\n\nbravo~~","html":"<p>~~alpha</p>\n<p>bravo~~</p>\n","headings":[],"words":"~~alpha bravo~~","wordsTitled":"~~alpha bravo~~","wordsShort":"~~alpha bravo~~","mermaid":[]},
+    {"name":"unmatched","content":"~~alpha\n\nalpha~~","html":"<p>~~alpha</p>\n<p>alpha~~</p>\n","headings":[],"words":"~~alpha alpha~~","wordsTitled":"~~alpha alpha~~","wordsShort":"~~alpha alpha~~","mermaid":[]},
+    {"name":"only tildes","content":"~~\n\n~~~~ a\n\na ~~~~~~","html":"<p>~~</p>\n<pre><code class=\"language-a\">\na ~~~~~~</code></pre>\n","headings":[],"words":"~~","wordsTitled":"~~","wordsShort":"~~","mermaid":[]},
+    {"name":"in a heading, a list and a table","content":"# ~~gone~~\n\n- ~~gone~~\n\n| a |\n|---|\n| ~~gone~~ |","html":"<h1 id=\"gone\"><s>gone</s></h1>\n<ul>\n<li><s>gone</s></li>\n</ul>\n<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><s>gone</s></td>\n</tr>\n</tbody>\n</table>\n","headings":[{"level":1,"text":"gone","id":"gone"}],"words":"gone gone a gone","wordsTitled":"gone a gone","wordsShort":"gone gone a gone","mermaid":[]},
+    {"name":"with punctuation around","content":"(~~gone~~). \"~~gone~~\" ~~(gone)~~ a~~(gone)~~b","html":"<p>(<s>gone</s>). &quot;<s>gone</s>&quot; <s>(gone)</s> a~~(gone)~~b</p>\n","headings":[],"words":"(gone). \"gone\" (gone) a~~(gone)~~b","wordsTitled":"(gone). \"gone\" (gone) a~~(gone)~~b","wordsShort":"(gone). \"gone\" (gone)…","mermaid":[]}
+  ]
+}
