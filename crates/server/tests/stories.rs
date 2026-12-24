@@ -228,8 +228,8 @@ async fn sends_the_page_of_a_story_in_an_origin_of_its_own() {
 #[tokio::test]
 async fn gets_the_published_story_without_sending_one() {
     // The part of this test of `accounts.test.ts` that asks `GET /render/{hash}` as a visitor
-    // of a public wiki. The story itself is published and found through `POST /api/changes`
-    // and `GET /api/story`, which wait for `wiki` and `view`.
+    // of a public wiki, with a page that a program of this file built. `tests/accounts.rs`
+    // has the test whole: the story is published and found through `GET /api/story`.
     let (kit, hash) = kit_with_a_story().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     assert_eq!(kit.ask("GET", &format!("/render/{hash}"), "", None).await.status, 401);
@@ -285,8 +285,9 @@ fn state(result: &StoryResult) -> &'static str {
 #[tokio::test]
 async fn plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error() {
     // The story is built by the module, where the TypeScript asks `POST /api/story`, and a
-    // story with an error is refused by the module, where it asks `POST /api/changes`: both
-    // wait for `view` and `wiki`. The page is asked of `GET /render/{hash}`, as there.
+    // story with an error is refused by the module, where it asks `POST /api/changes`. The
+    // page is asked of `GET /render/{hash}`, as there. The same test through the addresses
+    // is further down.
     let Some(stories) = real("plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error") else { return };
     let kit = Kit::new().await;
     kit.state.put(stories);

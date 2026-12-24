@@ -5,8 +5,8 @@
 //! bases with two edits each: pages of `examples/`, whole and in parts, and texts of a few
 //! lines that repeat, with edits far apart, side by side and at the same lines, bases that are
 //! empty, that end without a new line, and that have the line ends of Windows.
-//! `apps/server/test/fixtures.test.ts` writes it and says how. The test that publishes a
-//! proposal over what a person changed waits for `wiki`: see `docs/server-in-rust.md`.
+//! `apps/server/test/fixtures.test.ts` writes it and says how. The tests that publish a
+//! proposal over what a person changed are in `tests/wiki.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
