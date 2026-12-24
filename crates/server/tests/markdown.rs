@@ -3,21 +3,25 @@
 //! written by `node tools/fixtures/markdown.mjs`, and this module must answer the same bytes.
 //!
 //! From `apps/server/test/wiki.test.ts`, "the pages", and from `http.test.ts` and
-//! `public.test.ts`: what those tests ask of the Markdown itself, without a wiki around it. The
-//! ones that need a document in a database wait for `wiki` (`docs/server-in-rust.md`).
+//! `public.test.ts`: what those tests ask of the Markdown itself, without a wiki around it.
+//! The last tests ask `POST /api/preview` of a server with documents.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
+
+mod kit;
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::sync::LazyLock;
 
+use kit::Kit;
 use lonely_wiki_core::Kind;
 use lonely_wiki_server::engine::Engine;
 use lonely_wiki_server::markdown::{MOST_WORDS, Still, Target, mermaid_of, page_url, render_page, slug, words_of};
+use lonely_wiki_server::principals::{Kind as Who, Role};
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 /// One engine for every test, so that each library is loaded once.
@@ -639,4 +643,91 @@ async fn draws_a_page_from_many_threads_at_once() {
     for task in tasks {
         assert_eq!(task.await.unwrap(), expected);
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// `POST /api/preview`
+
+/// What the screens ask while a page is written: the same HTML and headings as the page will
+/// have, with the links that whoever asks may follow.
+#[tokio::test]
+async fn draws_a_text_that_is_being_written_for_whoever_asks() {
+    let kit = Kit::new().await;
+    let owner = kit.owner_token().await;
+    let (_, reader) = kit.create("Rui", Who::Person, Role::Reader, None).await;
+    let edits = json!([
+        { "action": "write", "path": "concepts/Clearing.md", "content": "# Clearing\n" },
+        { "action": "write", "path": "staff/Salaries.md", "content": "# Salaries\n" },
+        { "action": "write", "path": "concepts/flow.mmd", "content": "flowchart LR\n a --> b\n" },
+    ]);
+    let saved = kit.bearer(&owner, "/api/changes", Some(json!({ "message": "x", "publish": true, "edits": edits }))).await;
+    assert_eq!(saved.status, 200, "{}", saved.text());
+    let closed = kit.bearer(&owner, "/api/closed", Some(json!({ "folder": "staff", "readers": [] }))).await;
+    assert_eq!(closed.status, 200, "{}", closed.text());
+    let revision = |path: &'static str| {
+        let (kit, owner) = (&kit, &owner);
+        async move { kit.bearer(owner, &format!("/api/history?path={path}"), None).await.json()[0]["id"].as_i64().unwrap() }
+    };
+    let (clearing, flow) = (revision("concepts/Clearing.md").await, revision("concepts/flow.mmd").await);
+
+    let text = "# Título de hoje\n\n[[Clearing]], [[Salaries]] and [[Nothing]]\n\n![[flow.mmd]]\n\n## Part\n\n```js\nlet a;\n```\n\n$a^2$ <script>alert(1)</script>\n";
+    let body = json!({ "path": "concepts/New.md", "content": text });
+    let seen = kit.bearer(&owner, "/api/preview", Some(body.clone())).await;
+    assert_eq!(seen.status, 200, "{}", seen.text());
+    assert_eq!(seen.header("content-type"), "application/json");
+    let page = seen.json();
+    assert_eq!(page.as_object().unwrap().keys().collect::<Vec<_>>(), ["html", "headings"]);
+    assert_eq!(
+        page["headings"],
+        json!([{ "level": 1, "text": "Título de hoje", "id": "titulo-de-hoje" }, { "level": 2, "text": "Part", "id": "part" }])
+    );
+    let html = page["html"].as_str().unwrap();
+    for part in [
+        "<a href=\"/w/concepts/Clearing.md\" data-kind=\"page\">Clearing</a>".to_owned(),
+        "<a href=\"/w/staff/Salaries.md\" data-kind=\"page\">Salaries</a>".to_owned(),
+        "<a class=\"missing\" href=\"/new?path=Nothing\" title=\"No document has this name yet\">Nothing</a>".to_owned(),
+        format!(
+            "<span class=\"embed\" data-path=\"concepts/flow.mmd\" data-kind=\"mermaid\" data-revision=\"{flow}\" data-title=\"flow\"></span>"
+        ),
+        "<span class=\"hljs-keyword\">let</span>".to_owned(),
+        "class=\"katex\"".to_owned(),
+        "&lt;script&gt;alert(1)&lt;/script&gt;".to_owned(),
+    ] {
+        assert!(html.contains(&part), "{part}\n{html}");
+    }
+    assert!(clearing > 0 && !html.contains("<script"));
+
+    // The same text is the same bytes as the module gives, with what the view of the owner finds.
+    let known: HashMap<&str, (&str, Kind, &str, i64)> = HashMap::from([
+        ("Clearing", ("concepts/Clearing.md", Kind::Page, "Clearing", clearing)),
+        ("Salaries", ("staff/Salaries.md", Kind::Page, "Salaries", revision("staff/Salaries.md").await)),
+        ("flow.mmd", ("concepts/flow.mmd", Kind::Mermaid, "flow", flow)),
+    ]);
+    let find = |target: &str| {
+        let (path, kind, title, revision) = known.get(target)?;
+        Some(Target { path: (*path).to_owned(), kind: *kind, title: (*title).to_owned(), revision: i32::try_from(*revision).unwrap() })
+    };
+    let alone = render_page(&ENGINE, text, &find, None, None).await;
+    assert_eq!(page, serde_json::to_value(&alone).unwrap());
+
+    // A reader does not see the closed folder, so a link to it is one to a page that nobody wrote.
+    let hidden = kit.bearer(&reader, "/api/preview", Some(body.clone())).await.json();
+    let html = hidden["html"].as_str().unwrap();
+    assert!(html.contains("<a class=\"missing\" href=\"/new?path=Salaries\""), "{html}");
+    assert!(html.contains("<a href=\"/w/concepts/Clearing.md\""), "{html}");
+    assert!(!html.contains("staff/"), "{html}");
+
+    // Whoever has no access is refused before anything is drawn, and a body is read as zod reads it.
+    assert_eq!(kit.ask("POST", "/api/preview", "", Some(body)).await.status, 401);
+    for (wrong, words) in [
+        (json!({}), "The request is not valid: Invalid input: expected string, received undefined"),
+        (json!({ "path": "a.md" }), "The request is not valid: Invalid input: expected string, received undefined"),
+        (json!({ "path": 1, "content": "x" }), "The request is not valid: Invalid input: expected string, received number"),
+    ] {
+        let refused = kit.bearer(&owner, "/api/preview", Some(wrong.clone())).await;
+        assert_eq!((refused.status, refused.error().as_str()), (400, words), "{wrong}");
+    }
+    // A text of any length that the server takes is drawn, and an empty one is an empty page.
+    let empty = kit.bearer(&owner, "/api/preview", Some(json!({ "path": "", "content": "" }))).await;
+    assert_eq!((empty.status, empty.json()), (200, json!({ "html": "", "headings": [] })));
 }

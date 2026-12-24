@@ -17,7 +17,7 @@
 //!
 //! The addresses that this module owns, as `apps/server/src/app.ts` declares them:
 //!
-//! *   `POST /api/preview`, added when `view` exists.
+//! *   `POST /api/preview`, which draws a text that is being written for whoever asks.
 //!
 //! `fixtures/markdown/` holds what the Node server answers for a few thousand pages, and
 //! `tests/markdown.rs` asks the same of this module.
@@ -37,20 +37,50 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use axum::Router;
+use axum::extract::State;
+use axum::response::Response;
+use axum::routing::post;
 use lonely_wiki_core::js::{self, Pattern};
 use lonely_wiki_core::{Kind, split_page};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::engine::Engine;
+use crate::errors::Result;
+use crate::input::{Input, object, string};
+use crate::reply;
 use crate::state::AppState;
+use crate::view::View;
 use block::Env;
 use render::{Renderer, is_mermaid, language};
 use token::{Meta, Token};
 
-/// The addresses of this module. `POST /api/preview` needs `view`, and is added with it.
+/// The addresses of this module.
 pub fn routes() -> Router<AppState> {
-    Router::new()
+    Router::new().route("/api/preview", post(preview))
+}
+
+#[derive(Deserialize)]
+struct Written {
+    path: String,
+    content: String,
+}
+
+/// `POST /api/preview`: a text that is being written, drawn as the page at a path would be,
+/// with the links that whoever asks may follow.
+async fn preview(State(state): State<AppState>, view: View, input: Input) -> Result<Response> {
+    let Written { path, content } = input.read(&object([("path", string()), ("content", string())]))?;
+    let finder = view.finder(&path).await?;
+    let find = |target: &str| {
+        let found = finder.find(target)?;
+        Some(Target {
+            path: found.path.clone(),
+            kind: found.kind.parse().ok()?,
+            title: found.title.clone(),
+            revision: found.current_revision_id,
+        })
+    };
+    Ok(reply::json(&render_page(&state.part::<Engine>(), &content, &find, None, None).await))
 }
 
 /// The document that a `[[link]]` names.
