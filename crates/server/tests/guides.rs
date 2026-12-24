@@ -4,10 +4,11 @@
 //!
 //! That the texts are the bytes of the TypeScript is not tested here: `guides/texts.rs` is
 //! written from `guides.ts` by `node tools/guides.mjs`, and `apps/server/test/fixtures.test.ts`
-//! fails when the file is not what the script would write. The same examples through
-//! `wiki.check`, which also asks Mermaid, the type of a file and the compiler of lonely-chart,
-//! and through the tool `writing_guide`, wait for `wiki` and `mcp`: `docs/server-in-rust.md`
-//! lists them. `tests/stories.rs` builds the example of a story with the compiler.
+//! fails when the file is not what the script would write. The same examples go through
+//! `wiki.check`, which also asks the type of a file and the compiler of lonely-chart, in
+//! `tests/wiki.rs`. Through the tool `writing_guide` they wait for `mcp`:
+//! `docs/server-in-rust.md` lists them. `tests/stories.rs` builds the example of a story with
+//! the compiler.
 
 use lonely_wiki_core::{KINDS, Kind, extract, kind_of};
 use lonely_wiki_server::files::content_of;

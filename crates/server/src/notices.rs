@@ -13,9 +13,8 @@
 //! *   `GET /api/notices`
 //! *   `POST /api/notices/read`
 //! *   `GET /api/following`
-//! *   `POST /api/follow`, **for a folder only**. With a `path` it follows one document, which
-//!     is found through the view of who asks. Until `view` is ported, that form answers as an
-//!     error of the server.
+//! *   `POST /api/follow`, for a folder, or with a `path` for one document, which is found
+//!     through the view of who asks: a document that the person may not read is not followed.
 //!
 //! Its tests: `apps/server/test/notices.test.ts`, and the following of `accounts.test.ts`.
 
@@ -106,12 +105,16 @@ async fn set_follow(State(state): State<AppState>, User(user): User, input: Inpu
     let input: Follow =
         input.read(&object([("path", string().optional()), ("folder", string().max(400).optional()), ("on", boolean())]))?;
     let user = person(&user)?;
-    if input.path.is_some() {
-        // The TypeScript finds the document with `view.read`, which knows what this person
-        // reads, the path a document had before, and a page asked without its `.md`.
-        return Err(Error::internal("POST /api/follow with a path waits for `view`: only a folder is followed until it is ported."));
-    }
-    let what = What::Folder(input.folder.unwrap_or_default());
+    let what = match &input.path {
+        // The view knows what this person reads, the path a document had before, and a page
+        // asked without its `.md`.
+        Some(path) => {
+            let document = crate::view::of(&state, user.clone()).await?.read(path).await?;
+            let id = document.get("id").and_then(serde_json::Value::as_i64).ok_or_else(|| Error::internal("A document has no number."))?;
+            What::Document(i32::try_from(id).map_err(Error::internal)?)
+        }
+        None => What::Folder(input.folder.unwrap_or_default()),
+    };
     let notices = of(&state);
     if input.on {
         notices.follow(user, &what).await?

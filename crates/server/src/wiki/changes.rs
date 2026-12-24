@@ -1,0 +1,1243 @@
+//! What writes documents: a change that is checked, published, proposed, approved or rejected,
+//! a version that is restored, and the lists of the changes. The second half of
+//! `apps/server/src/wiki.ts`, from `// Writing` on.
+//!
+//! A change is examined against the wiki as it is now before anything is saved, and again in
+//! the transaction that publishes it. One lock makes the publications wait for one another.
+
+use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
+
+use futures_util::future::join_all;
+use lonely_wiki_core::js::{len16, slice16, trim};
+use lonely_wiki_core::{Extraction, Kind, Resolvable, Resolver, check_path, extract, fold, folder_of, is_bytes, kind_of};
+use serde::{Deserialize, Serialize, Serializer};
+use serde_json::{Map, Value};
+
+use super::{Drawn, LiveDocument, Sees, Wiki, former_paths, kind_named};
+use crate::db::{Day, Moment, Queries, int};
+use crate::errors::{Error, Result};
+use crate::events::{self, Change as What};
+use crate::merge::merge;
+use crate::principals::{self, Principal, Role, at_least, covers, require_role};
+use crate::stories::StoryResult;
+
+/// The lock that one publication holds while it reads the wiki and writes to it.
+const LOCK: i64 = 727_002;
+const MOST_EDITS: usize = 100;
+
+/// What an edit does to a document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Action {
+    /// Writes its content, moves it, or both.
+    Write,
+    /// Deletes it.
+    Delete,
+}
+
+impl Action {
+    /// The word as the database and the API write it.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Write => "write",
+            Self::Delete => "delete",
+        }
+    }
+
+    fn named(name: &str) -> Result<Self> {
+        match name {
+            "write" => Ok(Self::Write),
+            "delete" => Ok(Self::Delete),
+            other => Err(Error::internal(format!("`{other}` is not what an edit does."))),
+        }
+    }
+}
+
+/// An edit as an author sends it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct EditInput {
+    /// Whether it writes or deletes.
+    pub action: Action,
+    /// The path of the document.
+    pub path: String,
+    /// Where the document moves to. A write with a new path and no content only moves.
+    #[serde(default)]
+    pub new_path: Option<String>,
+    /// The content: text, or base64 for an image and a file.
+    #[serde(default)]
+    pub content: Option<String>,
+    /// The revision the author read. Absent for a new document.
+    #[serde(default)]
+    pub base_revision: Option<i64>,
+}
+
+impl EditInput {
+    /// An edit that writes a content at a path, over the revision that its author read.
+    #[must_use]
+    pub fn write(path: &str, content: &str, base_revision: Option<i32>) -> Self {
+        Self {
+            action: Action::Write,
+            path: path.to_owned(),
+            new_path: None,
+            content: Some(content.to_owned()),
+            base_revision: base_revision.map(i64::from),
+        }
+    }
+
+    /// An edit that moves a document, and keeps its content.
+    #[must_use]
+    pub fn moves(path: &str, new_path: &str, base_revision: Option<i32>) -> Self {
+        Self {
+            action: Action::Write,
+            path: path.to_owned(),
+            new_path: Some(new_path.to_owned()),
+            content: None,
+            base_revision: base_revision.map(i64::from),
+        }
+    }
+
+    /// An edit that deletes a document.
+    #[must_use]
+    pub fn delete(path: &str, base_revision: Option<i32>) -> Self {
+        Self { action: Action::Delete, path: path.to_owned(), new_path: None, content: None, base_revision: base_revision.map(i64::from) }
+    }
+}
+
+/// A change as an author sends it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct Submit {
+    /// Why the change is made, in 1 to 2,000 characters.
+    pub message: String,
+    /// From 1 to 100 edits, each of another document.
+    pub edits: Vec<EditInput>,
+    /// Whether it is published now. Otherwise it waits for a review.
+    pub publish: bool,
+}
+
+/// An edit with its paths checked, as the table `edits` holds it.
+#[derive(Debug, Clone)]
+struct Edit {
+    /// Its number, once it is saved.
+    id: Option<i32>,
+    action: Action,
+    path: String,
+    new_path: Option<String>,
+    content: Option<String>,
+    base_revision_id: Option<i32>,
+}
+
+/// What an edit does to the wiki as it is now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Does {
+    /// Writes a document where there is none.
+    Create,
+    /// Writes another content.
+    Edit,
+    /// Moves the document, with or without another content.
+    Move,
+    /// Deletes the document.
+    Delete,
+    /// Nothing: the wiki has this content already. It is left out of a change.
+    Nothing,
+}
+
+/// What the wiki says of one edit before it is saved.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct EditReport {
+    /// The path of the document after the edit.
+    pub path: String,
+    /// What stops the publication.
+    pub problems: Vec<String>,
+    /// What the author should know, such as a link to a document that does not exist.
+    pub warnings: Vec<String>,
+    /// What the edit does to the wiki as it is now.
+    pub does: Does,
+    /// The current revision, when it touches the same lines and the two cannot be joined.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub conflict: Option<i32>,
+    /// Whether it was joined with a version that the author had not read.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub merged: bool,
+}
+
+/// A change that was saved.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Saved {
+    /// The number of the change.
+    pub id: i32,
+    /// `published` or `proposed`.
+    pub status: &'static str,
+    /// The paths whose edit was joined with a version that the author had not read.
+    pub merged: Vec<String>,
+}
+
+/// A document of a published change, as it is now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NewsDocument {
+    /// Its path now.
+    pub path: String,
+    /// Its title now.
+    pub title: String,
+    /// Its kind.
+    pub kind: String,
+    /// Whether the change wrote its first version.
+    pub created: bool,
+}
+
+/// A published change, for whoever reads only what is published now.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct News {
+    /// The number of the change.
+    pub id: i32,
+    /// Its message. Absent when the change also touches what the reader may not see.
+    pub message: Option<String>,
+    /// When it was published.
+    #[serde(serialize_with = "iso")]
+    pub at: Moment,
+    /// The name of its author.
+    pub author: String,
+    /// The documents of it that the reader may see and that still exist.
+    pub documents: Vec<NewsDocument>,
+}
+
+fn iso<S: Serializer>(moment: &Moment, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+    serializer.serialize_str(&moment.iso())
+}
+
+/// An edit of a change, as a reader sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct EditView {
+    /// The number of the edit.
+    pub id: i32,
+    /// Whether it writes or deletes.
+    pub action: Action,
+    /// The path of the document when the edit was written.
+    pub path: String,
+    /// Where the edit moves the document.
+    pub new_path: Option<String>,
+    /// The revision that the author read.
+    pub base_revision_id: Option<i32>,
+    /// The kind of the document after the edit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kind: Option<Kind>,
+    /// The content before the edit.
+    pub before: Option<String>,
+    /// The content after it. Nothing for a deletion.
+    pub after: Option<String>,
+    /// Whether it was joined, or would be, with a version that the author had not read.
+    pub merged: bool,
+    /// What stops the publication of a proposal.
+    pub problems: Vec<String>,
+    /// What the author of a proposal should know.
+    pub warnings: Vec<String>,
+}
+
+/// A change with the edits that a reader may see.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ChangeView {
+    /// The number, the status, the message, the times, the note, the author and who decided.
+    #[serde(flatten)]
+    pub change: Map<String, Value>,
+    /// How many of its edits the reader may not see.
+    pub closed: usize,
+    /// The edits that the reader may see.
+    pub edits: Vec<EditView>,
+}
+
+/// How the content of an edit was joined with a version that its author had not read.
+#[derive(Debug, Clone)]
+enum Joined {
+    /// The author changed no content: the current one stays.
+    Current,
+    /// The two were joined into this text.
+    Text(String),
+}
+
+/// An edit looked at against the wiki as it is now.
+#[derive(Debug)]
+struct Examined {
+    edit: Edit,
+    /// The live document at the path of the edit.
+    document: Option<LiveDocument>,
+    extraction: Option<Extraction>,
+    kind: Kind,
+    joined: Option<Joined>,
+    /// The content of the document now.
+    current: Option<String>,
+    report: EditReport,
+}
+
+impl Examined {
+    /// The content that the edit leaves: what was joined, or what the edit wrote, or what the
+    /// document has.
+    fn content(&self) -> &str {
+        match &self.joined {
+            Some(Joined::Text(text)) => text,
+            Some(Joined::Current) => self.current.as_deref().unwrap_or_default(),
+            None => self.edit.content.as_deref().or(self.current.as_deref()).unwrap_or_default(),
+        }
+    }
+}
+
+/// What the examination says of an edit of a proposal, for whoever reads the change.
+struct Looked {
+    current: Option<String>,
+    joined: Option<Joined>,
+    report: EditReport,
+}
+
+/// What the row of an edit says beside the edit itself, for whoever reads the change.
+struct Rest {
+    before: Option<String>,
+    merged: Option<bool>,
+    read: Option<String>,
+    open: bool,
+}
+
+/// A version that the author of an edit had read.
+struct Base {
+    document_id: i32,
+    action: String,
+    content: String,
+}
+
+/// A live document as the examination reads it.
+struct Live {
+    document: LiveDocument,
+    path_key: String,
+}
+
+/// The documents as they will be after a change, in the order of a `Map` of JavaScript: a
+/// document keeps its place when it is set again, and a new one goes last.
+#[derive(Default)]
+struct After {
+    order: Vec<Option<Resolvable>>,
+    place: HashMap<i32, usize>,
+}
+
+impl After {
+    fn set(&mut self, document: Resolvable) {
+        if let Some(place) = self.place.get(&document.id) {
+            self.order[*place] = Some(document);
+        } else {
+            self.place.insert(document.id, self.order.len());
+            self.order.push(Some(document));
+        }
+    }
+
+    fn delete(&mut self, id: i32) {
+        if let Some(place) = self.place.remove(&id) {
+            self.order[place] = None;
+        }
+    }
+
+    fn values(self) -> impl Iterator<Item = Resolvable> {
+        self.order.into_iter().flatten()
+    }
+}
+
+impl Wiki {
+    // Writing
+
+    /// Say what is wrong with some edits, without saving anything.
+    ///
+    /// # Errors
+    /// 400 when the edits are none or more than 100, when a path is not one, when two edits
+    /// are of one document, and when a write has neither content nor a new path.
+    pub async fn check(&self, inputs: Vec<EditInput>, sees: Sees<'_>) -> Result<Vec<EditReport>> {
+        Ok(self.examine(self.db(), normalize(inputs)?, sees).await?.into_iter().map(|result| result.report).collect())
+    }
+
+    /// Save a change: published now, or proposed for a review.
+    ///
+    /// # Errors
+    /// 403 when the author is a reader, or publishes where they may only propose. 400 when the
+    /// message or the edits are not what a change has. 409 when nothing changes. 422, with the
+    /// report of each edit that has a problem, when the wiki refuses the content.
+    pub async fn submit(&self, author: &Principal, input: Submit, sees: Sees<'_>) -> Result<Saved> {
+        require_role(author, Role::Proposer)?;
+        let message = trim(&input.message);
+        if message.is_empty() || len16(message) > 2000 {
+            return Err(Error::wiki(400, "A change needs a message of 1 to 2,000 characters."));
+        }
+        let results = self.examine(self.db(), normalize(input.edits)?, sees).await?;
+        let edits: Vec<&Edit> = results.iter().filter(|result| result.report.does != Does::Nothing).map(|result| &result.edit).collect();
+        if edits.is_empty() {
+            return Err(Error::wiki(409, "Nothing changes: the wiki already has this content."));
+        }
+        if input.publish {
+            require_publish(author, &edits)?;
+        }
+        refuse(results.iter().map(|result| &result.report))?;
+        let merged = results.iter().filter(|result| result.report.merged).map(|result| result.report.path.clone()).collect();
+        let tx = self.db().begin().await?;
+        tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
+        let id: i32 = tx
+            .one("insert into changes (status, author_id, message) values ('proposed', $1, $2) returning id", &[&author.id, &message])
+            .await?
+            .try_get("id")?;
+        for edit in edits {
+            tx.execute(
+                "insert into edits (change_id, action, path, new_path, content, base_revision_id) values ($1, $2, $3, $4, $5, $6)",
+                &[&id, &edit.action.as_str(), &edit.path, &edit.new_path, &edit.content, &edit.base_revision_id],
+            )
+            .await?;
+        }
+        if input.publish {
+            self.apply(&tx, id, author, "", sees).await?;
+        }
+        tx.commit().await?;
+        if input.publish {
+            self.published();
+        }
+        self.tell(id, if input.publish { What::Published } else { What::Proposed }).await;
+        Ok(Saved { id, status: if input.publish { "published" } else { "proposed" }, merged })
+    }
+
+    /// Publish a proposal. A person decides it, so an agent never approves an agent.
+    ///
+    /// # Errors
+    /// 403 when who decides is not an editor, is an agent, or is not one of those who change a
+    /// document of it. 409 when the change does not wait for a decision. 422 when the wiki
+    /// refuses the content as it is now.
+    pub async fn approve(&self, person: &Principal, id: i32, note: &str, sees: Sees<'_>) -> Result<()> {
+        require_reviewer(person)?;
+        let tx = self.db().begin().await?;
+        tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
+        self.apply(&tx, id, person, note, sees).await?;
+        tx.commit().await?;
+        self.published();
+        self.tell(id, What::Published).await;
+        Ok(())
+    }
+
+    /// Something was published: `onPublished`.
+    fn published(&self) {
+        if let Some(state) = &self.told {
+            events::published(state);
+        }
+    }
+
+    /// The change is saved already: a notice that fails must not look like a save that failed.
+    async fn tell(&self, id: i32, what: What) {
+        let Some(state) = &self.told else { return };
+        if let Err(error) = events::changed(state, id, what).await {
+            eprintln!("The notices of the change {id} were not written: {error}");
+        }
+    }
+
+    /// Refuse a proposal.
+    ///
+    /// # Errors
+    /// 403 when who decides is not an editor or is an agent. 409 when the change does not wait
+    /// for a decision.
+    pub async fn reject(&self, person: &Principal, id: i32, note: &str) -> Result<()> {
+        require_reviewer(person)?;
+        let rows = self
+            .db()
+            .query(
+                "update changes set status = 'rejected', decided_by = $2, decided_at = now(), note = $3
+       where id = $1 and status = 'proposed' returning id",
+                &[&id, &person.id, &trim(note)],
+            )
+            .await?;
+        if rows.is_empty() {
+            return Err(Error::wiki(409, format!("The change {id} is not waiting for a decision.")));
+        }
+        self.tell(id, What::Rejected).await;
+        Ok(())
+    }
+
+    /// Publish again the content of an older version.
+    ///
+    /// # Errors
+    /// 404 when the wiki has no such revision. 400 when the revision is a deletion. What
+    /// [`Wiki::submit`] refuses.
+    pub async fn restore(&self, author: &Principal, revision_id: i32, sees: Sees<'_>) -> Result<Saved> {
+        let mut revision = self.revision(revision_id).await?;
+        if revision["action"] == "delete" {
+            return Err(Error::wiki(400, "This revision is a deletion. Restore the one before it."));
+        }
+        let document_id: i32 = revision["document_id"].as_i64().and_then(|id| i32::try_from(id).ok()).unwrap_or_default();
+        let document = self.db().one("select path, deleted, current_revision_id from documents where id = $1", &[&document_id]).await?;
+        let base: Option<i32> = if document.try_get("deleted")? { None } else { document.try_get("current_revision_id")? };
+        let content = match revision["content"].take() {
+            Value::String(content) => Some(content),
+            _ => None,
+        };
+        let edit = EditInput {
+            action: Action::Write,
+            path: document.try_get("path")?,
+            new_path: None,
+            content,
+            base_revision: base.map(i64::from),
+        };
+        self.submit(author, Submit { message: format!("Restore revision {revision_id}"), publish: true, edits: vec![edit] }, sees).await
+    }
+
+    /// The changes with a document that `sees` allows, each with the paths it allows.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn changes(&self, status: Option<&str>, sees: Sees<'_>) -> Result<Vec<Value>> {
+        let mut changes = self
+            .db()
+            .json(
+                "select c.id, c.status, c.message, c.created_at, c.decided_at, c.note, p.name as author, p.kind as author_kind, d.name as decided_by,
+         (select jsonb_agg(jsonb_build_array(coalesce(e.new_path, e.path), e.path, coalesce(d.path, e.path)) order by e.id)
+          from edits e left join revisions r on r.id = coalesce(e.revision_id, e.base_revision_id) left join documents d on d.id = r.document_id
+          where e.change_id = c.id) as paths
+       from changes c join principals p on p.id = c.author_id left join principals d on d.id = c.decided_by
+       where $1::text is null or c.status = $1 order by c.id desc limit 200",
+                &[&status],
+            )
+            .await?;
+        changes.retain_mut(|change| {
+            // The path after the edit, the path before it, and where the document is now.
+            let paths: Vec<Value> = change["paths"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_array)
+                .filter(|one| one.iter().all(|path| path.as_str().is_some_and(sees)))
+                .filter_map(|one| one.first().cloned())
+                .collect();
+            let any = !paths.is_empty();
+            change["paths"] = Value::Array(paths);
+            any
+        });
+        Ok(changes)
+    }
+
+    /// The last published changes, for whoever reads only what is published now. Each one names
+    /// the documents that `sees` allows and that still exist, under the title and the path they
+    /// have now, since an older title is text that was removed. A change that also touches what
+    /// `sees` hides comes without its message, which may speak of it. `most` is 50 when absent.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn news(&self, sees: Sees<'_>, most: Option<usize>) -> Result<Vec<News>> {
+        let most = most.unwrap_or(50);
+        let mut found: Vec<News> = Vec::new();
+        // A change with no document to show is not news, and no more than `most` are.
+        let keep = |found: &mut Vec<News>, one: Option<(News, bool)>| {
+            if let Some((mut one, whole)) = one
+                && !one.documents.is_empty()
+                && found.len() < most
+            {
+                if !whole {
+                    one.message = None;
+                }
+                found.push(one);
+            }
+        };
+        let mut offset: i64 = 0;
+        while found.len() < most {
+            let rows = self
+                .db()
+                .query(
+                    "select c.id, c.message, c.at, p.name as author, r.action, r.path as was_at, d.path, d.title, d.kind, d.deleted,
+           not exists (select 1 from revisions b where b.document_id = r.document_id and b.id < r.id) as created
+         from (select id, message, author_id, coalesce(decided_at, created_at) as at from changes where status = 'published'
+           order by coalesce(decided_at, created_at) desc, id desc limit 200 offset $1) c
+         join principals p on p.id = c.author_id join revisions r on r.change_id = c.id join documents d on d.id = r.document_id
+         order by c.at desc, c.id desc, r.id",
+                    &[&offset],
+                )
+                .await?;
+            if rows.is_empty() {
+                break;
+            }
+            // The rows of one change come together. The second value says whether the reader sees all of it.
+            let mut change: Option<(News, bool)> = None;
+            for row in &rows {
+                let id: i32 = row.try_get("id")?;
+                if change.as_ref().is_none_or(|(one, _)| one.id != id) {
+                    keep(&mut found, change.take());
+                }
+                let (one, whole) = match &mut change {
+                    Some(change) => change,
+                    None => change.insert((
+                        News {
+                            id,
+                            message: row.try_get("message")?,
+                            at: row.try_get("at")?,
+                            author: row.try_get("author")?,
+                            documents: Vec::new(),
+                        },
+                        true,
+                    )),
+                };
+                let (was_at, path): (&str, &str) = (row.try_get("was_at")?, row.try_get("path")?);
+                // A version written in a closed folder stays closed after its document moves out.
+                let open = sees(was_at) && sees(path);
+                *whole &= open;
+                if open && !row.try_get::<_, bool>("deleted")? && row.try_get::<_, &str>("action")? == "write" {
+                    one.documents.push(NewsDocument {
+                        path: path.to_owned(),
+                        title: row.try_get("title")?,
+                        kind: row.try_get("kind")?,
+                        created: row.try_get("created")?,
+                    });
+                }
+            }
+            keep(&mut found, change);
+            offset += 200;
+        }
+        Ok(found)
+    }
+
+    /// A change with the edits that `sees` allows. `closed` counts the others.
+    ///
+    /// # Errors
+    /// 404 when the wiki has no such change, or `sees` allows none of its edits.
+    pub async fn change(&self, id: i32, sees: Sees<'_>) -> Result<ChangeView> {
+        let change = self
+            .db()
+            .json_first(
+                "select c.id, c.status, c.message, c.created_at, c.decided_at, c.note, p.name as author, p.kind as author_kind, d.name as decided_by
+       from changes c join principals p on p.id = c.author_id left join principals d on d.id = c.decided_by where c.id = $1",
+                &[&id],
+            )
+            .await?;
+        let Some(Value::Object(change)) = change else { return Err(Error::wiki(404, format!("There is no change {id}."))) };
+        let rows = self
+            .db()
+            .query(
+                "select e.id, e.action, e.path, e.new_path, e.base_revision_id, coalesce(e.content, n.content) as content,
+         case when e.revision_id is null then b.content else o.content end as before, o.id <> e.base_revision_id as merged, b.content as read, d.path as now_at
+       from edits e left join revisions b on b.id = e.base_revision_id left join revisions n on n.id = e.revision_id
+       left join lateral (select id, content from revisions where e.base_revision_id is not null and document_id = n.document_id and id < n.id
+         order by id desc limit 1) o on true
+       left join documents d on d.id = coalesce(n.document_id, b.document_id)
+       where e.change_id = $1 order by e.id",
+                &[&id],
+            )
+            .await?;
+        let mut all: Vec<Edit> = Vec::with_capacity(rows.len());
+        let mut rest: Vec<Rest> = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let (path, new_path, now_at): (String, Option<String>, Option<String>) =
+                (row.try_get("path")?, row.try_get("new_path")?, row.try_get("now_at")?);
+            let (mut content, mut before, mut read): (Option<String>, Option<String>, Option<String>) =
+                (row.try_get("content")?, row.try_get("before")?, row.try_get("read")?);
+            // The row has no kind: an image or a file is known by the path of the edit.
+            let kind = kind_of(&path);
+            if is_bytes(kind) {
+                for field in [&mut content, &mut before, &mut read] {
+                    if let Some(kept) = field.as_deref() {
+                        *field = Some(self.files().whole(kind, kept).await?);
+                    }
+                }
+            }
+            // A document that moved into a closed folder takes its older versions with it.
+            let open = sees(&path) && sees(new_path.as_deref().unwrap_or(&path)) && sees(now_at.as_deref().unwrap_or(&path));
+            rest.push(Rest { before, merged: row.try_get("merged")?, read, open });
+            all.push(Edit {
+                id: Some(row.try_get("id")?),
+                action: Action::named(row.try_get("action")?)?,
+                path,
+                new_path,
+                content,
+                base_revision_id: row.try_get("base_revision_id")?,
+            });
+        }
+        let seen = rest.iter().filter(|one| one.open).count();
+        if seen == 0 {
+            return Err(Error::wiki(404, format!("There is no change {id}.")));
+        }
+        let closed = all.len() - seen;
+        let proposed = change.get("status").and_then(Value::as_str) == Some("proposed");
+        // A proposal is looked at against the wiki as it is now, with all of its edits.
+        let looked: Vec<(Edit, Option<Looked>)> = if proposed {
+            let results = self.examine(self.db(), all, sees).await?;
+            results
+                .into_iter()
+                .map(|result| (result.edit, Some(Looked { current: result.current, joined: result.joined, report: result.report })))
+                .collect()
+        } else {
+            all.into_iter().map(|edit| (edit, None)).collect()
+        };
+        let mut views = Vec::with_capacity(seen);
+        for ((edit, looked), one) in looked.into_iter().zip(rest) {
+            if !one.open {
+                continue;
+            }
+            // A proposal that was joined shows what its publication would do to the page as it is now.
+            let joined = looked.as_ref().is_some_and(|looked| looked.report.merged);
+            let (before, after, problems, warnings) = match looked {
+                Some(Looked { current, joined: text, report }) if joined => {
+                    let after = match text {
+                        Some(Joined::Text(text)) => Some(text),
+                        _ => current.clone(),
+                    };
+                    (current, after, report.problems, report.warnings)
+                }
+                Some(Looked { report, .. }) => (one.before, edit.content.or(one.read), report.problems, report.warnings),
+                None => (one.before, edit.content.or(one.read), Vec::new(), Vec::new()),
+            };
+            views.push(EditView {
+                id: edit.id.unwrap_or_default(),
+                action: edit.action,
+                kind: kind_of(edit.new_path.as_deref().unwrap_or(&edit.path)),
+                path: edit.path,
+                new_path: edit.new_path,
+                base_revision_id: edit.base_revision_id,
+                before,
+                after: if edit.action == Action::Delete { None } else { after },
+                merged: joined || one.merged.unwrap_or(false),
+                problems,
+                warnings,
+            });
+        }
+        Ok(ChangeView { change, closed, edits: views })
+    }
+
+    /// Look at each edit against the wiki as it is now, with the other edits of the change applied.
+    async fn examine(&self, db: &impl Queries, edits: Vec<Edit>, sees: Sees<'_>) -> Result<Vec<Examined>> {
+        let rows = db.query("select id, path, path_key, title, kind, current_revision_id from documents where not deleted", &[]).await?;
+        let live = rows
+            .iter()
+            .map(|row| {
+                Ok(Live {
+                    document: LiveDocument {
+                        id: row.try_get("id")?,
+                        path: row.try_get("path")?,
+                        title: row.try_get("title")?,
+                        kind: row.try_get("kind")?,
+                        current_revision_id: row.try_get("current_revision_id")?,
+                    },
+                    path_key: row.try_get("path_key")?,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        drop(rows);
+        let by_key: HashMap<&str, &LiveDocument> = live.iter().map(|one| (one.path_key.as_str(), &one.document)).collect();
+        let read: Vec<i32> =
+            edits.iter().filter_map(|edit| by_key.get(fold(&edit.path).as_str())).map(|one| one.current_revision_id).collect();
+        let mut contents: HashMap<i32, String> = HashMap::with_capacity(read.len());
+        for row in db.query("select id, kind, content from revisions where id = any($1)", &[&read]).await? {
+            contents.insert(row.try_get("id")?, self.whole(row.try_get("kind")?, row.try_get("content")?).await?);
+        }
+        let mut after = After::default();
+        for one in &live {
+            after.set(Resolvable { id: one.document.id, path: one.document.path.clone(), title: one.document.title.clone() });
+        }
+        let bases = self.bases(db, &edits).await?;
+        let mut results: Vec<Examined> = Vec::with_capacity(edits.len());
+        for (index, edit) in edits.into_iter().enumerate() {
+            let path = edit.new_path.as_deref().unwrap_or(&edit.path).to_owned();
+            let document = by_key.get(fold(&edit.path).as_str()).copied();
+            let does = match (edit.action, document, &edit.new_path) {
+                (Action::Delete, ..) => Does::Delete,
+                (_, None, _) => Does::Create,
+                (_, _, Some(_)) => Does::Move,
+                _ => Does::Edit,
+            };
+            let kind = kind_of(&path).ok_or_else(|| Error::internal(format!("The path `{path}` has no kind.")))?;
+            // Two edits of a change are never of one document, so the content is read once.
+            let current = document.map(|document| contents.remove(&document.current_revision_id).unwrap_or_default());
+            let mut result = Examined {
+                report: EditReport { path, problems: Vec::new(), warnings: Vec::new(), does, conflict: None, merged: false },
+                document: document.cloned(),
+                extraction: None,
+                kind,
+                joined: None,
+                current,
+                edit,
+            };
+            let (edit, report) = (&result.edit, &mut result.report);
+            if let Some(document) = document {
+                match edit.base_revision_id {
+                    None if edit.content.as_deref() != result.current.as_deref() => {
+                        report.problems.push(format!(
+                            "`{}` exists. Read it, and send its revision {} as the base.",
+                            edit.path, document.current_revision_id
+                        ));
+                    }
+                    Some(base) if base != document.current_revision_id => {
+                        let before = bases
+                            .get(&base)
+                            .filter(|before| edit.action == Action::Write && before.document_id == document.id && before.action == "write");
+                        let joined = before.and_then(|before| {
+                            join(kind, &before.content, result.current.as_deref().unwrap_or_default(), edit.content.as_deref())
+                        });
+                        if joined.is_some() {
+                            report.merged = true;
+                            result.joined = joined;
+                        } else {
+                            report.conflict = Some(document.current_revision_id);
+                            report.problems.push(format!(
+                                "`{}` changed since the revision {base}; it is now at {}, and the two versions change the same place. Read it again and redo the edit.",
+                                edit.path, document.current_revision_id
+                            ));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(document) = document
+                && result.edit.new_path.is_none()
+                && result.edit.action == Action::Write
+                && Some(result.content()) == result.current.as_deref()
+                && result.edit.path == document.path
+            {
+                result.report.does = Does::Nothing;
+                results.push(result);
+                continue;
+            }
+            let edit = &result.edit;
+            if document.is_none() && (edit.base_revision_id.is_some() || edit.action == Action::Delete || edit.content.is_none()) {
+                result.report.problems.push(format!("There is no document at `{}`.", edit.path));
+            }
+            if edit.action == Action::Delete {
+                if let Some(document) = document {
+                    after.delete(document.id);
+                }
+                results.push(result);
+                continue;
+            }
+            let extraction = extract(kind, &result.report.path, result.content());
+            result.report.problems.extend(extraction.problems.iter().cloned());
+            // A new document has no id yet; a negative one stands for it while the links are read.
+            let id = document.map_or(new_id(index), |document| document.id);
+            after.set(Resolvable { id, path: result.report.path.clone(), title: extraction.title.clone() });
+            result.extraction = Some(extraction);
+            results.push(result);
+        }
+        let mut paths: HashMap<String, usize> = HashMap::new();
+        let mut kept: HashSet<i32> = HashSet::new();
+        let mut seen: Vec<Resolvable> = Vec::new();
+        for document in after.values() {
+            *paths.entry(fold(&document.path)).or_default() += 1;
+            kept.insert(document.id);
+            if sees(&document.path) {
+                seen.push(document);
+            }
+        }
+        let resolver = Resolver::new(&seen, &former_paths(db).await?);
+        drop(seen);
+        let live_by_id: HashMap<i32, &LiveDocument> = live.iter().map(|one| (one.document.id, &one.document)).collect();
+        let edited: HashMap<i32, &Examined> = results
+            .iter()
+            .enumerate()
+            .filter(|(_, result)| result.edit.action == Action::Write)
+            .map(|(index, result)| (result.document.as_ref().map_or(new_id(index), |document| document.id), result))
+            .collect();
+        let find = |id: i32| {
+            if !kept.contains(&id) {
+                return None;
+            }
+            match edited.get(&id) {
+                Some(result) => Some(Drawn::Written { path: &result.report.path, content: result.content() }),
+                None => live_by_id.get(&id).map(|document| Drawn::Kept { path: &document.path, revision: document.current_revision_id }),
+            }
+        };
+        // A drawing that changes or goes away can stop a story that shows it, in another document.
+        let drawn: Vec<i32> = results
+            .iter()
+            .filter(|result| result.kind != Kind::Page && result.report.does != Does::Nothing)
+            .filter_map(|result| result.document.as_ref().map(|document| document.id))
+            .collect();
+        let shown = if drawn.is_empty() {
+            Vec::new()
+        } else {
+            db.query(
+                "select distinct s.id, s.path, r.content, l.to_id as drawn from links l join documents s on s.id = l.from_id
+       join revisions r on r.id = s.current_revision_id where l.relation = 'draws' and l.to_id = any($1)",
+                &[&drawn],
+            )
+            .await?
+        };
+        let stopped = join_all(shown.iter().map(async |story| -> Result<Option<(i32, String)>> {
+            let (id, path, content): (i32, &str, &str) = (story.try_get("id")?, story.try_get("path")?, story.try_get("content")?);
+            if edited.contains_key(&id) || !kept.contains(&id) || !sees(path) {
+                return Ok(None);
+            }
+            let StoryResult::Refused { diagnostics } = self.play(db, path, content, &resolver, &find).await? else { return Ok(None) };
+            Ok(Some((story.try_get("drawn")?, format!("The story `{path}` shows this and would stop playing. {diagnostics}"))))
+        }))
+        .await
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+        // What each edit learns from the other documents: what stops it, and what its author should know.
+        let found = join_all(results.iter().map(async |result| -> Result<(Vec<String>, Vec<String>)> {
+            let (mut problems, mut warnings) = (Vec::new(), Vec::new());
+            let (Action::Write, Some(extraction)) = (result.edit.action, &result.extraction) else { return Ok((problems, warnings)) };
+            let report = &result.report;
+            if paths.get(&fold(&report.path)).copied().unwrap_or(0) > 1 {
+                problems.push(format!("Another document is at `{}`.", report.path));
+            }
+            for link in &extraction.links {
+                if resolver.resolve(&link.target, &report.path).is_none_or(|id| !kept.contains(&id)) {
+                    warnings.push(format!("`[[{}]]` names no document, or more than one.", link.target));
+                }
+            }
+            if result.kind == Kind::LonelyChart && extraction.problems.is_empty() {
+                match self.play(db, &report.path, result.content(), &resolver, &find).await? {
+                    StoryResult::Refused { diagnostics } => problems.push(diagnostics),
+                    StoryResult::Ready { diagnostics, .. } | StoryResult::Unchecked { diagnostics } => {
+                        if !diagnostics.is_empty() {
+                            warnings.push(diagnostics);
+                        }
+                    }
+                }
+            }
+            let diagrams = self.mermaid_problems(result.kind, result.content()).await;
+            if result.kind == Kind::Mermaid {
+                problems.extend(diagrams);
+            } else {
+                // A page stays a page with a diagram that does not draw, so its author is only told.
+                warnings.extend(diagrams.into_iter().map(|problem| format!("A Mermaid diagram of this page cannot be drawn. {problem}")));
+            }
+            Ok((problems, warnings))
+        }))
+        .await
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+        drop(edited);
+        for (drawn, warning) in stopped.into_iter().flatten() {
+            if let Some(result) = results.iter_mut().find(|result| result.document.as_ref().is_some_and(|document| document.id == drawn)) {
+                result.report.warnings.push(warning);
+            }
+        }
+        for (result, (problems, warnings)) in results.iter_mut().zip(found) {
+            result.report.problems.extend(problems);
+            result.report.warnings.extend(warnings);
+        }
+        Ok(results)
+    }
+
+    /// What `mermaidProblem` of `mermaid` says of each diagram of a document: of the document
+    /// itself for a `.mmd`, and of each diagram that `mermaidOf` of `markdown` finds in a page.
+    /// Nothing for a diagram that draws, and for another kind of document.
+    ///
+    /// The two modules are not built, so today this finds no diagram to check: a `.mmd` that
+    /// cannot be drawn is saved, where the Node server refuses it, and a page with such a
+    /// diagram is saved without the warning (`docs/server-in-rust.md`, "Where the two servers
+    /// differ today"). When the modules are built, this is the one place that calls them: the
+    /// problem of the content for [`Kind::Mermaid`], and of each diagram of a [`Kind::Page`].
+    async fn mermaid_problems(&self, _kind: Kind, _content: &str) -> Vec<String> {
+        Vec::new()
+    }
+
+    /// The base64 of what a revision holds, for an image or a file, and the text of any other.
+    async fn whole(&self, kind: &str, content: String) -> Result<String> {
+        let kind = kind_named(kind)?;
+        if is_bytes(Some(kind)) { self.files().whole(Some(kind), &content).await } else { Ok(content) }
+    }
+
+    /// The versions that the authors of some edits had read.
+    async fn bases(&self, db: &impl Queries, edits: &[Edit]) -> Result<HashMap<i32, Base>> {
+        let ids: Vec<i32> = edits.iter().filter_map(|edit| edit.base_revision_id).collect();
+        let mut bases = HashMap::with_capacity(ids.len());
+        for row in db.query("select id, document_id, action, kind, content from revisions where id = any($1)", &[&ids]).await? {
+            let content = self.whole(row.try_get("kind")?, row.try_get("content")?).await?;
+            bases.insert(row.try_get("id")?, Base { document_id: row.try_get("document_id")?, action: row.try_get("action")?, content });
+        }
+        Ok(bases)
+    }
+
+    async fn apply(&self, tx: &impl Queries, id: i32, decider: &Principal, note: &str, sees: Sees<'_>) -> Result<()> {
+        let change = tx
+            .first(
+                "update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3
+       where id = $1 and status = 'proposed' returning id",
+                &[&id, &decider.id, &trim(note)],
+            )
+            .await?;
+        if change.is_none() {
+            return Err(Error::wiki(409, format!("The change {id} is not waiting for a decision.")));
+        }
+        let edits = tx
+            .query("select * from edits where change_id = $1 order by id", &[&id])
+            .await?
+            .iter()
+            .map(|row| {
+                Ok(Edit {
+                    id: Some(row.try_get("id")?),
+                    action: Action::named(row.try_get("action")?)?,
+                    path: row.try_get("path")?,
+                    new_path: row.try_get("new_path")?,
+                    content: row.try_get("content")?,
+                    base_revision_id: row.try_get("base_revision_id")?,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let results = self.examine(tx, edits, sees).await?;
+        // Whoever publishes or approves is one of those who change every document of it, where it is now too.
+        let touched = results.iter().flat_map(|result| {
+            let edit = &result.edit;
+            [
+                edit.path.as_str(),
+                edit.new_path.as_deref().unwrap_or(&edit.path),
+                result.document.as_ref().map_or(edit.path.as_str(), |document| &document.path),
+            ]
+        });
+        if let Some(kept) = protected_among(decider, touched) {
+            return Err(Error::wiki(403, format!("Only some people change `{kept}`. One of them decides.")));
+        }
+        refuse(results.iter().map(|result| &result.report))?;
+        // Free the paths first, so that two documents can exchange theirs in one change.
+        let moving: Vec<i32> = results
+            .iter()
+            .filter(|result| result.edit.new_path.is_some())
+            .filter_map(|result| result.document.as_ref().map(|document| document.id))
+            .collect();
+        tx.execute("update documents set path_key = chr(1) || id where id = any($1)", &[&moving]).await?;
+        for result in &results {
+            let Examined { edit, document, extraction, kind, report, .. } = result;
+            let (path, kind) = (report.path.as_str(), kind.as_str());
+            if report.does == Does::Nothing {
+                tx.execute(
+                    "update edits set content = null, revision_id = $1 where id = $2",
+                    &[&document.as_ref().map(|document| document.current_revision_id), &edit.id],
+                )
+                .await?;
+                continue;
+            }
+            let document_id = match document {
+                Some(document) => document.id,
+                None => {
+                    // A path that was deleted continues its history.
+                    let gone = tx
+                        .first("select id from documents where path_key = $1 and deleted order by id desc limit 1", &[&fold(path)])
+                        .await?;
+                    match gone {
+                        Some(gone) => gone.try_get("id")?,
+                        None => tx
+                            .one(
+                                "insert into documents (path, path_key, kind, title, deleted) values ($1, $2, $3, $1, true) returning id",
+                                &[&path, &fold(path), &kind],
+                            )
+                            .await?
+                            .try_get("id")?,
+                    }
+                }
+            };
+            let title: &str = match (extraction, document) {
+                (Some(found), _) => &found.title,
+                (None, Some(document)) => &document.title,
+                (None, None) => path,
+            };
+            // An image or a file goes to the storage, when the wiki has one. Any other content is saved as it is.
+            let stored =
+                if is_bytes(Some(result.kind)) { Some(self.files().keep(Some(result.kind), result.content()).await?) } else { None };
+            let revision: i32 = tx
+                .one(
+                    "insert into revisions (document_id, change_id, action, path, kind, title, content)
+         values ($1, $2, $3, $4, $5, $6, $7) returning id",
+                    &[
+                        &document_id,
+                        &id,
+                        &edit.action.as_str(),
+                        &path,
+                        &kind,
+                        &title,
+                        &stored.as_deref().unwrap_or_else(|| result.content()),
+                    ],
+                )
+                .await?
+                .try_get("id")?;
+            // The revision now holds the content; the edit keeps only where it went.
+            tx.execute("update edits set content = null, revision_id = $1 where id = $2", &[&revision, &edit.id]).await?;
+            tx.execute("delete from links where from_id = $1", &[&document_id]).await?;
+            let tags: &[String] = extraction.as_ref().map_or(&[][..], |found| found.tags.as_slice());
+            let text = searchable(extraction.as_ref().map_or("", |found| &found.text));
+            let text: &str = &text;
+            let review = extraction.as_ref().and_then(|found| found.review.clone()).map(Day);
+            tx.execute(
+                "update documents set path = $2, path_key = $3, kind = $4, title = $5, tags = $6, deleted = $7, current_revision_id = $8, review_on = $12::date,
+           search = setweight(to_tsvector('simple', $9), 'A') || setweight(to_tsvector('portuguese', $5), 'A')
+             || to_tsvector('portuguese', $10) || to_tsvector('english', $10) || to_tsvector('simple', $11)
+         where id = $1",
+                &[
+                    &document_id,
+                    &path,
+                    &fold(path),
+                    &kind,
+                    &title,
+                    &tags,
+                    &(edit.action == Action::Delete),
+                    &revision,
+                    &fold(&format!("{title} {}", tags.join(" "))),
+                    &text,
+                    &fold(text),
+                    &review,
+                ],
+            )
+            .await?;
+            for link in extraction.iter().flat_map(|found| &found.links) {
+                tx.execute(
+                    "insert into links (from_id, target, relation) values ($1, $2, $3)",
+                    &[&document_id, &link.target, &link.relation],
+                )
+                .await?;
+            }
+        }
+        self.relink(tx).await
+    }
+
+    /// Find again what every link names: a new page can answer a link that was waiting for it.
+    async fn relink(&self, tx: &impl Queries) -> Result<()> {
+        let (resolver, by_id) = self.resolver_on(tx, &super::everything).await?;
+        let links = tx.query("select id, from_id, target, to_id from links", &[]).await?;
+        let mut ids: Vec<i32> = Vec::new();
+        let mut targets: Vec<Option<i32>> = Vec::new();
+        for link in &links {
+            let (from, target, was): (i32, &str, Option<i32>) = (link.try_get("from_id")?, link.try_get("target")?, link.try_get("to_id")?);
+            let to = resolver.resolve(target, by_id.get(&from).map_or("", |document| &document.path));
+            if to == was {
+                continue;
+            }
+            ids.push(link.try_get("id")?);
+            targets.push(to);
+        }
+        if !ids.is_empty() {
+            tx.execute(
+                "update links set to_id = v.to_id from unnest($1::int[], $2::int[]) as v (id, to_id) where links.id = v.id",
+                &[&ids, &targets],
+            )
+            .await?;
+        }
+        Ok(())
+    }
+}
+
+/// The number that stands for a new document while the links of a change are read.
+fn new_id(index: usize) -> i32 {
+    -1 - i32::try_from(index).unwrap_or(i32::MAX - 1)
+}
+
+/// Two edits of one document that started from the same version. A move goes with any content.
+/// Only a text is joined: a drawing is one structure, and half of each would be neither.
+fn join(kind: Kind, base: &str, current: &str, proposed: Option<&str>) -> Option<Joined> {
+    match proposed {
+        None => Some(Joined::Current),
+        Some(proposed) if proposed == base => Some(Joined::Current),
+        Some(proposed) if matches!(kind, Kind::Page | Kind::LonelyChart | Kind::Mermaid) => {
+            merge(base, current, proposed).map(Joined::Text)
+        }
+        Some(_) => None,
+    }
+}
+
+/// The index of PostgreSQL holds at most 1 MB of words for a document.
+fn searchable(text: &str) -> Cow<'_, str> {
+    if len16(text) <= 200_000 { Cow::Borrowed(text) } else { Cow::Owned(slice16(text, 0, 200_000)) }
+}
+
+fn normalize(inputs: Vec<EditInput>) -> Result<Vec<Edit>> {
+    if inputs.is_empty() || inputs.len() > MOST_EDITS {
+        return Err(Error::wiki(400, format!("A change has 1 to {MOST_EDITS} edits.")));
+    }
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut edits = Vec::with_capacity(inputs.len());
+    let mut bases = Vec::with_capacity(inputs.len());
+    for input in inputs {
+        let path = valid_path(&input.path)?;
+        let moved = input.new_path.as_deref().map(valid_path).transpose()?;
+        if !seen.insert(fold(&path)) {
+            return Err(Error::wiki(400, format!("The change edits `{path}` twice.")));
+        }
+        if input.action == Action::Write && input.content.is_none() && moved.is_none() {
+            return Err(Error::wiki(400, format!("The edit of `{path}` has neither content nor a new path.")));
+        }
+        let delete = input.action == Action::Delete;
+        edits.push(Edit {
+            id: None,
+            action: input.action,
+            new_path: moved.filter(|moved| !delete && *moved != path),
+            path,
+            content: input.content.filter(|_| !delete),
+            base_revision_id: None,
+        });
+        bases.push(input.base_revision);
+    }
+    // A number that the database does not hold is refused by the database in the TypeScript,
+    // after every path was read.
+    for (edit, base) in edits.iter_mut().zip(bases) {
+        edit.base_revision_id = base.map(int).transpose()?;
+    }
+    Ok(edits)
+}
+
+fn valid_path(input: &str) -> Result<String> {
+    check_path(input).map_err(|problem| Error::wiki(400, problem))
+}
+
+fn refuse<'r>(reports: impl Iterator<Item = &'r EditReport>) -> Result<()> {
+    let refused: Vec<&EditReport> = reports.filter(|report| !report.problems.is_empty()).collect();
+    if refused.is_empty() {
+        return Ok(());
+    }
+    let message = refused.iter().map(|report| format!("{}: {}", report.path, report.problems.join(" "))).collect::<Vec<_>>().join("\n");
+    Err(Error::with_details(422, message, serde_json::to_value(&refused).map_err(Error::internal)?))
+}
+
+fn require_reviewer(person: &Principal) -> Result<()> {
+    require_role(person, Role::Editor)?;
+    if person.kind != principals::Kind::Person {
+        return Err(Error::wiki(403, "A person decides a proposal, not an agent."));
+    }
+    Ok(())
+}
+
+/// The first of some paths that only some people change, and this one is not among them.
+///
+/// ```
+/// use lonely_wiki_server::principals::Principal;
+/// use lonely_wiki_server::wiki::protected_among;
+/// let mut person = Principal::visitor();
+/// person.protected = vec!["rules/".to_owned()];
+/// assert_eq!(protected_among(&person, ["Home.md", "Rules/Pay.md"]), Some("Rules/Pay.md"));
+/// assert_eq!(protected_among(&person, ["Home.md"]), None);
+/// ```
+pub fn protected_among<'p>(person: &Principal, paths: impl IntoIterator<Item = &'p str>) -> Option<&'p str> {
+    paths.into_iter().find(|path| {
+        let key = fold(path);
+        person.protected.iter().any(|rule| covers(rule, &key))
+    })
+}
+
+/// Whether someone publishes a change of some paths without a review: an editor does, and a
+/// proposer does under the folders that the owner named, except where only some people change
+/// a document and this one is not among them.
+#[must_use]
+pub fn may_publish(author: &Principal, paths: &[&str]) -> bool {
+    if protected_among(author, paths.iter().copied()).is_some() {
+        return false;
+    }
+    if at_least(author, Role::Editor) {
+        return true;
+    }
+    at_least(author, Role::Proposer)
+        && !paths.is_empty()
+        && paths.iter().all(|path| {
+            let folder = fold(&format!("{}/", folder_of(path)));
+            author.publish_under.iter().any(|under| folder.starts_with(&fold(under)))
+        })
+}
+
+fn require_publish(author: &Principal, edits: &[&Edit]) -> Result<()> {
+    let paths: Vec<&str> = edits
+        .iter()
+        .flat_map(|edit| [Some(edit.path.as_str()), edit.new_path.as_deref().filter(|moved| !moved.is_empty())])
+        .flatten()
+        .collect();
+    if may_publish(author, &paths) {
+        return Ok(());
+    }
+    if let Some(kept) = protected_among(author, paths.iter().copied()) {
+        return Err(Error::wiki(403, format!("Only some people change `{kept}`. Propose the change instead.")));
+    }
+    let place = if author.publish_under.is_empty() {
+        "nowhere without a review".to_owned()
+    } else {
+        format!("only under {}", author.publish_under.join(", "))
+    };
+    Err(Error::wiki(403, format!("{} may publish {place}. Propose the change instead.", author.name)))
+}

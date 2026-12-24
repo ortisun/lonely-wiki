@@ -1,8 +1,8 @@
-// The page of a story that was built, at `GET /render/{hash}`. The Rust server has no `wiki`
-// and no `view` yet, so nothing here builds a story: both servers start with the same folder
-// of data, where this file has put one page under the name that a build would give it, and
-// they are asked for it, for a story that was not built, and for what is not the name of one.
-// `GET` and `POST /api/story` are not asked: they wait for `view`.
+// The page of a story that was built, at `GET /render/{hash}`. Nothing here builds a story:
+// both servers start with the same folder of data, where this file has put one page under the
+// name that a build would give it, and they are asked for it, for a story that was not built,
+// and for what is not the name of one. tools/compare/requests/story.mjs asks `GET` and `POST
+// /api/story`, with stories that the servers build.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

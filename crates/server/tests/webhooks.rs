@@ -1,12 +1,11 @@
 //! The webhooks: the six tests of `apps/server/test/webhooks.test.ts`, and the test of
 //! `accounts.test.ts` that asks their addresses.
 //!
-//! The TypeScript writes a change with `wiki.submit` and a comment with `comments.add`. Those
-//! modules are not ported yet, so here `network::submit`, `network::reject` and
-//! `network::comment` write the rows that they leave. The messages that are compared whole are
-//! the ones that the Node server sent for the same rows on 2026-12-24, printed by a script that
-//! gave `Webhooks` a `send` of its own. `docs/server-in-rust.md` lists these tests as waiting for
-//! `wiki` and `comments` to be ported again as the TypeScript writes them.
+//! A change is written with `wiki.submit`, as in the TypeScript. A comment is written with
+//! `comments.add` there: `comments` is not ported yet, so here `network::comment` writes the row
+//! that it leaves, and `docs/server-in-rust.md` lists the two tests that wait for it. The
+//! messages that are compared whole are the ones that the Node server sent for the same changes
+//! on 2026-12-24, printed by a script that gave `Webhooks` a `send` of its own.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -21,8 +20,11 @@ use kit::Kit;
 use lonely_wiki_server::events::Change;
 use lonely_wiki_server::fetch::{Answer, Failure, Keep, Redirect, Request, sender_of};
 use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
+use lonely_wiki_server::store::Files;
+use lonely_wiki_server::stories::Stories;
 use lonely_wiki_server::webhooks::Webhooks;
-use network::{comment, gone, page, reject, revision, submit};
+use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
+use network::comment;
 use serde_json::{Value, json};
 use sha2::Sha256;
 
@@ -74,15 +76,16 @@ impl Other {
     }
 }
 
-struct Wiki {
+struct Hooked {
     kit: Kit,
+    wiki: Wiki,
     other: Arc<Other>,
     hooks: Arc<Webhooks>,
     ana: Principal,
     agent: Principal,
 }
 
-async fn wiki() -> Wiki {
+async fn hooked() -> Hooked {
     let kit = Kit::new().await;
     let other = Arc::new(Other::default());
     other.answers(&[Reply::Status(200)]);
@@ -110,7 +113,23 @@ async fn wiki() -> Wiki {
     let hooks = kit.state.part::<Webhooks>();
     let (ana, _) = kit.create("Ana Lima", Kind::Person, Role::Owner, None).await;
     let (agent, _) = kit.create("claude", Kind::Agent, Role::Proposer, None).await;
-    Wiki { kit, other, hooks, ana, agent }
+    let stories = Stories::new(None, kit.state.config().data.join("stories"));
+    let wiki = Wiki::new(kit.db().clone(), Arc::new(stories), Arc::new(Files::new(None)));
+    Hooked { kit, wiki, other, hooks, ana, agent }
+}
+
+/// `write` of the TypeScript: a change of some edits, published or proposed. Gives its number.
+async fn submit(wiki: &Wiki, author: &Principal, message: &str, publish: bool, edits: Vec<EditInput>) -> i32 {
+    wiki.submit(author, Submit { message: message.to_owned(), publish, edits }, &everything).await.unwrap().id
+}
+
+fn page(path: &str, content: &str) -> EditInput {
+    EditInput::write(path, content, None)
+}
+
+/// The number of the revision that a document has now: `(await wiki.read(path)).revision`.
+async fn revision(wiki: &Wiki, path: &str) -> i32 {
+    i32::try_from(wiki.read(path).await.unwrap()["revision"].as_i64().unwrap()).unwrap()
 }
 
 fn events(events: &[&str]) -> Vec<String> {
@@ -126,7 +145,7 @@ fn signature(secret: &str, body: &str) -> String {
 
 #[tokio::test]
 async fn tells_an_address_what_was_published_signed_with_the_secret_it_was_given_once() {
-    let Wiki { kit, other, hooks, ana, .. } = wiki().await;
+    let Hooked { kit: _kit, wiki, other, hooks, ana, .. } = hooked().await;
     let made = hooks.create("https://chat.test/hooks/wiki", &events(&["published"])).await.unwrap();
     let secret = made.secret.clone();
     assert!(secret.starts_with("lwh_") && secret.len() >= 34, "the secret has the mark and 30 characters or more");
@@ -145,11 +164,11 @@ async fn tells_an_address_what_was_published_signed_with_the_secret_it_was_given
     );
 
     let change = submit(
-        kit.db(),
-        ana.id,
+        &wiki,
+        &ana,
         "Start",
         true,
-        &[page("Home.md", "# Welcome"), page("concepts/Clearing.md", "text"), page("notes/A b & ção 😀.md", "x")],
+        vec![page("Home.md", "# Welcome"), page("concepts/Clearing.md", "text"), page("notes/A b & ção 😀.md", "x")],
     )
     .await;
     hooks.changed(change, Change::Published).await.unwrap();
@@ -181,19 +200,19 @@ async fn tells_an_address_what_was_published_signed_with_the_secret_it_was_given
 
 #[tokio::test]
 async fn sends_only_the_events_that_the_address_asked_for() {
-    let Wiki { kit, other, hooks, ana, agent } = wiki().await;
+    let Hooked { kit, wiki, other, hooks, ana, agent } = hooked().await;
     hooks.create("https://a.test/", &events(&["proposed", "rejected", "comment"])).await.unwrap();
-    let published = submit(kit.db(), ana.id, "Start", true, &[page("Home.md", "# Welcome")]).await;
+    let published = submit(&wiki, &ana, "Start", true, vec![page("Home.md", "# Welcome")]).await;
     hooks.changed(published, Change::Published).await.unwrap();
     assert_eq!(other.calls(), 0);
 
-    let proposed = submit(kit.db(), agent.id, "A new page", false, &[page("New.md", "text")]).await;
+    let proposed = submit(&wiki, &agent, "A new page", false, vec![page("New.md", "text")]).await;
     hooks.changed(proposed, Change::Proposed).await.unwrap();
     assert_eq!(
         other.said(0),
         r#"{"event":"proposed","at":"<time>","wiki":"https://wiki.test","change":{"id":2,"message":"A new page","author":"claude","url":"https://wiki.test/changes/2"},"documents":[{"path":"New.md","action":"write","url":"https://wiki.test/w/New.md"}]}"#
     );
-    reject(kit.db(), proposed, ana.id, "Not now").await;
+    wiki.reject(&ana, proposed, "Not now").await.unwrap();
     hooks.changed(proposed, Change::Rejected).await.unwrap();
     assert_eq!(
         other.said(1),
@@ -215,16 +234,23 @@ async fn sends_only_the_events_that_the_address_asked_for() {
 
 #[tokio::test]
 async fn says_nothing_of_a_closed_folder() {
-    let Wiki { kit, other, hooks, ana, agent } = wiki().await;
+    let Hooked { kit, wiki, other, hooks, ana, agent } = hooked().await;
     hooks.create("https://a.test/", &events(&["published", "comment"])).await.unwrap();
     kit.principals().close("board", &[ana.id], &[], Mode::Read).await.unwrap();
-    let secret = submit(kit.db(), ana.id, "The plan of the board", true, &[page("board/Plan.md", "text")]).await;
+    let secret = submit(&wiki, &ana, "The plan of the board", true, vec![page("board/Plan.md", "text")]).await;
     hooks.changed(secret, Change::Published).await.unwrap();
     let id = comment(kit.db(), "board/Plan.md", ana.id, "Only for us").await;
     hooks.commented(id).await.unwrap();
     assert_eq!(other.calls(), 0);
 
-    let mixed = submit(kit.db(), ana.id, "The plan and the home", true, &[page("board/Plan.md", "more"), page("Home2.md", "text")]).await;
+    let mixed = submit(
+        &wiki,
+        &ana,
+        "The plan and the home",
+        true,
+        vec![EditInput::write("board/Plan.md", "more", Some(revision(&wiki, "board/Plan.md").await)), page("Home2.md", "text")],
+    )
+    .await;
     hooks.changed(mixed, Change::Published).await.unwrap();
     assert_eq!(other.calls(), 1);
     let body = other.body(0).to_lowercase();
@@ -236,15 +262,15 @@ async fn says_nothing_of_a_closed_folder() {
 
     // What the TypeScript tests do not ask, and the Node server sent: a document that is
     // deleted, and a change that someone else approved.
-    assert_eq!(revision(kit.db(), "Home2.md").await, 3);
-    let away = submit(kit.db(), ana.id, "Away", true, &[gone("Home2.md")]).await;
+    assert_eq!(revision(&wiki, "Home2.md").await, 3);
+    let away = submit(&wiki, &ana, "Away", true, vec![EditInput::delete("Home2.md", Some(3))]).await;
     hooks.changed(away, Change::Published).await.unwrap();
     assert_eq!(
         other.said(1),
         r#"{"event":"published","at":"<time>","wiki":"https://wiki.test","change":{"id":3,"message":"Away","author":"Ana Lima","url":"https://wiki.test/changes/3"},"documents":[{"path":"Home2.md","title":"Home2","action":"delete","url":"https://wiki.test/w/Home2.md"}]}"#
     );
-    let waiting = submit(kit.db(), agent.id, "By the agent", false, &[page("Agent.md", "text")]).await;
-    network::approve(kit.db(), waiting, ana.id).await;
+    let waiting = submit(&wiki, &agent, "By the agent", false, vec![page("Agent.md", "text")]).await;
+    wiki.approve(&ana, waiting, "", &everything).await.unwrap();
     hooks.changed(waiting, Change::Published).await.unwrap();
     assert_eq!(
         other.said(2),
@@ -254,9 +280,9 @@ async fn says_nothing_of_a_closed_folder() {
 
 #[tokio::test]
 async fn tries_again_when_the_other_side_fails_and_keeps_what_it_answered_last() {
-    let Wiki { kit, other, hooks, ana, .. } = wiki().await;
+    let Hooked { kit: _kit, wiki, other, hooks, ana, .. } = hooked().await;
     hooks.create("https://a.test/", &events(&["published"])).await.unwrap();
-    let change = submit(kit.db(), ana.id, "Start", true, &[page("Home.md", "text")]).await;
+    let change = submit(&wiki, &ana, "Start", true, vec![page("Home.md", "text")]).await;
     other.answers(&[Reply::Fails("connect ECONNREFUSED"), Reply::Status(503), Reply::Status(200)]);
     hooks.changed(change, Change::Published).await.unwrap();
     assert_eq!(other.calls(), 3);
@@ -281,7 +307,7 @@ async fn tries_again_when_the_other_side_fails_and_keeps_what_it_answered_last()
 
 #[tokio::test]
 async fn tests_an_address_when_asked_and_forgets_one_that_was_removed() {
-    let Wiki { kit: _kit, other, hooks, .. } = wiki().await;
+    let Hooked { kit: _kit, other, hooks, .. } = hooked().await;
     let id = hooks.create("https://a.test/", &events(&["published"])).await.unwrap().id;
     assert_eq!(json!(hooks.test(id).await.unwrap()), json!({ "status": 200, "error": null }));
     assert_eq!(other.said(0), r#"{"event":"ping","at":"<time>","wiki":"https://wiki.test"}"#);
@@ -302,7 +328,7 @@ async fn tests_an_address_when_asked_and_forgets_one_that_was_removed() {
 
 #[tokio::test]
 async fn refuses_an_address_that_is_not_of_the_web_or_that_carries_a_password() {
-    let Wiki { kit: _kit, hooks, .. } = wiki().await;
+    let Hooked { kit: _kit, hooks, .. } = hooked().await;
     let long = format!("https://a.test/{}", "x".repeat(2000));
     for url in
         ["ftp://a.test/", "file:///etc/passwd", "not an address", "https://user:secret@a.test/", long.as_str(), "", "https://user@a.test/"]
@@ -335,6 +361,52 @@ async fn refuses_an_address_that_is_not_of_the_web_or_that_carries_a_password() 
 }
 
 /// "webhooks, over HTTP" of `accounts.test.ts`.
+/// What `app.ts` joins with `wiki.onChange`: a change that goes through the addresses of the
+/// server tells the webhooks, beside the request, where the TypeScript calls `onChange`.
+#[tokio::test]
+async fn tells_of_a_change_that_is_published_proposed_and_rejected_through_the_addresses() {
+    let Hooked { kit, other, hooks, .. } = hooked().await;
+    hooks.create("https://a.test/", &events(&["published", "proposed", "rejected"])).await.unwrap();
+    let (_, eva) = kit.create("Eva", Kind::Person, Role::Editor, None).await;
+    let (_, caio) = kit.create("Caio", Kind::Person, Role::Proposer, None).await;
+    let told = async |calls: usize| {
+        for _ in 0..300 {
+            if other.calls() >= calls {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert_eq!(other.calls(), calls);
+        other.json(calls - 1)
+    };
+    let change = |publish: bool, path: &str| json!({ "message": "x", "publish": publish, "edits": [{ "action": "write", "path": path, "content": "text" }] });
+
+    let published = kit.bearer(&eva, "/api/changes", Some(change(true, "Home.md"))).await.json();
+    let said = told(1).await;
+    assert_eq!(
+        (&said["event"], &said["change"]["id"], &said["documents"][0]["path"]),
+        (&json!("published"), &published["id"], &json!("Home.md"))
+    );
+
+    let proposed = kit.bearer(&caio, "/api/changes", Some(change(false, "New.md"))).await.json();
+    let said = told(2).await;
+    assert_eq!((&said["event"], &said["change"]["id"]), (&json!("proposed"), &proposed["id"]));
+    let rejected = kit.bearer(&eva, &format!("/api/changes/{}/reject", proposed["id"]), Some(json!({ "note": "Not now" }))).await;
+    assert_eq!(rejected.status, 200);
+    let said = told(3).await;
+    assert_eq!((&said["event"], &said["change"]["note"]), (&json!("rejected"), &json!("Not now")));
+
+    let again = kit.bearer(&caio, "/api/changes", Some(change(false, "Other.md"))).await.json();
+    told(4).await;
+    assert_eq!(kit.bearer(&eva, &format!("/api/changes/{}/approve", again["id"]), Some(json!({ "note": "" }))).await.status, 200);
+    let said = told(5).await;
+    assert_eq!((&said["event"], &said["change"]["decided_by"]), (&json!("published"), &json!("Eva")));
+    // A change that is refused tells nobody.
+    let restored = kit.bearer(&eva, "/api/revisions/1/restore", Some(json!({}))).await;
+    assert_eq!((restored.status, restored.error()), (409, "Nothing changes: the wiki already has this content.".to_owned()));
+    assert_eq!(other.calls(), 5);
+}
+
 #[tokio::test]
 async fn lets_only_the_owner_name_an_address_and_shows_its_secret_once() {
     let kit = Kit::new().await;

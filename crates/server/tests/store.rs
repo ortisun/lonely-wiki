@@ -2,11 +2,10 @@
 //! `aws4fetch` signs in the Node server, and the five tests of
 //! `apps/server/test/store.test.ts` at the level of the module.
 //!
-//! The TypeScript tests write and read through `wiki`, which is not ported yet. Each test here
-//! has the name of its TypeScript test and checks the half of it that `store` decides: what
-//! goes to the bucket, what the database is given to hold, and what comes back. The half that
-//! `wiki` decides (when it keeps, where it reads, `moveToStorage`) waits for `wiki`, and the
-//! five tests are in "The tests that wait" of `docs/server-in-rust.md`.
+//! Each of the five is here twice. First at the level of the module, with the name of its
+//! TypeScript test: what goes to the bucket, what the database is given to hold, and what
+//! comes back. Then in full, through a wiki that keeps its files in the bucket, with
+//! `_through_the_wiki` after the name: when the wiki keeps, where it reads, and `moveToStorage`.
 //!
 //! The bucket is a listener on this machine, in memory, that answers as S3 does and refuses a
 //! request that is not signed. No test reaches another machine.
@@ -38,7 +37,10 @@ use lonely_wiki_core::js::Pattern;
 use lonely_wiki_server::config;
 use lonely_wiki_server::errors::Error;
 use lonely_wiki_server::fetch::{self, Answer, Request, Sender, sender_of};
+use lonely_wiki_server::principals::{self, Principal, Role};
 use lonely_wiki_server::store::{self, Files, Store, s3};
+use lonely_wiki_server::stories::Stories;
+use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
 use serde_json::{Value, json};
 
 const PIXEL: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -254,6 +256,156 @@ async fn says_what_the_storage_answered_when_it_refuses_the_key() {
     let refused = store.put("sha256/ab/abc", Bytes::from_static(b"x")).await.unwrap_err();
     assert_eq!(reason(&refused), "The storage of files answered 403 to a write. <Error><Code>SignatureDoesNotMatch</Code></Error>");
     assert_eq!(bucket.size(), 0);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The five tests in full, through a wiki that keeps its files in the bucket
+// ---------------------------------------------------------------------------------------------
+
+/// `beforeEach` of `store.test.ts`: the bucket, a wiki that keeps its files there, its owner
+/// and an agent that proposes.
+struct Kept {
+    kit: Kit,
+    bucket: Bucket,
+    address: String,
+    wiki: Wiki,
+    owner: Principal,
+    agent: Principal,
+}
+
+impl Kept {
+    async fn new() -> Self {
+        let (bucket, address) = Bucket::open().await;
+        let kit = Kit::new().await;
+        let (owner, _) = kit.create("Ana Lima", principals::Kind::Person, Role::Owner, None).await;
+        let (agent, _) = kit.create("claude", principals::Kind::Agent, Role::Proposer, None).await;
+        let wiki = Self::wiki_of(&kit, Files::new(Some(storage(&address))));
+        Self { kit, bucket, address, wiki, owner, agent }
+    }
+
+    /// A wiki over the same database with other files: another process, which kept nothing in memory.
+    fn wiki_of(kit: &Kit, files: Files) -> Wiki {
+        Wiki::new(kit.db().clone(), Arc::new(Stories::new(None, kit.state.config().data.join("stories"))), Arc::new(files))
+    }
+
+    fn other(&self, files: Files) -> Wiki {
+        Self::wiki_of(&self.kit, files)
+    }
+
+    async fn publish(&self, message: &str, edits: Vec<EditInput>) -> Result<i32, Error> {
+        Ok(self.wiki.submit(&self.owner, Submit { message: message.to_owned(), publish: true, edits }, &everything).await?.id)
+    }
+
+    async fn in_database(&self, path: &str) -> Vec<String> {
+        use lonely_wiki_server::db::Queries as _;
+        let rows = self.kit.db().query("select r.content from revisions r where r.path = $1 order by r.id", &[&path]).await.unwrap();
+        rows.iter().map(|row| row.get("content")).collect()
+    }
+}
+
+fn content(value: &Value) -> &str {
+    value["content"].as_str().unwrap()
+}
+
+fn number(value: &Value) -> i32 {
+    i32::try_from(value.as_i64().unwrap()).unwrap()
+}
+
+#[tokio::test]
+async fn holds_the_bytes_of_an_image_and_of_a_file_and_the_database_only_their_name_through_the_wiki() {
+    let kept = Kept::new().await;
+    let page = format!("blob:sha256:{}", "0".repeat(64));
+    let fill = vec![
+        EditInput::write("a.png", PIXEL, None),
+        EditInput::write("rules/Fees.pdf", &pdf(), None),
+        EditInput::write("Home.md", &page, None),
+    ];
+    kept.publish("Fill", fill).await.unwrap();
+    let held = kept.in_database("a.png").await;
+    assert!(held.len() == 1 && reference().test(&held[0]), "{held:?}");
+    let bucket = kept.bucket.held.lock().unwrap().clone();
+    let key = Pattern::new(r"^\/wiki\/files\/sha256\/[0-9a-f]{2}\/[0-9a-f]{64}$", "");
+    assert!(bucket.keys().all(|one| key.test(one)), "{:?}", bucket.keys());
+    let mut values: Vec<String> = bucket.values().map(|bytes| STANDARD.encode(bytes)).collect();
+    values.sort();
+    let mut expected = vec![pdf(), PIXEL.to_owned()];
+    expected.sort();
+    assert_eq!(values, expected);
+    // A page is text, whatever it says, and stays in the database.
+    assert_eq!(content(&kept.wiki.read("Home.md").await.unwrap()), page);
+    assert_eq!(kept.in_database("Home.md").await, [page]);
+}
+
+#[tokio::test]
+async fn gives_the_bytes_back_wherever_the_wiki_reads_them_through_the_wiki() {
+    let kept = Kept::new().await;
+    kept.publish("Fill", vec![EditInput::write("a.png", PIXEL, None), EditInput::write("rules/Fees.pdf", &pdf(), None)]).await.unwrap();
+    // Another process of the wiki, which kept nothing in memory, reads from the bucket.
+    let other = kept.other(Files::new(Some(storage(&kept.address))));
+    let image = other.read("a.png").await.unwrap();
+    assert_eq!(content(&image), PIXEL);
+    assert_eq!(content(&other.revision(number(&image["revision"])).await.unwrap()), PIXEL);
+    let contents = other.contents().await.unwrap();
+    assert_eq!(contents.iter().find(|one| one.path == "rules/Fees.pdf").unwrap().content, pdf());
+    let after = other.revisions_after(0).await.unwrap();
+    let mut read: Vec<&str> = after.iter().map(content).collect();
+    read.sort_unstable();
+    let mut expected = [pdf(), PIXEL.to_owned()];
+    expected.sort();
+    assert_eq!(read, expected);
+    let before = kept.bucket.asked();
+    other.read("a.png").await.unwrap();
+    assert_eq!(kept.bucket.asked(), before);
+}
+
+#[tokio::test]
+async fn keeps_the_same_bytes_once_and_a_proposal_in_the_database_until_it_is_published_through_the_wiki() {
+    let kept = Kept::new().await;
+    kept.publish("One", vec![EditInput::write("a.png", PIXEL, None)]).await.unwrap();
+    kept.publish("The same picture elsewhere", vec![EditInput::write("b.png", PIXEL, None)]).await.unwrap();
+    assert_eq!(kept.bucket.size(), 1);
+    let revision = number(&kept.wiki.read("a.png").await.unwrap()["revision"]);
+    let again = kept.publish("Again", vec![EditInput::write("a.png", PIXEL, Some(revision))]).await.unwrap_err();
+    assert!(again.to_string().contains("Nothing changes"), "{again}");
+    let proposal = Submit { message: "A file".to_owned(), publish: false, edits: vec![EditInput::write("c.pdf", &pdf(), None)] };
+    let proposed = kept.wiki.submit(&kept.agent, proposal, &everything).await.unwrap();
+    assert_eq!(kept.bucket.size(), 1);
+    assert_eq!(kept.wiki.change(proposed.id, &everything).await.unwrap().edits[0].after.as_deref(), Some(pdf().as_str()));
+    kept.wiki.approve(&kept.owner, proposed.id, "", &everything).await.unwrap();
+    assert_eq!(kept.bucket.size(), 2);
+    assert_eq!(kept.wiki.change(proposed.id, &everything).await.unwrap().edits[0].after.as_deref(), Some(pdf().as_str()));
+    assert_eq!(content(&kept.wiki.read("c.pdf").await.unwrap()), pdf());
+}
+
+#[tokio::test]
+async fn moves_there_what_the_database_held_before_and_says_so_when_the_storage_is_gone_through_the_wiki() {
+    let kept = Kept::new().await;
+    let plain = kept.other(Files::new(None));
+    let before = Submit { message: "Before".to_owned(), publish: true, edits: vec![EditInput::write("old.png", PIXEL, None)] };
+    plain.submit(&kept.owner, before, &everything).await.unwrap();
+    assert_eq!(kept.in_database("old.png").await, [PIXEL]);
+    let none = plain.move_to_storage().await.unwrap_err();
+    assert!(none.to_string().contains("no storage of files"), "{none}");
+    assert_eq!(kept.wiki.move_to_storage().await.unwrap(), 1);
+    assert_eq!(kept.wiki.move_to_storage().await.unwrap(), 0);
+    assert!(kept.in_database("old.png").await[0].starts_with("blob:sha256:"));
+    assert_eq!(content(&kept.wiki.read("old.png").await.unwrap()), PIXEL);
+    let gone = plain.read("old.png").await.unwrap_err();
+    assert!(gone.to_string().contains("has none now"), "{gone}");
+    kept.bucket.clear();
+    let lost = kept.other(Files::new(Some(storage(&kept.address)))).read("old.png").await.unwrap_err();
+    assert!(lost.to_string().contains("does not have this file any more"), "{lost}");
+}
+
+#[tokio::test]
+async fn says_what_the_storage_answered_when_it_refuses_the_key_through_the_wiki() {
+    let kept = Kept::new().await;
+    let wrong = kept.other(Files::new(Some(s3(&options(format!("{}/wiki", kept.address), "another", "x"), fetch::sender()))));
+    let change = Submit { message: "x".to_owned(), publish: true, edits: vec![EditInput::write("a.png", PIXEL, None)] };
+    let refused = wrong.submit(&kept.owner, change, &everything).await.unwrap_err();
+    let said = Pattern::new("answered 403 .*SignatureDoesNotMatch", "");
+    assert!(said.test(&reason(&refused)), "{}", reason(&refused));
+    assert_eq!(kept.in_database("a.png").await, Vec::<String>::new());
 }
 
 /// A sender that keeps each request and answers each one with the next of some answers, and

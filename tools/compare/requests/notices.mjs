@@ -1,8 +1,8 @@
 // The requests about who follows what and what each person was told. The Rust server has no
 // `wiki` yet, so no change is published here and no notice is written: the lists are empty in
 // both servers, and the notices themselves are compared by `fixtures/server/notices.json`.
-// `POST /api/follow` is asked for a folder only. With a `path` it needs `view`, which is not
-// built (docs/server-in-rust.md, "Where the two servers differ today").
+// `POST /api/follow` is asked for a folder here. With a `path` it follows one document, which
+// tools/compare/requests/wiki.mjs asks, since it has documents.
 export default async function notices({ ask, ownerToken }) {
   const owner = (await ask("POST", "/api/session", { body: { token: ownerToken } })).cookie;
   const access = (body) => ask("POST", "/api/access", { cookie: owner, body });

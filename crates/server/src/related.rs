@@ -4,23 +4,45 @@
 //!
 //! Ports `apps/server/src/related.ts`. [`keywords`] is built, and `wiki` searches with it.
 //!
-//! The address that this module owns, as `apps/server/src/app.ts` declares it, **is not built
-//! yet**: it reads the documents through the view of who asks, so it waits for `view`.
+//! The address that this module owns, as `apps/server/src/app.ts` declares it:
 //!
-//! *   `POST /api/related`
+//! *   `POST /api/related`, for a proposer: the documents close to a text that is being written
+//!     at a path, among those that who asks may read. It is a POST because a paragraph does not
+//!     fit in an address. The path is at most 1,000 characters and the text 20,000.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use axum::Router;
+use axum::response::Response;
+use axum::routing::post;
 use lonely_wiki_core::fold;
 use lonely_wiki_core::js::{Pattern, len16};
+use serde::Deserialize;
 
+use crate::errors::Result;
+use crate::input::{Input, object, string};
+use crate::principals::{Role, require_role};
+use crate::reply;
 use crate::state::AppState;
+use crate::view::View;
 
-/// The addresses of this module. `POST /api/related` waits for `view`.
+/// The addresses of this module.
 pub fn routes() -> Router<AppState> {
-    Router::new()
+    Router::new().route("/api/related", post(related))
+}
+
+#[derive(Deserialize)]
+struct Written {
+    path: String,
+    text: String,
+}
+
+/// `POST /api/related`: what the wiki has that is close to a text being written.
+async fn related(view: View, input: Input) -> Result<Response> {
+    require_role(view.user(), Role::Proposer)?;
+    let Written { path, text } = input.read(&object([("path", string().max(1000)), ("text", string().max(20_000))]))?;
+    Ok(reply::json(&view.related(&text, &path, None).await?))
 }
 
 /// How many words are asked for: more would find every document of a small wiki.

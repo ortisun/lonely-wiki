@@ -6,9 +6,10 @@
 //! Ports `apps/server/src/meaning.ts`: the reading of what was published ([`Meaning::sync`]),
 //! the question ([`Meaning::search`]) and the cut of a text in passages ([`split`]).
 //!
-//! The address that `apps/server/src/app.ts` declares for it, `GET /api/close`, reads through a
-//! view, which hides from each person what they may not read. It is not built here: it waits
-//! for `view`, and until then [`routes`] has no address.
+//! The address that `apps/server/src/app.ts` declares for it:
+//!
+//! *   `GET /api/close?q=`, for whoever signed in: the ten documents whose passages are closest
+//!     to a question, among those that who asks may read. An empty list without a model.
 //!
 //! The wiki waits two minutes for the vectors of a document and ten seconds for the vector of
 //! a question, follows no answer that sends it elsewhere, and reads at most [`MOST_ANSWER`]
@@ -20,6 +21,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use axum::Router;
+use axum::extract::{RawQuery, State};
+use axum::response::Response;
+use axum::routing::get;
 use lonely_wiki_core::js::{Pattern, len16, start16, stringify, trim};
 use lonely_wiki_core::{Kind, extract, is_bytes};
 use serde::Serialize;
@@ -29,7 +33,9 @@ use crate::config::Embeddings;
 use crate::db::{Db, Queries as _};
 use crate::errors::{Error, Result};
 use crate::fetch::{self, Keep, Redirect, Request, Sender};
+use crate::reply;
 use crate::state::{AppState, Part};
+use crate::view::{View, query};
 
 /// Characters of a passage, in the units of JavaScript: some paragraphs, under what the
 /// smaller models read.
@@ -500,9 +506,15 @@ pub fn sync(state: &AppState) {
     }
 }
 
-/// The addresses of this module. None yet: `GET /api/close` waits for `view`.
+/// The addresses of this module.
 pub fn routes() -> Router<AppState> {
-    Router::new()
+    Router::new().route("/api/close", get(close))
+}
+
+/// `GET /api/close?q=`: the documents close to a question by what they mean.
+async fn close(State(state): State<AppState>, view: View, RawQuery(raw): RawQuery) -> Result<Response> {
+    let Some(meaning) = of(&state) else { return Ok(reply::json(&json!([]))) };
+    Ok(reply::json(&meaning.search(&query(raw.as_deref(), "q").unwrap_or_default(), 10, view.hidden()).await?))
 }
 
 #[cfg(test)]

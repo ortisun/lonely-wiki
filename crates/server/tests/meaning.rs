@@ -2,10 +2,10 @@
 //! Node server asks a model, keeps in the database and answers for the documents of
 //! `tests/node/meaning.json`.
 //!
-//! The TypeScript tests publish through `wiki`, which is not ported yet. Here the rows that
-//! `wiki` leaves for the same edits are written by `network::submit`, with the statements of
-//! `wiki.ts`, and the module is asked directly, as the TypeScript tests ask it. `GET /api/close`
-//! reads through a view and waits for `view`.
+//! The documents are published through `wiki`, as in the TypeScript, and the module is asked
+//! directly. The last two tests ask what the installation joins: a change that is published
+//! through `POST /api/changes` is read beside the request, and `GET /api/close` answers what
+//! the person who asks may read.
 //!
 //! The model is a listener on this machine in the two first tests, as in the TypeScript, and a
 //! sender that asks no network in the others. No test reaches another machine.
@@ -34,8 +34,10 @@ use lonely_wiki_server::db::{Db, Queries as _};
 use lonely_wiki_server::errors::Error;
 use lonely_wiki_server::fetch::{self, Answer, Failure, Fetch, Redirect, Request, Sender, sender_of};
 use lonely_wiki_server::meaning::{self, Meaning, split};
-use lonely_wiki_server::principals::{Kind, Role};
-use network::{gone, page, submit};
+use lonely_wiki_server::principals::{Kind, Principal, Role};
+use lonely_wiki_server::store::Files;
+use lonely_wiki_server::stories::Stories;
+use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 
@@ -99,28 +101,42 @@ impl Model {
 }
 
 /// A wiki with an owner, who publishes.
-struct Wiki {
+struct Filled {
     kit: Kit,
-    owner: i32,
+    wiki: Wiki,
+    owner: Principal,
 }
 
-impl Wiki {
+impl Filled {
     async fn open() -> Self {
         let kit = Kit::new().await;
-        let owner = kit.create("Ana", Kind::Person, Role::Owner, None).await.0.id;
-        Self { kit, owner }
+        let owner = kit.create("Ana", Kind::Person, Role::Owner, None).await.0;
+        let stories = Stories::new(None, kit.state.config().data.join("stories"));
+        let wiki = Wiki::new(kit.db().clone(), Arc::new(stories), Arc::new(Files::new(None)));
+        Self { kit, wiki, owner }
     }
 
     fn db(&self) -> &Db {
         self.kit.db()
     }
 
+    /// The revision that a document has now: `(await wiki.read(path)).revision`.
+    async fn revision(&self, path: &str) -> Option<i32> {
+        let read = self.wiki.read(path).await.ok()?;
+        i32::try_from(read["revision"].as_i64()?).ok()
+    }
+
+    async fn submit(&self, edit: EditInput) {
+        self.wiki.submit(&self.owner, Submit { message: "x".to_owned(), publish: true, edits: vec![edit] }, &everything).await.unwrap();
+    }
+
+    /// Publishes a document, over the revision that it has when it exists.
     async fn publish(&self, path: &str, content: &str) {
-        submit(self.db(), self.owner, "x", true, &[page(path, content)]).await;
+        self.submit(EditInput::write(path, content, self.revision(path).await)).await;
     }
 
     async fn delete(&self, path: &str) {
-        submit(self.db(), self.owner, "x", true, &[gone(path)]).await;
+        self.submit(EditInput::delete(path, self.revision(path).await)).await;
     }
 
     fn meaning(&self, url: &str, model: &str, key: Option<&str>, send: Sender) -> Meaning {
@@ -135,7 +151,7 @@ async fn paths(meaning: &Meaning, question: &str) -> Vec<String> {
 #[tokio::test]
 async fn finds_a_document_without_its_words_and_reads_only_what_is_new() {
     let (model, url) = Model::open().await;
-    let wiki = Wiki::open().await;
+    let wiki = Filled::open().await;
     wiki.publish("a.md", "# Refunds\n\nThe cash goes back.").await;
     wiki.publish("b.md", "# Dogs\n\nA pet.").await;
     let meaning = wiki.meaning(&url, "m", Some("k"), fetch::sender());
@@ -164,7 +180,7 @@ async fn finds_a_document_without_its_words_and_reads_only_what_is_new() {
 #[tokio::test]
 async fn reads_everything_again_for_another_model_and_after_the_model_was_off() {
     let (model, url) = Model::open().await;
-    let wiki = Wiki::open().await;
+    let wiki = Filled::open().await;
     wiki.publish("a.md", "# Refunds").await;
     model.broken.store(true, Ordering::SeqCst);
     let first = wiki.meaning(&url, "one", None, fetch::sender());
@@ -280,7 +296,7 @@ fn said(result: Result<Vec<meaning::Close>, Error>) -> Value {
 #[tokio::test]
 async fn reads_keeps_and_finds_what_the_node_server_does() {
     let fixture = fixture();
-    let wiki = Wiki::open().await;
+    let wiki = Filled::open().await;
     for document in fixture["documents"].as_array().unwrap() {
         let content = document["content"].as_str().map_or_else(
             || {
@@ -343,14 +359,6 @@ async fn reads_keeps_and_finds_what_the_node_server_does() {
             result["message"] = json!(start);
             expected["message"] = json!(start);
         }
-        // A vector with no length is as close to every document as to any other, so the five
-        // that are given are the first five that the database gives, in its order. The TypeScript
-        // asks for no order, and the two databases keep the rows of this test in different places:
-        // `wiki` of Node and `network::submit` of this test do not write a document the same way.
-        if shown == r#"{"data":[{"embedding":[0,0,0,0]}]}"# {
-            assert_eq!(result["found"].as_array().map(Vec::len), expected["found"].as_array().map(Vec::len));
-            continue;
-        }
         assert_eq!(stringify(&result), stringify(&expected), "{status} {shown}");
     }
     for case in fixture["failures"].as_array().unwrap() {
@@ -385,7 +393,7 @@ async fn reads_keeps_and_finds_what_the_node_server_does() {
 
 #[tokio::test]
 async fn puts_before_each_text_the_word_that_its_model_wants() {
-    let wiki = Wiki::open().await;
+    let wiki = Filled::open().await;
     wiki.publish("a.md", "# Refunds\n\nThe cash.").await;
     for case in fixture()["prefixes"].as_array().unwrap() {
         let model = case["model"].as_str().unwrap();
@@ -410,6 +418,9 @@ async fn reads_what_was_published_when_the_installation_names_a_model() {
     let kit = Kit::new().await;
     assert!(meaning::of(&kit.state).is_none());
     meaning::sync(&kit.state);
+    let (_, owner) = kit.create("Ana", Kind::Person, Role::Owner, None).await;
+    let off = kit.bearer(&owner, "/api/close?q=payment", None).await;
+    assert_eq!((off.status, off.text().as_str()), (200, "[]"));
 
     let asked = Arc::new(Mutex::new(Vec::new()));
     let kit = Kit::with(|config| {
@@ -418,11 +429,15 @@ async fn reads_what_was_published_when_the_installation_names_a_model() {
     })
     .await;
     kit.state.put(Fetch::new(model_of(&asked)));
-    let owner = kit.create("Ana", Kind::Person, Role::Owner, None).await.0.id;
-    submit(kit.db(), owner, "x", true, &[page("a.md", "# Refunds\n\nThe cash goes back.")]).await;
-    // What `events::published` calls: the reading runs beside the request.
-    meaning::sync(&kit.state);
-    meaning::sync(&kit.state);
+    let (_, owner) = kit.create("Ana", Kind::Person, Role::Owner, None).await;
+    let (_, reader) = kit.create("Rui", Kind::Person, Role::Reader, None).await;
+    let edits = json!([
+        { "action": "write", "path": "a.md", "content": "# Refunds\n\nThe cash goes back." },
+        { "action": "write", "path": "staff/Pay.md", "content": "# Pay\n\nThe money of each person." },
+    ]);
+    let change = json!({ "message": "x", "publish": true, "edits": edits });
+    // The change tells `events::published`, and the reading runs beside the request.
+    assert_eq!(kit.bearer(&owner, "/api/changes", Some(change)).await.status, 200);
     let meaning = meaning::of(&kit.state).unwrap();
     for _ in 0..200 {
         if !kept(kit.db()).await.is_empty() {
@@ -430,12 +445,28 @@ async fn reads_what_was_published_when_the_installation_names_a_model() {
         }
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
-    assert_eq!(kept(kit.db()).await.len(), 1);
+    assert!(!kept(kit.db()).await.is_empty(), "the change that was published started the reading");
     // The readings wait for each other: the second found nothing left to read.
     meaning.sync().await;
-    assert_eq!(asked.lock().unwrap().len(), 1);
+    assert_eq!(kept(kit.db()).await.len(), 2);
+    assert_eq!(asked.lock().unwrap().len(), 2);
     assert_eq!(meaning.problem(), "");
-    assert_eq!(paths(&meaning, "payment").await, ["a.md"]);
+    assert_eq!(paths(&meaning, "payment").await, ["staff/Pay.md", "a.md"]);
+
+    // `GET /api/close`: the ten documents closest to a question, of what who asks may read.
+    let close = kit.bearer(&reader, "/api/close?q=payment", None).await;
+    assert_eq!((close.status, close.header("content-type")), (200, "application/json"));
+    assert_eq!(
+        close.text(),
+        r##"[{"path":"staff/Pay.md","title":"Pay","kind":"page","tags":[],"revision":2,"snippet":"# Pay The money of each person."},{"path":"a.md","title":"Refunds","kind":"page","tags":[],"revision":1,"snippet":"# Refunds The cash goes back."}]"##
+    );
+    kit.bearer(&owner, "/api/closed", Some(json!({ "folder": "staff", "readers": [] }))).await;
+    let close = kit.bearer(&reader, "/api/close?q=payment", None).await.json();
+    assert_eq!(close.as_array().unwrap().iter().map(|one| one["path"].as_str().unwrap()).collect::<Vec<_>>(), ["a.md"]);
+    assert_eq!(kit.bearer(&owner, "/api/close?q=payment", None).await.json().as_array().unwrap().len(), 2);
+    // No question is the question "", which the model is asked as any other.
+    assert_eq!(kit.bearer(&reader, "/api/close", None).await.status, 200);
+    assert_eq!(kit.bearer("", "/api/close?q=payment", None).await.status, 401);
     // The key of the model is in no text that describes the module.
     assert!(!format!("{meaning:?}").contains("hush"));
 }
