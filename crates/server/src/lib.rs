@@ -19,6 +19,7 @@ pub mod config;
 pub mod db;
 pub mod errors;
 pub mod events;
+pub mod fetch;
 pub mod input;
 pub mod migrations;
 pub mod passwords;

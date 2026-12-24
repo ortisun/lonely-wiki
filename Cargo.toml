@@ -48,6 +48,12 @@ saphyr-parser = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 unicode-normalization = "0.1"
+# What speaks to other servers (crates/server/src/fetch.rs): the storage of files, Crossref, the
+# identity provider, the model of the search by meaning and the webhooks.
+aws-lc-rs = { version = "1.20", default-features = false, features = ["aws-lc-sys"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["aws-lc-rs", "http1", "tls12", "webpki-roots"] }
+hyper-util = { version = "0.1", default-features = false, features = ["client-legacy", "http1", "tokio"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
 # The email (crates/server/src/mail.rs): SMTP over rustls on tokio. Its writer of messages is
 # left out: it needs a crate under 0BSD, which deny.toml does not allow.
 lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1-rustls", "aws-lc-rs", "webpki-roots", "hostname"] }

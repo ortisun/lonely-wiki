@@ -1,0 +1,1030 @@
+{
+  "items": [
+    {
+      "DOI": "10.1000/Example.42",
+      "type": "journal-article",
+      "title": [
+        "Card payments &amp; the <i>cost</i> of settlement"
+      ],
+      "author": [
+        {
+          "given": "Ana",
+          "family": "Lima"
+        },
+        {
+          "family": "Reis",
+          "given": "Bia C."
+        },
+        {
+          "name": "The Payments Group"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2021,
+            3,
+            9
+          ]
+        ]
+      },
+      "container-title": [
+        "Journal of Payments"
+      ]
+    },
+    {
+      "DOI": "10.1000/Example.42",
+      "type": "journal-article",
+      "title": [],
+      "author": [
+        {
+          "given": "Ana",
+          "family": "Lima"
+        },
+        {
+          "family": "Reis",
+          "given": "Bia C."
+        },
+        {
+          "name": "The Payments Group"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2021,
+            3,
+            9
+          ]
+        ]
+      },
+      "container-title": [
+        "Journal of Payments"
+      ]
+    },
+    {
+      "DOI": "javascript:alert(1)",
+      "type": "journal-article",
+      "title": [
+        "Card payments &amp; the <i>cost</i> of settlement"
+      ],
+      "author": [
+        {
+          "given": "Ana",
+          "family": "Lima"
+        },
+        {
+          "family": "Reis",
+          "given": "Bia C."
+        },
+        {
+          "name": "The Payments Group"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2021,
+            3,
+            9
+          ]
+        ]
+      },
+      "container-title": [
+        "Journal of Payments"
+      ]
+    },
+    {
+      "type": "journal-article",
+      "title": [
+        "Card payments &amp; the <i>cost</i> of settlement"
+      ],
+      "author": [
+        {
+          "given": "Ana",
+          "family": "Lima"
+        },
+        {
+          "family": "Reis",
+          "given": "Bia C."
+        },
+        {
+          "name": "The Payments Group"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2021,
+            3,
+            9
+          ]
+        ]
+      },
+      "container-title": [
+        "Journal of Payments"
+      ]
+    },
+    "words",
+    null,
+    5,
+    [
+      {
+        "DOI": "10.1000/Example.42",
+        "type": "journal-article",
+        "title": [
+          "Card payments &amp; the <i>cost</i> of settlement"
+        ],
+        "author": [
+          {
+            "given": "Ana",
+            "family": "Lima"
+          },
+          {
+            "family": "Reis",
+            "given": "Bia C."
+          },
+          {
+            "name": "The Payments Group"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              3,
+              9
+            ]
+          ]
+        },
+        "container-title": [
+          "Journal of Payments"
+        ]
+      }
+    ],
+    {
+      "DOI": "10.1000/b",
+      "title": [
+        "Only a title [and](http://evil.test) a ]] mark"
+      ]
+    },
+    {
+      "DOI": "  10.12345/ü[x]^{y}%25#?a=1&b;c,d  ",
+      "title": [
+        "  A   title\twith\nlines &lt;b&gt; &quot;quoted&quot; &#39;single&apos; `code` a|b c\\d <unclosed  "
+      ],
+      "type": 5
+    },
+    {
+      "DOI": "10.1000/c d",
+      "title": [
+        "A space in the identifier"
+      ]
+    },
+    {
+      "DOI": "10.123/short",
+      "title": [
+        "Three digits are too few"
+      ]
+    },
+    {
+      "DOI": "10.1234567890/long",
+      "title": [
+        "Ten digits are too many"
+      ]
+    },
+    {
+      "DOI": "10.1000/\"q\"",
+      "title": [
+        "A quote in the identifier"
+      ]
+    },
+    {
+      "DOI": "10.1000/year-text",
+      "title": "Not a list",
+      "author": "nobody"
+    },
+    {
+      "DOI": "10.1000/years-1",
+      "title": [
+        "Year as text"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            "1999"
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-2",
+      "title": [
+        "Year with a fraction"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            1999.5
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-3",
+      "title": [
+        "Year zero"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-4",
+      "title": [
+        "Year 3000"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            3000
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-5",
+      "title": [
+        "Year 2999"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2999,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-6",
+      "title": [
+        "Year null"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-7",
+      "title": [
+        "Year true"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-8",
+      "title": [
+        "Year in a list"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            [
+              2001
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-9",
+      "title": [
+        "Parts that are not a list"
+      ],
+      "issued": {
+        "date-parts": 2001
+      }
+    },
+    {
+      "DOI": "10.1000/years-10",
+      "title": [
+        "Issued that is a text"
+      ],
+      "issued": "2001"
+    },
+    {
+      "DOI": "10.1000/years-11",
+      "title": [
+        "Issued that is null"
+      ],
+      "issued": null
+    },
+    {
+      "DOI": "10.1000/years-12",
+      "title": [
+        "Year as spaced text"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            " 2005 "
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-13",
+      "title": [
+        "Year as hexadecimal text"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            "0x7d1"
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-14",
+      "title": [
+        "Year as empty text"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-15",
+      "title": [
+        "Year negative"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            -5
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/years-16",
+      "title": [
+        "Year as exponent"
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2000
+          ]
+        ]
+      }
+    },
+    {
+      "DOI": "10.1000/authors",
+      "title": [
+        "Many authors"
+      ],
+      "author": [
+        {
+          "given": "G0",
+          "family": "F0"
+        },
+        {
+          "given": "G1",
+          "family": "F1"
+        },
+        {
+          "given": "G2",
+          "family": "F2"
+        },
+        {
+          "given": "G3",
+          "family": "F3"
+        },
+        {
+          "given": "G4",
+          "family": "F4"
+        },
+        {
+          "given": "G5",
+          "family": "F5"
+        },
+        {
+          "given": "G6",
+          "family": "F6"
+        },
+        {
+          "given": "G7",
+          "family": "F7"
+        },
+        {
+          "given": "G8",
+          "family": "F8"
+        },
+        {
+          "given": "G9",
+          "family": "F9"
+        },
+        {
+          "given": "G10",
+          "family": "F10"
+        },
+        {
+          "given": "G11",
+          "family": "F11"
+        },
+        {
+          "given": "G12",
+          "family": "F12"
+        },
+        {
+          "given": "G13",
+          "family": "F13"
+        },
+        {
+          "given": "G14",
+          "family": "F14"
+        },
+        {
+          "given": "G15",
+          "family": "F15"
+        },
+        {
+          "given": "G16",
+          "family": "F16"
+        },
+        {
+          "given": "G17",
+          "family": "F17"
+        },
+        {
+          "given": "G18",
+          "family": "F18"
+        },
+        {
+          "given": "  <b>Twentieth</b> ",
+          "family": ""
+        },
+        {
+          "given": "Twenty-first",
+          "family": "Left out"
+        }
+      ]
+    },
+    {
+      "DOI": "10.1000/authors-2",
+      "title": [
+        "Odd authors"
+      ],
+      "author": [
+        null,
+        "text",
+        5,
+        {},
+        {
+          "given": 5,
+          "family": [
+            "x"
+          ]
+        },
+        {
+          "family": "Only family"
+        },
+        {
+          "given": "Only given"
+        },
+        {
+          "name": "  A   group  "
+        },
+        {
+          "given": "",
+          "family": "",
+          "name": ""
+        },
+        {
+          "given": "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+          "family": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+        }
+      ]
+    },
+    {
+      "DOI": "10.1000/long",
+      "title": [
+        "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long 😀😀😀"
+      ],
+      "container-title": [
+        "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc😀"
+      ],
+      "type": "ttttttttttttttttttttttttttttttttttttttt😀"
+    },
+    {
+      "DOI": "10.1000/where",
+      "title": [
+        "Where"
+      ],
+      "container-title": "Not a list"
+    },
+    {
+      "DOI": "10.1000/where-2",
+      "title": [
+        "Where"
+      ],
+      "container-title": [
+        [
+          "nested"
+        ]
+      ]
+    },
+    {
+      "DOI": "10.1000/entities",
+      "title": [
+        "&amp;lt;b&amp;gt; &amp;amp; < 3 > 2 <<a>> &#x27; &nbsp;"
+      ]
+    },
+    {
+      "DOI": "10.1000/only-tags",
+      "title": [
+        "<i></i>"
+      ]
+    },
+    {
+      "DOI": 10.1,
+      "title": [
+        "The identifier is a number"
+      ]
+    },
+    {
+      "DOI": "10.1000/ｆｕｌｌ　ｗｉｄｔｈ",
+      "title": [
+        "An ideographic space in the identifier"
+      ]
+    },
+    {
+      "DOI": "10.1000/<x>",
+      "title": [
+        "Marks in the identifier"
+      ]
+    }
+  ],
+  "found": [
+    {
+      "title": "Card payments & the cost of settlement",
+      "authors": [
+        "Ana Lima",
+        "Bia C. Reis",
+        "The Payments Group"
+      ],
+      "year": 2021,
+      "where": "Journal of Payments",
+      "doi": "10.1000/Example.42",
+      "url": "https://doi.org/10.1000/Example.42",
+      "kind": "journal-article"
+    },
+    {
+      "title": "Only a title and(http://evil.test) a mark",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/b",
+      "url": "https://doi.org/10.1000/b",
+      "kind": ""
+    },
+    {
+      "title": "A title with lines b \"quoted\" 'single' code ab cd unclosed",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.12345/ü[x]^{y}%25#?a=1&b;c,d",
+      "url": "https://doi.org/10.12345/%C3%BC%5Bx%5D%5E%7By%7D%2525#?a=1&b;c,d",
+      "kind": ""
+    },
+    {
+      "title": "Year as text",
+      "authors": [],
+      "year": 1999,
+      "where": "",
+      "doi": "10.1000/years-1",
+      "url": "https://doi.org/10.1000/years-1",
+      "kind": ""
+    },
+    {
+      "title": "Year with a fraction",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-2",
+      "url": "https://doi.org/10.1000/years-2",
+      "kind": ""
+    },
+    {
+      "title": "Year zero",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-3",
+      "url": "https://doi.org/10.1000/years-3",
+      "kind": ""
+    },
+    {
+      "title": "Year 3000",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-4",
+      "url": "https://doi.org/10.1000/years-4",
+      "kind": ""
+    },
+    {
+      "title": "Year 2999",
+      "authors": [],
+      "year": 2999,
+      "where": "",
+      "doi": "10.1000/years-5",
+      "url": "https://doi.org/10.1000/years-5",
+      "kind": ""
+    },
+    {
+      "title": "Year null",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-6",
+      "url": "https://doi.org/10.1000/years-6",
+      "kind": ""
+    },
+    {
+      "title": "Year true",
+      "authors": [],
+      "year": 1,
+      "where": "",
+      "doi": "10.1000/years-7",
+      "url": "https://doi.org/10.1000/years-7",
+      "kind": ""
+    },
+    {
+      "title": "Year in a list",
+      "authors": [],
+      "year": 2001,
+      "where": "",
+      "doi": "10.1000/years-8",
+      "url": "https://doi.org/10.1000/years-8",
+      "kind": ""
+    },
+    {
+      "title": "Parts that are not a list",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-9",
+      "url": "https://doi.org/10.1000/years-9",
+      "kind": ""
+    },
+    {
+      "title": "Issued that is a text",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-10",
+      "url": "https://doi.org/10.1000/years-10",
+      "kind": ""
+    },
+    {
+      "title": "Issued that is null",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-11",
+      "url": "https://doi.org/10.1000/years-11",
+      "kind": ""
+    },
+    {
+      "title": "Year as spaced text",
+      "authors": [],
+      "year": 2005,
+      "where": "",
+      "doi": "10.1000/years-12",
+      "url": "https://doi.org/10.1000/years-12",
+      "kind": ""
+    },
+    {
+      "title": "Year as hexadecimal text",
+      "authors": [],
+      "year": 2001,
+      "where": "",
+      "doi": "10.1000/years-13",
+      "url": "https://doi.org/10.1000/years-13",
+      "kind": ""
+    },
+    {
+      "title": "Year as empty text",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-14",
+      "url": "https://doi.org/10.1000/years-14",
+      "kind": ""
+    },
+    {
+      "title": "Year negative",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/years-15",
+      "url": "https://doi.org/10.1000/years-15",
+      "kind": ""
+    },
+    {
+      "title": "Year as exponent",
+      "authors": [],
+      "year": 2000,
+      "where": "",
+      "doi": "10.1000/years-16",
+      "url": "https://doi.org/10.1000/years-16",
+      "kind": ""
+    },
+    {
+      "title": "Many authors",
+      "authors": [
+        "G0 F0",
+        "G1 F1",
+        "G2 F2",
+        "G3 F3",
+        "G4 F4",
+        "G5 F5",
+        "G6 F6",
+        "G7 F7",
+        "G8 F8",
+        "G9 F9",
+        "G10 F10",
+        "G11 F11",
+        "G12 F12",
+        "G13 F13",
+        "G14 F14",
+        "G15 F15",
+        "G16 F16",
+        "G17 F17",
+        "G18 F18",
+        "Twentieth"
+      ],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/authors",
+      "url": "https://doi.org/10.1000/authors",
+      "kind": ""
+    },
+    {
+      "title": "Odd authors",
+      "authors": [
+        "Only family",
+        "Only given",
+        "A group",
+        "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+      ],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/authors-2",
+      "url": "https://doi.org/10.1000/authors-2",
+      "kind": ""
+    },
+    {
+      "title": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ",
+      "authors": [],
+      "year": null,
+      "where": "ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc�",
+      "doi": "10.1000/long",
+      "url": "https://doi.org/10.1000/long",
+      "kind": "ttttttttttttttttttttttttttttttttttttttt�"
+    },
+    {
+      "title": "Where",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/where",
+      "url": "https://doi.org/10.1000/where",
+      "kind": ""
+    },
+    {
+      "title": "Where",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/where-2",
+      "url": "https://doi.org/10.1000/where-2",
+      "kind": ""
+    },
+    {
+      "title": "b &amp; 2 &#x27; &nbsp;",
+      "authors": [],
+      "year": null,
+      "where": "",
+      "doi": "10.1000/entities",
+      "url": "https://doi.org/10.1000/entities",
+      "kind": ""
+    }
+  ],
+  "asked": [
+    {
+      "words": "  card settlement   cost ",
+      "most": null,
+      "url": "https://api.crossref.org/works?query.bibliographic=card+settlement+cost&rows=5&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "   ",
+      "most": null,
+      "url": null
+    },
+    {
+      "words": "a",
+      "most": 0,
+      "url": "https://api.crossref.org/works?query.bibliographic=a&rows=1&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "a",
+      "most": 1,
+      "url": "https://api.crossref.org/works?query.bibliographic=a&rows=1&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "a",
+      "most": 20,
+      "url": "https://api.crossref.org/works?query.bibliographic=a&rows=20&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "a",
+      "most": 21,
+      "url": "https://api.crossref.org/works?query.bibliographic=a&rows=20&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "a",
+      "most": 7,
+      "url": "https://api.crossref.org/works?query.bibliographic=a&rows=7&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "ação & reação = 100% + more?",
+      "most": 5,
+      "url": "https://api.crossref.org/works?query.bibliographic=a%C3%A7%C3%A3o+%26+rea%C3%A7%C3%A3o+%3D+100%25+%2B+more%3F&rows=5&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+      "most": 5,
+      "url": "https://api.crossref.org/works?query.bibliographic=word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word+word&rows=5&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "most": 5,
+      "url": "https://api.crossref.org/works?query.bibliographic=%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80&rows=5&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx y z",
+      "most": 5,
+      "url": "https://api.crossref.org/works?query.bibliographic=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx&rows=5&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": "x😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "most": 5,
+      "url": "https://api.crossref.org/works?query.bibliographic=x%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%F0%9F%98%80%EF%BF%BD&rows=5&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    },
+    {
+      "words": " ﻿a b ",
+      "most": 5,
+      "url": "https://api.crossref.org/works?query.bibliographic=a+b&rows=5&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Ctype"
+    }
+  ],
+  "refused": [
+    {
+      "status": 200,
+      "body": "<html>",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 200,
+      "body": "null",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 200,
+      "body": "5",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{}",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"message\":null}",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"message\":\"x\"}",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"message\":{\"items\":{}}}",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"message\":{\"items\":\"x\"}}",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"message\":[]}",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    },
+    {
+      "status": 503,
+      "body": "{\"message\":{\"items\":[]}}",
+      "result": {
+        "status": 502,
+        "message": "Crossref did not answer (503). Try again in a while."
+      }
+    },
+    {
+      "status": 404,
+      "body": "",
+      "result": {
+        "status": 502,
+        "message": "Crossref did not answer (404). Try again in a while."
+      }
+    },
+    {
+      "status": 301,
+      "body": "",
+      "result": {
+        "status": 502,
+        "message": "Crossref did not answer (301). Try again in a while."
+      }
+    },
+    {
+      "status": 200,
+      "body": "﻿{\"message\":{\"items\":[]}}",
+      "result": {
+        "works": []
+      }
+    },
+    {
+      "status": 204,
+      "body": "",
+      "result": {
+        "status": 502,
+        "message": "Crossref answered something that is not a list of works."
+      }
+    }
+  ]
+}
