@@ -75,7 +75,9 @@ claude --plugin-dir agent-kit
 
 ## Work on it
 
-`pnpm check` runs the types, the tests and the build. [The architecture](docs/architecture.md) says where things are, [how the wiki looks](docs/design.md) gives the rules of the screens, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
+`pnpm check` runs the types, the tests and the build, and then the checks of the Rust crates. [The architecture](docs/architecture.md) says where things are, [how the wiki looks](docs/design.md) gives the rules of the screens, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
+
+The server is being written again in Rust, in `crates/`. The Node server in `apps/server` still runs the wiki, and everything above describes it. For the Rust checks, `pnpm check` needs Rust 1.100, which `rustup` installs from `rust-toolchain.toml`, [`cargo-deny`](https://github.com/EmbarkStudios/cargo-deny), and Docker, where it starts a PostgreSQL for the tests, or a PostgreSQL of your own in `TEST_DATABASE_URL`. [The server in Rust](docs/server-in-rust.md) says what is built and how the rest is ported.
 
 ## License
 
