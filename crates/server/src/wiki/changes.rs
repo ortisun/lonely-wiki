@@ -915,9 +915,11 @@ impl Wiki {
     /// itself for a `.mmd`, and of each diagram that `mermaidOf` of `markdown` finds in a page.
     /// Nothing for a diagram that draws, and for another kind of document.
     ///
-    /// The two modules are not built, so today this finds no diagram to check, and a diagram
-    /// that cannot be drawn is saved as the Node server saves it without a browser. When they
-    /// are, this is the one place that calls them.
+    /// The two modules are not built, so today this finds no diagram to check: a `.mmd` that
+    /// cannot be drawn is saved, where the Node server refuses it, and a page with such a
+    /// diagram is saved without the warning (`docs/server-in-rust.md`, "Where the two servers
+    /// differ today"). When the modules are built, this is the one place that calls them: the
+    /// problem of the content for [`Kind::Mermaid`], and of each diagram of a [`Kind::Page`].
     async fn mermaid_problems(&self, _kind: Kind, _content: &str) -> Vec<String> {
         Vec::new()
     }
