@@ -362,6 +362,18 @@ export default async function wiki({ ask, base, ownerToken }) {
   await ask("GET", "/api/changes", owner);
   await graph(owner);
 
+  // Following one document by its path: as it is written, without its `.md`, in another case,
+  // by a path it had before, inside a closed folder, and where there is no document.
+  for (const path of ["Home.md", "Home", "home.md", "Pay.md", "staff/Pay.md", "staff/By someone.md", "rules/Fees 2026.pdf", "café.md", "nowhere.md", "", "../x.md"]) {
+    await each("POST", "/api/follow", { path, on: true });
+  }
+  await each("GET", "/api/following");
+  await each("POST", "/api/follow", { path: "Home.md", on: false });
+  await ask("POST", "/api/follow", { ...eva, body: { path: "Home.md", folder: "concepts", on: true } });
+  // A body that starts with a byte order mark is read as if it had none.
+  await ask("POST", "/api/follow", { ...eva, raw: '\ufeff{"folder":"marked","on":true}' });
+  await ask("POST", "/api/follow", { ...eva, raw: '\ufeff\ufeff{"folder":"marked twice","on":true}' });
+
   // What each person was told of all of the above.
   await each("GET", "/api/notices");
   await each("GET", "/api/following");

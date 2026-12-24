@@ -335,7 +335,9 @@ impl Input {
     /// # Errors
     /// 400 `The request is not JSON.` when it is not.
     pub fn json(&self) -> Result<Value> {
-        serde_json::from_slice(&self.0).map_err(|_| Error::NotJson)
+        // Hono reads the body as text first, which drops a byte order mark at its start.
+        let bytes = self.0.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&self.0);
+        serde_json::from_slice(bytes).map_err(|_| Error::NotJson)
     }
 
     /// The body, checked by a schema and read into a type: `schema.parse(await c.req.json())`.
@@ -499,6 +501,9 @@ mod tests {
         let schema = object([("code", string().max(100))]);
         assert_eq!(Input::of(r#"{"code":"123456"}"#).read::<Code>(&schema).unwrap(), Code { code: "123456".to_owned() });
         assert_eq!(Input::of("").read::<Code>(&schema).unwrap_err().body(), json!({ "error": "The request is not JSON." }));
+        // A byte order mark at the start is dropped, as Hono drops it. Only one.
+        assert_eq!(Input::of("\u{feff}{\"code\":\"1\"}").read::<Code>(&schema).unwrap(), Code { code: "1".to_owned() });
+        assert_eq!(Input::of("\u{feff}\u{feff}{\"code\":\"1\"}").read::<Code>(&schema).unwrap_err().status(), 400);
         assert_eq!(
             Input::of("{}").read::<Code>(&schema).unwrap_err().body(),
             json!({ "error": "The request is not valid: Invalid input: expected string, received undefined" })

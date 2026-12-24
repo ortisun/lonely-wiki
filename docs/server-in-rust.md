@@ -65,7 +65,6 @@ The two central modules, built on all of the above.
 `wiki` calls `events::changed` and `events::published` where the TypeScript calls `onChange` and `onPublished`, so a change tells the notices, the email, the webhooks, the mirror and the search by meaning. A new comment will call `events::commented` when `comments` exists. Two things wait inside what is built:
 
 *   **A Mermaid diagram is not checked.** `wiki.ts` asks `mermaid.ts` whether a `.mmd` document and each diagram of a page can be drawn. `markdown` and `mermaid` are not ported, so `Wiki::mermaid_problems` in `wiki/changes.rs` finds no diagram to check, and says so in its comment. A diagram that Mermaid refuses is saved by the Rust server. When the two modules exist, that one function calls them, and nothing else of `wiki` changes.
-*   **`POST /api/follow` takes a folder.** With the path of a document it answers 500, as before: the address is in `notices.rs`, and it now needs two lines there, which ask the view of who asks for the document.
 
 Every other module has its file already, with a comment that names the TypeScript file, the addresses it owns, what it needs and its tests. Its `routes()` returns no address. [The modules](#the-modules) lists them.
 
@@ -265,7 +264,7 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | `meaning.ts` | `meaning.rs` | `tests/meaning.rs`: `meaning.test.ts`, `GET /api/close`, and what the Node server asks, keeps and finds |
 | `oidc.ts` | `oidc.rs` | `tests/oidc.rs`: `oidc.test.ts`, and the tokens that `jose` judged |
 | What the five ask other servers with | `fetch.rs` | Beside the code |
-| `notices.ts`, without following a document by its path | `notices.rs` | `tests/notices.rs`: the six of "following" in `notices.test.ts` and the following of `accounts.test.ts`, 225 paths, and twelve stories that the Node code lived |
+| `notices.ts` | `notices.rs` | `tests/notices.rs`: the six of "following" in `notices.test.ts` and the following of `accounts.test.ts`, 225 paths, and twelve stories that the Node code lived |
 | `mail.ts` | `mail.rs` | `tests/mail.rs`, and beside the code: the five of "mail" in `notices.test.ts`, the email of `accounts.test.ts` and of `second-factor.test.ts`, 369 messages written by the Node code, and messages that leave to a server of email inside the test |
 | `wiki.ts`, without the check of a Mermaid diagram | `wiki/mod.rs`, `wiki/changes.rs` | `tests/wiki.rs`: `wiki.test.ts`, the example and the guides of `http.test.ts`, and a test for each refusal and each statement that the TypeScript tests leave out |
 | `view.ts`, and the addresses that need only `wiki` and a view | `view.rs` | `tests/view.rs`: `view.test.ts`, and each address. `tests/groups.rs`: the rules of folders of `groups.test.ts` with the documents. `tests/accounts.rs`: what a visitor reads |
@@ -338,7 +337,7 @@ The tests of the TypeScript files that the built modules touch, and where each o
 
 | Test | Waits for |
 |---|---|
-| "follows, lists the notices, and counts them for the sidebar": following `concepts/Clearing.md` by its path at `POST /api/follow`, what `/api/document` says of who follows, and the count in `/api/me` | the two lines of `notices.rs`, `shell` |
+| "follows, lists the notices, and counts them for the sidebar": what `/api/document` says of who follows, and the count in `/api/me` | `shell` |
 | "says that it sends no email ...": what `/api/sign-in` says | `shell` |
 | "sends the address of a new person, and one for who forgot the password": `sends_mail` in `/api/me` | `shell` |
 | "reads what is published now, outside the closed folders, and only that": `/api/document`, `/api/comments`, `/api/upkeep` and `/api/preview` as addresses, and `POST /mcp` | `shell`, `comments`, `markdown`, `mcp` |
@@ -465,13 +464,11 @@ The email and the notices add these. The first is about a secret.
 *   **The limits of time.** `nodemailer` waits 2 minutes to connect, 30 seconds for the greeting, and 10 minutes of silence at any moment after that. The Rust server waits 2 minutes and a half until the server was greeted, and 10 minutes for all the rest together.
 *   **What the server of email sees.** The same sender, the same person, and the same headers in the same order. The `Message-ID` has the same form and other letters. The Rust server says `QUIT` before it hangs up, and Node hangs up. The text is the same when it is read, and how it travels (7bit, quoted-printable or base64, and where a long subject is cut) may differ for a text outside ASCII: `pnpm compare mail` compares the text as it is read, in English and in Portuguese.
 *   **An email that is not ASCII, or that `lettre` does not take as an address.** The message fails in the Rust server with a sentence that says so. `nodemailer` writes the domain in Punycode and tries. This was read, not run.
-*   **`POST /api/follow` with the path of a document** answers 500 in the Rust server. With a folder it answers as the Node server does. `view` exists now, and the address is in `notices.rs`, which waits for its two lines.
 *   **Not compared:** a notice that a comment writes, since `comments` is not built. The notices that changes write are compared: `pnpm compare wiki` has people who follow the wiki, a folder and a closed folder from its first request, and asks what each was told at the end. `pnpm compare stories` asks for a page that the file itself put in the folder of data of both servers, and `pnpm compare story` for pages that each server builds.
 
 The documents add these.
 
 *   **A Mermaid diagram is not checked.** The Node server refuses a `.mmd` document that Mermaid cannot draw, with the line and the column, and warns of a diagram of a page that it cannot draw. The Rust server saves both without a word, until `markdown` and `mermaid` are ported ([what is built](#what-is-built)). Found by `pnpm compare wiki`, with a page that was moved to a path that ends in `.mmd`: 422 in Node, 200 in Rust. The request files hold only diagrams that draw.
-*   **A body that starts with a byte order mark.** The Node server reads it as JSON, and the Rust server answers 400, "The request is not JSON.". Found by `pnpm compare wiki`. It is the reader of bodies of the foundation, `input.rs`, and every address has it.
 *   **The order of the links of `GET /api/graph`.** The statement names none, so PostgreSQL gives the links in the order of its own pages. Two databases with the same documents gave two orders, in one run of `pnpm compare wiki` of the three that compared the graph as it came. One server may do the same from one day to another, which was not seen. The request files compare the graph with its links in order. The Node server has the same statement.
 *   **The warnings of a change that stops more than one story of one drawing.** The Node server checks the stories side by side and adds each warning when its story ends, so their order is the order in which the builds ended. The Rust server builds them side by side too and adds the warnings in the order of the stories. Read in the code, not run: it needs two stories that draw one document and a change that stops both.
 *   **A list of changes with a change that has no edit.** `wiki.ts` would fail on it, and the Rust server shows no path for it. No address writes such a change, so neither was run.

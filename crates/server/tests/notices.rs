@@ -11,8 +11,7 @@
 //! test here puts the same rows in the database, tells the Rust the same, and compares each
 //! answer, with its keys in their order.
 //!
-//! What waits: following a document by its path, which is two lines of `notices.rs` now
-//! that `view` exists, and what `/api/document` and `/api/me` say of it.
+//! What waits: what `/api/document` and `/api/me` say of who follows.
 //! `docs/server-in-rust.md` lists them.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
@@ -193,8 +192,8 @@ async fn refuses_a_visitor_an_agent_and_a_document_that_the_person_does_not_read
 async fn follows_lists_the_notices_and_counts_them_for_the_sidebar() {
     // "follows, lists the notices, and counts them for the sidebar" of `accounts.test.ts`, as
     // far as the addresses answer. The changes go through `wiki`, the count is asked of the
-    // module in the place of `/api/me`, and following `concepts/Clearing.md` by its path,
-    // with what `/api/document` says of it, waits.
+    // module in the place of `/api/me`, and what `/api/document` says of who follows is asked
+    // of the module too, until `shell` is ported.
     let kit = Kit::new().await;
     let owner_token = kit.owner_token().await;
     let owner = kit.enter(json!({ "token": owner_token })).await.cookie();
@@ -234,7 +233,11 @@ async fn follows_lists_the_notices_and_counts_them_for_the_sidebar() {
     assert_eq!((read.status, read.text().as_str()), (200, "{}"));
     assert_eq!(notices.unread(&person, &[]).await.unwrap(), 0);
     assert_eq!(kit.ask("GET", "/api/following", &bia, None).await.text(), r#"{"documents":[],"folders":["concepts/"]}"#);
-    notices.follow(&person, &What::Document(clearing.id)).await.unwrap();
+    let followed = kit.ask("POST", "/api/follow", &bia, Some(json!({ "path": "concepts/Clearing.md", "on": true }))).await;
+    assert_eq!((followed.status, followed.text().as_str()), (200, "{}"));
+    // A page is found without its `.md`, and where there is no document nothing is followed.
+    assert_eq!(kit.ask("POST", "/api/follow", &bia, Some(json!({ "path": "concepts/Clearing", "on": true }))).await.status, 200);
+    assert_eq!(kit.ask("POST", "/api/follow", &bia, Some(json!({ "path": "concepts/Nothing.md", "on": true }))).await.status, 404);
     kit.ask("POST", "/api/follow", &bia, Some(json!({ "folder": "concepts", "on": false }))).await;
     assert_eq!(notices.follows(&person, clearing.id, &clearing.path).await.unwrap(), Follows { document: true, folder: None });
     assert_eq!(
@@ -273,10 +276,10 @@ async fn the_addresses_refuse_what_the_typescript_refuses() {
         assert_eq!(kit.ask("POST", "/api/notices/read", &owner, Some(body.clone())).await.status, 400, "{body}");
     }
     assert_eq!(kit.ask("POST", "/api/notices/read", &owner, Some(json!({ "ids": [] }))).await.status, 200);
-    // Following one document by its path asks the view of who asks for the document. The
-    // address does not ask it yet, so it says that the server failed, and follows nothing.
-    let waits = kit.ask("POST", "/api/follow", &owner, Some(json!({ "path": "Home.md", "on": true }))).await;
-    assert_eq!((waits.status, waits.error().as_str()), (500, "The wiki failed to answer. The error is in its log."));
+    // Following one document by its path asks the view of who asks for the document, and
+    // this wiki has none there.
+    let absent = kit.ask("POST", "/api/follow", &owner, Some(json!({ "path": "Home.md", "on": true }))).await;
+    assert_eq!(absent.status, 404);
 }
 
 // ---------------------------------------------------------------------------------------------
