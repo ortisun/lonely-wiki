@@ -1,0 +1,259 @@
+//! What the installation says, read from the environment once. Ports
+//! `apps/server/src/config.ts`: the same variables, with the same meaning. The one difference
+//! is `DATABASE_URL`, which the Rust server always needs, since it has no PGlite.
+
+use std::path::PathBuf;
+
+use crate::principals::Role;
+
+/// An identity provider for people to sign in with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Oidc {
+    /// `OIDC_ISSUER`.
+    pub issuer: String,
+    /// `OIDC_CLIENT_ID`.
+    pub client_id: String,
+    /// `OIDC_CLIENT_SECRET`.
+    pub client_secret: Option<String>,
+    /// `OIDC_ROLE`: the role of someone that the provider names and the owner did not, when it
+    /// is `reader`, `proposer` or `editor`.
+    pub role: Option<Role>,
+    /// `OIDC_TRUST_EMAIL=1`.
+    pub trust_email: bool,
+    /// The address of the wiki, where the provider sends the person back.
+    pub wiki: String,
+}
+
+/// The model for the search by meaning.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Embeddings {
+    /// `EMBEDDINGS_URL`.
+    pub url: String,
+    /// `EMBEDDINGS_MODEL`.
+    pub model: String,
+    /// `EMBEDDINGS_KEY`.
+    pub key: Option<String>,
+}
+
+/// The server that sends the email of the wiki.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mail {
+    /// `SMTP_URL`, such as `smtps://user:password@mail.example.com`.
+    pub url: String,
+    /// `MAIL_FROM`: who the messages come from.
+    pub from: String,
+    /// `MAIL_WAIT_MINUTES`, in milliseconds: a notice waits for others, so that ten saves are
+    /// one message. Five minutes when it is not set.
+    pub wait: u64,
+}
+
+/// A bucket for the bytes of images and files, of S3 or of a service that speaks its language.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Files {
+    /// `FILES_URL`: the address that reaches the bucket.
+    pub url: String,
+    /// `FILES_REGION`, or `auto`.
+    pub region: String,
+    /// `FILES_KEY_ID`.
+    pub key_id: String,
+    /// `FILES_SECRET`.
+    pub secret: String,
+}
+
+/// Everything the installation says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Config {
+    /// `PORT`, or 4780.
+    pub port: u16,
+    /// `HOST`, or `127.0.0.1`: only this machine, unless the installation says otherwise.
+    pub host: String,
+    /// `WIKI_URL` without a `/` at its end, or `http://<host>:<port>`: the address of the wiki
+    /// as a browser opens it.
+    pub address: String,
+    /// The identity provider, when `OIDC_ISSUER` and `OIDC_CLIENT_ID` are both set.
+    pub oidc: Option<Oidc>,
+    /// `DATABASE_URL`. The server does not start without it.
+    pub database_url: Option<String>,
+    /// `WIKI_DATA`, or `data` in the folder that the server is started in.
+    pub data: PathBuf,
+    /// `LONELY_CHART_BIN`, or a command line of lonely-chart put beside the data, or the one
+    /// built in a sibling checkout.
+    pub lonely_chart: Option<PathBuf>,
+    /// `SOURCES=crossref`: whether a person who writes may ask Crossref for papers to cite.
+    pub sources: bool,
+    /// `WIKI_MIRROR`: a folder of its own, where each change becomes a commit of git.
+    pub mirror: Option<PathBuf>,
+    /// `WIKI_MIRROR_PUSH=1`: whether each commit also goes to the remote `origin` of that folder.
+    pub mirror_push: bool,
+    /// The model for the search by meaning, when `EMBEDDINGS_URL` and `EMBEDDINGS_MODEL` are set.
+    pub embeddings: Option<Embeddings>,
+    /// `DRAWIO_URL`: the address of the draw.io that this installation runs.
+    pub drawio: Option<String>,
+    /// The sender of email, when `SMTP_URL` and `MAIL_FROM` are both set.
+    pub mail: Option<Mail>,
+    /// The bucket, when `FILES_URL`, `FILES_KEY_ID` and `FILES_SECRET` are all set.
+    pub files: Option<Files>,
+    /// `POPULAR_HIGHLIGHTS`: how many people make a passage one that everyone sees underlined.
+    /// Never fewer than two, and three when it is not set.
+    pub popular: u32,
+    /// The built screens: `WIKI_WEB`, or `apps/web/dist` in the folder that the server is
+    /// started in.
+    pub web: PathBuf,
+    /// `WIKI_OWNER`: the name of the owner that the first run makes, or `owner`.
+    pub owner: String,
+}
+
+/// The folder that the server is started in, which is the root of the repository when it is
+/// started as the Node server is, with `pnpm`. The Node server finds the root three folders
+/// above its own file. A program that was compiled has no such file beside it, and the folder
+/// where it was built means nothing on the machine that runs it.
+fn root() -> PathBuf {
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+/// `Number(text)` of JavaScript for what an installation writes: a number, or nothing.
+fn number(text: &str) -> Option<f64> {
+    let text = text.trim();
+    if text.is_empty() { Some(0.0) } else { text.parse::<f64>().ok().filter(|value| !value.is_nan()) }
+}
+
+impl Config {
+    /// Reads the environment of the process.
+    #[must_use]
+    pub fn from_env() -> Self {
+        Self::read(|name| std::env::var(name).ok())
+    }
+
+    /// Reads what `get` answers for each variable. A test gives its own.
+    ///
+    /// ```
+    /// use lonely_wiki_server::config::Config;
+    /// let config = Config::read(|name| (name == "WIKI_URL").then(|| "https://wiki.example.com/".to_owned()));
+    /// assert_eq!(config.address, "https://wiki.example.com");
+    /// assert_eq!((config.port, config.host.as_str(), config.popular), (4780, "127.0.0.1", 3));
+    /// ```
+    #[must_use]
+    pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
+        // An empty variable is not set, where the TypeScript tests whether it is true.
+        let set = |name: &str| get(name).filter(|value| !value.is_empty());
+        let root = root();
+        let data = get("WIKI_DATA").map_or_else(|| root.join("data"), PathBuf::from);
+        let found = [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")]
+            .into_iter()
+            .find(|file| file.exists());
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let port = get("PORT").map_or(4780, |port| number(&port).map_or(0, |port| port as u16));
+        let host = get("HOST").unwrap_or_else(|| "127.0.0.1".to_owned());
+        let address = set("WIKI_URL").unwrap_or_else(|| format!("http://{host}:{port}")).trim_end_matches('/').to_owned();
+        let oidc = match (set("OIDC_ISSUER"), set("OIDC_CLIENT_ID")) {
+            (Some(issuer), Some(client_id)) => Some(Oidc {
+                issuer,
+                client_id,
+                client_secret: get("OIDC_CLIENT_SECRET"),
+                role: get("OIDC_ROLE").and_then(|role| role.parse::<Role>().ok()).filter(|role| *role != Role::Owner),
+                trust_email: get("OIDC_TRUST_EMAIL").as_deref() == Some("1"),
+                wiki: address.clone(),
+            }),
+            _ => None,
+        };
+        let embeddings = match (set("EMBEDDINGS_URL"), set("EMBEDDINGS_MODEL")) {
+            (Some(url), Some(model)) => Some(Embeddings { url, model, key: get("EMBEDDINGS_KEY") }),
+            _ => None,
+        };
+        let mail = match (set("SMTP_URL"), set("MAIL_FROM")) {
+            (Some(url), Some(from)) => {
+                let minutes = get("MAIL_WAIT_MINUTES").map_or(Some(5.0), |minutes| number(&minutes)).unwrap_or(0.0).max(0.0);
+                #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+                let wait = (minutes * 60_000.0) as u64;
+                Some(Mail { url, from, wait })
+            }
+            _ => None,
+        };
+        let files = match (set("FILES_URL"), set("FILES_KEY_ID"), set("FILES_SECRET")) {
+            (Some(url), Some(key_id), Some(secret)) => {
+                Some(Files { url, region: set("FILES_REGION").unwrap_or_else(|| "auto".to_owned()), key_id, secret })
+            }
+            _ => None,
+        };
+        let popular = get("POPULAR_HIGHLIGHTS").and_then(|popular| number(&popular)).map_or(0.0, f64::floor);
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let popular = if popular == 0.0 { 3 } else { popular.max(2.0).min(f64::from(u32::MAX)) as u32 };
+        Self {
+            port,
+            host,
+            address,
+            oidc,
+            database_url: get("DATABASE_URL"),
+            lonely_chart: get("LONELY_CHART_BIN").map(PathBuf::from).or(found),
+            sources: get("SOURCES").as_deref() == Some("crossref"),
+            mirror: get("WIKI_MIRROR").map(PathBuf::from),
+            mirror_push: get("WIKI_MIRROR_PUSH").as_deref() == Some("1"),
+            embeddings,
+            drawio: get("DRAWIO_URL"),
+            mail,
+            files,
+            popular,
+            web: get("WIKI_WEB").map_or_else(|| root.join("apps/web/dist"), PathBuf::from),
+            owner: get("WIKI_OWNER").unwrap_or_else(|| "owner".to_owned()),
+            data,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(pairs: &[(&str, &str)]) -> Config {
+        Config::read(|name| pairs.iter().find(|(one, _)| *one == name).map(|(_, value)| (*value).to_owned()))
+    }
+
+    #[test]
+    fn reads_the_defaults_of_the_node_server() {
+        let config = config(&[]);
+        assert_eq!((config.port, config.host.as_str(), config.address.as_str()), (4780, "127.0.0.1", "http://127.0.0.1:4780"));
+        assert_eq!((config.oidc, config.mail, config.files, config.embeddings), (None, None, None, None));
+        assert_eq!((config.sources, config.mirror_push, config.popular, config.owner.as_str()), (false, false, 3, "owner"));
+        assert!(config.web.ends_with("apps/web/dist"));
+        assert!(config.data.ends_with("data"));
+    }
+
+    #[test]
+    fn reads_each_service_only_when_all_its_variables_are_set() {
+        let one = config(&[
+            ("OIDC_ISSUER", "https://id.test"),
+            ("SMTP_URL", "smtp://x"),
+            ("FILES_URL", "https://s3.test"),
+            ("EMBEDDINGS_URL", "https://e.test"),
+        ]);
+        assert_eq!((one.oidc, one.mail, one.files, one.embeddings), (None, None, None, None));
+        let all = config(&[
+            ("PORT", "4790"),
+            ("HOST", "0.0.0.0"),
+            ("OIDC_ISSUER", "https://id.test"),
+            ("OIDC_CLIENT_ID", "wiki"),
+            ("OIDC_ROLE", "owner"),
+            ("OIDC_TRUST_EMAIL", "1"),
+            ("SMTP_URL", "smtp://x"),
+            ("MAIL_FROM", "wiki@x.test"),
+            ("MAIL_WAIT_MINUTES", "0.5"),
+            ("FILES_URL", "https://s3.test"),
+            ("FILES_KEY_ID", "k"),
+            ("FILES_SECRET", "s"),
+            ("POPULAR_HIGHLIGHTS", "1"),
+            ("SOURCES", "crossref"),
+        ]);
+        assert_eq!(all.address, "http://0.0.0.0:4790");
+        let oidc = all.oidc.expect("the provider is read");
+        assert_eq!((oidc.role, oidc.trust_email, oidc.wiki.as_str()), (None, true, "http://0.0.0.0:4790"));
+        assert_eq!(all.mail.expect("the mail is read").wait, 30_000);
+        assert_eq!(all.files.expect("the bucket is read").region, "auto");
+        assert_eq!((all.popular, all.sources), (2, true));
+        assert_eq!(
+            config(&[("OIDC_ISSUER", "i"), ("OIDC_CLIENT_ID", "c"), ("OIDC_ROLE", "editor")]).oidc.and_then(|oidc| oidc.role),
+            Some(Role::Editor)
+        );
+        assert_eq!(config(&[("POPULAR_HIGHLIGHTS", "5.9")]).popular, 5);
+        assert_eq!(config(&[("POPULAR_HIGHLIGHTS", "many")]).popular, 3);
+    }
+}
