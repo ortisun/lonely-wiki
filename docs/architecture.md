@@ -20,6 +20,7 @@ flowchart LR
 | `apps/server/src/principals.ts`, `passwords.ts` | Who has access and how each one proves it: tokens, passwords, sessions and the brake on guessing ([who someone is](#who-someone-is)) |
 | `apps/server/src/second-factor.ts` | The codes of an authenticator app, the address that gives it the key, and the recovery codes ([the second factor](#the-second-factor)) |
 | `packages/core/src/passages.ts`, `apps/server/src/highlights.ts`, `mentions.ts` | A passage of a page and where it is found, the highlights of each person and what many people highlighted, and the people that a comment names ([a passage of a page](#a-passage-of-a-page)) |
+| `apps/server/src/together.ts` | The sessions in which several people write one text, and the save of that text ([several people in one text](#several-people-in-one-text)) |
 | `apps/server/src/reads.ts` | How many times each document was opened on each day ([what is counted](#what-is-counted)) |
 | `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
 | `apps/server/src/public.ts` | What a public wiki sends to a reader without scripts: the page inside the shell of the screens, `robots.txt`, the sitemap and the feed ([what a reader without scripts gets](#what-a-reader-without-scripts-gets)) |
@@ -365,6 +366,39 @@ The screen of a document tells the server that it was opened (`POST /api/read`),
 
 The day by which a page is read again is the key `review` of its front matter (`packages/core/src/review.ts`). `wiki.ts` keeps it in `documents.review_on` when it saves the page, and refuses a value that is not a day of the calendar, so a typing mistake does not become a review that never comes. `upkeep` lists the pages whose day passed or comes within two weeks, and what nobody changed in a year and that no day covers. Both lists leave out the folders that the reader does not read. A document in `templates/` is in neither the list of what nobody changed nor the list of what nobody opened: a template is copied, not read.
 
+## Several people in one text
+
+Whoever opens the editor of a page, a Mermaid diagram or a story that exists enters the session of that document (`together.ts`). The text of a session is a Yjs document that the server and every browser in it hold, and that the connections keep the same ([decision record 10](decisions/0010-people-write-one-text-through-yjs.md)).
+
+```mermaid
+sequenceDiagram
+  participant Eva as Eva's editor
+  participant Wiki as together.ts
+  participant Bia as Bia's editor
+  participant Db as The wiki (wiki.ts)
+  Eva->>Wiki: WebSocket /api/together?path=…
+  Wiki->>Db: read the document as Eva reads it
+  Wiki-->>Eva: hello (the base revision), then the text
+  Bia->>Wiki: WebSocket /api/together?path=…
+  Wiki-->>Bia: hello, then the text as it is now
+  Eva->>Wiki: an edit
+  Wiki-->>Bia: the same edit
+  Bia->>Wiki: POST /api/together/save (publish, the message)
+  Wiki->>Db: a change by Bia, with the text of the server and the base
+  Wiki-->>Eva: base (the new revision, by Bia)
+  Wiki-->>Bia: base
+```
+
+*   **A connection is checked as a request is, once more.** It is not a request of the API, so `admit` applies the rules itself: the session of a person (an agent proposes a change and enters no session), a role that writes, a document that this person reads through `View`, and an `Origin` that is the wiki itself, since a browser sends the cookie on a WebSocket from any site. Every minute the wiki asks again whether each person may still write the document, and closes the connection of whoever may not, so a folder closed meanwhile is closed here too.
+*   **A cursor carries the name of who signed in.** Each browser says where its cursor is and under which name. The server reads that name and closes a connection that gives another, or that speaks for the cursor of someone else.
+*   **A session is in memory.** It starts from the current revision when the first person arrives. It ends when the last one closes the editor or its tab, or a minute after the last connection dropped. Nothing of it is in the database. A session takes 20 connections, and one more writes alone.
+*   **Saving is a change of the wiki** (`POST /api/together/save`). The browser says which words it has (the state vector of its copy), the server waits for them, at most three seconds, and submits the text that it holds as a change by that person through `View.submit`, with the base of the session. So the rules of a change all hold: closed folders, folders that only some change, the role, the compiler of a story. After a publication the base of the session is the new revision, and everyone in it is told.
+*   **A version from outside is joined by `merge.ts`, as for a person alone.** When the wiki joins the two, the published text is not the text of the session. The server then writes the difference into the text of the session as an edit over the text that it saved, so the join lands in the right place whatever was written during the save.
+*   **Coming back never writes the page twice.** The start of a session is a Yjs document made from the revision alone, the same bytes each time (`seeded`). A browser that lost its connection returns with its copy, which started from those bytes, and Yjs sees the same start. A browser whose copy started from another revision is told that the session ended. It keeps its text and saves alone, with the base it had, and the wiki joins the versions.
+*   **Without a session the editor works as before.** When the connection does not open in four seconds, the person writes alone and saves through `POST /api/changes`.
+
+`test/together.test.ts` opens real connections to a real server for each of these rules.
+
 ## Two edits at the same time
 
 Every edit carries the revision its author read. When the document is at another one, `merge.ts` compares both versions with the one they started from, line by line:
@@ -507,6 +541,9 @@ Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a versi
 | XML with entities, and compressed draw.io pages that grow without end | Refused before parsing; 16 MiB at most |
 | Someone who guesses passwords | scrypt makes each try slow, and after ten wrong ones for an email it waits for the quarter of an hour to end. A wrong password and an unknown email get the same answer |
 | An address the owner named as a webhook | It gets no content of a document and nothing of a closed folder. The wiki follows no redirect from it and waits 10 seconds at most |
+| A page of another site that opens a connection to write a text | The browser sends the cookie on a WebSocket from any site, so the wiki reads `Origin` and refuses one that is not its own address |
+| A browser that writes under the name of another person | The server reads the name on each cursor and closes a connection whose name is not the one that signed in |
+| Someone whose access was taken away while writing | Every minute the wiki asks again whether each person in a session may write the document, and closes the connection of whoever may not. A save is checked as any change is |
 | Someone who learned a password | With a second factor, the password gives a ticket for the code and no session. No address of the API answers to the ticket except the one that takes the code |
 | Someone who guesses the six digits | Ten wrong codes for a person, then the tries wait for the quarter of an hour to end. A code passes once |
 | Someone who reads the email of a person | The address for a forgotten password asks for the code too, and changes nothing before it |

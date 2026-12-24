@@ -2,6 +2,7 @@
 // the owner to sign in, and forgets the password, the second factor and the sessions of before.
 // `--new-owner-address` does only that and ends, beside a wiki that runs on PostgreSQL.
 // `--example` runs a wiki apart, in `data/example`, filled with the documents of `examples/`.
+import type { Server } from "node:http";
 import { join } from "node:path";
 import { serve } from "@hono/node-server";
 
@@ -16,6 +17,7 @@ import { Oidc } from "./oidc.ts";
 import { Principals } from "./principals.ts";
 import { Stories } from "./stories.ts";
 import { Files, s3 } from "./store.ts";
+import { Together } from "./together.ts";
 import { Wiki } from "./wiki.ts";
 
 const example = process.argv.includes("--example");
@@ -40,7 +42,9 @@ const meaning = config.embeddings ? new Meaning(db, config.embeddings) : undefin
 const mail = config.mail ? new Mail(db, principals, { send: smtp(config.mail.url, config.mail.from), address: config.address, wait: config.mail.wait }) : undefined;
 const follow = () => { void mirror?.sync(); void meaning?.sync(); };
 wiki.onPublished = follow;
-const app = createApp({ wiki, principals, web: config.web, drawio: config.drawio, mirror, meaning, mail, address: config.address, popular: config.popular, oidc: config.oidc && new Oidc(principals, config.oidc) });
+// Several people write one text at once, over connections that the server keeps open.
+const together = new Together(wiki, principals);
+const app = createApp({ wiki, principals, together, web: config.web, drawio: config.drawio, mirror, meaning, mail, address: config.address, popular: config.popular, oidc: config.oidc && new Oidc(principals, config.oidc) });
 // A notice waits some minutes for others, so the email is looked at every minute.
 if (mail) setInterval(() => void mail.sync(), 60_000).unref();
 const token = await principals.ownerToken(process.argv.includes("--sign-in"));
@@ -57,6 +61,8 @@ const server = serve({ fetch: app.fetch, port: config.port, hostname: config.hos
   if (files.store) console.log(`Images and files are kept at ${files.store.name}.`);
 });
 
+together.attach(server as Server);
+
 server.on("error", (error: NodeJS.ErrnoException) => {
   if (error.code !== "EADDRINUSE") throw error;
   console.error(`Another program uses the port ${config.port}. Choose one with PORT, such as PORT=4790.`);
@@ -65,6 +71,7 @@ server.on("error", (error: NodeJS.ErrnoException) => {
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, () => {
+    together.close();
     server.close(() => void db.close().then(() => process.exit(0)));
     // An open connection would hold the close for ever.
     setTimeout(() => void db.close().finally(() => process.exit(0)), 2000).unref();

@@ -3,6 +3,7 @@
 A wiki where pages and diagrams are the same kind of thing: both have versions, both link to each other, and an agent can read and propose both.
 
 *   **Versions.** Every save is a change with an author and a message. A page shows who created it, who edited it last and how many revisions it has. Any revision can be read, compared and restored, a deleted one too.
+*   **Written together.** People who open the same page to edit write it at the same time: each one sees the words of the others as they are typed, with a cursor under each name. Saving is still a change with an author and a message.
 *   **Pages in Markdown.** Tables, code colored by its language, formulas between `$`, notes at the foot with `[^1]`, tasks with `- [ ]`, and diagrams drawn where they are written. HTML in a page is shown as text.
 *   **A visual editor.** A page is written as it reads: headings, lists, tasks, tables, formulas and pictures are drawn in the text while it is typed, and a toolbar gives bold, lists, links and tables to whoever knows no Markdown. **Markdown** shows the same text as it is saved, in the same editor.
 *   **Linked subjects.** `[[Page]]` links, links back, relations with a name such as `depends-on`, and a graph. A shape inside a diagram links to a page as a word does.

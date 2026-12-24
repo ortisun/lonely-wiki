@@ -21,14 +21,15 @@ import type { Meaning } from "./meaning.ts";
 import type { Mirror } from "./mirror.ts";
 import { Notices } from "./notices.ts";
 import type { Oidc } from "./oidc.ts";
-import { type Principal, type Principals, ROLES, VISITOR, atLeast, requireRole } from "./principals.ts";
+import { type Principal, type Principals, ROLES, SESSION_COOKIE, VISITOR, atLeast, requireRole } from "./principals.ts";
 import { Public, languageOf } from "./public.ts";
 import { Settings } from "./settings.ts";
+import type { Together } from "./together.ts";
 import { View } from "./view.ts";
 import { EVENTS, Webhooks } from "./webhooks.ts";
 import { type EditInput, type Wiki, mayPublish } from "./wiki.ts";
 
-const COOKIE = "lonely_wiki";
+const COOKIE = SESSION_COOKIE;
 /** The ticket between the password and the code of the second factor. It goes only to the address that takes the code. */
 const TICKET = "lonely_wiki_code";
 const COMING_BACK = "lonely_wiki_sign_in";
@@ -51,6 +52,8 @@ export interface AppOptions {
   principals: Principals;
   /** The built screens. */
   web: string;
+  /** The sessions in which several people write one text. Without it, each person writes alone. */
+  together?: Together | undefined;
   /** The address of the draw.io that this installation runs, if any. */
   drawio?: string | undefined;
   mirror?: Mirror | undefined;
@@ -64,7 +67,7 @@ export interface AppOptions {
   popular?: number | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address, popular }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address, popular, together }: AppOptions) {
   const highlights = new Highlights(wiki.db, popular);
   const reads = new Reads(wiki.db);
   const hooks = new Webhooks(wiki.db, { address: address ?? "" });
@@ -79,6 +82,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     await notices.changed(id, what);
     void mail?.sync();
     void hooks.changed(id, what).catch((error: unknown) => console.error("A webhook was not told:", error));
+    void together?.changed(id, what).catch((error: unknown) => console.error("A session was not told:", error));
   };
   comments.onAdded = async (id) => {
     await notices.commented(id);
@@ -353,6 +357,15 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.post("/api/changes", async (c) => {
     const input = changeSchema.parse(await c.req.json());
     return c.json(await c.get("view").submit({ ...input, edits: input.edits as EditInput[] }));
+  });
+  // Save the text that several people write, as the server has it, under the name of who saves.
+  app.post("/api/together/save", async (c) => {
+    if (!together) throw new WikiError(404, "This wiki has no sessions of writing together.");
+    const input = z.object({
+      path: z.string(), message: z.string().max(2000), publish: z.boolean(), vector: z.string().max(200_000),
+      base: z.number().int().optional(), edits: z.array(editSchema).max(50).default([]),
+    }).parse(await c.req.json());
+    return c.json(await together.save(c.get("view"), c.get("user"), { ...input, edits: input.edits as EditInput[] }));
   });
   app.post("/api/check", async (c) => {
     requireRole(c.get("user"), "proposer");

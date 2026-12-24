@@ -26,9 +26,13 @@
     "d3-force": "3.0.1",
     "diff": "9.0.0",
     "katex": "0.19.1",
+    "lib0": "0.2.121",
     "mermaid": "13.0.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "y-codemirror.next": "0.3.6",
+    "y-protocols": "1.0.7",
+    "yjs": "13.6.33"
   },
   "devDependencies": {
     "@types/d3-force": "3.0.10",

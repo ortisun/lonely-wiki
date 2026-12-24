@@ -1,11 +1,14 @@
 import { type CompletionContext, autocompletion } from "@codemirror/autocomplete";
 import { markdown } from "@codemirror/lang-markdown";
-import { EditorView } from "@codemirror/view";
+import { Prec } from "@codemirror/state";
+import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { useEffect, useRef } from "react";
+import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 
 import type { DocumentEntry } from "./api.ts";
 import { kindName } from "./kind-names.ts";
+import type { Binding } from "./together.ts";
 import { type Figures, type PageHandle, pageEditing, pageGrammar, showVisual } from "./visual/live.ts";
 
 const look = EditorView.theme({
@@ -20,8 +23,10 @@ const look = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--on-accent)" },
 });
 
-export default function TextEditor({ content, label, plain, documents, handle, visual = false, figures, onChange, onFiles }: {
+export default function TextEditor({ content, label, plain, documents, handle, together, visual = false, figures, onChange, onFiles }: {
   content: string; label: string; plain: boolean; documents: readonly DocumentEntry[];
+  /** The text that several people write. With it the editor shows that text and not `content`, with the cursor of each person, and undoes only one's own words. */
+  together?: Binding | undefined;
   /** A page reads as it will be drawn, over the same text. Otherwise the text is shown as it is written. */
   visual?: boolean;
   /** Finds what an embed of the page shows, for the visual mode. */
@@ -65,11 +70,12 @@ export default function TextEditor({ content, label, plain, documents, handle, v
       };
     };
     const view = new EditorView({
-      doc: content, parent: place.current as HTMLElement,
+      doc: together ? together.text.toString() : content, parent: place.current as HTMLElement,
       extensions: [
         basicSetup, look, EditorView.lineWrapping, EditorView.contentAttributes.of({ "aria-label": label, spellcheck: plain ? "false" : "true" }),
         ...(plain ? [] : [markdown({ extensions: pageGrammar }), pageEditing(visual, (target) => figure.current?.(target) ?? null)]), autocompletion({ override: [complete] }),
         EditorView.updateListener.of((update) => { if (update.docChanged) report.current(update.state.doc.toString()); }),
+        ...(together ? [Prec.high(keymap.of(yUndoManagerKeymap)), yCollab(together.text, together.awareness, { undoManager: together.undo })] : []),
         EditorView.domEventHandlers({
           // A copy from a text editor brings its words and a picture of them: the words are what was meant.
           paste(event) {
