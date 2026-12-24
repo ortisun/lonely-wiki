@@ -241,7 +241,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const visitor = user.id === VISITOR.id;
     return c.json({
       ...user, ...(await principals.account(user.id)), visitor,
-      notices: visitor ? 0 : await notices.unread(user, c.get("view").hidden), sends_mail: Boolean(mail), together: Boolean(together),
+      notices: visitor ? 0 : await notices.unread(user, c.get("view").hidden), sends_mail: Boolean(mail),
       can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner"), comment: !visitor && mayComment(user) },
       // A question by meaning goes to a model that may cost money, so a visitor does not ask it.
       drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning) && !visitor, provider: Boolean(oidc),

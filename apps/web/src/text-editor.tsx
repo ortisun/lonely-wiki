@@ -1,11 +1,14 @@
 import { type CompletionContext, autocompletion } from "@codemirror/autocomplete";
 import { markdown } from "@codemirror/lang-markdown";
-import { EditorView } from "@codemirror/view";
+import { Prec } from "@codemirror/state";
+import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { useEffect, useRef } from "react";
+import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 
 import type { DocumentEntry } from "./api.ts";
 import { kindName } from "./kind-names.ts";
+import type { Binding } from "./together.ts";
 
 const look = EditorView.theme({
   "&": { height: "100%", fontSize: "14px", backgroundColor: "var(--panel)", color: "var(--text)" },
@@ -19,8 +22,10 @@ const look = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--on-accent)" },
 });
 
-export default function TextEditor({ content, label, plain, documents, handle, onChange, onFiles }: {
+export default function TextEditor({ content, label, plain, documents, handle, together, onChange, onFiles }: {
   content: string; label: string; plain: boolean; documents: readonly DocumentEntry[];
+  /** The text that several people write. With it the editor shows that text and not `content`, with the cursor of each person, and undoes only one's own words. */
+  together?: Binding | undefined;
   /** Filled while the editor lives, for a button outside it to write where the cursor is. */
   handle?: { current: { insert: (text: string) => void } | null };
   onChange: (text: string) => void;
@@ -57,11 +62,12 @@ export default function TextEditor({ content, label, plain, documents, handle, o
       };
     };
     const view = new EditorView({
-      doc: content, parent: place.current as HTMLElement,
+      doc: together ? together.text.toString() : content, parent: place.current as HTMLElement,
       extensions: [
         basicSetup, look, EditorView.lineWrapping, EditorView.contentAttributes.of({ "aria-label": label, spellcheck: plain ? "false" : "true" }),
         ...(plain ? [] : [markdown()]), autocompletion({ override: [complete] }),
         EditorView.updateListener.of((update) => { if (update.docChanged) report.current(update.state.doc.toString()); }),
+        ...(together ? [Prec.high(keymap.of(yUndoManagerKeymap)), yCollab(together.text, together.awareness, { undoManager: together.undo })] : []),
         EditorView.domEventHandlers({
           // A copy from a text editor brings its words and a picture of them: the words are what was meant.
           paste(event) {

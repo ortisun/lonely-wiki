@@ -335,6 +335,29 @@ describe("coming back to a session", () => {
     await until(() => bia.text.toString() === `${PAGE}Written on the train.\n`, "the others get what was written away");
   });
 
+  it("keeps the text a moment for a connection that dropped, and ends at once when the last person leaves on purpose", async () => {
+    together.close();
+    const patient = new Together((together as unknown as { wiki: Wiki }).wiki, principals, { grace: 60_000 });
+    patient.attach(server as never);
+    try {
+      const eva = await new Peer("Eva", "Clearing.md").ready();
+      eva.text.insert(eva.text.length, "Not saved yet.\n");
+      await until(() => patient.sessions().length === 1);
+      eva.socket.terminate();
+      await until(() => eva.ended !== null);
+      // The connection dropped: someone who opens the editor now finds the words.
+      const bia = await new Peer("Bia", "Clearing.md").ready();
+      expect(bia.text.toString()).toBe(`${PAGE}Not saved yet.\n`);
+      bia.socket.send(JSON.stringify({ type: "bye" }));
+      bia.leave();
+      await until(() => patient.sessions().length === 0, "the session ended with who left");
+      expect((await new Peer("Caio", "Clearing.md").ready()).text.toString()).toBe(PAGE);
+    } finally {
+      for (const peer of peers.splice(0)) peer.leave();
+      patient.close();
+    }
+  });
+
   it("says so when the others saved and left meanwhile, and keeps out a text that starts elsewhere", async () => {
     const eva = await new Peer("Eva", "Clearing.md").ready();
     const bia = await new Peer("Bia", "Clearing.md").ready();

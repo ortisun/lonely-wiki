@@ -40,6 +40,8 @@ interface Member {
   /** The numbers under which this connection shows a cursor. */
   clients: Set<number>;
   color: number;
+  /** Whether the person left on purpose, and not because a connection dropped. */
+  bye?: boolean;
 }
 
 interface Room {
@@ -112,6 +114,7 @@ export class Together {
   private readonly rooms = new Map<number, Room>();
   private readonly sockets = new WebSocketServer({ noServer: true, maxPayload: MOST_BYTES });
   private timer: ReturnType<typeof setInterval> | undefined;
+  private detach: () => void = () => undefined;
 
   constructor(wiki: Wiki, principals: Principals, options: TogetherOptions = {}) {
     this.wiki = wiki;
@@ -123,7 +126,7 @@ export class Together {
 
   /** Take the connections that a browser opens at `/api/together`, on the server of the wiki. */
   attach(server: Server): void {
-    server.on("upgrade", (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+    const upgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
       const url = new URL(request.url ?? "/", "http://wiki");
       if (url.pathname !== "/api/together") { socket.destroy(); return; }
       this.admit(request, url).then(
@@ -134,7 +137,9 @@ export class Together {
           socket.end(`HTTP/1.1 ${status} Refused\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
         },
       );
-    });
+    };
+    server.on("upgrade", upgrade);
+    this.detach = () => server.off("upgrade", upgrade);
     this.timer = setInterval(() => void this.recheck().catch((error: unknown) => console.error("The sessions were not checked:", error)), this.every);
     this.timer.unref();
   }
@@ -193,7 +198,8 @@ export class Together {
     const here = [...room.awareness.getStates().keys()];
     if (here.length) socket.send(frame(AWARENESS, (encoder) => encoding.writeVarUint8Array(encoder, encodeAwarenessUpdate(room.awareness, here))));
     socket.on("message", (data: RawData, binary: boolean) => {
-      if (!binary) return;
+      // The one thing a browser says in words: that the person leaves on purpose.
+      if (!binary) { member.bye = String(data).slice(0, 100) === '{"type":"bye"}'; return; }
       try {
         const bytes = Array.isArray(data) ? Buffer.concat(data) : data instanceof ArrayBuffer ? Buffer.from(data) : data;
         this.take(room, member, new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength));
@@ -206,7 +212,9 @@ export class Together {
       if (!room.members.delete(member)) return;
       removeAwarenessStates(room.awareness, [...member.clients], null);
       this.people(room);
-      this.emptied(room);
+      // Whoever closes the editor takes the text along. A connection that dropped may come back for it.
+      if (member.bye) this.end(room);
+      else this.emptied(room);
     });
   }
 
@@ -394,6 +402,7 @@ export class Together {
   /** End every session, when the server stops. */
   close(): void {
     if (this.timer) clearInterval(this.timer);
+    this.detach();
     for (const room of [...this.rooms.values()]) {
       for (const member of room.members) member.socket.terminate();
       room.members.clear();
