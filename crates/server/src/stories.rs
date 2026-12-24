@@ -11,13 +11,13 @@
 //! writing of the command line, each written as the TypeScript writes it. So both servers give
 //! a story the same name, and a cache that one of them filled serves the other.
 //!
-//! The addresses that this module owns, as `apps/server/src/app.ts` declares them, **are not
-//! built yet**. The first two read documents through the view of who asks, so they wait for
-//! `view`, and the third is added with them:
+//! The addresses that this module owns, as `apps/server/src/app.ts` declares them:
 //!
-//! *   `GET /api/story`
-//! *   `POST /api/story`
-//! *   `GET /render/{hash}`
+//! *   `GET /render/{hash}`, which is built: it sends the page that a build kept, to whoever
+//!     signed in and to a visitor of a public wiki, with the headers that give the page an
+//!     origin of its own.
+//! *   `GET /api/story` and `POST /api/story`, which **are not built yet**: they read documents
+//!     through the view of who asks, so they wait for `view`.
 
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -28,7 +28,12 @@ use std::sync::{Arc, LazyLock};
 use std::time::{Duration, UNIX_EPOCH};
 
 use axum::Router;
-use lonely_wiki_core::js::{self, Pattern, len16};
+use axum::extract::State;
+use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
+use axum::http::{HeaderValue, StatusCode, Uri};
+use axum::response::{IntoResponse as _, Response};
+use axum::routing::get;
+use lonely_wiki_core::js::{self, Pattern, decode_uri_component, len16};
 use serde::Serialize;
 use sha2::{Digest as _, Sha256};
 use tokio::io::{AsyncRead, AsyncReadExt as _};
@@ -48,10 +53,30 @@ const MOST_OUTPUT: usize = 4 * 1024 * 1024;
 /// What the command line says of each file it reads and writes, which is not about the story.
 static NOTES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^(Wrote|Checked) .*$", "gm"));
 
-/// The addresses of this module. `GET /api/story`, `POST /api/story` and `GET /render/{hash}`
-/// wait for `view`.
+/// The addresses of this module. `GET /api/story` and `POST /api/story` wait for `view`.
 pub fn routes() -> Router<AppState> {
-    Router::new()
+    Router::new().route("/render/{hash}", get(render))
+}
+
+/// What a browser may do with the page of a story. A story runs its own script, so it has an
+/// origin of its own: it cannot read the wiki, its cookie or the network, even when someone
+/// opens its address outside the frame. Only the wiki itself shows it in a frame.
+const ORIGIN_OF_ITS_OWN: &str = "sandbox allow-scripts allow-downloads; frame-ancestors 'self'";
+
+/// `GET /render/{hash}`: the page of a story that was built. Its name is its content, so a
+/// browser keeps it for a year.
+async fn render(State(state): State<AppState>, address: Uri) -> Result<Response> {
+    // The name is read from the address as it came. One that is not text when its escapes are
+    // undone is the name of no story, as for Hono, and not a request that is wrong.
+    let written = address.path().rsplit('/').next().unwrap_or("");
+    let hash = decode_uri_component(written).unwrap_or_else(|| written.to_owned());
+    let Some(page) = of(&state).page(&hash).await else { return Err(Error::wiki(404, "This story is not built.")) };
+    let headers = [
+        (CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8")),
+        (CACHE_CONTROL, HeaderValue::from_static("private, max-age=31536000, immutable")),
+        (CONTENT_SECURITY_POLICY, HeaderValue::from_static(ORIGIN_OF_ITS_OWN)),
+    ];
+    Ok((StatusCode::OK, headers, page).into_response())
 }
 
 /// What the server says when it starts, when the command line of lonely-chart was not found:

@@ -1,6 +1,6 @@
 //! The stories of lonely-chart: what the tests of `apps/server/test/http.test.ts`,
-//! `view.test.ts` and `wiki.test.ts` ask of `stories.ts`, asked of the module, and the cases of
-//! `fixtures/server/stories.json`.
+//! `view.test.ts` and `wiki.test.ts` ask of `stories.ts`, asked of the module, the page of a
+//! story at `GET /render/{hash}`, and the cases of `fixtures/server/stories.json`.
 //!
 //! The file was made by running `Stories` of `apps/server/src/stories.ts` in Node with a
 //! program that stands for the command line of lonely-chart: a script for `/bin/sh`, written at
@@ -10,8 +10,9 @@
 //!
 //! The tests with the real command line find it as the TypeScript tests do, in
 //! `LONELY_CHART_BIN`, in `data/bin/lonely-chart` or in a checkout of lonely-chart beside this
-//! one, and are skipped when there is none. The same stories through the addresses and through
-//! a change that is published wait for `wiki` and `view`: `docs/server-in-rust.md` lists them.
+//! one, and are skipped when there is none. The same stories through `GET` and `POST
+//! /api/story` and through a change that is published wait for `wiki` and `view`:
+//! `docs/server-in-rust.md` lists them.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -172,6 +173,75 @@ async fn builds_every_case_as_the_typescript_does() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The page of a story, at its address
+
+/// A wiki whose stories are built by a program of this file, and the name of one that it built.
+async fn kit_with_a_story() -> (Kit, String) {
+    let kit = Kit::new().await;
+    kit.state.put(Stories::new(Some(program("writes")), fresh("cache")));
+    let built = stories::of(&kit.state).build("lcl: 1.0\n", &none()).await.unwrap();
+    let StoryResult::Ready { hash, .. } = built else { panic!("the program writes a page: {built:?}") };
+    (kit, hash)
+}
+
+#[tokio::test]
+async fn sends_the_page_of_a_story_in_an_origin_of_its_own() {
+    // What "plays a story in an origin of its own" of `http.test.ts` asks of the address,
+    // with a program in the place of the command line, so that it runs on every machine.
+    let (kit, hash) = kit_with_a_story().await;
+    let cookie = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
+    let page = kit.ask("GET", &format!("/render/{hash}"), &cookie, None).await;
+    assert_eq!((page.status, page.text().as_str()), (200, "<!doctype html><title>built</title>"));
+    assert_eq!(page.header("content-type"), "text/html; charset=utf-8");
+    assert_eq!(page.header("cache-control"), "private, max-age=31536000, immutable");
+    // The page runs its script and reads nothing of the wiki: no `allow-same-origin`.
+    assert_eq!(page.header("content-security-policy"), "sandbox allow-scripts allow-downloads; frame-ancestors 'self'");
+    assert_eq!((page.header("x-content-type-options"), page.header("referrer-policy")), ("nosniff", "same-origin"));
+    // An agent reads it with its token.
+    let (_, bot) =
+        kit.create("claude", lonely_wiki_server::principals::Kind::Agent, lonely_wiki_server::principals::Role::Reader, None).await;
+    assert_eq!(kit.bearer_as("GET", &bot, &format!("/render/{hash}"), None).await.status, 200);
+    // A story that was not built, and what is not the name of one.
+    for name in [
+        "0".repeat(64),
+        hash.to_uppercase(),
+        format!("{hash}.html"),
+        hash[..63].to_owned(),
+        format!("{hash}0"),
+        "..%2F..%2Fetc%2Fpasswd".to_owned(),
+        // Not text when its escapes are undone: the name of no story, and not a wrong request.
+        "%ff".to_owned(),
+        "abc".to_owned(),
+    ] {
+        let none = kit.ask("GET", &format!("/render/{name}"), &cookie, None).await;
+        assert_eq!((none.status, none.error().as_str()), (404, "This story is not built."), "{name}");
+        assert_eq!(none.header("content-type"), "application/json");
+    }
+    // The name may come with escapes, as any address.
+    assert_eq!(kit.ask("GET", &format!("/render/{}", hash.replace('a', "%61").replace('1', "%31")), &cookie, None).await.status, 200);
+    // Nobody reads it without a sign-in, and nobody writes to it.
+    assert_eq!(kit.ask("GET", &format!("/render/{hash}"), "", None).await.status, 401);
+    assert_eq!(kit.ask("POST", &format!("/render/{hash}"), &cookie, None).await.status, 404);
+}
+
+#[tokio::test]
+async fn gets_the_published_story_without_sending_one() {
+    // The part of this test of `accounts.test.ts` that asks `GET /render/{hash}` as a visitor
+    // of a public wiki. The story itself is published and found through `POST /api/changes`
+    // and `GET /api/story`, which wait for `wiki` and `view`.
+    let (kit, hash) = kit_with_a_story().await;
+    let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
+    assert_eq!(kit.ask("GET", &format!("/render/{hash}"), "", None).await.status, 401);
+    kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": true }))).await;
+    let page = kit.ask("GET", &format!("/render/{hash}"), "", None).await;
+    assert_eq!((page.status, page.text().as_str()), (200, "<!doctype html><title>built</title>"));
+    assert_eq!(page.header("content-security-policy"), "sandbox allow-scripts allow-downloads; frame-ancestors 'self'");
+    assert_eq!(kit.ask("GET", &format!("/render/{}", "0".repeat(64)), "", None).await.status, 404);
+    kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": false }))).await;
+    assert_eq!(kit.ask("GET", &format!("/render/{hash}"), "", None).await.status, 401);
+}
+
+// ---------------------------------------------------------------------------------------------
 // With the command line of lonely-chart, as `http.test.ts` and `view.test.ts` ask
 
 /// Where the TypeScript tests find the command line: `config.lonelyChart`.
@@ -212,13 +282,24 @@ fn state(result: &StoryResult) -> &'static str {
 }
 
 #[tokio::test]
-async fn plays_a_story_and_refuses_one_with_an_error() {
-    let Some(stories) = real("plays_a_story_and_refuses_one_with_an_error") else { return };
+async fn plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error() {
+    // The story is built by the module, where the TypeScript asks `POST /api/story`, and a
+    // story with an error is refused by the module, where it asks `POST /api/changes`: both
+    // wait for `view` and `wiki`. The page is asked of `GET /render/{hash}`, as there.
+    let Some(stories) = real("plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error") else { return };
+    let kit = Kit::new().await;
+    kit.state.put(stories);
+    let stories = stories::of(&kit.state);
+    let cookie = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let built = stories.build(guide(Kind::LonelyChart).example, &none()).await.unwrap();
     let StoryResult::Ready { hash, .. } = &built else { panic!("the example of the guide is built: {built:?}") };
     assert_eq!(hash.len(), 64);
-    let page = stories.page(hash).await.unwrap();
-    assert!(page.contains("<html"), "the page is a page of HTML");
+    let page = kit.ask("GET", &format!("/render/{hash}"), &cookie, None).await;
+    assert_eq!(page.status, 200);
+    assert!(page.header("content-security-policy").starts_with("sandbox allow-scripts"));
+    assert!(!page.header("content-security-policy").contains("allow-same-origin"));
+    assert!(page.text().contains("<html"), "the page is a page of HTML");
+    assert_eq!(Some(page.text()), stories.page(hash).await);
     let refused = stories.build("lcl: 1.0\nfoo", &none()).await.unwrap();
     let StoryResult::Refused { diagnostics } = &refused else { panic!("a story with an error is refused: {refused:?}") };
     assert!(diagnostics.contains("LCL-P016"), "{diagnostics}");
