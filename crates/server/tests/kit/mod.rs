@@ -137,6 +137,11 @@ impl Kit {
         let mut config = Config::read(|_| None);
         config.web = PathBuf::from("/nowhere");
         config.address = BASE.to_owned();
+        // A wiki that publishes keeps the pages of its stories in its data. Each test has a
+        // folder of its own for them, and no compiler of stories unless it names one: what a
+        // test answers does not depend on what the machine has beside the checkout.
+        config.data = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(&database);
+        config.lonely_chart = None;
         change(&mut config);
         let now = Arc::new(AtomicI64::new(START));
         let read = Arc::clone(&now);
@@ -261,6 +266,8 @@ impl Drop for Kit {
     fn drop(&mut self) {
         self.state.db().close();
         let database = std::mem::take(&mut self.database);
+        // The data that the kit gave this wiki. A folder that a test named is the test's.
+        let _ = std::fs::remove_dir_all(PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(&database));
         // The test has its own runtime, which may be ending, so the database is dropped from another.
         let dropped = std::thread::spawn(move || {
             let Ok(runtime) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return };

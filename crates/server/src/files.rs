@@ -13,26 +13,64 @@
 //! no entry for a folder. The compressed bytes are not the ones of `fflate`, which compresses
 //! with a program of its own; what they hold is the same.
 //!
-//! The address that this module owns, as `apps/server/src/app.ts` declares it, **is not built
-//! yet**: it reads the documents through the view of who asks, so it waits for `view`.
+//! The address that this module owns, as `apps/server/src/app.ts` declares it:
 //!
-//! *   `GET /api/export`
+//! *   `GET /api/export`, for whoever signed in: every document that who asks may read, in one
+//!     zip named after the day, `wiki-2026-12-24.zip`.
 
 use std::collections::HashMap;
 use std::io::Write as _;
 
 use axum::Router;
+use axum::extract::State;
+use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
+use axum::http::{HeaderValue, StatusCode};
+use axum::response::{IntoResponse as _, Response};
+use axum::routing::get;
 use flate2::Compression;
 use flate2::write::DeflateEncoder;
 use lonely_wiki_core::{Kind, is_bytes};
 
 use crate::db::{Day, Moment};
 use crate::errors::{Error, Result};
-use crate::state::AppState;
+use crate::passwords::{Clock, clock};
+use crate::state::{AppState, Part};
+use crate::view::View;
 
-/// The addresses of this module. `GET /api/export` waits for `view`.
+/// The addresses of this module.
 pub fn routes() -> Router<AppState> {
-    Router::new()
+    Router::new().route("/api/export", get(export))
+}
+
+/// The clock that names an export after its day. A test puts its own.
+pub struct Today(pub Clock);
+
+impl Part for Today {
+    fn open(_: &AppState) -> Self {
+        Self(clock())
+    }
+}
+
+/// `GET /api/export`: every document that who asks may read, in one zip.
+async fn export(State(state): State<AppState>, view: View) -> Result<Response> {
+    let contents = view.contents().await?;
+    // The compression is work for a thread that may be kept busy.
+    let zip = tokio::task::spawn_blocking(move || {
+        let documents: Vec<Leaf<'_>> = contents
+            .iter()
+            .map(|document| Leaf { path: &document.path, kind: document.kind, content: &document.content, updated_at: document.updated_at })
+            .collect();
+        zip_of(&documents)
+    })
+    .await
+    .map_err(Error::internal)??;
+    let day = Day::of(Moment((state.part::<Today>().0)())).0;
+    let mut response = (StatusCode::OK, zip).into_response();
+    let headers = response.headers_mut();
+    headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/zip"));
+    let name = format!("attachment; filename=\"wiki-{day}.zip\"");
+    headers.insert(CONTENT_DISPOSITION, HeaderValue::from_str(&name).map_err(Error::internal)?);
+    Ok(response)
 }
 
 /// The bytes of a document: its text, or what its base64 holds when it is an image or a file.

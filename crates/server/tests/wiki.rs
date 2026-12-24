@@ -3,7 +3,7 @@
 //! out.
 //!
 //! "joins different lines, and refuses the same ones" asks `merge` alone: it is in
-//! `tests/merge.rs`. "walks the links in both directions" asks a view: it waits for `view`.
+//! `tests/merge.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -18,7 +18,8 @@ use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::principals::{Kind, NewPrincipal, Principal, Role};
 use lonely_wiki_server::store::Files;
 use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{Action, Does, EditInput, Saved, Submit, Wiki, everything, may_publish};
+use lonely_wiki_server::view::View;
+use lonely_wiki_server::wiki::{Action, Does, EditInput, Saved, Submit, Wiki, everything, may_publish, walk};
 use serde_json::{Value, json};
 
 static MADE: AtomicU32 = AtomicU32::new(0);
@@ -272,6 +273,24 @@ async fn exchanges_the_paths_of_two_documents_in_one_change() {
     let swap = vec![EditInput::moves("a.md", "b.md", Some(a)), EditInput::moves("b.md", "a.md", Some(b))];
     world.wiki.submit(&world.owner, change("Swap", true, swap), &everything).await.unwrap();
     assert_eq!(world.read("a.md").await["content"], "B");
+}
+
+#[tokio::test]
+async fn walks_the_links_in_both_directions() {
+    let world = world().await;
+    world.write("a.md", "---\ndepends-on: \"[[b]]\"\n---\n", None).await.unwrap();
+    world.write("b.md", "[[c]]", None).await.unwrap();
+    world.write("c.md", "end", None).await.unwrap();
+    let view = View::new(world.wiki.clone(), world.owner.clone(), Vec::new());
+    let near = view.neighbors("c", 1).await.unwrap();
+    assert_eq!(near.documents.iter().map(|one| one.path.as_str()).collect::<Vec<_>>(), ["c.md", "b.md"]);
+    let far = serde_json::to_value(view.neighbors("c", 2).await.unwrap()).unwrap();
+    assert!(far["links"].as_array().unwrap().contains(&json!({ "from": "a.md", "relation": "depends-on", "to": "b.md" })));
+    // The answer as the screens get it: each document with how far it is.
+    assert_eq!(far["documents"][0], json!({ "path": "c.md", "title": "c", "kind": "page", "steps": 0 }));
+    // A document that is not in the graph is the center of nothing but itself.
+    let graph = world.wiki.graph().await.unwrap();
+    assert_eq!(walk(&graph, 999, 3).documents.len(), 0);
 }
 
 // ---------------------------------------------------------------------------------------------

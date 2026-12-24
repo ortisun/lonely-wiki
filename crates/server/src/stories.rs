@@ -16,8 +16,10 @@
 //! *   `GET /render/{hash}`, which is built: it sends the page that a build kept, to whoever
 //!     signed in and to a visitor of a public wiki, with the headers that give the page an
 //!     origin of its own.
-//! *   `GET /api/story` and `POST /api/story`, which **are not built yet**: they read documents
-//!     through the view of who asks, so they wait for `view`.
+//! *   `GET /api/story?path=`, for whoever reads, a visitor included: the story of a document as
+//!     it is published, built with the documents that it names and that who asks may read.
+//! *   `POST /api/story`, for whoever signed in: the same for a text that is being written, of
+//!     at most 1 MiB. It is a POST because the content of a story does not fit in an address.
 
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -28,20 +30,24 @@ use std::sync::{Arc, LazyLock};
 use std::time::{Duration, UNIX_EPOCH};
 
 use axum::Router;
-use axum::extract::State;
+use axum::extract::{RawQuery, State};
 use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
 use axum::http::{HeaderValue, StatusCode, Uri};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::get;
 use lonely_wiki_core::js::{self, Pattern, decode_uri_component, len16};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use tokio::io::{AsyncRead, AsyncReadExt as _};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 
 use crate::errors::{Error, Result};
+use crate::input::{Input, object, string};
+use crate::principals::{Role, require_role};
+use crate::reply;
 use crate::state::{AppState, Part};
+use crate::view::{View, query};
 
 /// How long the command line may take to build one story.
 const TIMEOUT: Duration = Duration::from_secs(15);
@@ -53,9 +59,9 @@ const MOST_OUTPUT: usize = 4 * 1024 * 1024;
 /// What the command line says of each file it reads and writes, which is not about the story.
 static NOTES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^(Wrote|Checked) .*$", "gm"));
 
-/// The addresses of this module. `GET /api/story` and `POST /api/story` wait for `view`.
+/// The addresses of this module.
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/render/{hash}", get(render))
+    Router::new().route("/render/{hash}", get(render)).route("/api/story", get(published).post(story))
 }
 
 /// What a browser may do with the page of a story. A story runs its own script, so it has an
@@ -388,6 +394,29 @@ async fn run(command: &Path, source: &Path, limit: Duration) -> Ran {
     };
     let late = if took_too_long { "\nThe story took longer than 15 seconds to build." } else { "" };
     Ran { ok, output: format!("{}\n{}{late}", String::from_utf8_lossy(&said.bytes), String::from_utf8_lossy(&complained.bytes)) }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The addresses that build a story through the view of who asks.
+// ---------------------------------------------------------------------------------------------
+
+/// `GET /api/story?path=`: the story as it is published, for whoever may not ask to build
+/// another text.
+async fn published(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
+    Ok(reply::json(&view.published(&query(raw.as_deref(), "path").unwrap_or_default()).await?))
+}
+
+#[derive(Deserialize)]
+struct Written {
+    path: String,
+    content: String,
+}
+
+/// `POST /api/story`: a story that is being written, built with the documents that it names.
+async fn story(view: View, input: Input) -> Result<Response> {
+    require_role(view.user(), Role::Reader)?;
+    let Written { path, content } = input.read(&object([("path", string()), ("content", string().max(1024 * 1024))]))?;
+    Ok(reply::json(&view.story(&path, &content).await?))
 }
 
 #[cfg(test)]

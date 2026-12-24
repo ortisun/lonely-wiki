@@ -1,17 +1,26 @@
-//! The account of a person: the tests of `apps/server/test/accounts.test.ts` that need no
-//! module beyond the principals. The two tests of `passwords` are beside the code, in
-//! `src/passwords.rs`. `docs/server-in-rust.md` lists the tests of that file that wait.
+//! The account of a person and what a visitor reads: the tests of
+//! `apps/server/test/accounts.test.ts` that the built modules answer. The two tests of
+//! `passwords` are beside the code, in `src/passwords.rs`. `docs/server-in-rust.md` lists the
+//! tests of that file that wait.
 //!
 //! Where the TypeScript asks `/api/me` to know whether a session is open, these ask
-//! `/api/people`, which only a person who signed in reads: `/api/me` is not built yet.
+//! `/api/people`, which only a person who signed in reads: `/api/me` is not built yet. Where it
+//! asks `/api/document`, which is not built either, these ask the history of the document for
+//! its revision, and the view of a visitor for what the visitor reads.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
 mod kit;
 
-use kit::{GOOD, Kit};
-use lonely_wiki_server::principals::{Kind, Role};
-use serde_json::json;
+use std::path::PathBuf;
+
+use kit::{Answer, GOOD, Kit};
+use lonely_wiki_core::Kind as DocumentKind;
+use lonely_wiki_core::js::encode_uri_component;
+use lonely_wiki_server::guides::guide;
+use lonely_wiki_server::principals::{Kind, Principal, Role};
+use lonely_wiki_server::view;
+use serde_json::{Value, json};
 
 #[tokio::test]
 async fn sending_email_is_refused_when_the_installation_named_no_server() {
@@ -121,17 +130,15 @@ async fn an_account_is_never_an_agents_and_ends_when_it_is_revoked() {
 }
 
 #[tokio::test]
-async fn a_visitor_passes_only_once_the_owner_opens_the_wiki_and_not_after_it_closes() {
-    // The part of "reads nothing until the owner opens the wiki, and nothing after it closes"
-    // that the sign-in answers. `/api/documents` is not built, so a visitor who passes gets
-    // the 404 of an address that the API does not have, where a stranger gets 401.
+async fn a_visitor_reads_nothing_until_the_owner_opens_the_wiki_and_nothing_after_it_closes() {
+    // `/api/me` is not built: a visitor who passes is known by the documents that it lists.
     let kit = Kit::new().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     assert_eq!(kit.ask("GET", "/api/documents", "", None).await.status, 401);
     assert_eq!(kit.ask("POST", "/api/visitors", "", Some(json!({ "on": true }))).await.status, 401);
     assert_eq!(kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": true }))).await.status, 200);
     let passed = kit.ask("GET", "/api/documents", "", None).await;
-    assert_eq!((passed.status, passed.error().as_str()), (404, "There is no such address in the API."));
+    assert_eq!((passed.status, passed.text().as_str()), (200, "[]"));
     // A visitor only reads: what is not in the list for visitors still asks for a sign-in.
     assert_eq!(kit.ask("GET", "/api/people", "", None).await.status, 401);
     assert_eq!(kit.ask("GET", "/api/access", "", None).await.status, 401);
@@ -144,6 +151,137 @@ async fn a_visitor_passes_only_once_the_owner_opens_the_wiki_and_not_after_it_cl
         json!(nobody),
         json!({ "email": null, "has_password": false, "mail": "off", "language": "en", "second_factor": false, "recovery_codes": 0 })
     );
+}
+
+/// `write` of "a visitor": the owner publishes some edits.
+async fn write(kit: &Kit, cookie: &str, edits: Value) -> Answer {
+    kit.ask("POST", "/api/changes", cookie, Some(json!({ "message": "x", "publish": true, "edits": edits }))).await
+}
+
+/// The number of the current revision of a document, which `/api/document` of the TypeScript
+/// tests answers: the first of its history.
+async fn revision(kit: &Kit, cookie: &str, path: &str) -> i64 {
+    let history = kit.ask("GET", &format!("/api/history?path={}", encode_uri_component(path)), cookie, None).await.json();
+    history[0]["id"].as_i64().unwrap()
+}
+
+const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+#[tokio::test]
+async fn a_visitor_gives_a_file_as_a_download_never_as_a_page_of_the_wiki() {
+    let kit = Kit::new().await;
+    let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
+    // `%PDF-1.7\n%%EOF\n` in base64.
+    let pdf = "JVBERi0xLjcKJSVFT0YK";
+    assert_eq!(write(&kit, &owner, json!([{ "action": "write", "path": "rules/Fees 2026.pdf", "content": pdf }])).await.status, 200);
+    let file = revision(&kit, &owner, "rules/Fees 2026.pdf").await;
+    let raw = kit.ask("GET", &format!("/raw/{file}"), &owner, None).await;
+    assert_eq!(raw.status, 200);
+    assert_eq!(raw.header("content-type"), "application/pdf");
+    assert_eq!(raw.header("content-disposition"), "attachment; filename*=UTF-8''Fees%202026.pdf");
+    assert_eq!(raw.header("x-content-type-options"), "nosniff");
+    assert_eq!(raw.header("content-security-policy"), "default-src 'none'; sandbox");
+    assert_eq!(raw.bytes, b"%PDF-1.7\n%%EOF\n");
+    assert_eq!(kit.ask("GET", &format!("/raw/{file}"), "", None).await.status, 401);
+}
+
+#[tokio::test]
+async fn a_visitor_reads_what_is_published_now_outside_the_closed_folders_and_only_that() {
+    // Where the TypeScript asks `/api/document`, which is not built, this asks the view of a
+    // visitor what the address asks it. `POST /mcp` waits for `mcp`.
+    let kit = Kit::new().await;
+    let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
+    let first = json!([
+        { "action": "write", "path": "Home.md", "content": "old secret" },
+        { "action": "write", "path": "staff/Pay.md", "content": "salary" },
+        { "action": "write", "path": "Gone.md", "content": "gone" },
+        { "action": "write", "path": "a.png", "content": PNG },
+    ]);
+    assert_eq!(write(&kit, &owner, first).await.status, 200);
+    let (home, gone, image) =
+        (revision(&kit, &owner, "Home.md").await, revision(&kit, &owner, "Gone.md").await, revision(&kit, &owner, "a.png").await);
+    let second = json!([
+        { "action": "write", "path": "Home.md", "content": "open, see [[staff/Pay]]", "base_revision": home },
+        { "action": "delete", "path": "Gone.md", "base_revision": gone },
+    ]);
+    assert_eq!(write(&kit, &owner, second).await.status, 200);
+    kit.ask("POST", "/api/closed", &owner, Some(json!({ "folder": "staff", "readers": [] }))).await;
+    kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": true }))).await;
+
+    let visitor = view::of(&kit.state, Principal::visitor()).await.unwrap();
+    let shown = visitor.read("Home.md").await.unwrap();
+    assert!(shown["content"].as_str().unwrap().contains("open"));
+    let links = visitor.outgoing(i32::try_from(shown["id"].as_i64().unwrap()).unwrap()).await.unwrap();
+    assert_eq!(links[0]["path"], Value::Null);
+    let documents = kit.ask("GET", "/api/documents", "", None).await.json();
+    assert_eq!(documents.as_array().unwrap().iter().map(|one| one["path"].as_str().unwrap()).collect::<Vec<_>>(), ["a.png", "Home.md"]);
+    for path in ["staff/Pay.md", "Gone.md"] {
+        assert_eq!(visitor.read(path).await.unwrap_err().status(), 404, "{path}");
+    }
+    assert_eq!(kit.ask("GET", "/api/search?q=salary", "", None).await.json(), json!([]));
+    assert_eq!(kit.ask("GET", &format!("/raw/{image}"), "", None).await.status, 200);
+    let before = revision(&kit, &owner, "a.png").await;
+    assert_eq!(write(&kit, &owner, json!([{ "action": "delete", "path": "a.png", "base_revision": before }])).await.status, 200);
+    assert_eq!(kit.ask("GET", &format!("/raw/{image}"), "", None).await.status, 404);
+
+    for path in [
+        "history?path=Home.md".to_owned(),
+        format!("revisions/{home}"),
+        "changes".to_owned(),
+        "comments?path=Home.md".to_owned(),
+        "upkeep".to_owned(),
+        "export".to_owned(),
+        "access".to_owned(),
+        "close?q=x".to_owned(),
+    ] {
+        assert_eq!(kit.ask("GET", &format!("/api/{path}"), "", None).await.status, 401, "{path}");
+    }
+    for (path, body) in [
+        ("changes", json!({})),
+        ("story", json!({ "path": "a.lcl", "content": "x" })),
+        ("preview", json!({})),
+        ("comments", json!({})),
+        ("account", json!({ "password": GOOD })),
+    ] {
+        assert_eq!(kit.ask("POST", &format!("/api/{path}"), "", Some(body)).await.status, 401, "{path}");
+    }
+}
+
+#[tokio::test]
+async fn a_visitor_gets_the_published_story_without_sending_one() {
+    let kit = Kit::with(|config| config.lonely_chart = compiler()).await;
+    let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
+    let edits = json!([
+        { "action": "write", "path": "told.lcl", "content": guide(DocumentKind::LonelyChart).example },
+        { "action": "write", "path": "Home.md", "content": "x" },
+    ]);
+    assert_eq!(write(&kit, &owner, edits).await.status, 200);
+    kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": true }))).await;
+    let response = kit.ask("GET", "/api/story?path=told.lcl", "", None).await;
+    assert_eq!(response.status, 200);
+    let story = response.json();
+    if compiler().is_some() {
+        assert_eq!(story["state"], "ready", "{story}");
+        assert_eq!(kit.ask("GET", &format!("/render/{}", story["hash"].as_str().unwrap()), "", None).await.status, 200);
+    } else {
+        assert_eq!(story["state"], "unchecked");
+    }
+    let page = kit.ask("GET", "/api/story?path=Home.md", "", None).await;
+    assert_eq!((page.status, page.error().as_str()), (404, "`Home.md` is not a story."));
+    // A Mermaid diagram is drawn by the browser from its text, so the server builds nothing for it.
+    let flow = json!([{ "action": "write", "path": "flow.mmd", "content": "flowchart LR\n  a[One] --> b[Two]\n" }]);
+    assert_eq!(write(&kit, &owner, flow).await.status, 200);
+    assert_eq!(kit.ask("GET", "/api/story?path=flow.mmd", "", None).await.status, 404);
+}
+
+/// The command line of lonely-chart, as `config.lonelyChart` of the TypeScript finds it.
+fn compiler() -> Option<PathBuf> {
+    if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
+        return Some(PathBuf::from(named));
+    }
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let data = std::env::var("WIKI_DATA").map_or_else(|_| root.join("data"), PathBuf::from);
+    [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")].into_iter().find(|file| file.exists())
 }
 
 #[tokio::test]
