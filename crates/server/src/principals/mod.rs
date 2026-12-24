@@ -2,6 +2,10 @@
 //! history always says which one wrote. Ports `apps/server/src/principals.ts`: the same
 //! statements, the same refusals, and tokens and sessions kept by the same fingerprint, so a
 //! token that the Node server gave opens this one.
+//!
+//! The addresses that a browser calls for all of this are in [`routes`].
+
+pub mod routes;
 
 use std::fmt;
 use std::str::FromStr;
