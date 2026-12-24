@@ -2,7 +2,7 @@
 # document and touch nothing, and everything that touches the database, the network and the disk.
 [workspace]
 resolver = "3"
-members = ["crates/core"]
+members = ["crates/core", "crates/server"]
 
 [workspace.package]
 version = "0.0.0"
@@ -26,7 +26,23 @@ unwrap_used = "warn"
 
 # Each dependency is named here once, with its license in docs/server-in-rust.md.
 [workspace.dependencies]
+lonely-wiki-core = { path = "crates/core" }
+axum = { version = "0.8", default-features = false, features = ["http1", "query", "tokio"] }
+base64 = "0.23"
+deadpool-postgres = { version = "0.15", default-features = false, features = ["rt_tokio_1"] }
 fancy-regex = "0.22"
+getrandom = "0.4"
+hmac = "0.13"
+http-body-util = "0.1"
+qrcode = { version = "0.15", default-features = false }
+scrypt = { version = "0.12", default-features = false }
+sha1 = "0.11"
+sha2 = "0.11"
+subtle = "2.6"
+tokio = { version = "1.55", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+url = "2.5"
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 saphyr-parser = "0.4"
 serde = { version = "1", features = ["derive"] }
@@ -37,3 +53,8 @@ unicode-normalization = "0.1"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# The fingerprint of a password is real work for a processor. The tests make many, so what the
+# workspace depends on is compiled fast even when the workspace itself is not.
+[profile.dev.package."*"]
+opt-level = 2
