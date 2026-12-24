@@ -15,7 +15,7 @@ flowchart LR
 | Folder | What it holds |
 |---|---|
 | `packages/core` | What a document says, by kind: its title, words, links, tags and problems. It also checks paths and finds what a link names. It reads no file and no database |
-| `crates/core`, `crates/server` | The server in Rust, which is being written to take the place of `apps/server`. Its foundation is built ([the server in Rust](#the-server-is-being-written-again-in-rust)) |
+| `crates/core`, `crates/server` | The server in Rust, which is being written to take the place of `apps/server`. Its foundation and the documents are built ([the server in Rust](#the-server-is-being-written-again-in-rust)) |
 | `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
 | `agent-kit` | The plugin that an agent installs: the address of the tools, and four skills that say how to use them. It holds no code and no token, and a test compares it with the tools the server offers ([the kit](agents.md#the-kit)) |
@@ -38,7 +38,7 @@ flowchart LR
 
 The server that this page describes is the Node one, in `apps/server`, and it is the one that runs the wiki. A server in Rust is being written to take its place, for speed and for less memory ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). It is in two crates: `crates/core`, the rules of `packages/core` in Rust, and `crates/server`, everything that touches the database, the network and the disk.
 
-Today the Rust server has its foundation: the rules that read a document, the database with the same migrations, the people and their rights with the second factor, groups and the rules of folders, and what stands in front of every address. It also has six modules that the documents will call and that answer no address yet: the merge of two edits, the words of a text, the mentions, the guides, the files with their zip, and the command line of lonely-chart. It draws the text of a page and checks a Mermaid diagram too, with the same answers as the Node server, though no address of it asks for them yet ([the text of a page](#the-text-of-a-page)). The documents, the search, the other addresses of the screens and the tools for agents are in the Node server only. [The server in Rust](server-in-rust.md) says what is built, how the rest is ported, and in which order.
+Today the Rust server has its foundation: the rules that read a document, the database with the same migrations, the people and their rights with the second factor, groups and the rules of folders, and what stands in front of every address. It has the modules that speak to other servers, the notices and the email. And it has the documents: `wiki`, the one place that writes them, and `view`, the wiki as one person may see it, with the addresses of the changes, the history, the versions, the search, the graph, the stories and the export. It does not draw a page as HTML and does not check a Mermaid diagram yet, and the comments, the highlights, the settings, the writing together, the public pages, the tools for agents and the addresses that the screens ask first are in the Node server only. [The server in Rust](server-in-rust.md) says what is built, how the rest is ported, and in which order.
 
 While both servers exist, three things keep them the same:
 

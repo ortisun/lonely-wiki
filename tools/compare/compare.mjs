@@ -147,7 +147,7 @@ async function main() {
         }
         writeFileSync(join(work, `${name}.${side}.txt`), `${lines[side].join("\n")}\n`);
       }
-      const diff = spawnSync("diff", ["-U", "3", "--label", "node", "--label", "rust", join(work, `${name}.node.txt`), join(work, `${name}.rust.txt`)], { encoding: "utf8" });
+      const diff = spawnSync("diff", ["--text", "-U", "3", "--label", "node", "--label", "rust", join(work, `${name}.node.txt`), join(work, `${name}.rust.txt`)], { encoding: "utf8" });
       if (diff.status === 0) {
         console.log(`${name}: ${requests} requests, the two servers answer the same.`);
       } else {

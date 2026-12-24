@@ -854,6 +854,7 @@ dependencies = [
  "deadpool-postgres",
  "entities",
  "flate2",
+ "futures-util",
  "getrandom 0.4.4",
  "hmac",
  "http-body-util",

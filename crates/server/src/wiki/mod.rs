@@ -1,0 +1,720 @@
+//! The documents and their history. Every write is a change: one or more edits with an author
+//! and a message, published at once or proposed for a review. Publishing adds revisions and
+//! never alters one, so any version can be read, compared and restored.
+//!
+//! Ports `apps/server/src/wiki.ts`, the only module that writes documents. This file holds
+//! what reads: the list, a document, its links, its history, the search, the graph, the upkeep
+//! and the stories. `changes.rs` holds what writes: a change that is checked, published,
+//! proposed, approved or rejected, and a version that is restored. The statements are the ones
+//! of the TypeScript.
+//!
+//! [`Wiki::new`] is `new Wiki(db, stories, files)`: it tells nobody of a change, as a `Wiki`
+//! whose `onChange` and `onPublished` nobody set. [`of`] is the wiki of a server, which calls
+//! [`crate::events::changed`] and [`crate::events::published`] where the TypeScript calls
+//! `onChange` and `onPublished`.
+//!
+//! It has no address of its own: the addresses that read and write documents are in `view`,
+//! which is how one person or agent sees this wiki.
+//!
+//! One thing waits for two modules that are not built: the check of a Mermaid diagram before
+//! it is saved, which needs `mermaidOf` of `markdown` and `mermaidProblem` of `mermaid`. It is
+//! one function of `changes.rs`, `mermaid_problems`, which today finds no diagram to check.
+//!
+//! Its tests: `crates/server/tests/wiki.rs`, which is `apps/server/test/wiki.test.ts`.
+
+use std::borrow::Cow;
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock};
+
+use axum::Router;
+use lonely_wiki_core::js::{Pattern, trim};
+use lonely_wiki_core::{Former, Kind, Resolvable, Resolver, extension_of, files_of_story, fold, is_bytes, kind_of};
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::db::{Db, Moment, Queries};
+use crate::errors::{Error, Result};
+use crate::files::content_of;
+use crate::related::keywords;
+use crate::state::AppState;
+use crate::store::{self, Files};
+use crate::stories::{self, Stories, StoryResult};
+
+mod changes;
+
+pub use changes::{
+    Action, ChangeView, Does, EditInput, EditReport, EditView, News, NewsDocument, Saved, Submit, may_publish, protected_among,
+};
+
+/// Whether whoever asks may see a path.
+pub type Sees<'a> = &'a (dyn Fn(&str) -> bool + Sync);
+
+/// Who sees every path: what a function of the wiki takes when nobody is asking through a view.
+#[must_use]
+pub fn everything(_path: &str) -> bool {
+    true
+}
+
+/// `tag:name` in what a person searches for, with the name in its group.
+static TAG: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"(?:^|\s)tag:(\S+)", "g"));
+
+/// The addresses of this module: none. The documents are read and written through `view`.
+pub fn routes() -> Router<AppState> {
+    Router::new()
+}
+
+/// The wiki of a server: its database, its stories and its files, and the modules that are
+/// told of each change.
+#[must_use]
+pub fn of(state: &AppState) -> Wiki {
+    Wiki { db: state.db().clone(), stories: stories::of(state), files: store::of(state), told: Some(state.clone()) }
+}
+
+/// The documents of a wiki and their history.
+#[derive(Debug, Clone)]
+pub struct Wiki {
+    db: Db,
+    stories: Arc<Stories>,
+    files: Arc<Files>,
+    /// The server whose modules are told of each change. A wiki without one tells nobody.
+    told: Option<AppState>,
+}
+
+/// A live document as a link finds it, with its kind and its current version.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiveDocument {
+    /// The number of the document.
+    pub id: i32,
+    /// Its path.
+    pub path: String,
+    /// Its title.
+    pub title: String,
+    /// Its kind, as the database writes it.
+    pub kind: String,
+    /// The number of its current revision.
+    pub current_revision_id: i32,
+}
+
+/// A live document with its content, to leave as a file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Content {
+    /// The path of the document, which is the name of its file.
+    pub path: String,
+    /// What the document is.
+    pub kind: Kind,
+    /// Its content: text, or base64 for an image and a file.
+    pub content: String,
+    /// When its current version was written.
+    pub updated_at: Moment,
+}
+
+/// A document of the graph.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Node {
+    /// The number of the document.
+    pub id: i32,
+    /// Its path.
+    pub path: String,
+    /// Its title.
+    pub title: String,
+    /// Its kind.
+    pub kind: String,
+}
+
+/// A link of the graph, from one document to another.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Edge {
+    /// The number of the document that links.
+    pub from: i32,
+    /// The number of the document that is linked.
+    pub to: i32,
+    /// `links`, `embeds`, `draws`, or the name of a typed relation.
+    pub relation: String,
+}
+
+/// The live documents and the links between them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Graph {
+    /// The documents.
+    pub nodes: Vec<Node>,
+    /// The links, each pair and relation once.
+    pub edges: Vec<Edge>,
+}
+
+/// What the wiki should have and does not, and what may no longer be true.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Upkeep {
+    /// The targets that links name and nobody wrote, the most wanted first.
+    pub missing: Vec<Value>,
+    /// The documents that no other document links.
+    pub unlinked: Vec<Value>,
+    /// The pages whose day of review passed, or comes within two weeks.
+    pub review: Vec<Value>,
+    /// What nobody changed in a year, and that no day of review covers.
+    pub old: Vec<Value>,
+}
+
+/// A document within some steps of another.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Reached {
+    /// Its path.
+    pub path: String,
+    /// Its title.
+    pub title: String,
+    /// Its kind.
+    pub kind: String,
+    /// How many links away it is.
+    pub steps: u32,
+}
+
+/// A link between two documents that were reached, by their paths.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Linked {
+    /// The path of the document that links.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// The relation.
+    pub relation: String,
+    /// The path of the document that is linked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
+/// The documents within some steps of one, with the links between them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Neighbors {
+    /// The documents, the closest first.
+    pub documents: Vec<Reached>,
+    /// The links between them.
+    pub links: Vec<Linked>,
+}
+
+/// A document that a story draws: one that the same change writes, or one that the wiki has.
+#[derive(Debug, Clone, Copy)]
+enum Drawn<'a> {
+    /// Written by an edit of the change that is examined.
+    Written { path: &'a str, content: &'a str },
+    /// Kept by the wiki, at this revision.
+    Kept { path: &'a str, revision: i32 },
+}
+
+impl Drawn<'_> {
+    fn path(&self) -> &str {
+        match self {
+            Self::Written { path, .. } | Self::Kept { path, .. } => path,
+        }
+    }
+}
+
+/// The kind that a text of the database names.
+fn kind_named(name: &str) -> Result<Kind> {
+    name.parse().map_err(Error::internal)
+}
+
+impl Wiki {
+    /// A wiki over a database, with the stories and the files that it uses: `new Wiki(db,
+    /// stories, files)`. It tells no other module of a change. [`of`] gives the one of a
+    /// server, which does.
+    #[must_use]
+    pub fn new(db: Db, stories: Arc<Stories>, files: Arc<Files>) -> Self {
+        Self { db, stories, files, told: None }
+    }
+
+    /// The database of this wiki.
+    #[must_use]
+    pub fn db(&self) -> &Db {
+        &self.db
+    }
+
+    /// The command line of lonely-chart and the pages that it built.
+    #[must_use]
+    pub fn stories(&self) -> &Stories {
+        &self.stories
+    }
+
+    /// The bytes of images and files, here or in a storage outside.
+    #[must_use]
+    pub fn files(&self) -> &Files {
+        &self.files
+    }
+
+    // Reading
+
+    /// Every live document, in the order of the paths, with who changed it last and when.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn list(&self) -> Result<Vec<Value>> {
+        self.db
+            .json(
+                "select d.id, d.path, d.kind, d.title, d.tags, d.current_revision_id, r.created_at as updated_at, p.name as author
+       from documents d join revisions r on r.id = d.current_revision_id
+       join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       where not d.deleted order by d.path_key",
+                &[],
+            )
+            .await
+    }
+
+    /// A document at a path, with its content. A path without `.md` finds the page, a path
+    /// that a document had before it moved finds the document, and a deleted document is
+    /// found when no live one is there.
+    ///
+    /// # Errors
+    /// 404 when the wiki has no document there.
+    pub async fn read(&self, path: &str) -> Result<Value> {
+        let mut path = Cow::Borrowed(path);
+        loop {
+            // The path as it was asked comes before the same path with `.md`, when the wiki has both.
+            let keys = vec![fold(&path), fold(&format!("{path}.md"))];
+            let found = self
+                .db
+                .json_first(
+                    "select d.id, d.path, d.kind, d.title, d.tags, d.deleted, d.current_revision_id as revision, d.review_on::text as review_on, r.content,
+         r.created_at as updated_at, p.name as author, c.message
+       from documents d join revisions r on r.id = d.current_revision_id
+       join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       where d.path_key = any($1) order by d.deleted, d.path_key <> $2, d.id desc limit 1",
+                    &[&keys, &keys[0]],
+                )
+                .await?;
+            if let Some(mut document) = found {
+                self.files.rows(std::slice::from_mut(&mut document), &["content"]).await?;
+                return Ok(document);
+            }
+            // A document that moved answers at the path it had.
+            let moved = self
+                .db
+                .first(
+                    "select d.path from revisions r join documents d on d.id = r.document_id
+       where r.path = $1 and not d.deleted order by r.id desc limit 1",
+                    &[&path.as_ref()],
+                )
+                .await?;
+            match moved.map(|row| row.try_get::<_, String>("path")).transpose()? {
+                Some(now) if now != path.as_ref() => path = Cow::Owned(now),
+                _ => return Err(Error::wiki(404, format!("There is no document at `{path}`."))),
+            }
+        }
+    }
+
+    /// What a document names: each link with the document that it finds, when it finds one.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn outgoing(&self, id: i32) -> Result<Vec<Value>> {
+        self.db
+            .json(
+                "select l.target, l.relation, t.path, t.title, t.kind, t.current_revision_id as revision
+       from links l left join documents t on t.id = l.to_id where l.from_id = $1 order by l.id",
+                &[&id],
+            )
+            .await
+    }
+
+    /// The documents that name a document, each with the relations by which it does.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn backlinks(&self, id: i32) -> Result<Vec<Value>> {
+        self.db
+            .json(
+                "select s.path, s.title, s.kind, array_agg(distinct l.relation) as relations
+       from links l join documents s on s.id = l.from_id
+       where l.to_id = $1 and l.from_id <> $1 group by s.id order by s.title",
+                &[&id],
+            )
+            .await
+    }
+
+    /// The versions of a document, the newest first, each with its change, its author and who
+    /// approved it when that was someone else.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn history(&self, id: i32) -> Result<Vec<Value>> {
+        self.db
+            .json(
+                "select r.id, r.action, r.path, r.title, r.created_at, c.id as change, c.message, p.name as author, p.kind as author_kind,
+         d.name as approved_by
+       from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       left join principals d on d.id = c.decided_by and d.id <> c.author_id
+       where r.document_id = $1 order by r.id desc",
+                &[&id],
+            )
+            .await
+    }
+
+    /// Every live document with its content, to leave as files.
+    ///
+    /// # Errors
+    /// When the database does not answer, and 502 when a file is in a storage that does not
+    /// give it.
+    pub async fn contents(&self) -> Result<Vec<Content>> {
+        let rows = self
+            .db
+            .query(
+                "select d.path, d.kind, r.content, r.created_at as updated_at from documents d join revisions r on r.id = d.current_revision_id
+       where not d.deleted order by d.path_key",
+                &[],
+            )
+            .await?;
+        let mut contents = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let kind = kind_named(row.try_get("kind")?)?;
+            let mut content: String = row.try_get("content")?;
+            if is_bytes(Some(kind)) {
+                content = self.files.whole(Some(kind), &content).await?;
+            }
+            contents.push(Content { path: row.try_get("path")?, kind, content, updated_at: row.try_get("updated_at")? });
+        }
+        Ok(contents)
+    }
+
+    /// Move to the storage the images and files that are still in the database, from before the
+    /// installation named one. The number of versions moved.
+    ///
+    /// # Errors
+    /// 409 when the wiki has no storage, and when the storage refuses a file.
+    pub async fn move_to_storage(&self) -> Result<usize> {
+        if self.files.store().is_none() {
+            return Err(Error::wiki(409, "The wiki has no storage of files. Set FILES_URL, FILES_KEY_ID and FILES_SECRET."));
+        }
+        let rows = self
+            .db
+            .query(
+                "select id, kind, content from revisions where kind in ('image', 'file') and content <> '' and content not like 'blob:sha256:%' order by id",
+                &[],
+            )
+            .await?;
+        for row in &rows {
+            let (id, kind, content): (i32, &str, &str) = (row.try_get("id")?, row.try_get("kind")?, row.try_get("content")?);
+            let kept = self.files.keep(kind.parse().ok(), content).await?;
+            self.db.execute("update revisions set content = $2 where id = $1", &[&id, &kept]).await?;
+        }
+        Ok(rows.len())
+    }
+
+    /// What was published after a revision, in order, each with the path its document had before.
+    ///
+    /// # Errors
+    /// When the database does not answer, and 502 when a file is in a storage that does not
+    /// give it.
+    pub async fn revisions_after(&self, id: i32) -> Result<Vec<Value>> {
+        let mut rows = self
+            .db
+            .json(
+                "select r.id, r.action, r.path, r.kind, r.content, r.created_at, r.change_id as change, c.message, p.name as author,
+         d.name as approved_by,
+         (select b.path from revisions b where b.document_id = r.document_id and b.id < r.id and b.action = 'write' order by b.id desc limit 1) as before
+       from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       left join principals d on d.id = c.decided_by and d.id <> c.author_id
+       where r.id > $1 order by r.id",
+                &[&id],
+            )
+            .await?;
+        self.files.rows(&mut rows, &["content"]).await?;
+        Ok(rows)
+    }
+
+    /// One version of a document, with its content, and whether it is the current one.
+    ///
+    /// # Errors
+    /// 404 when the wiki has no such revision.
+    pub async fn revision(&self, id: i32) -> Result<Value> {
+        let row = self
+            .db
+            .json_first(
+                "select r.id, r.document_id, d.path as document_path, r.action, r.path, r.kind, r.title, r.content, r.created_at, c.message, p.name as author,
+         (r.id = d.current_revision_id and not d.deleted) as current
+       from revisions r join documents d on d.id = r.document_id join changes c on c.id = r.change_id
+       join principals p on p.id = c.author_id where r.id = $1",
+                &[&id],
+            )
+            .await?;
+        let Some(mut row) = row else { return Err(Error::wiki(404, format!("There is no revision {id}."))) };
+        self.files.rows(std::slice::from_mut(&mut row), &["content"]).await?;
+        Ok(row)
+    }
+
+    /// The documents that have some words, the closest first, each with the passage that has
+    /// them. `tag:name` asks for a tag. `limit` is 20 when absent, and from 1 to 50. `hidden`
+    /// are the folders and the documents, folded, that who asks may not read.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn search(&self, input: &str, limit: Option<i64>, hidden: &[String]) -> Result<Vec<Value>> {
+        let tags: Vec<&str> = TAG.all(input).iter().map(|found| found.group(1)).collect();
+        let without_tags = TAG.replace_all(input, |_| " ".to_owned());
+        let words = trim(&without_tags);
+        if words.is_empty() && tags.is_empty() {
+            return Ok(Vec::new());
+        }
+        // Three readings of the words: as Portuguese, as English, and as written without accents.
+        self.db
+            .json(
+                r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
+       select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
+         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
+           'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
+       from documents d cross join q join revisions r on r.id = d.current_revision_id
+       where not d.deleted and d.tags @> $3::text[] and ($1 = '' or d.search @@ q.query)
+         and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
+       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#,
+                &[&words, &fold(words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden],
+            )
+            .await
+    }
+
+    /// The documents close to a text that is being written: those that have any of the words
+    /// that carry its subject, the ones with more of them first. Not the document itself, whose
+    /// path is `except`, and not a template, which is copied and not read. A page comes with the
+    /// passage that has the words, without its properties; the source of a drawing is not a
+    /// passage. `limit` is 6 when absent, and from 1 to 20.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn related(&self, text: &str, except: &str, limit: Option<i64>, hidden: &[String]) -> Result<Vec<Value>> {
+        let words = keywords(text);
+        if words.is_empty() {
+            return Ok(Vec::new());
+        }
+        let plain: Vec<String> = words.iter().map(|word| fold(word)).collect();
+        // A document with four of the words is closer than one whose title is one of them.
+        self.db
+            .json(
+                "with q as (select to_tsquery('portuguese', $1) || to_tsquery('english', $1) || to_tsquery('simple', $2) as query)
+       select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
+         case when d.kind <> 'page' then '' else ts_headline('portuguese',
+           left(regexp_replace(r.content, '^---' || chr(10) || '.*?' || chr(10) || '---' || chr(10), ''), 100000), q.query,
+           'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=1, MaxWords=24, MinWords=8') end as snippet
+       from documents d cross join q join revisions r on r.id = d.current_revision_id
+       where not d.deleted and d.search @@ q.query and d.path_key <> $3 and not starts_with(d.path_key, 'templates/')
+         and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
+       order by (select count(*) from unnest($6::text[], $7::text[]) as w(word, plain)
+           where d.search @@ (to_tsquery('portuguese', w.word) || to_tsquery('english', w.word) || to_tsquery('simple', w.plain))) desc,
+         ts_rank(d.search, q.query) desc, d.title limit $4",
+                &[&words.join(" | "), &plain.join(" | "), &fold(except), &limit.unwrap_or(6).clamp(1, 20), &hidden, &words, &plain],
+            )
+            .await
+    }
+
+    /// The live documents and the links between them.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn graph(&self) -> Result<Graph> {
+        let nodes = self.db.query("select id, path, title, kind from documents where not deleted order by id", &[]).await?;
+        let edges = self
+            .db
+            .query(
+                r#"select distinct l.from_id as "from", l.to_id as "to", l.relation from links l where l.to_id is not null and l.to_id <> l.from_id"#,
+                &[],
+            )
+            .await?;
+        Ok(Graph {
+            nodes: nodes
+                .iter()
+                .map(|row| {
+                    Ok(Node {
+                        id: row.try_get("id")?,
+                        path: row.try_get("path")?,
+                        title: row.try_get("title")?,
+                        kind: row.try_get("kind")?,
+                    })
+                })
+                .collect::<Result<_>>()?,
+            edges: edges
+                .iter()
+                .map(|row| Ok(Edge { from: row.try_get("from")?, to: row.try_get("to")?, relation: row.try_get("relation")? }))
+                .collect::<Result<_>>()?,
+        })
+    }
+
+    /// What the wiki should have and does not: targets nobody wrote, pages nobody links.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn upkeep(&self, hidden: &[String]) -> Result<Upkeep> {
+        let missing = self
+            .db
+            .json(
+                "select l.target, count(distinct l.from_id)::int as wanted_by, array_agg(distinct s.path) as sources
+       from links l join documents s on s.id = l.from_id left join documents t on t.id = l.to_id
+       where not exists (select 1 from unnest($1::text[]) h where starts_with(s.path_key, h))
+       and (l.to_id is null or not not exists (select 1 from unnest($1::text[]) h where starts_with(t.path_key, h)))
+       group by l.target order by 2 desc, 1",
+                &[&hidden],
+            )
+            .await?;
+        // A template is copied, not read, so nobody is asked to link it.
+        let unlinked = self
+            .db
+            .json(
+                "select d.path, d.title, d.kind from documents d where not d.deleted and not starts_with(d.path_key, 'templates/')
+       and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h))
+       and not exists (select 1 from links l join documents s on s.id = l.from_id where l.to_id = d.id and l.from_id <> d.id
+         and not exists (select 1 from unnest($1::text[]) h where starts_with(s.path_key, h))) order by d.path_key",
+                &[&hidden],
+            )
+            .await?;
+        // A page says in its front matter by which day someone reads it again. The ones whose day
+        // passed, or comes within two weeks, wait here, the latest first.
+        let review = self
+            .db
+            .json(
+                "select d.path, d.title, d.review_on::text as review_on, (d.review_on - current_date)::int as days from documents d
+       where not d.deleted and d.review_on <= current_date + 14
+       and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h)) order by d.review_on, d.path_key limit 200",
+                &[&hidden],
+            )
+            .await?;
+        // What nobody changed in a year, and that no day of review covers, may no longer be true.
+        // A template is not read as a page, and is right for as long as it is used.
+        let old = self
+            .db
+            .json(
+                "select d.path, d.title, d.kind, (current_date - r.created_at::date)::int as days from documents d join revisions r on r.id = d.current_revision_id
+       where not d.deleted and d.review_on is null and d.kind not in ('image', 'file') and r.created_at < now() - interval '365 days'
+       and not starts_with(d.path_key, 'templates/')
+       and not exists (select 1 from unnest($1::text[]) h where starts_with(d.path_key, h)) order by r.created_at, d.path_key limit 50",
+                &[&hidden],
+            )
+            .await?;
+        Ok(Upkeep { missing, unlinked, review, old })
+    }
+
+    /// What finds the document that a link names, among the documents that `sees` allows, and
+    /// those documents by their number.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn resolver(&self, sees: Sees<'_>) -> Result<(Resolver, HashMap<i32, LiveDocument>)> {
+        self.resolver_on(&self.db, sees).await
+    }
+
+    /// [`Wiki::resolver`] asked of the database or of a transaction.
+    async fn resolver_on(&self, db: &impl Queries, sees: Sees<'_>) -> Result<(Resolver, HashMap<i32, LiveDocument>)> {
+        let rows = db.query("select id, path, title, kind, current_revision_id from documents where not deleted", &[]).await?;
+        let mut documents = Vec::with_capacity(rows.len());
+        let mut rest: Vec<(String, i32)> = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let path: String = row.try_get("path")?;
+            if !sees(&path) {
+                continue;
+            }
+            documents.push(Resolvable { id: row.try_get("id")?, path, title: row.try_get("title")? });
+            rest.push((row.try_get("kind")?, row.try_get("current_revision_id")?));
+        }
+        let resolver = Resolver::new(&documents, &former_paths(db).await?);
+        let by_id = documents
+            .into_iter()
+            .zip(rest)
+            .map(|(Resolvable { id, path, title }, (kind, current_revision_id))| {
+                (id, LiveDocument { id, path, title, kind, current_revision_id })
+            })
+            .collect();
+        Ok((resolver, by_id))
+    }
+
+    /// Build a story with the documents it names, among those that `sees` allows.
+    ///
+    /// # Errors
+    /// When the database does not answer, or the story cannot be written for the compiler. A
+    /// story that the compiler refuses is not an error.
+    pub async fn story(&self, path: &str, content: &str, sees: Sees<'_>) -> Result<StoryResult> {
+        let (resolver, by_id) = self.resolver(sees).await?;
+        let find = |id: i32| by_id.get(&id).map(|document| Drawn::Kept { path: &document.path, revision: document.current_revision_id });
+        self.play(&self.db, path, content, &resolver, &find).await
+    }
+
+    /// A story names a file by a path beside it, and a link names a document the same way, so a
+    /// file that moved is still found. The compiler gets each one under the name the story wrote.
+    async fn play<'d>(
+        &self,
+        db: &impl Queries,
+        path: &str,
+        content: &str,
+        resolver: &Resolver,
+        find: &(dyn Fn(i32) -> Option<Drawn<'d>> + Sync),
+    ) -> Result<StoryResult> {
+        let mut files: HashMap<String, Vec<u8>> = HashMap::new();
+        for name in files_of_story(content) {
+            let Some(document) = resolver.resolve(&name, path).and_then(find) else { continue };
+            if extension_of(document.path()) != extension_of(&name) {
+                continue;
+            }
+            let text: Cow<'_, str> = match document {
+                Drawn::Written { content, .. } => Cow::Borrowed(content),
+                Drawn::Kept { revision, .. } => match db.first("select content from revisions where id = $1", &[&revision]).await? {
+                    Some(row) => Cow::Owned(row.try_get("content")?),
+                    None => continue,
+                },
+            };
+            let kind = kind_of(&name);
+            let text = if is_bytes(kind) { Cow::Owned(self.files.whole(kind, &text).await?) } else { text };
+            files.insert(name, content_of(kind, &text));
+        }
+        self.stories.build(content, &files).await
+    }
+}
+
+/// The paths that live documents had before they moved, the oldest first.
+async fn former_paths(db: &impl Queries) -> Result<Vec<Former>> {
+    let rows = db
+        .query(
+            "select r.path, r.document_id as id from revisions r join documents d on d.id = r.document_id
+     where not d.deleted and r.path <> d.path order by r.id",
+            &[],
+        )
+        .await?;
+    rows.iter().map(|row| Ok(Former { path: row.try_get("path")?, id: row.try_get("id")? })).collect()
+}
+
+/// The documents within some steps of one, with the links between them, in both directions.
+///
+/// ```
+/// use lonely_wiki_server::wiki::{Edge, Graph, Node, walk};
+/// let node = |id: i32, path: &str| Node { id, path: path.to_owned(), title: path.to_owned(), kind: "page".to_owned() };
+/// let edge = |from: i32, to: i32| Edge { from, to, relation: "links".to_owned() };
+/// let graph = Graph { nodes: vec![node(1, "a.md"), node(2, "b.md"), node(3, "c.md")], edges: vec![edge(1, 2), edge(2, 3)] };
+/// let near = walk(&graph, 3, 1);
+/// assert_eq!(near.documents.iter().map(|one| one.path.as_str()).collect::<Vec<_>>(), ["c.md", "b.md"]);
+/// assert_eq!(walk(&graph, 3, 2).links.len(), 2);
+/// ```
+#[must_use]
+pub fn walk(graph: &Graph, center: i32, depth: u32) -> Neighbors {
+    let mut reached: HashMap<i32, u32> = HashMap::from([(center, 0)]);
+    for step in 1..=depth {
+        for Edge { from, to, .. } in &graph.edges {
+            for (here, there) in [(from, to), (to, from)] {
+                if reached.get(here) == Some(&(step - 1)) && !reached.contains_key(there) {
+                    reached.insert(*there, step);
+                }
+            }
+        }
+    }
+    let by_id: HashMap<i32, &Node> = graph.nodes.iter().map(|node| (node.id, node)).collect();
+    let mut documents: Vec<Reached> = graph
+        .nodes
+        .iter()
+        .filter_map(|node| {
+            reached.get(&node.id).map(|steps| Reached {
+                path: node.path.clone(),
+                title: node.title.clone(),
+                kind: node.kind.clone(),
+                steps: *steps,
+            })
+        })
+        .collect();
+    // The order of the documents stays between two that are as far.
+    documents.sort_by_key(|document| document.steps);
+    let path_of = |id: &i32| by_id.get(id).map(|node| node.path.clone());
+    let links = graph
+        .edges
+        .iter()
+        .filter(|edge| reached.contains_key(&edge.from) && reached.contains_key(&edge.to))
+        .map(|edge| Linked { from: path_of(&edge.from), relation: edge.relation.clone(), to: path_of(&edge.to) })
+        .collect();
+    Neighbors { documents, links }
+}

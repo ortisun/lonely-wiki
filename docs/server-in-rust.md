@@ -6,7 +6,7 @@ The server of the wiki is being written again in Rust ([decision 12](decisions/0
 
 ## What is built
 
-The first stage, the foundation that every other module stands on, and of the second stage the five modules that speak to other servers and the two that draw a page and check a diagram.
+The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, and the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it.
 
 *   **`crates/core`, complete.** What a document says, by kind: `kinds`, `paths`, `links`, `extract`, `passages`, `review` and `suggest`, as `packages/core` has them. It reads no file, no database and no network. It also holds what the rules need and JavaScript gave for free: `js` (how JavaScript compares, cuts and writes text, and writes JSON), `xml` (the reader of draw.io and BPMN) and `yaml` (the front matter of a page).
 *   **`crates/server`, the base.** The table says what each file ports.
@@ -29,13 +29,13 @@ The first stage, the foundation that every other module stands on, and of the se
 | `webhooks.rs` | `webhooks.ts` | The addresses that the wiki tells when something happens, and `/api/webhooks` |
 | `sources.rs` | `sources.ts` | The papers of Crossref, and `GET /api/sources` |
 | `store.rs` | `store.ts` | The bucket that keeps images and files, with the signature of S3 |
-| `meaning.rs` | `meaning.ts` | The search by meaning: the passages, the model, and what is close to a question. `GET /api/close` waits for `view` |
+| `meaning.rs` | `meaning.ts` | The search by meaning: the passages, the model, and what is close to a question, at `GET /api/close` |
 | `oidc.rs` | `oidc.ts` | Sign-in with an identity provider, `GET /api/oidc/start` and `GET /api/oidc/callback` |
 | `markdown/` | `markdown.ts`, and markdown-it with its plugins | The text of a page as HTML, its headings, its first words and its diagrams ([the pages](#the-pages)) |
 | `mermaid.rs` | `mermaid.ts` | What is wrong with a Mermaid diagram |
 | `engine/` | Nothing: Node ran the libraries itself | The interpreter of JavaScript that colors code, draws formulas and checks a diagram ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)) |
 
-Started, the Rust server answers `/health`, signs people in with a token, a password, a second factor and an identity provider, keeps accounts, gives and takes access, keeps groups and the rules of folders, keeps the addresses of webhooks and tests one when asked, and asks Crossref for papers. It sends the files of the built screens. It sends email when the installation names a server: the address of a new person, an address for who forgot the password, and, each minute, what gathered for who follows something. It keeps who follows a folder or the whole wiki, lists the notices of a person and marks them as read, and sends the page of a story that was built. `store`, `meaning`, the sending of a webhook and the telling of who follows are built and tested, and nothing calls them yet: they work when `wiki` publishes a change. **The screens do not work with it yet**: they ask `/api/me` first, and that address is ported last, with the others that join several modules.
+Started, the Rust server answers `/health`, signs people in with a token, a password, a second factor and an identity provider, keeps accounts, gives and takes access, keeps groups and the rules of folders, keeps the addresses of webhooks and tests one when asked, and asks Crossref for papers. It sends the files of the built screens. It keeps the documents: a person or an agent checks, publishes and proposes changes, a person approves, rejects and restores, and everyone reads the list, the history, the versions, the search, the graph, the stories and the export that their role, their groups and the rules of folders allow. A change that is published tells who follows, the email, the webhooks, the search by meaning and the storage of files, as in the Node server. It sends email when the installation names a server: the address of a new person, an address for who forgot the password, and, each minute, what gathered for who follows something. **The screens do not work with it yet**: they ask `/api/me` first and read a page at `/api/document`, and those addresses are ported last, with the others that join several modules. A page is kept, searched and linked, and not yet drawn as HTML: that is `markdown`.
 
 The second stage: the modules that need only the foundation. The six that speak to no other server are built. Each takes a text and gives a text. Five have their cases in `fixtures/server/`, written by the TypeScript and read by both, and the texts of the sixth, the guides, are written from the TypeScript ([the tests](#the-tests)).
 
@@ -48,7 +48,7 @@ The second stage: the modules that need only the foundation. The six that speak 
 | `files.rs` | `files.ts` | The bytes of a document, and every document in one zip |
 | `stories.rs` | `stories.ts` | The command line of lonely-chart: what it runs with, its limits of time and of output, and the pages it built |
 
-**One of the six answers an address:** `GET /render/{hash}` of `stories` sends the page of a story that was built, with the headers that give it an origin of its own. It needs only the pages that a build kept and a sign-in. `POST /api/related`, `GET` and `POST /api/story` and `GET /api/export` read documents through the view of who asks, so they are added to the same files when `view` exists. Until then nothing in a server that runs builds a story, so the address has a page to send only where the Node server filled the same folder of data. The server also says at its start when it finds no command line of lonely-chart, as the Node server does.
+**Four of the six answer an address.** `GET /render/{hash}` of `stories` sends the page of a story that was built, with the headers that give it an origin of its own. `POST /api/related` of `related`, `GET` and `POST /api/story` of `stories` and `GET /api/export` of `files` read documents through the view of who asks. The server also says at its start when it finds no command line of lonely-chart, as the Node server does.
 
 Two modules of the later groups are built before `wiki`, because what they keep is their own tables and what `wiki` tells them is small: which change, and whether it was proposed, published or refused.
 
@@ -57,7 +57,17 @@ Two modules of the later groups are built before `wiki`, because what they keep 
 | `notices.rs` | `notices.ts` | Who follows a document, a folder or the whole wiki, what each person is told when a change or a comment comes, and what was read. `GET /api/notices`, `POST /api/notices/read`, `GET /api/following` and `POST /api/follow` |
 | `mail.rs` | `mail.ts` | The three messages of the wiki, in English and in Portuguese, the turn that sends what gathered, and a message that leaves over SMTP. `POST /api/forgot` |
 
-`events.rs` calls `notices::changed` and `notices::commented`, which are built, and nothing calls `events.rs` until `wiki` and `comments` exist. So in a server that runs today a person follows a folder and no notice is ever written. `POST /api/follow` takes a folder. With the path of a document it must first find the document through the view of who asks, so it answers 500 until `view` exists.
+The two central modules, built on all of the above.
+
+| File of `crates/server/src` | What it ports | What it holds |
+|---|---|---|
+| `wiki/mod.rs` | The half of `wiki.ts` that reads | The list, a document by its path or by a path that it had, the links, the history, a revision, the search, the documents close to a text, the graph, what the wiki lacks, and the story of a document with the drawings that it names |
+| `wiki/changes.rs` | The half of `wiki.ts` that writes | What an edit does and what stops it, a change that is published or proposed, a proposal that is approved over what changed meanwhile, rejected, a revision that is restored, the changes and one change as a reader may see them. It is the only code that writes a document |
+| `view.rs` | `view.ts`, and the addresses of `app.ts` that need only `wiki` and a view | `View`, which a handler takes as an argument where the TypeScript calls `c.get("view")`: every reading without what the person may not read, and every writing with the rights of the person. `GET /api/documents`, `/api/history`, `/api/revisions/{id}`, `/api/search`, `/api/graph`, `/api/changes`, `/api/changes/{id}` and `/raw/{revision}`, and `POST /api/changes`, `/api/check`, `/api/revisions/{id}/restore`, `/api/changes/{id}/approve` and `/api/changes/{id}/reject` |
+
+`wiki` calls `events::changed` and `events::published` where the TypeScript calls `onChange` and `onPublished`, so a change tells the notices, the email, the webhooks, the mirror and the search by meaning. A new comment will call `events::commented` when `comments` exists. Two things wait inside what is built:
+
+*   **A Mermaid diagram is not checked.** `wiki.ts` asks `mermaid.ts` whether a `.mmd` document and each diagram of a page can be drawn. `markdown` and `mermaid` are not ported, so `Wiki::mermaid_problems` in `wiki/changes.rs` finds no diagram to check, and says so in its comment. A diagram that Mermaid refuses is saved by the Rust server. When the two modules exist, that one function calls them, and nothing else of `wiki` changes.
 
 It also draws a page: `markdown::render_page`, `words_of` and `mermaid_of` answer what `renderPage`, `wordsOf` and `mermaidOf` answer, and `mermaid::mermaid_problem` what `mermaidProblem` answers. **No address calls them yet**: the documents (`wiki`) and the view of who asks (`view`) come first, so the program `lonely-wiki` does not hold them until then.
 
@@ -111,7 +121,7 @@ Seven things keep the two servers the same while both exist:
 *   **`crates/server/tests/node/`** holds what the Node code itself answers, for the modules whose other side is another server: the signatures of `aws4fetch`, what `jose` says of 164 tokens, the passages and the vectors of the search by meaning, the papers of Crossref. `node crates/server/tests/node/fixtures.mjs` writes the files again, from the TypeScript of `apps/server/src`, with a `fetch` that asks no network. The Rust tests read them and expect the same.
 *   **`fixtures/markdown/`** holds what the Node server answers for 6,605 pages, and for the libraries that read an address in a text. `apps/server/test/pages-fixtures.test.ts` reads the pages in TypeScript, and `crates/server/tests/markdown.rs` and the tests beside `markdown/linkify.rs`, `mdurl.rs`, `punycode.rs` and `unicode.rs` ask the Rust server the same. [The pages](#the-pages) says what is in them.
 *   **`fixtures/engine/`** holds what highlight.js, KaTeX and Mermaid answer in Node for 6,985 inputs. `tests/engine.rs` and `tests/mermaid.rs` ask the interpreter the same.
-*   **`pnpm compare`** starts both servers, each on a new database, sends them the requests of `tools/compare/requests/`, and prints every answer that differs: the status, the body, the headers that matter and the cookies. It is not part of `pnpm check`.
+*   **`pnpm compare`** starts both servers, each on a new database, sends them the requests of `tools/compare/requests/`, and prints every answer that differs: the status, the body, the headers that matter and the cookies. It is not part of `pnpm check`. `LONELY_CHART_BIN=... pnpm compare story` gives both servers the command line of lonely-chart, so that each builds the stories of that file. Without it both keep a story unchecked.
 
 ## The crates
 
@@ -143,6 +153,7 @@ Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with 
 | `lettre` 0.11 | MIT | server | Speaks SMTP to the server of email, over the `rustls` and the `aws-lc-rs` of the rows above. Only its features `smtp-transport`, `tokio1-rustls`, `aws-lc-rs`, `webpki-roots` and `hostname`: no writer of messages, no file or `sendmail` transport, no pool, no native TLS |
 | `rquickjs` 0.15.0 | MIT; it carries QuickJS-NG, MIT | server | The interpreter of JavaScript of `engine/`. It gave the same bytes as Node for the three libraries, stops a call at a limit of time or memory, and goes on afterward ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)) |
 | `entities` 1.0.1 | MIT | server | The table of the names of HTML entities, `&amp;` and 2,124 more, for the Markdown |
+| `futures-util` 0.3 | MIT or Apache-2.0 | server | `join_all`, to check the edits of a change and build its stories side by side, as `Promise.all` does in `wiki.ts`. Only its `alloc` feature. It was in the tree already, under `hyper-util` |
 | `tower` 0.5, `http-body-util` 0.1 | MIT | the tests of the server | Call the application without a socket, and read a body |
 
 The scripts of the interpreter are built from npm packages that the screens and the Node server already use, so `pnpm-lock.yaml` resolves nothing new. `packages/engine` pins them, and its build refuses a package whose license `deny.toml` does not allow:
@@ -401,19 +412,21 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | `app.ts`, what stands in front of every address | `app.rs`, `auth.rs`, `input.rs`, `web.rs`, `reply.rs` | `tests/http.rs`, and beside the code |
 | `main.ts`, without two flags | `main.rs` | Started by `pnpm compare` |
 | `merge.ts` | `merge.rs` | `tests/merge.rs`, and beside the code: the merges of `wiki.test.ts`, 1,013 merges and 2,026 comparisons of lines made by the Node code |
-| `related.ts`, without its address | `related.rs` | `tests/related.rs`: the first group of `related.test.ts`, and 376 texts |
+| `related.ts` | `related.rs` | `tests/related.rs`: `related.test.ts`, the documents close to a text of `http.test.ts`, and 376 texts |
 | `mentions.ts` | `mentions.rs` | `tests/mentions.rs`: the mentions of `highlights.test.ts`, and 604 texts |
 | `guides.ts` | `guides.rs`, `guides/texts.rs` | `tests/guides.rs`: the guides of `http.test.ts` as far as `crates/core` checks an example. The texts are compared by `apps/server/test/fixtures.test.ts` |
-| `files.ts`, without its address | `files.rs` | `tests/files.rs`, and beside the code: the export of `files.test.ts`, 235 contents and 6 archives |
-| `stories.ts`, without `GET` and `POST /api/story` | `stories.rs` | `tests/stories.rs`, and beside the code: the stories of `http.test.ts` and `view.test.ts` asked of the module, the page of a story asked of `GET /render/{hash}`, 11 builds with a script, and the limits |
+| `files.ts` | `files.rs` | `tests/files.rs`, and beside the code: `files.test.ts` without the mirror, the export at its address, 235 contents and 6 archives |
+| `stories.ts` | `stories.rs` | `tests/stories.rs`, and beside the code: the stories of `http.test.ts` asked of the module and then through the addresses and a change, the page of a story asked of `GET /render/{hash}`, 11 builds with a script, and the limits |
 | `webhooks.ts` | `webhooks.rs` | `tests/webhooks.rs`: `webhooks.test.ts` and the webhooks of `accounts.test.ts` |
 | `sources.ts` | `sources.rs` | `tests/sources.rs`: `sources.test.ts`, and the papers of `http.test.ts` |
-| `store.ts` | `store.rs` | `tests/store.rs`: `store.test.ts` asked of the module, and the signatures of `aws4fetch` |
-| `meaning.ts`, without `GET /api/close` | `meaning.rs` | `tests/meaning.rs`: `meaning.test.ts`, and what the Node server asks, keeps and finds |
+| `store.ts` | `store.rs` | `tests/store.rs`: `store.test.ts` asked of the module and then through a wiki, and the signatures of `aws4fetch` |
+| `meaning.ts` | `meaning.rs` | `tests/meaning.rs`: `meaning.test.ts`, `GET /api/close`, and what the Node server asks, keeps and finds |
 | `oidc.ts` | `oidc.rs` | `tests/oidc.rs`: `oidc.test.ts`, and the tokens that `jose` judged |
 | What the five ask other servers with | `fetch.rs` | Beside the code |
-| `notices.ts`, without following a document by its path | `notices.rs` | `tests/notices.rs`: the six of "following" in `notices.test.ts` and the following of `accounts.test.ts`, 225 paths, and twelve stories that the Node code lived |
+| `notices.ts` | `notices.rs` | `tests/notices.rs`: the six of "following" in `notices.test.ts` and the following of `accounts.test.ts`, 225 paths, and twelve stories that the Node code lived |
 | `mail.ts` | `mail.rs` | `tests/mail.rs`, and beside the code: the five of "mail" in `notices.test.ts`, the email of `accounts.test.ts` and of `second-factor.test.ts`, 369 messages written by the Node code, and messages that leave to a server of email inside the test |
+| `wiki.ts`, without the check of a Mermaid diagram | `wiki/mod.rs`, `wiki/changes.rs` | `tests/wiki.rs`: `wiki.test.ts`, the example and the guides of `http.test.ts`, and a test for each refusal and each statement that the TypeScript tests leave out |
+| `view.ts`, and the addresses that need only `wiki` and a view | `view.rs` | `tests/view.rs`: `view.test.ts`, and each address. `tests/groups.rs`: the rules of folders of `groups.test.ts` with the documents. `tests/accounts.rs`: what a visitor reads |
 | `markdown.ts`, without its address | `markdown/` | `tests/markdown.rs`, and beside the code of the four files that read an address |
 | `mermaid.ts` | `mermaid.rs`, `engine/` | `tests/mermaid.rs`, `tests/engine.rs` |
 
@@ -421,21 +434,16 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 
 Every module of this group is built, and is in the table above.
 
-Five modules own an address that reads documents through a view: `POST /api/preview` of `markdown`, `POST /api/related` of `related`, `GET` and `POST /api/story` of `stories`, `GET /api/close` of `meaning` and `GET /api/export` of `files`. `GET /render/{hash}` of `stories` reads no document and is built. The rules of the module are ported in group A, and the address is added to the same file in group D, when `view` exists. `related`, `stories`, `files` and `meaning` are built and wait for their addresses there.
+Five modules own an address that reads documents through a view. Four are built: `POST /api/related` of `related`, `GET` and `POST /api/story` of `stories`, `GET /api/close` of `meaning` and `GET /api/export` of `files`. `POST /api/preview` of `markdown` is added to `markdown.rs` with the module.
 
-**Group B: needs group A**
+**Group B and `view`: built**
 
-| TypeScript | Rust | What it needs | Its tests |
-|---|---|---|---|
-| `wiki.ts` | `wiki.rs` | `markdown`, `merge`, `mermaid`, `related`, `store`, `stories`, `files` | `wiki.test.ts` |
-
-`notices.ts` was of this group and is built. Whoever ports `wiki` and `view` adds to `notices.rs` the half of `POST /api/follow` that takes the path of a document, and makes the tests of `tests/notices.rs` and `tests/mail.rs` publish through `wiki` and `comments`: then `tests/written/mod.rs`, which writes their rows by hand, goes away.
+`wiki.ts` and `view.ts` are built, before `markdown` and `mermaid`, which `wiki` reaches through one function ([what is built](#what-is-built)). Whoever ports `markdown` and `mermaid` fills `Wiki::mermaid_problems` in `wiki/changes.rs`, and ports the tests that wait for a real check. Whoever next edits `notices.rs` adds the half of `POST /api/follow` that takes the path of a document. The tests of `tests/notices.rs` and `tests/mail.rs` publish through `wiki` already, and `tests/written/mod.rs` still writes the row of a comment by hand, until `comments` exists.
 
 **Group C: needs `wiki`**
 
 | TypeScript | Rust | What it needs | Its tests |
 |---|---|---|---|
-| `view.ts` | `view.rs` | `wiki`. It gives every later module the view of who asks, `c.get("view")` of the TypeScript | `view.test.ts`, most of `http.test.ts`, and the closed folders of `groups.test.ts` |
 | `mirror.ts` | `mirror.rs` | `wiki`, `files` | The mirror of `files.test.ts` |
 | `example.ts` | `example.rs` | `wiki`, and the flag `--example` | The example of `kit.test.ts` and `http.test.ts` |
 
@@ -448,7 +456,7 @@ Five modules own an address that reads documents through a view: `POST /api/prev
 | `settings.ts` | `settings.rs` | `view` | The name, the logo and the menu of `own.test.ts` |
 | `highlights.ts` | `highlights.rs` | `view`, `markdown` | `highlights.test.ts` |
 | `together.ts` | `together.rs` | `view`, `wiki`, and `yrs`. WebSocket in `axum` | `together.test.ts` |
-| The six addresses of group A | The same files | `view` | With the tests of each |
+| `POST /api/preview` | `markdown.rs` | `view`, `markdown` | The preview of `view.test.ts` |
 
 **Group E: needs group D**
 
@@ -483,25 +491,23 @@ Two questions that stood here are answered. The check of a Mermaid diagram, the 
 
 The tests of the TypeScript files that the built modules touch, and where each one is.
 
-**`accounts.test.ts`** (15 tests). Ported: the two of "passwords", the five of "an account", "says that it sends no email when the installation named no server" for `POST /api/account/mail`, "reads nothing until the owner opens the wiki, and nothing after it closes" asked of `/api/people` in the place of `/api/documents`, "lets only the owner name an address, and shows its secret once", in `tests/webhooks.rs`, and three in `tests/notices.rs`, `tests/mail.rs` and `tests/stories.rs` as far as the built addresses answer: "follows, lists the notices, and counts them for the sidebar", with the changes written by `tests/written/mod.rs` and the count asked of the module, "says that it sends no email when the installation named no server" for `POST /api/forgot` and for an access that asks to be sent, and "sends the address of a new person, and one for who forgot the password". "gets the published story without sending one" is ported for the page that a visitor of a public wiki reads at `GET /render/{hash}`. They wait:
+**`accounts.test.ts`** (15 tests). Ported: the two of "passwords", the five of "an account", "says that it sends no email when the installation named no server" for `POST /api/account/mail`, `POST /api/forgot` and an access that asks to be sent, "sends the address of a new person, and one for who forgot the password", "lets only the owner name an address, and shows its secret once", in `tests/webhooks.rs`, and the four of "a visitor": "reads nothing until the owner opens the wiki, and nothing after it closes", "gives a file as a download, never as a page of the wiki", "reads what is published now, outside the closed folders, and only that" and "gets the published story without sending one". Where a test of a visitor asks `/api/document`, the Rust test asks the view of a visitor what the address asks it. "follows, lists the notices, and counts them for the sidebar" is in `tests/notices.rs`, with the changes sent to `wiki` and the count asked of the module. They wait:
 
 | Test | Waits for |
 |---|---|
-| "follows, lists the notices, and counts them for the sidebar": following `concepts/Clearing.md` by its path, what `/api/document` says of who follows, the changes through `POST /api/changes`, and the count in `/api/me` | `wiki`, `view`, `shell` |
+| "follows, lists the notices, and counts them for the sidebar": what `/api/document` says of who follows, and the count in `/api/me` | `shell` |
 | "says that it sends no email ...": what `/api/sign-in` says | `shell` |
 | "sends the address of a new person, and one for who forgot the password": `sends_mail` in `/api/me` | `shell` |
-| "gives a file as a download, never as a page of the wiki" | `wiki`, `view` |
-| "reads what is published now, outside the closed folders, and only that" | `wiki`, `view`, `comments` |
-| "gets the published story without sending one": the story published by a change and found by `GET /api/story` | `wiki`, `view`, and `GET /api/story` |
+| "reads what is published now, outside the closed folders, and only that": `/api/document`, `/api/comments`, `/api/upkeep` and `/api/preview` as addresses, and `POST /mcp` | `shell`, `comments`, `markdown`, `mcp` |
 
-**`groups.test.ts`** (10 tests). Ported in full: "is made, renamed, given other members and removed by the owner only". Ported as far as the principals answer, with `Principals::hidden`, `limits` and `protected` in the place of the documents: "reads a closed folder through its members, and stops when someone leaves it", "follows the page when it moves", and "is refused for a page that the wiki does not have, and is one rule for each page". These three are ported again in full with `view`. They wait:
+**`groups.test.ts`** (10 tests). Ported: the ten, in `tests/groups.rs`, with the documents published, moved and proposed through the addresses. Before them the same file keeps what the principals answer of the same rules (`hidden`, `limits` and `protected`). Where the TypeScript asks `/api/document`, the Rust test asks the view of the same person for the document, and `may_publish` and `limits` for what the address says of who changes it. They wait:
 
 | Test | Waits for |
 |---|---|
-| "closes that page and no other, in every answer" | `wiki`, `view`, `comments` |
-| The five of "a folder that only some people change" | `wiki`, `view`, `mcp` |
+| "closes that page and no other, in every answer": `/api/comments` and `/api/document` as addresses | `comments`, `shell` |
+| The ten, with `/api/document` as the TypeScript asks it | `shell` |
 
-**`own.test.ts`** (19 tests). None is ported: every one needs `settings`, `favorites` or `wiki`.
+**`own.test.ts`** (19 tests). Ported: "is an ordinary document that upkeep does not ask anyone to link", in `tests/view.rs`, with `/api/upkeep` asked of the view. The other 18 need `settings` or `favorites`.
 
 **`second-factor.test.ts`** (31 tests). Ported: 30. Where the TypeScript asks `/api/me`, the Rust test asks the principals the same question. Where it asks `/api/documents` or `/mcp` only to know that a ticket opens nothing, the Rust test asks `/api/people`. The two tests of the address for a forgotten password ask the principals for the address that `mail` would send, in `tests/second_factor.rs`, and are ported again in `tests/mail.rs` as the TypeScript asks them: through `POST /api/forgot`, with the token read from the message. They wait:
 
@@ -510,58 +516,54 @@ The tests of the TypeScript files that the built modules touch, and where each o
 | "is false for a visitor" | `shell` |
 | The same 30 tests, with `/api/me` and `/mcp` as the TypeScript asks them | `shell`, `mcp` |
 
-**`http.test.ts`** (22 tests). Ported: "asks for a session, and refuses a write from another site", asked of `/api/access` and `/api/visitors`, and "does not let an agent's token open the screens". Ported in full, in `tests/markdown.rs` and, for the versions of the libraries, in `tests/engine.rs`: "never runs what a page writes", "draws links, embeds, missing targets and headings", and "colors code, draws formulas, numbers the notes and shows the tasks of a page". Ported as far as a module answers, in `tests/guides.rs`, `tests/stories.rs` and `tests/sources.rs`: "gives a valid example of every kind", with the rules of `crates/core` in the place of `wiki.check`, the three tests of the stories below, with `Stories::build` in the place of the addresses, and the half about papers of "gives the documents close to a text, and papers only where the installation asks for them", without what `/api/me` says of them. They wait:
+**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, without what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML". They wait:
 
 | Test | Waits for |
 |---|---|
-| "gives the documents close to a text, and papers only where the installation asks for them": the documents, and what `/api/me` says of the papers | `wiki`, `view`, `shell`, and `POST /api/related` |
-| "offers the templates of a kind with its guide, and says how an image and a file are sent" | `wiki`, `mcp` |
-| "gives a valid example of every kind", through `wiki.check`, which also asks Mermaid, the type of a file and the compiler | `wiki` |
-| "plays a story in an origin of its own, and refuses one with an error", through `POST /api/story` and a change that is refused. The page is asked of `GET /render/{hash}` already | `wiki`, `view` |
-| "draws the documents a story names, also from the same change and after they move", and "plays a story written in XML", through a change that is published | `wiki`, `view` |
-| "builds again when a drawing changes, and warns when the change stops a story" | `wiki` |
-| "takes a Mermaid diagram of any kind, and says where a wrong one is wrong": the report of `wiki.check`, and the status 422 when a wrong diagram is saved. What `mermaid_problem` says of each diagram is asked in `tests/mermaid.rs` already | `wiki` |
-| "draws a Mermaid diagram written in a page, and warns when it is wrong": the warning "A Mermaid diagram of this page cannot be drawn." of `wiki.check`. The HTML of the page and its diagrams are asked in `tests/markdown.rs` and `tests/mermaid.rs` already | `wiki` |
-| The other 8 | `wiki`, `view`, `highlights`, `example` and `mcp` |
+| "ships an example without problems ..." and "gives a valid example of every kind": the Mermaid diagrams among them are not checked | `mermaid`, `markdown` |
+| "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" | `mermaid` |
+| "draws a Mermaid diagram written in a page, and warns when it is wrong" | `markdown`, `mermaid` |
+| "gives the documents close to a text ...": what `/api/me` says of the papers | `shell` |
+| "offers the templates of a kind with its guide, and says how an image and a file are sent" | `mcp` |
+| The other 10 | `markdown`, `highlights`, `comments` and `mcp` |
 
-**`wiki.test.ts`** (16 tests). Ported: "joins different lines, and refuses the same ones", in `tests/merge.rs`. The other 15 wait for `wiki`. Three of them ask `merge` through a proposal: "publishes a proposal over what a person changed, and shows what it would do", "never joins a drawing, nor a deletion, and moves what changed" and "keeps the page whole when a proposal brings what is already there".
+**`wiki.test.ts`** (16 tests). Ported: the sixteen. "joins different lines, and refuses the same ones" is in `tests/merge.rs`, and the other fifteen in `tests/wiki.rs`, with eleven tests more for the refusals and the statements of `wiki.ts` that they leave out.
 
-**`related.test.ts`** (5 tests). Ported: the two of "the words that carry the subject of a text". The three of "the documents close to what a person writes" wait for `wiki` and `view`.
+**`related.test.ts`** (5 tests). Ported: the five, in `tests/related.rs`.
 
-**`files.test.ts`** (7 tests). Ported as far as `files` answers, in `tests/files.rs`, with the files of `examples/` in the place of a wiki that was filled: "holds every document at its path, and an image as its bytes", and the export of "is kept as its bytes, with versions, in the export and in the search when it is text". They wait:
+**`files.test.ts`** (7 tests). Ported: the four that need no mirror, in `tests/files.rs`, with a wiki that was filled with the files of `examples/payments`, which is what `exampleEdits()` gives. The same file keeps the tests that ask `files` alone. They wait:
 
 | Test | Waits for |
 |---|---|
-| The same two, with a wiki that was filled, its versions and its search | `wiki` |
-| "is refused when its bytes are not what its name says" | `wiki` |
-| "says what each file does, and leaves out what is the same" | `wiki` |
-| The three of "the mirror in git" | `wiki`, `mirror` |
+| The three of "the mirror in git" | `mirror` |
 
-**`highlights.test.ts`** (19 tests). Ported: "is the longest name after an @, whatever its case" and "is marked in the text that is shown, outside code and links" of "a mention", in `tests/mentions.rs`. The third of that group, "tells the person named, once, even one who does not follow the page", waits for `wiki` and `comments`: what `notices` does with a name in a comment is in `tests/notices.rs` and in the stories of `fixtures/server/notices.json`. The other 16 belong to `highlights` and `comments`.
+**`highlights.test.ts`** (19 tests). Ported: "is the longest name after an @, whatever its case" and "is marked in the text that is shown, outside code and links" of "a mention", in `tests/mentions.rs`. The third of that group, "tells the person named, once, even one who does not follow the page", waits for `comments`: what `notices` does with a name in a comment is in `tests/notices.rs` and in the stories of `fixtures/server/notices.json`. The other 16 belong to `highlights` and `comments`.
 
-**`view.test.ts`** (10 tests). Ported as far as `stories` answers: "lends no drawing to a story of whoever may not read it" is a story built with its drawing and without it. The test itself, where a view decides which of the two a person gets, waits with the other 9 for `wiki` and `view`.
-
-**`notices.test.ts`** (11 tests). Ported: the six of "following" in `tests/notices.rs` and the five of "mail" in `tests/mail.rs`. The TypeScript tests publish, propose, decide and comment through `wiki` and `comments`. Neither is built, so `tests/written/mod.rs` writes the rows that they leave and calls `notices::changed` and `notices::commented` as `events` will. That helper is the hand of the test, so what does not depend on it is `fixtures/server/notices.json`, where the rows are those that the real `wiki.ts` wrote. They wait:
+**`view.test.ts`** (10 tests). Ported: the ten, in `tests/view.rs`, through the addresses. Three addresses that the TypeScript tests ask are not built, and there the Rust test asks the view of the same person what the address asks it: `read` and `origin` for `/api/document`, `upkeep` for `/api/upkeep`, and `finder` for `/api/preview`. They wait:
 
 | Test | Waits for |
 |---|---|
-| The eleven, with a change and a comment made through `wiki` and `comments` | `wiki`, `comments` |
+| The tests that ask `/api/document`, `/api/upkeep` and `/api/preview`, with the addresses | `shell`, `markdown` |
 
-**`webhooks.test.ts`** (6 tests) and **`sources.test.ts`** (5 tests). Ported in full. The TypeScript tests of webhooks publish, propose, reject and comment through `wiki` and `comments`. Neither is built, so `tests/network/mod.rs` writes the rows that they leave, with their own statements, and calls `webhooks::changed` and `webhooks::commented` as `events` will. When `wiki` is ported, the six tests call it and that half of `tests/network/mod.rs` goes away.
-
-**`store.test.ts`** (5 tests). Every one keeps and reads files through `wiki`. The rules are ported and tested where the module answers: the five tests ask `store::Files` what `wiki` asks it (keep the content of an edit, give it back whole, put the bytes into rows), against a bucket that is a listener on this machine. They wait:
+**`notices.test.ts`** (11 tests). Ported: the six of "following" in `tests/notices.rs` and the five of "mail" in `tests/mail.rs`. A change is published, proposed, approved and rejected through `wiki`, by `tests/written/mod.rs`, which then tells the notices as `wiki.onChange` of the TypeScript tests does. `comments` is not built, so the same helper writes the row of a comment by hand and calls `notices::commented`. What does not depend on that hand is `fixtures/server/notices.json`, where the rows are those that the real `wiki.ts` and `comments.ts` wrote. They wait:
 
 | Test | Waits for |
 |---|---|
-| The five tests, through a change that is published, proposed and read | `wiki` |
-| "moves there what the database held before ...": the move itself, `--files-to-storage` | `wiki`, `main` |
+| The tests that comment, with a comment made through `comments` | `comments` |
 
-**`meaning.test.ts`** (3 tests). Ported: the three, with the rows of a published change written by `tests/network/mod.rs` in the place of `wiki`. They wait:
+**`webhooks.test.ts`** (6 tests) and **`sources.test.ts`** (5 tests). Ported in full. The tests of webhooks publish, propose and reject through `wiki`. One test more publishes, proposes, rejects and approves through the addresses, and waits for the message that `events` sends. They wait:
 
 | Test | Waits for |
 |---|---|
-| The two that publish, through `wiki` | `wiki` |
-| `GET /api/close`, which `http.test.ts` asks | `view` |
+| "sends only the events that the address asked for" and "says nothing of a closed folder": the comment, which `tests/network/mod.rs` writes as a row | `comments` |
+
+**`store.test.ts`** (5 tests). Ported: the five, in `tests/store.rs`, through a wiki that keeps its files in a bucket that is a listener on this machine. The same file keeps the five at the level of the module, where `store::Files` is asked what `wiki` asks it. They wait:
+
+| Test | Waits for |
+|---|---|
+| "moves there what the database held before ...": the flag `--files-to-storage`, which calls `Wiki::move_to_storage` | `main` |
+
+**`meaning.test.ts`** (3 tests). Ported: the three, in `tests/meaning.rs`, with the documents published through `wiki`. One test more publishes through `POST /api/changes`, waits for the reading that `events` starts, and asks `GET /api/close` as a reader and as the owner.
 
 **`oidc.test.ts`** (4 tests). Ported: the four, against a provider that is a listener on this machine. Who a session signs in is asked of the principals, and why someone was refused is read from the cookie that `/api/sign-in` reads. They wait:
 
@@ -616,7 +618,7 @@ The modules that speak to other servers add these. None changes an answer of the
 *   **The words of some failures in the log,** which never leave the server: a body that is not JSON (the reader of each language says why in its own words, and an end that comes too soon has the words of Node in both), a connection that fails for another reason than refused, not found or too slow, and a token that `jose` refuses with a part of the token in the message, which the Rust server leaves out.
 *   **A key of an identity provider.** Both refuse an RSA key under 2048 bits. The Rust server also refuses one over 8192 bits. It refuses a key that has a member `d` or `priv` whatever its value, where `jose` first looks at whether the value is empty: this was read in `jose`, not compared.
 *   **A passage of the search by meaning that is cut inside a character of two units** (an emoji, at the cut) goes to the model with a lone half in Node and with U+FFFD in Rust. The database holds U+FFFD in both.
-*   **Not compared:** `store` and `meaning` have no file in `tools/compare/requests/`, because the addresses that reach them are not built. Their tests compare them with the Node code through `tests/node/`. The file of `oidc` runs with `OIDC_ROLE=reader` only, and the one of `sources` without `SOURCES`, so that nothing asks Crossref.
+*   **Not compared:** `store` has no file in `tools/compare/requests/`. Its tests compare it with the Node code through `tests/node/`. `pnpm compare meaning` asks `GET /api/close` with a model that the file starts on this machine. The file of `oidc` runs with `OIDC_ROLE=reader` only, and the one of `sources` without `SOURCES`, so that nothing asks Crossref.
 
 The email and the notices add these. The first is about a secret.
 
@@ -628,5 +630,13 @@ The email and the notices add these. The first is about a secret.
 *   **The limits of time.** `nodemailer` waits 2 minutes to connect, 30 seconds for the greeting, and 10 minutes of silence at any moment after that. The Rust server waits 2 minutes and a half until the server was greeted, and 10 minutes for all the rest together.
 *   **What the server of email sees.** The same sender, the same person, and the same headers in the same order. The `Message-ID` has the same form and other letters. The Rust server says `QUIT` before it hangs up, and Node hangs up. The text is the same when it is read, and how it travels (7bit, quoted-printable or base64, and where a long subject is cut) may differ for a text outside ASCII: `pnpm compare mail` compares the text as it is read, in English and in Portuguese.
 *   **An email that is not ASCII, or that `lettre` does not take as an address.** The message fails in the Rust server with a sentence that says so. `nodemailer` writes the domain in Punycode and tries. This was read, not run.
-*   **`POST /api/follow` with the path of a document** answers 500 in the Rust server until `view` exists. With a folder it answers as the Node server does.
-*   **Not compared:** a notice that a change or a comment writes, since nothing publishes in the Rust server yet. `pnpm compare notices` asks the addresses of a wiki with no notice, and the notices themselves are compared through `fixtures/server/notices.json`. `pnpm compare stories` asks for a page that the file itself put in the folder of data of both servers.
+*   **Not compared:** a notice that a comment writes, since `comments` is not built. The notices that changes write are compared: `pnpm compare wiki` has people who follow the wiki, a folder and a closed folder from its first request, and asks what each was told at the end. `pnpm compare stories` asks for a page that the file itself put in the folder of data of both servers, and `pnpm compare story` for pages that each server builds.
+
+The documents add these.
+
+*   **A Mermaid diagram is not checked.** The Node server refuses a `.mmd` document that Mermaid cannot draw, with the line and the column, and warns of a diagram of a page that it cannot draw. The Rust server saves both without a word, until `markdown` and `mermaid` are ported ([what is built](#what-is-built)). Found by `pnpm compare wiki`, with a page that was moved to a path that ends in `.mmd`: 422 in Node, 200 in Rust. The request files hold only diagrams that draw.
+*   **The order of the links of `GET /api/graph`.** The statement names none, so PostgreSQL gives the links in the order of its own pages. Two databases with the same documents gave two orders, in one run of `pnpm compare wiki` of the three that compared the graph as it came. One server may do the same from one day to another, which was not seen. The request files compare the graph with its links in order. The Node server has the same statement.
+*   **The warnings of a change that stops more than one story of one drawing.** The Node server checks the stories side by side and adds each warning when its story ends, so their order is the order in which the builds ended. The Rust server builds them side by side too and adds the warnings in the order of the stories. Read in the code, not run: it needs two stories that draw one document and a change that stops both.
+*   **A list of changes with a change that has no edit.** `wiki.ts` would fail on it, and the Rust server shows no path for it. No address writes such a change, so neither was run.
+*   **When the rules of folders are read.** The Node server reads what is closed to a person on every request to `/api`, `/render` and `/raw`. The Rust server reads it when a handler asks for the view. An address that needs no view asks the database once less, and answers the same.
+*   **Not compared:** `store` has no file in `tools/compare/requests/`, since it needs a bucket: `tests/store.rs` runs the five tests of `store.test.ts` against a bucket on the machine of the test. An export is compared by what it holds, each entry with the fingerprint of its bytes, and not byte for byte ([above](#where-the-two-servers-differ-today)).

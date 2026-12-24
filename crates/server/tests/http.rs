@@ -1,7 +1,7 @@
 //! What stands in front of every address: the headers, the limit of a body, the check that a
 //! write comes from the screens, the sign-in, and what answers when no address does. The first
-//! two tests are from `apps/server/test/http.test.ts`, asked of addresses that are built. The
-//! others test what `apps/server/src/app.ts` does and no test of the TypeScript asks.
+//! three tests are "the API" of `apps/server/test/http.test.ts`. The others test what
+//! `apps/server/src/app.ts` does and no test of the TypeScript asks.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -19,10 +19,21 @@ async fn owner(kit: &Kit) -> String {
 
 #[tokio::test]
 async fn the_api_asks_for_a_session_and_refuses_a_write_from_another_site() {
-    // "asks for a session, and refuses a write from another site", with `/api/access` and
-    // `/api/visitors` where the TypeScript asks `/api/documents` and `/api/changes`.
     let kit = Kit::new().await;
     let cookie = owner(&kit).await;
+    assert_eq!(kit.send("GET", "/api/documents", &[], None).await.status, 401);
+    assert_eq!(kit.send("GET", "/api/documents", &[("cookie", &cookie)], None).await.status, 200);
+    let change = json!({ "message": "x", "publish": true, "edits": [{ "action": "write", "path": "a.md", "content": "x" }] }).to_string();
+    let write = async |headers: &[(&str, &str)]| {
+        let mut all = vec![("cookie", cookie.as_str())];
+        all.extend_from_slice(headers);
+        kit.send("POST", "/api/changes", &all, Some(change.clone())).await.status
+    };
+    assert_eq!(write(&[("content-type", "application/json"), ("origin", "http://evil.test")]).await, 403);
+    assert_eq!(write(&[("content-type", "text/plain")]).await, 403);
+    assert_eq!(write(&[("content-type", "application/json"), ("origin", "http://wiki.test"), ("host", "wiki.test")]).await, 200);
+
+    // The same of two other addresses, with each header that the check reads.
     let stranger = kit.send("GET", "/api/access", &[], None).await;
     assert_eq!((stranger.status, stranger.json()), (401, json!({ "error": "Sign in first." })));
     assert_eq!(kit.send("GET", "/api/access", &[("cookie", &cookie)], None).await.status, 200);
@@ -45,6 +56,25 @@ async fn the_api_asks_for_a_session_and_refuses_a_write_from_another_site() {
     // The check of where a write comes from is before the sign-in, as in the TypeScript.
     assert_eq!(kit.send("POST", "/api/visitors", &[("content-type", "text/plain")], Some(body.clone())).await.status, 403);
     assert_eq!(kit.send("POST", "/api/visitors", &[("content-type", "application/json")], Some(body.clone())).await.status, 401);
+}
+
+#[tokio::test]
+async fn the_api_answers_a_conflict_with_what_is_wrong() {
+    let kit = Kit::new().await;
+    let cookie = owner(&kit).await;
+    let change =
+        |content: &str| json!({ "message": "x", "publish": true, "edits": [{ "action": "write", "path": "a.md", "content": content }] });
+    assert_eq!(kit.ask("POST", "/api/changes", &cookie, Some(change("x"))).await.status, 200);
+    let same = kit.ask("POST", "/api/changes", &cookie, Some(change("x"))).await;
+    assert_eq!((same.status, same.text().as_str()), (409, r#"{"error":"Nothing changes: the wiki already has this content."}"#));
+    let refused = kit.ask("POST", "/api/changes", &cookie, Some(change("y"))).await;
+    assert_eq!(refused.status, 422);
+    let problem = refused.json()["details"][0]["problems"][0].as_str().unwrap().to_owned();
+    assert!(problem.contains("exists"), "{problem}");
+    assert_eq!(
+        refused.text(),
+        r#"{"error":"a.md: `a.md` exists. Read it, and send its revision 1 as the base.","details":[{"path":"a.md","problems":["`a.md` exists. Read it, and send its revision 1 as the base."],"warnings":[],"does":"edit"}]}"#
+    );
 }
 
 #[tokio::test]
