@@ -92,6 +92,13 @@ describe("the kit for agents", () => {
     expect(offered.filter((tool) => !used.has(tool))).toEqual([]);
   });
 
+  it("names the tools of lonely-chart as its own server names them", () => {
+    // The wiki cannot ask that server, which is another product: these are the names that
+    // `lonely-chart mcp` lists for writing a story. A name it does not have sends the agent nowhere.
+    expect(read("publish-a-story").outside).toEqual(["guide", "draft", "validate", "storyboard", "build"]);
+    for (const name of skills.filter((one) => one !== "publish-a-story")) expect(read(name).outside, name).toEqual([]);
+  });
+
   it("starts the server of a wiki whose address and token come from the environment", () => {
     const { mcpServers } = JSON.parse(readFileSync(join(kit, ".mcp.json"), "utf8")) as { mcpServers: Record<string, { type: string; url: string; headers: Record<string, string> }> };
     expect(Object.keys(mcpServers)).toEqual(["lonely-wiki"]);
