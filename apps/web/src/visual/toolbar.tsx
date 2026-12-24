@@ -114,7 +114,8 @@ export default function FormatBar({ text, documents }: { text: Watched<PageHandl
     }
   };
   const button = (tool: Tool) => {
-    const off = formats.plain && !tool.always;
+    // Until the editor arrives there is nothing to format.
+    const off = !view || (formats.plain && !tool.always);
     return (
       <button key={tool.id} type="button" data-tool={tool.id} className={tool.first ? "first" : undefined} tabIndex={stop === tool.id ? 0 : -1}
         aria-label={tool.name} title={withKeys(tool.name, tool.keys)} aria-keyshortcuts={tool.keys ? ariaKeys(tool.keys) : undefined}
@@ -124,6 +125,7 @@ export default function FormatBar({ text, documents }: { text: Watched<PageHandl
       </button>
     );
   };
+  const plain = !view || formats.plain;
   const level = LEVELS.find((one) => one.level === formats.heading);
   const levelName = level?.name ?? t("Heading {level}", { level: formats.heading });
   const menuKeys = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -150,9 +152,9 @@ export default function FormatBar({ text, documents }: { text: Watched<PageHandl
       {BEFORE.map(button)}
       <div className="format-menu first">
         <button type="button" data-tool="heading" tabIndex={stop === "heading" ? 0 : -1} aria-haspopup="menu" aria-expanded={menu}
-          aria-label={t("Text or heading: {name}", { name: levelName })} title={t("Text or heading")} aria-disabled={formats.plain || undefined}
-          onClick={() => { if (!formats.plain) setMenu(!menu); }}
-          onKeyDown={(event) => { if (event.key === "ArrowDown" && !formats.plain) { event.preventDefault(); setMenu(true); } }}>
+          aria-label={t("Text or heading: {name}", { name: levelName })} title={t("Text or heading")} aria-disabled={plain || undefined}
+          onClick={() => { if (!plain) setMenu(!menu); }}
+          onKeyDown={(event) => { if (event.key === "ArrowDown" && !plain) { event.preventDefault(); setMenu(true); } }}>
           <Icon name="heading" /><span>{levelName}</span><Icon name="chevron" size={12} />
         </button>
         {menu && (
@@ -170,7 +172,7 @@ export default function FormatBar({ text, documents }: { text: Watched<PageHandl
       </div>
       {AFTER.map(button)}
       <button type="button" data-tool="link" tabIndex={stop === "link" ? 0 : -1} aria-label={t("Link")} title={withKeys(t("Link"), KEYS.link)}
-        aria-keyshortcuts={ariaKeys(KEYS.link)} aria-pressed={formats.link} aria-expanded={link !== null} aria-disabled={formats.plain || undefined}
+        aria-keyshortcuts={ariaKeys(KEYS.link)} aria-pressed={formats.link} aria-expanded={link !== null} aria-disabled={plain || undefined}
         onClick={() => (link ? setLink(null) : openLink())}>
         <Icon name="link" />
       </button>
