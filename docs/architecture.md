@@ -38,7 +38,7 @@ flowchart LR
 
 The server that this page describes is the Node one, in `apps/server`, and it is the one that runs the wiki. A server in Rust is being written to take its place, for speed and for less memory ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). It is in two crates: `crates/core`, the rules of `packages/core` in Rust, and `crates/server`, everything that touches the database, the network and the disk.
 
-Today the Rust server has its foundation: the rules that read a document, the database with the same migrations, the people and their rights with the second factor, groups and the rules of folders, and what stands in front of every address. The documents, the search, the other addresses of the screens and the tools for agents are in the Node server only. [The server in Rust](server-in-rust.md) says what is built, how the rest is ported, and in which order.
+Today the Rust server has its foundation: the rules that read a document, the database with the same migrations, the people and their rights with the second factor, groups and the rules of folders, and what stands in front of every address. It also draws the text of a page and checks a Mermaid diagram, with the same answers as the Node server, though no address of it asks for them yet ([the text of a page](#the-text-of-a-page)). The documents, the search, the other addresses of the screens and the tools for agents are in the Node server only. [The server in Rust](server-in-rust.md) says what is built, how the rest is ported, and in which order.
 
 While both servers exist, three things keep them the same:
 
@@ -441,6 +441,8 @@ A page is Markdown, and the server draws it as HTML (`markdown.ts`), so a page a
 *   **A note** gets anchors of its own in each text, so a comment under a page does not answer to the numbers of the page.
 *   **A box of a task** cannot be changed on the page: a page changes by a new version.
 
+**In the Rust server** the same text gives the same HTML, byte for byte, by another road ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)). The Markdown is read and written in Rust, by a port of markdown-it and of the rules above (`crates/server/src/markdown/`). highlight.js and KaTeX are JavaScript and stay so: they run in an interpreter inside the server (`crates/server/src/engine/`), in the versions of the table, with no Node. Each has an interpreter of its own, loaded when a page first needs it, a limit of time and of memory for each call, and its answers kept, so a page that was drawn once is drawn again without it. Past a limit a block of code is shown without colors and a formula as a wrong formula. [The server in Rust](server-in-rust.md#the-pages) has the proof and the figures.
+
 ## The visual editor of a page
 
 A page is edited in one CodeMirror editor that holds one text, the Markdown that is saved. The visual mode is a way of showing that text, not another document: it draws over the characters and never rewrites them ([decision 9](decisions/0009-the-visual-editor-is-a-view-of-the-same-markdown.md)).
@@ -500,6 +502,7 @@ flowchart LR
 ```
 
 *   **The server reads, the browser draws.** At each change the server asks Mermaid whether the text is a diagram. A wrong document is refused with the line and the column, for a person and for an agent. A wrong block in a page is a warning, since the page is still a page. The library is loaded at the first diagram.
+*   **The Rust server asks the same Mermaid,** the version that the screens draw with, in the interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)), and gives the same words. A check that takes more than 3 s or 128 MiB is stopped, and answers that the diagram is too large to check.
 *   **A block in a page** becomes an empty place in the HTML that carries the text, and the screens draw it there. It has no versions of its own and no page of its own: it changes with the page. A diagram that several pages show is a document, embedded with `![[name.mmd]]`.
 *   **What is drawn carries no script.** Mermaid writes a label as text, so HTML in it is shown as written. A link of a diagram goes to a web address or to a path, and any other is left out. The text of a diagram cannot loosen this: only the wiki sets the level of trust. The policy of the wiki, which runs no script written in a page, stands behind it.
 *   **The room decides the layout.** The screens tell Mermaid the width of the place, and a flowchart or a state diagram is laid out for it. A sequence diagram or a gantt chart keeps its form and is made smaller.
