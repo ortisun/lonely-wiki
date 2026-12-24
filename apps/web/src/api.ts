@@ -17,6 +17,8 @@ export interface Me {
   stories: boolean;
   /** Whether the installation has a model for the search by meaning. */
   meaning: boolean;
+  /** Whether this person may ask an index of papers for works to cite. */
+  sources: boolean;
   /** Whether people sign in with an identity provider. */
   provider: boolean;
   /** Whether the installation sends email, and whether this person wants it for what they follow. */

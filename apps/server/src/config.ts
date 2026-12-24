@@ -26,6 +26,8 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL,
   data,
   lonelyChart: process.env.LONELY_CHART_BIN ?? lonelyChart,
+  /** Whether a person who writes may ask Crossref for papers to cite. The words of the question leave the wiki. */
+  sources: process.env.SOURCES === "crossref",
   /** A folder of its own, where each change becomes a commit of git. */
   mirror: process.env.WIKI_MIRROR,
   /** Whether each commit also goes to the remote `origin` of that folder. */

@@ -18,6 +18,7 @@ import type { Mail } from "./mail.ts";
 import { renderPage } from "./markdown.ts";
 import { handleMcp } from "./mcp.ts";
 import type { Meaning } from "./meaning.ts";
+import type { Sources } from "./sources.ts";
 import type { Mirror } from "./mirror.ts";
 import { Notices } from "./notices.ts";
 import type { Oidc } from "./oidc.ts";
@@ -65,9 +66,11 @@ export interface AppOptions {
   address?: string | undefined;
   /** How many people make a passage one that everyone sees underlined. Three when absent. */
   popular?: number | undefined;
+  /** What asks an index of papers, when the installation turned it on. */
+  sources?: Sources | undefined;
 }
 
-export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address, popular, together }: AppOptions) {
+export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc, mail, address, popular, together, sources }: AppOptions) {
   const highlights = new Highlights(wiki.db, popular);
   const reads = new Reads(wiki.db);
   const hooks = new Webhooks(wiki.db, { address: address ?? "" });
@@ -245,6 +248,8 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
       can: { propose: atLeast(user, "proposer"), publish: atLeast(user, "editor"), manage: atLeast(user, "owner"), comment: !visitor && mayComment(user) },
       // A question by meaning goes to a model that may cost money, so a visitor does not ask it.
       drawio: drawio ?? null, stories: wiki.stories.available, meaning: Boolean(meaning) && !visitor, provider: Boolean(oidc),
+      // The words of a question for papers leave the wiki, so only who writes in it asks.
+      sources: Boolean(sources) && atLeast(user, "proposer"),
       // The name, the logo and the menu of the owner, so that the shell asks once.
       wiki: await settings.shown(c.get("view"), await open()),
     });
@@ -337,6 +342,18 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
   app.post("/api/preview", async (c) => {
     const { path, content } = z.object({ path: z.string(), content: z.string() }).parse(await c.req.json());
     return c.json(renderPage(content, await c.get("view").finder(path)));
+  });
+  // What the wiki has that is close to a text being written. POST because a paragraph does not fit in an address.
+  app.post("/api/related", async (c) => {
+    requireRole(c.get("user"), "proposer");
+    const { path, text } = z.object({ path: z.string().max(1000), text: z.string().max(20_000) }).parse(await c.req.json());
+    return c.json(await c.get("view").related(text, path));
+  });
+  // Papers to cite, from Crossref. Only when the installation turned it on, and only at the press of a button.
+  app.get("/api/sources", async (c) => {
+    requireRole(c.get("user"), "proposer");
+    if (!sources) throw new WikiError(404, "This wiki does not ask for papers. Its installation turns it on with SOURCES=crossref.");
+    return c.json(await sources.search(c.req.query("q") ?? ""));
   });
   app.get("/api/story", async (c) => c.json(await c.get("view").published(c.req.query("path") ?? "")));
   // POST because the content of a story does not fit in an address.

@@ -13,6 +13,7 @@ import { exampleEdits } from "../src/example.ts";
 import { GUIDES } from "../src/guides.ts";
 import { renderPage } from "../src/markdown.ts";
 import { Principals } from "../src/principals.ts";
+import { Sources } from "../src/sources.ts";
 import { Stories } from "../src/stories.ts";
 import { Wiki } from "../src/wiki.ts";
 
@@ -45,6 +46,34 @@ describe("the API", () => {
     expect((await post("/api/changes", body, { origin: "http://evil.test" })).status).toBe(403);
     expect((await post("/api/changes", body, { "content-type": "text/plain" })).status).toBe(403);
     expect((await post("/api/changes", body, { origin: base, host: "wiki.test" })).status).toBe(200);
+  });
+
+  it("gives the documents close to a text, and papers only where the installation asks for them", async () => {
+    await post("/api/changes", { message: "x", publish: true, edits: [
+      { action: "write", path: "Settlement.md", content: "# Settlement\n\nThe banks pay each other the net amounts.\n" },
+      { action: "write", path: "Today.md", content: "# Today\n" },
+    ] });
+    const related = await post("/api/related", { path: "Today.md", text: "When do the banks pay?" });
+    expect((await related.json()).map((one: { path: string }) => one.path)).toEqual(["Settlement.md"]);
+    // A reader writes nothing, so the wiki searches nothing for them.
+    const { token } = await principals.create({ name: "Eva", kind: "person", role: "reader" });
+    const asReader = (path: string, init: RequestInit = {}) => app.request(base + path, { ...init, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
+    expect((await asReader("/api/related", { method: "POST", body: JSON.stringify({ path: "Today.md", text: "banks" }) })).status).toBe(403);
+
+    expect((await app.request(`${base}/api/sources?q=banks`, { headers: { cookie } })).status).toBe(404);
+    expect((await (await app.request(`${base}/api/me`, { headers: { cookie } })).json()).sources).toBe(false);
+    const asked: string[] = [];
+    const sources = new Sources({ fetch: async (input) => {
+      asked.push(new URL(String(input)).searchParams.get("query.bibliographic") ?? "");
+      return new Response(JSON.stringify({ message: { items: [{ DOI: "10.1000/a", title: ["Netting"] }] } }));
+    } });
+    app = createApp({ wiki, principals, web: "/nowhere", sources });
+    expect((await (await app.request(`${base}/api/me`, { headers: { cookie } })).json()).sources).toBe(true);
+    const papers = await app.request(`${base}/api/sources?q=net%20settlement`, { headers: { cookie } });
+    expect((await papers.json())[0]).toMatchObject({ title: "Netting", url: "https://doi.org/10.1000/a" });
+    expect(asked).toEqual(["net settlement"]);
+    expect((await asReader("/api/sources?q=banks")).status).toBe(403);
+    expect(asked).toHaveLength(1);
   });
 
   it("answers a conflict with what is wrong", async () => {

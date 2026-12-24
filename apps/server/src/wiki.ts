@@ -12,6 +12,7 @@ import { mermaidOf } from "./markdown.ts";
 import { merge } from "./merge.ts";
 import { mermaidProblem } from "./mermaid.ts";
 import { type Principal, atLeast, covers, requireRole } from "./principals.ts";
+import { keywords } from "./related.ts";
 import type { Stories, StoryResult } from "./stories.ts";
 import { Files } from "./store.ts";
 
@@ -199,6 +200,32 @@ export class Wiki {
          and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
        order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4`,
       [words, fold(words), tags, Math.min(Math.max(limit, 1), 50), hidden],
+    );
+  }
+
+  /**
+   * The documents close to a text that is being written: those that have any of the words
+   * that carry its subject, the ones with more of them first. Not the document itself, whose
+   * path is `except`, and not a template, which is copied and not read. A page comes with the
+   * passage that has the words, without its properties; the source of a drawing is not a passage.
+   */
+  async related(text: string, except: string, limit = 6, hidden: readonly string[] = []) {
+    const words = keywords(text);
+    if (!words.length) return [];
+    return this.db.query<{ path: string; title: string; kind: Kind; tags: string[]; revision: number; snippet: string }>(
+      `with q as (select to_tsquery('portuguese', $1) || to_tsquery('english', $1) || to_tsquery('simple', $2) as query)
+       select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
+         case when d.kind <> 'page' then '' else ts_headline('portuguese',
+           left(regexp_replace(r.content, '^---' || chr(10) || '.*?' || chr(10) || '---' || chr(10), ''), 100000), q.query,
+           'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=1, MaxWords=24, MinWords=8') end as snippet
+       from documents d cross join q join revisions r on r.id = d.current_revision_id
+       where not d.deleted and d.search @@ q.query and d.path_key <> $3 and not starts_with(d.path_key, 'templates/')
+         and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
+       order by (select count(*) from unnest($6::text[], $7::text[]) as w(word, plain)
+           where d.search @@ (to_tsquery('portuguese', w.word) || to_tsquery('english', w.word) || to_tsquery('simple', w.plain))) desc,
+         ts_rank(d.search, q.query) desc, d.title limit $4`,
+      // A document with four of the words is closer than one whose title is one of them.
+      [words.join(" | "), words.map(fold).join(" | "), fold(except), Math.min(Math.max(limit, 1), 20), hidden, words, words.map(fold)],
     );
   }
 

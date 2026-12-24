@@ -13,6 +13,7 @@ import { useAction, useDebounced, useTitle } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
+import { Suggestions, useFound } from "./suggestions.tsx";
 import { blank, fill, isTemplate } from "./templates.ts";
 import { TogetherLine } from "./together-line.tsx";
 import { others, useTogether } from "./together-state.ts";
@@ -77,7 +78,7 @@ export function EditScreen({ path, from, me, documents, onChanged }: { path: str
   if (!opened) return <main className="screen"><p className="quiet">{t("Opening {path}…", { path })}</p></main>;
   const isNew = opened.revision === null;
   return (
-    <Editor key={`${path}:${opened.revision}`} path={path} kind={kind} opened={opened} documents={documents}
+    <Editor key={`${path}:${opened.revision}`} path={path} kind={kind} opened={opened} documents={documents} papers={me.sources}
       onSaved={(result) => { onChanged(); go(result.status === "proposed" || result.merged.length ? `/changes/${result.id}` : pageUrl(path)); }}
       onClose={() => go(isNew ? "/recent" : pageUrl(path))} />
   );
@@ -87,8 +88,10 @@ export function EditScreen({ path, from, me, documents, onChanged }: { path: str
  * The editor of one document, with what saves it. On its own screen it fills the window; `within`
  * a dialog it fills the dialog, and leaves the question of leaving the screen to whoever opened it.
  */
-export function Editor({ path, kind, opened, documents, within = false, onSaved, onClose }: {
+export function Editor({ path, kind, opened, documents, within = false, papers = false, onSaved, onClose }: {
   path: string; kind: Kind; opened: Opened; documents: readonly DocumentEntry[]; within?: boolean; onSaved: (saved: Saved) => void; onClose: () => void;
+  /** Whether the suggestions of a page offer papers to cite. */
+  papers?: boolean;
 }) {
   const draftKey = `lonely-wiki-draft:${path}`;
   const [left] = useState(() => draftAt(draftKey));
@@ -150,6 +153,8 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
   const [attached, setAttached] = useState<Pending>({});
   const [refusedFile, setRefusedFile] = useState("");
   const mode = useEditorMode();
+  // What the text shows by itself is counted on the button even while the suggestions are closed.
+  const found = useFound(path, content, documents, kind === "page");
   const figures = useFigures(path, documents, attached);
   const attach = async (files: readonly File[]) => {
     setRefusedFile("");
@@ -218,7 +223,7 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
     <Root className="editor" ref={root as React.Ref<HTMLDivElement>} tabIndex={within ? -1 : undefined} onKeyDown={within ? escape : undefined}>
       <form className="editor-bar" onSubmit={(event) => { event.preventDefault(); void save(opened.may_publish); }}>
         <h1>{isNew ? t("New: {path}", { path }) : path}</h1>
-        {kind === "page" && <ModeSwitch mode={mode} />}
+        {kind === "page" && <ModeSwitch mode={mode} found={found.links.length + found.places.length} />}
         <input aria-label={t("What changed and why")} placeholder={t("What changed and why")} value={message} maxLength={2000}
           onChange={(event) => setMessage(event.target.value)} />
         {opened.may_publish && <button className="primary" disabled={busy || waits || (!changed && !isNew)}>{t("Publish")}</button>}
@@ -271,6 +276,7 @@ export function Editor({ path, kind, opened, documents, within = false, onSaved,
               {(kind !== "page" || mode.preview) && <div className="preview" aria-label={t("Preview")}>
                 {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} pending={attached} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
               </div>}
+              {kind === "page" && mode.suggestions && <Suggestions path={path} content={found.settled} links={found.links} places={found.places} documents={documents} text={text} sources={papers} />}
             </div>
           )}
     </Root>
