@@ -124,7 +124,7 @@ export function createApp({ wiki, principals, web, drawio, mirror, meaning, oidc
     const token = /^Bearer (.+)$/i.exec(c.req.header("authorization") ?? "")?.[1];
     const agent = token ? await principals.byToken(token) : null;
     if (!agent) return c.json({ error: "Send the token of an agent as `Authorization: Bearer <token>`." }, 401);
-    return handleMcp(c.req.raw, new View(wiki, agent, await principals.hidden(agent)), principals, comments, meaning);
+    return handleMcp(c.req.raw, new View(wiki, agent, await principals.hidden(agent)), { principals, comments, highlights, settings, meaning });
   });
 
   // The cookie authorizes the screens, so a request that writes must come from them.

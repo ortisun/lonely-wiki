@@ -1,7 +1,7 @@
 // What an agent needs to write each kind of document. Each example is checked by a test.
 import type { Kind } from "@lonely-wiki/core";
 
-export const GUIDES: Readonly<Record<Exclude<Kind, "image" | "file">, { how: string; example: string }>> = {
+export const GUIDES: Readonly<Record<Kind, { how: string; example: string }>> = {
   page: {
     how: "Markdown, with optional YAML front matter. `[[Page]]` links, `[[Page|words]]` links with other words, `![[diagram.lcl]]` embeds a document. A key of the front matter whose value is a quoted link is a typed relation. A block of code named `mermaid` is drawn as a Mermaid diagram, and one that names its language is colored. `$a^2$` is a formula, `[^1]` with `[^1]: text` is a note at the foot, `- [ ]` and `- [x]` are tasks. Raw HTML is shown as text. `review: 2027-03-01` in the front matter is the day by which someone reads the page again: the upkeep lists the pages whose day passed.",
     example: '---\ntitle: Authorization\ntags: [payments]\npart-of: "[[Payment cycle]]"\n---\nThe issuer answers in two seconds. Then comes [[Settlement|the settlement]].\n\n![[payment-cycle.bpmn]]\n',
@@ -99,5 +99,15 @@ stories:
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>
 `,
+  },
+  image: {
+    how: "The bytes of a PNG, JPEG, GIF or WebP picture, as base64 in `content`, with the extension of its format in the path. The wiki reads the first bytes and refuses a file that is not what its extension says. At most 6 MiB of bytes. A page shows it with `![[pictures/name.png]]`. Describe in the page what the picture shows: a reader who cannot see it reads that.",
+    // One transparent pixel.
+    example: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  },
+  file: {
+    how: "The bytes of a file that the wiki keeps as it is and offers as a download: PDF, Word, Excel, PowerPoint, OpenDocument, CSV, plain text or ZIP, as base64 in `content`, with its extension in the path. The wiki reads the first bytes and refuses a file that is not what its extension says. At most 6 MiB of bytes. A page shows a card for it with `![[files/name.csv]]`. What the reader must know goes in the page: the wiki does not search inside a file.",
+    // "day,sales\n2026-01-05,12\n"
+    example: "ZGF5LHNhbGVzCjIwMjYtMDEtMDUsMTIK",
   },
 };

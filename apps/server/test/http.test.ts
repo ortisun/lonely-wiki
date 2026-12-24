@@ -120,8 +120,77 @@ describe("the layer for agents", () => {
     expect((await principals.calls()).map((one) => one.tool)).toContain("propose_change");
   });
 
+  it("says what the wiki is and what this agent may do in it", async () => {
+    await post("/api/closed", { folder: "decisions/", readers: [], mode: "write" });
+    const { token } = await principals.create({ name: "scribe", kind: "agent", role: "proposer", publish_under: ["drafts"] });
+    const client = new Client({ name: "test", version: "1" });
+    await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+      requestInit: { headers: { authorization: `Bearer ${token}` } }, fetch: async (input, init) => app.request(String(input), init as RequestInit),
+    }));
+    const about = JSON.parse(((await client.callTool({ name: "about", arguments: {} })) as { content: { text: string }[] }).content[0]?.text ?? "");
+    expect(about).toMatchObject({
+      wiki: "lonely-wiki", you: { name: "scribe", role: "proposer", publishes_alone_under: ["drafts/"], only_some_change: ["decisions/"] },
+      documents: 0, stories_checked: Boolean(config.lonelyChart),
+    });
+    expect(about.kinds.map((one: { kind: string }) => one.kind)).toEqual(["page", "lonely-chart", "excalidraw", "drawio", "bpmn", "mermaid", "image", "file"]);
+    // A reader is told that it writes nothing.
+    const reader = await connect("reader");
+    expect((await reader.call("about")).json().you).toMatchObject({ role: "reader", publishes_alone_under: [] });
+  });
+
+  it("tells what was published lately, the newest first, and nothing of a closed folder", async () => {
+    const write = (path: string, content: string, message: string) => post("/api/changes", { message, publish: true, edits: [{ action: "write", path, content }] });
+    await write("a.md", "# A", "First");
+    await write("people/pay.md", "# Pay", "Closed");
+    await write("b.md", "# B", "Second");
+    await post("/api/closed", { folder: "people/", readers: [] });
+    const { call } = await connect("reader");
+    const all = (await call("recent_changes")).json();
+    expect(all.map((one: { message: string }) => one.message)).toEqual(["Second", "First"]);
+    expect(all[0]).toMatchObject({ author: "owner", documents: [{ path: "b.md", title: "B", kind: "page", created: true }] });
+    const since = (await call("recent_changes", { since: all[1].at })).json();
+    expect(since.map((one: { message: string }) => one.message)).toEqual(["Second"]);
+    expect((await call("recent_changes", { limit: 1 })).json()).toHaveLength(1);
+    expect((await call("recent_changes", { since: "yesterday" }))).toMatchObject({ failed: true });
+  });
+
+  it("gives the passages that several readers highlighted, and nothing of who or what they wrote", async () => {
+    await post("/api/changes", { message: "x", publish: true, edits: [{ action: "write", path: "fees.md", content: "# Fees\n\nThe fee is one percent of the sale. It is charged at settlement.\n" }] });
+    for (const name of ["Eva", "Bia", "Caio"]) {
+      const { token } = await principals.create({ name, kind: "person", role: "reader" });
+      const response = await app.request(`${base}/api/highlights`, {
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({ path: "fees.md", quote: "The fee is one percent of the sale.", note: `a private note of ${name}` }),
+      });
+      expect(response.status).toBe(200);
+    }
+    const { call } = await connect("reader");
+    const answer = await call("highlighted", { path: "fees.md" });
+    expect(answer.json()).toEqual({ path: "fees.md", at_least: 3, passages: [{ quote: "The fee is one percent of the sale.", readers: 3 }] });
+    expect(answer.text).not.toMatch(/private note|Eva|Bia|Caio/);
+    await post("/api/changes", { message: "x", publish: true, edits: [{ action: "write", path: "flow.mmd", content: "flowchart LR\n  a --> b\n" }] });
+    expect((await call("highlighted", { path: "flow.mmd" })).json().passages).toEqual([]);
+    expect(await call("highlighted", { path: "nothing.md" })).toMatchObject({ failed: true });
+  });
+
+  it("offers the templates of a kind with its guide, and says how an image and a file are sent", async () => {
+    await post("/api/changes", { message: "x", publish: true, edits: [
+      { action: "write", path: "templates/Decision.md", content: "---\ntitle: A decision\n---\n## Context\n" },
+      { action: "write", path: "templates/Flow.mmd", content: "flowchart LR\n  a --> b\n" },
+    ] });
+    const { call } = await connect("proposer");
+    const page = (await call("writing_guide", { kind: "page" })).json();
+    expect(page.templates).toEqual([{ path: "templates/Decision.md", title: "A decision" }]);
+    expect((await call("writing_guide", { kind: "bpmn" })).json().templates).toEqual([]);
+    const image = (await call("writing_guide", { kind: "image" })).json();
+    expect(image.how).toMatch(/base64/);
+    const sent = await call("propose_change", { message: "A picture", edits: [{ action: "write", path: "pictures/dot.png", content: image.example }] });
+    expect(sent.json().status).toBe("proposed");
+    expect((await call("writing_guide", { kind: "file" })).json().how).toMatch(/base64/);
+  });
+
   it("gives a valid example of every kind", async () => {
-    const paths = { page: "g.md", "lonely-chart": "g.lcl", excalidraw: "g.excalidraw", drawio: "g.drawio", bpmn: "g.bpmn", mermaid: "g.mmd" } as const;
+    const paths = { page: "g.md", "lonely-chart": "g.lcl", excalidraw: "g.excalidraw", drawio: "g.drawio", bpmn: "g.bpmn", mermaid: "g.mmd", image: "g.png", file: "g.csv" } as const;
     const reports = await wiki.check(Object.entries(GUIDES).map(([kind, { example }]) => ({
       action: "write" as const, path: paths[kind as keyof typeof paths], content: example,
     })));

@@ -117,6 +117,11 @@ export class View {
     return this.wiki.story(path, content, this.sees);
   }
 
+  /** Whether the compiler of lonely-chart is here to check a story. Without it a story is saved as it is written. */
+  get storiesChecked(): boolean {
+    return this.wiki.stories.available;
+  }
+
   /** The last published changes as this reader may be told them: the feed of a public wiki. */
   news(most?: number) {
     return this.wiki.news(this.sees, most);
