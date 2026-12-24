@@ -193,6 +193,50 @@ export const PT: Readonly<Record<string, string>> = {
 
   "The email of the wiki is not going out. It is tried again within a minute.": "O e-mail da wiki não está saindo. Ele é tentado de novo em até um minuto.",
 
+  // The suggestions beside the text of a page
+  "Suggestions": "Sugestões",
+  "{count} suggestion": "{count} sugestão",
+  "{count} suggestions": "{count} sugestões",
+  "Could be links": "Podem virar links",
+  "When the text names a page of the wiki, the words appear here, ready to become a link.": "Quando o texto cita uma página da wiki, as palavras aparecem aqui, prontas para virar link.",
+  "names": "cita",
+  "Link “{words}” to {title}": "Ligar “{words}” a {title}",
+  "Link|make it one": "Criar link",
+  "Link all {count}": "Criar os {count} links",
+  "Close to what you write": "Perto do que você escreve",
+  "The documents of the wiki that speak of the same things as your paragraph appear here.": "Os documentos da wiki que falam das mesmas coisas que o seu parágrafo aparecem aqui.",
+  "The text links to it": "O texto já tem o link",
+  "Link to {title} where the cursor is": "Criar um link para {title} onde está o cursor",
+  "Show {title} inside the page": "Mostrar {title} dentro da página",
+  "Embed|put it in the page": "Embutir",
+  "To look at again": "Para olhar de novo",
+  "Nothing a reader would stumble on: no long sentence, no repeated word, no link to nothing.": "Nada em que um leitor tropeçaria: nenhuma frase longa, nenhuma palavra repetida, nenhum link para o nada.",
+  "Show it in the text": "Mostrar no texto",
+  "Another page has the title “{title}”. Two pages on one subject become two truths: write there, or give this one a title of its own.":
+    "Outra página tem o título “{title}”. Duas páginas sobre um assunto viram duas verdades: escreva lá, ou dê a esta um título próprio.",
+  "The page has sections and no opening. Say in a sentence or two what it is about, before “{heading}”.":
+    "A página tem seções e nenhuma abertura. Diga em uma ou duas frases do que ela trata, antes de “{heading}”.",
+  "A sentence of more than {most} words: “{start}”. Two shorter ones are easier to follow.":
+    "Uma frase com mais de {most} palavras: “{start}”. Duas mais curtas são mais fáceis de acompanhar.",
+  "A paragraph of more than {most} words: “{start}”. A break or a list lets a reader scan it.":
+    "Um parágrafo com mais de {most} palavras: “{start}”. Uma quebra ou uma lista deixa o leitor passar os olhos.",
+  "The same word twice: “{words}”.": "A mesma palavra duas vezes: “{words}”.",
+  "Left for later: “{words}”.": "Ficou para depois: “{words}”.",
+  "“{heading}” is more than one level below the heading before it.": "“{heading}” está mais de um nível abaixo do título anterior.",
+  "A picture with no description. Say between the brackets what it shows, for who cannot see it.":
+    "Uma imagem sem descrição. Diga entre os colchetes o que ela mostra, para quem não pode vê-la.",
+  "No document is named “{target}” yet. The link waits for one.": "Ainda não existe um documento chamado “{target}”. O link fica à espera dele.",
+  "Papers": "Artigos",
+  "Words to search papers for": "Palavras para buscar artigos",
+  "Searching…": "Buscando…",
+  "These words go to Crossref, a public index of published works. Nothing else of the wiki is sent.":
+    "Estas palavras vão para o Crossref, um índice público de trabalhos publicados. Nada mais da wiki é enviado.",
+  "Crossref has no work for “{words}”. Try fewer words, or the words of the field.": "O Crossref não tem trabalho para “{words}”. Tente menos palavras, ou as palavras da área.",
+  "{name} and others": "{name} e outros",
+  "The page cites it": "A página já cita",
+  "Cite {title} where the cursor is": "Citar {title} onde está o cursor",
+  "Cite": "Citar",
+
   // Several people writing one text at the same time
   "Writing this with": "Escrevendo com",
   "<strong>{name}</strong> published this text. You go on from that version.": "<strong>{name}</strong> publicou este texto. Você continua a partir dessa versão.",

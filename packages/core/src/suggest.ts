@@ -57,11 +57,14 @@ function withoutCode(content: string): string {
 
 /**
  * The text with everything that is not prose struck out, each character in its place: the
- * properties, code, formulas, links, pictures, addresses and tags of HTML. With `headings`,
+ * properties, code, formulas, links, pictures, addresses, tags of HTML and the notes at the foot. With `headings`,
  * the headings too.
  */
 function prose(content: string, headings: boolean): string {
   let text = withoutCode(content)
+    // A note at the foot cites a work in the words of its authors: they are not the words of the page.
+    .replace(/^\[\^[^\]\n]+\]:[^\n]*/gm, gone)
+    .replace(/\[\^[^\]\n]+\]/g, gone)
     .replace(/\$\$[\s\S]*?\$\$/g, gone)
     .replace(/\$[^$\n]+\$/g, gone)
     .replace(/!?\[\[[^[\]\n]+\]\]/g, gone)

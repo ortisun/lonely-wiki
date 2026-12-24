@@ -45,6 +45,7 @@ describe("the words of a page that name a document", () => {
     expect(found("## Settlement\n\nText.")).toEqual([]);
     expect(found("---\ntitle: Settlement of today\n---\nText.")).toEqual([]);
     expect(found("https://example.com/settlement")).toEqual([]);
+    expect(found("As was measured.[^lima2021]\n\n[^lima2021]: Ana Lima (2021). The settlement of cards. <https://doi.org/10.1000/a>\n")).toEqual([]);
   });
 
   it("leaves a part of a longer word, a name that two documents have, a template, a short name and the page itself", () => {

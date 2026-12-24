@@ -206,7 +206,8 @@ export class Wiki {
   /**
    * The documents close to a text that is being written: those that have any of the words
    * that carry its subject, the ones with more of them first. Not the document itself, whose
-   * path is `except`, and not a template, which is copied and not read.
+   * path is `except`, and not a template, which is copied and not read. A page comes with the
+   * passage that has the words, without its properties; the source of a drawing is not a passage.
    */
   async related(text: string, except: string, limit = 6, hidden: readonly string[] = []) {
     const words = keywords(text);
@@ -214,7 +215,8 @@ export class Wiki {
     return this.db.query<{ path: string; title: string; kind: Kind; tags: string[]; revision: number; snippet: string }>(
       `with q as (select to_tsquery('portuguese', $1) || to_tsquery('english', $1) || to_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
-         case when d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
+         case when d.kind <> 'page' then '' else ts_headline('portuguese',
+           left(regexp_replace(r.content, '^---' || chr(10) || '.*?' || chr(10) || '---' || chr(10), ''), 100000), q.query,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=1, MaxWords=24, MinWords=8') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.search @@ q.query and d.path_key <> $3 and not starts_with(d.path_key, 'templates/')

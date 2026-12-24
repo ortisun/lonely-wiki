@@ -46,6 +46,16 @@ describe("the documents close to what a person writes", () => {
     expect(found.map((one) => one.path)).toEqual(["concepts/Settlement.md", "people/Pay.md", "concepts/Clearing.md", "concepts/Refund.md"]);
     expect(found[0]).toMatchObject({ title: "Settlement", kind: "page" });
     expect(found[0]?.snippet).toMatch(/\u0001/);
+    // The passage is of the text: the properties of a page and the source of a drawing are not shown.
+    await wiki.submit(view.user, { message: "x", publish: true, edits: [
+      { action: "write", path: "concepts/Acquirer.md", content: "---\ntitle: Acquirer\ntags: [bank]\n---\nThe bank of the shop.\n" },
+      { action: "write", path: "flow.mmd", content: "flowchart LR\n  bank --> shop\n" },
+    ] });
+    const again = await view.related("the bank and the shop", "notes/Today.md", 20);
+    const passage = again.find((one) => one.path === "concepts/Acquirer.md")?.snippet ?? "";
+    expect(passage).toContain("\u0001bank\u0002 of the \u0001shop\u0002");
+    expect(passage).not.toMatch(/title|tags/);
+    expect(again.find((one) => one.path === "flow.mmd")?.snippet).toBe("");
   });
 
   it("are none for a text that says nothing yet", async () => {
