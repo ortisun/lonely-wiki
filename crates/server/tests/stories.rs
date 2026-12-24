@@ -478,7 +478,12 @@ async fn ends_a_program_that_takes_too_long() {
     let started = Instant::now();
     let refused = stories.build("lcl: 1.0\n", &none()).await.unwrap();
     assert!(started.elapsed() < Duration::from_secs(20), "the program is not waited for");
-    assert_eq!(refused, StoryResult::Refused { diagnostics: "before\n\n\nThe story took longer than 15 seconds to build.".to_owned() });
+    // On a busy machine the program may be ended before it said its first word, so what it
+    // said until then is not asked whole: only that it was ended, and that this is said.
+    let StoryResult::Refused { diagnostics } = refused else { panic!("a program that is ended built nothing: {refused:?}") };
+    assert!(diagnostics.ends_with("The story took longer than 15 seconds to build."), "{diagnostics}");
+    assert!(diagnostics == "The story took longer than 15 seconds to build." || diagnostics.starts_with("before\n"), "{diagnostics}");
+    assert!(!diagnostics.contains("after"), "{diagnostics}");
 }
 
 #[tokio::test]
