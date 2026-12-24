@@ -45,6 +45,7 @@ http-body-util.workspace = true
 hyper-rustls.workspace = true
 hyper-util.workspace = true
 rustls.workspace = true
+lettre.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
