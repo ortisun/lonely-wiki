@@ -373,6 +373,9 @@ export default async function wiki({ ask, base, ownerToken }) {
   // A body that starts with a byte order mark is read as if it had none.
   await ask("POST", "/api/follow", { ...eva, raw: '\ufeff{"folder":"marked","on":true}' });
   await ask("POST", "/api/follow", { ...eva, raw: '\ufeff\ufeff{"folder":"marked twice","on":true}' });
+  await ask("POST", "/api/follow", { ...eva, raw: '\ufeff\ufeff\ufeff{"folder":"marked three times","on":true}' });
+  await ask("POST", "/api/follow", { ...eva, raw: '{\ufeff"folder":"marked inside","on":true}' });
+  await ask("POST", "/api/follow", { ...eva, raw: '\ufeff' });
 
   // What each person was told of all of the above.
   await each("GET", "/api/notices");

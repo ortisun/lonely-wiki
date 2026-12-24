@@ -335,8 +335,11 @@ impl Input {
     /// # Errors
     /// 400 `The request is not JSON.` when it is not.
     pub fn json(&self) -> Result<Value> {
-        // Hono reads the body as text first, which drops a byte order mark at its start.
-        let bytes = self.0.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&self.0);
+        // Hono reads the body as text first, and Node drops up to two byte order marks at the
+        // start of that text: measured with Node 26, where a third one is not JSON.
+        const MARK: &[u8] = b"\xEF\xBB\xBF";
+        let bytes = self.0.strip_prefix(MARK).unwrap_or(&self.0);
+        let bytes = bytes.strip_prefix(MARK).unwrap_or(bytes);
         serde_json::from_slice(bytes).map_err(|_| Error::NotJson)
     }
 
@@ -501,9 +504,11 @@ mod tests {
         let schema = object([("code", string().max(100))]);
         assert_eq!(Input::of(r#"{"code":"123456"}"#).read::<Code>(&schema).unwrap(), Code { code: "123456".to_owned() });
         assert_eq!(Input::of("").read::<Code>(&schema).unwrap_err().body(), json!({ "error": "The request is not JSON." }));
-        // A byte order mark at the start is dropped, as Hono drops it. Only one.
+        // One byte order mark at the start is dropped, and a second one, as Node drops them. Not a third.
         assert_eq!(Input::of("\u{feff}{\"code\":\"1\"}").read::<Code>(&schema).unwrap(), Code { code: "1".to_owned() });
-        assert_eq!(Input::of("\u{feff}\u{feff}{\"code\":\"1\"}").read::<Code>(&schema).unwrap_err().status(), 400);
+        assert_eq!(Input::of("\u{feff}\u{feff}{\"code\":\"1\"}").read::<Code>(&schema).unwrap(), Code { code: "1".to_owned() });
+        assert_eq!(Input::of("\u{feff}\u{feff}\u{feff}{\"code\":\"1\"}").read::<Code>(&schema).unwrap_err().status(), 400);
+        assert_eq!(Input::of("{\u{feff}\"code\":\"1\"}").read::<Code>(&schema).unwrap_err().status(), 400);
         assert_eq!(
             Input::of("{}").read::<Code>(&schema).unwrap_err().body(),
             json!({ "error": "The request is not valid: Invalid input: expected string, received undefined" })
