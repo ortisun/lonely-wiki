@@ -1,0 +1,4 @@
+# The compiler that builds the server, the same on every machine and in continuous integration.
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]

@@ -1,0 +1,42 @@
+[package]
+name = "lonely-wiki-server"
+description = "The server of lonely-wiki: the people and their rights, the database, and the addresses that the screens and the agents call."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "lonely_wiki_server"
+
+[[bin]]
+name = "lonely-wiki"
+path = "src/main.rs"
+
+[dependencies]
+lonely-wiki-core.workspace = true
+axum.workspace = true
+base64.workspace = true
+deadpool-postgres.workspace = true
+getrandom.workspace = true
+hmac.workspace = true
+qrcode.workspace = true
+scrypt.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+tokio.workspace = true
+tokio-postgres.workspace = true
+tower.workspace = true
+unicode-normalization.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true

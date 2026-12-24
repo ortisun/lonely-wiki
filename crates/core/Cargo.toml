@@ -1,0 +1,20 @@
+[package]
+name = "lonely-wiki-core"
+description = "What a document of lonely-wiki says, by kind: its title, words, links, tags and problems. No file, no database, no network."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fancy-regex.workspace = true
+flate2.workspace = true
+saphyr-parser.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+unicode-normalization.workspace = true

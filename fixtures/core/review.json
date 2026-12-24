@@ -1,0 +1,377 @@
+{
+  "about": "The day by which a page is read again: packages/core/src/review.ts and crates/core/src/review.rs.",
+  "cases": [
+    {
+      "name": "whether \"2027-03-01\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-03-01"
+      ],
+      "expected": true
+    },
+    {
+      "name": "whether \"2027-02-30\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-02-30"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2024-02-29\" is a day",
+      "call": "isDay",
+      "args": [
+        "2024-02-29"
+      ],
+      "expected": true
+    },
+    {
+      "name": "whether \"2023-02-29\" is a day",
+      "call": "isDay",
+      "args": [
+        "2023-02-29"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2100-02-29\" is a day",
+      "call": "isDay",
+      "args": [
+        "2100-02-29"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2000-02-29\" is a day",
+      "call": "isDay",
+      "args": [
+        "2000-02-29"
+      ],
+      "expected": true
+    },
+    {
+      "name": "whether \"2027-13-01\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-13-01"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-00-10\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-00-10"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-01-00\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-01-00"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-01-32\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-01-32"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-04-31\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-04-31"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-12-31\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-12-31"
+      ],
+      "expected": true
+    },
+    {
+      "name": "whether \"0000-01-01\" is a day",
+      "call": "isDay",
+      "args": [
+        "0000-01-01"
+      ],
+      "expected": true
+    },
+    {
+      "name": "whether \"9999-12-31\" is a day",
+      "call": "isDay",
+      "args": [
+        "9999-12-31"
+      ],
+      "expected": true
+    },
+    {
+      "name": "whether \"10000-01-01\" is a day",
+      "call": "isDay",
+      "args": [
+        "10000-01-01"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"２０２７-03-01\" is a day",
+      "call": "isDay",
+      "args": [
+        "２０２７-03-01"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \" 2027-03-01\" is a day",
+      "call": "isDay",
+      "args": [
+        " 2027-03-01"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-03-01 \" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-03-01 "
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-3-1\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-3-1"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027/03/01\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027/03/01"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"\" is a day",
+      "call": "isDay",
+      "args": [
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"soon\" is a day",
+      "call": "isDay",
+      "args": [
+        "soon"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-03-01T00:00:00Z\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-03-01T00:00:00Z"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"2027-03-01\\n\" is a day",
+      "call": "isDay",
+      "args": [
+        "2027-03-01\n"
+      ],
+      "expected": false
+    },
+    {
+      "name": "write the day, text 1",
+      "call": "withReview",
+      "args": [
+        "---\ntitle: A\nreview: 2026-01-01\ntags: [x]\n---\nText\n",
+        "2027-03-01"
+      ],
+      "expected": "---\ntitle: A\ntags: [x]\nreview: 2027-03-01\n---\nText\n"
+    },
+    {
+      "name": "write the day, text 2",
+      "call": "withReview",
+      "args": [
+        "---\ntitle: A\n---\nText\n",
+        "2027-03-01"
+      ],
+      "expected": "---\ntitle: A\nreview: 2027-03-01\n---\nText\n"
+    },
+    {
+      "name": "write the day, text 3",
+      "call": "withReview",
+      "args": [
+        "# A\n\nText\n",
+        "2027-03-01"
+      ],
+      "expected": "---\nreview: 2027-03-01\n---\n# A\n\nText\n"
+    },
+    {
+      "name": "take out the day, text 4",
+      "call": "withReview",
+      "args": [
+        "---\ntitle: A\nreview: 2026-01-01\n---\nText\n",
+        null
+      ],
+      "expected": "---\ntitle: A\n---\nText\n"
+    },
+    {
+      "name": "take out the day, text 5",
+      "call": "withReview",
+      "args": [
+        "---\nreview: 2026-01-01\n---\nText\n",
+        null
+      ],
+      "expected": "Text\n"
+    },
+    {
+      "name": "take out the day, text 6",
+      "call": "withReview",
+      "args": [
+        "Text\n",
+        null
+      ],
+      "expected": "Text\n"
+    },
+    {
+      "name": "write the day, text 7",
+      "call": "withReview",
+      "args": [
+        "---\ntitle: A\r\nreview: 2026-01-01\r\n---\r\nText",
+        "2027-03-01"
+      ],
+      "expected": "---\ntitle: A\nreview: 2027-03-01\n---\nText"
+    },
+    {
+      "name": "write the day, text 8",
+      "call": "withReview",
+      "args": [
+        "﻿---\ntitle: A\n---\nText\n",
+        "2027-03-01"
+      ],
+      "expected": "---\ntitle: A\nreview: 2027-03-01\n---\nText\n"
+    },
+    {
+      "name": "write the day, text 9",
+      "call": "withReview",
+      "args": [
+        "---\n---\nText\n",
+        "2027-03-01"
+      ],
+      "expected": "---\nreview: 2027-03-01\n---\n---\n---\nText\n"
+    },
+    {
+      "name": "write the day, text 10",
+      "call": "withReview",
+      "args": [
+        "---\n\n---\nText\n",
+        "2027-03-01"
+      ],
+      "expected": "---\nreview: 2027-03-01\n---\nText\n"
+    },
+    {
+      "name": "take out the day, text 11",
+      "call": "withReview",
+      "args": [
+        "---\n\n---\nText\n",
+        null
+      ],
+      "expected": "Text\n"
+    },
+    {
+      "name": "write the day, text 12",
+      "call": "withReview",
+      "args": [
+        "---\ntitle: A\n\n\nreview : x\nreviewed: yes\n  review: indented\n---\nText",
+        "2027-03-01"
+      ],
+      "expected": "---\ntitle: A\nreviewed: yes\n  review: indented\nreview: 2027-03-01\n---\nText"
+    },
+    {
+      "name": "write the day, text 13",
+      "call": "withReview",
+      "args": [
+        "---\ntitle: A\n---",
+        "2027-03-01"
+      ],
+      "expected": "---\ntitle: A\nreview: 2027-03-01\n---\n"
+    },
+    {
+      "name": "take out the day, text 14",
+      "call": "withReview",
+      "args": [
+        "--- \t\ntitle: A\n---  \nText",
+        null
+      ],
+      "expected": "---\ntitle: A\n---\nText"
+    },
+    {
+      "name": "write the day, text 15",
+      "call": "withReview",
+      "args": [
+        "---\ntitle: A\n----\nText",
+        "2027-03-01"
+      ],
+      "expected": "---\nreview: 2027-03-01\n---\n---\ntitle: A\n----\nText"
+    },
+    {
+      "name": "write the day, text 16",
+      "call": "withReview",
+      "args": [
+        "text\n---\ntitle: A\n---\n",
+        "2027-03-01"
+      ],
+      "expected": "---\nreview: 2027-03-01\n---\ntext\n---\ntitle: A\n---\n"
+    },
+    {
+      "name": "write the day, text 17",
+      "call": "withReview",
+      "args": [
+        "",
+        "2027-03-01"
+      ],
+      "expected": "---\nreview: 2027-03-01\n---\n"
+    },
+    {
+      "name": "take out the day, text 18",
+      "call": "withReview",
+      "args": [
+        "",
+        null
+      ],
+      "expected": ""
+    },
+    {
+      "name": "write the day, text 19",
+      "call": "withReview",
+      "args": [
+        "---\nreview: 2026-01-01\n---\n",
+        "2027-03-01"
+      ],
+      "expected": "---\nreview: 2027-03-01\n---\n"
+    },
+    {
+      "name": "write the day, text 20",
+      "call": "withReview",
+      "args": [
+        "---\ntitle: Liquidação\nreview:\t2026-01-01\n---\nTexto\n",
+        "2027-03-01"
+      ],
+      "expected": "---\ntitle: Liquidação\nreview: 2027-03-01\n---\nTexto\n"
+    }
+  ]
+}

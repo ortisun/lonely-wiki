@@ -1,0 +1,3 @@
+# The lines of this repository are long in TypeScript too.
+max_width = 140
+use_small_heuristics = "Max"

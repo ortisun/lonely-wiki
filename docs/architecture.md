@@ -15,6 +15,7 @@ flowchart LR
 | Folder | What it holds |
 |---|---|
 | `packages/core` | What a document says, by kind: its title, words, links, tags and problems. It also checks paths and finds what a link names. It reads no file and no database |
+| `crates/core`, `crates/server` | The server in Rust, which is being written to take the place of `apps/server`. Its foundation is built ([the server in Rust](#the-server-is-being-written-again-in-rust)) |
 | `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
 | `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
 | `agent-kit` | The plugin that an agent installs: the address of the tools, and four skills that say how to use them. It holds no code and no token, and a test compares it with the tools the server offers ([the kit](agents.md#the-kit)) |
@@ -32,6 +33,18 @@ flowchart LR
 | `apps/web/src/visual` | The visual editor of a page: what it finds in the text, what it draws over it, and the commands of the toolbar ([the visual editor](#the-visual-editor-of-a-page)) |
 | `packages/core/src/suggest.ts`, `apps/server/src/related.ts`, `sources.ts`, `apps/web/src/suggestions.tsx`, `cite.ts` | What the wiki suggests beside the text of a page: the rules that read the text, the documents close to a paragraph, the papers asked of Crossref, the panel, and the form of a citation ([what the wiki suggests](#what-the-wiki-suggests-while-a-page-is-written)) |
 | `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
+
+## The server is being written again in Rust
+
+The server that this page describes is the Node one, in `apps/server`, and it is the one that runs the wiki. A server in Rust is being written to take its place, for speed and for less memory ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). It is in two crates: `crates/core`, the rules of `packages/core` in Rust, and `crates/server`, everything that touches the database, the network and the disk.
+
+Today the Rust server has its foundation: the rules that read a document, the database with the same migrations, the people and their rights with the second factor, groups and the rules of folders, and what stands in front of every address. The documents, the search, the other addresses of the screens and the tools for agents are in the Node server only. [The server in Rust](server-in-rust.md) says what is built, how the rest is ported, and in which order.
+
+While both servers exist, three things keep them the same:
+
+*   The cases of `fixtures/core/` are read by the tests of `packages/core` and of `crates/core`.
+*   A migration is added to `apps/server/src/db.ts` and to `crates/server/src/migrations.rs`, the same statement in both, and a test fails when the two lists differ. A database that one server made opens with the other.
+*   `pnpm compare` sends the same requests to both servers and prints where the answers differ.
 
 ## How a save works
 

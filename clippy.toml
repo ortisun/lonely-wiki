@@ -1,0 +1,3 @@
+# A test says what it expects with `unwrap`: a failure there is the test failing.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
