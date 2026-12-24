@@ -38,11 +38,11 @@ flowchart LR
 
 The server that this page describes is the Node one, in `apps/server`, and it is the one that runs the wiki. A server in Rust is being written to take its place, for speed and for less memory ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). It is in two crates: `crates/core`, the rules of `packages/core` in Rust, and `crates/server`, everything that touches the database, the network and the disk.
 
-Today the Rust server has its foundation: the rules that read a document, the database with the same migrations, the people and their rights with the second factor, groups and the rules of folders, and what stands in front of every address. The documents, the search, the other addresses of the screens and the tools for agents are in the Node server only. [The server in Rust](server-in-rust.md) says what is built, how the rest is ported, and in which order.
+Today the Rust server has its foundation: the rules that read a document, the database with the same migrations, the people and their rights with the second factor, groups and the rules of folders, and what stands in front of every address. It also has six modules that the documents will call and that answer no address yet: the merge of two edits, the words of a text, the mentions, the guides, the files with their zip, and the command line of lonely-chart. The documents, the search, the other addresses of the screens and the tools for agents are in the Node server only. [The server in Rust](server-in-rust.md) says what is built, how the rest is ported, and in which order.
 
 While both servers exist, three things keep them the same:
 
-*   The cases of `fixtures/core/` are read by the tests of `packages/core` and of `crates/core`.
+*   The cases of `fixtures/core/` are read by the tests of `packages/core` and of `crates/core`, and the cases of `fixtures/server/` by the tests of both servers. The guides of the Rust server are written from `guides.ts` by `node tools/guides.mjs`.
 *   A migration is added to `apps/server/src/db.ts` and to `crates/server/src/migrations.rs`, the same statement in both, and a test fails when the two lists differ. A database that one server made opens with the other.
 *   `pnpm compare` sends the same requests to both servers and prints where the answers differ.
 
