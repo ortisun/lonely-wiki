@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 use flate2::{Decompress, FlushDecompress, Status};
 use serde::Serialize;
 
-use crate::js::{Pattern, slice16, trim};
+use crate::js::{Pattern, decode_uri_component, slice16, trim};
 use crate::kinds::{Kind, MAX_CONTENT, extension_of, file_type, image_type, kind_of, name_of};
 use crate::links::{Link, links_in_text, unique_links};
 use crate::review::{FRONT_MATTER, is_day};
@@ -488,32 +488,6 @@ fn inflate(text: &str) -> Result<String, String> {
     decode_uri_component(&String::from_utf8_lossy(&inflated)).ok_or_else(unreadable)
 }
 
-/// `decodeURIComponent` of JavaScript: nothing when an escape is not one or does not give
-/// UTF-8.
-fn decode_uri_component(text: &str) -> Option<String> {
-    let bytes = text.as_bytes();
-    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
-    let mut escaped: Vec<u8> = Vec::new();
-    let mut place = 0;
-    let digit = |byte: Option<&u8>| byte.and_then(|byte| char::from(*byte).to_digit(16)).and_then(|digit| u8::try_from(digit).ok());
-    while place < bytes.len() {
-        if bytes[place] == b'%' {
-            let byte = digit(bytes.get(place + 1))? * 16 + digit(bytes.get(place + 2))?;
-            escaped.push(byte);
-            place += 3;
-            continue;
-        }
-        if !escaped.is_empty() {
-            out.extend(std::str::from_utf8(&escaped).ok()?.as_bytes());
-            escaped.clear();
-        }
-        out.push(bytes[place]);
-        place += 1;
-    }
-    out.extend(std::str::from_utf8(&escaped).ok()?.as_bytes());
-    String::from_utf8(out).ok()
-}
-
 static TAGS: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"<[^>]*>", "g"));
 
 /// The words of a label that may hold HTML. The result is indexed, never rendered.
@@ -647,13 +621,5 @@ mod tests {
         assert_eq!(base64("aGVs=bG8=", usize::MAX), b"hel");
         assert_eq!(base64("_-8", usize::MAX), [0xff, 0xef]);
         assert_eq!(base64("a", usize::MAX), b"");
-    }
-
-    #[test]
-    fn reads_the_escapes_of_an_address() {
-        assert_eq!(decode_uri_component("a%20b%C3%A7"), Some("a bç".to_owned()));
-        assert_eq!(decode_uri_component("%"), None);
-        assert_eq!(decode_uri_component("%C3"), None);
-        assert_eq!(decode_uri_component("%zz"), None);
     }
 }

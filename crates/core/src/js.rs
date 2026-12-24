@@ -203,6 +203,117 @@ pub fn number(value: f64) -> String {
     out
 }
 
+/// `JSON.stringify` of JavaScript for a value of JSON: no spaces, the keys in their order, and
+/// each number as JavaScript writes it, so `1.0` is `1` and a very large one is `1e+21`.
+///
+/// ```
+/// use lonely_wiki_core::js::stringify;
+/// let value = serde_json::json!({ "a": 1.0, "b": [null, 1e21, 0.5], "c": "q\"\n" });
+/// assert_eq!(stringify(&value), r#"{"a":1,"b":[null,1e+21,0.5],"c":"q\"\n"}"#);
+/// ```
+#[must_use]
+pub fn stringify(value: &serde_json::Value) -> String {
+    let mut out = String::new();
+    write_json(value, &mut out);
+    out
+}
+
+fn write_json(value: &serde_json::Value, out: &mut String) {
+    use serde_json::Value;
+    match value {
+        Value::Number(one) => match (one.as_i64(), one.as_u64(), one.as_f64()) {
+            (Some(whole), _, _) => {
+                let _ = write!(out, "{whole}");
+            }
+            (None, Some(whole), _) => {
+                let _ = write!(out, "{whole}");
+            }
+            // What JSON cannot write is null, as in JavaScript.
+            (None, None, Some(float)) if float.is_finite() => out.push_str(&number(float)),
+            _ => out.push_str("null"),
+        },
+        Value::Array(items) => {
+            out.push('[');
+            for (place, item) in items.iter().enumerate() {
+                if place > 0 {
+                    out.push(',');
+                }
+                write_json(item, out);
+            }
+            out.push(']');
+        }
+        Value::Object(fields) => {
+            out.push('{');
+            for (place, (key, item)) in fields.iter().enumerate() {
+                if place > 0 {
+                    out.push(',');
+                }
+                out.push_str(&Value::String(key.clone()).to_string());
+                out.push(':');
+                write_json(item, out);
+            }
+            out.push('}');
+        }
+        // A text, a truth value and null are written by `serde_json` as JavaScript writes them.
+        other => out.push_str(&other.to_string()),
+    }
+}
+
+/// `decodeURIComponent` of JavaScript: the text with each `%XX` read as a byte of UTF-8, or
+/// nothing when an escape is not one or the bytes are not UTF-8, where JavaScript throws.
+///
+/// ```
+/// use lonely_wiki_core::js::decode_uri_component;
+/// assert_eq!(decode_uri_component("a%20b%C3%A7"), Some("a bç".to_owned()));
+/// assert_eq!(decode_uri_component("100%"), None);
+/// assert_eq!(decode_uri_component("%C3"), None);
+/// ```
+#[must_use]
+pub fn decode_uri_component(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut escaped: Vec<u8> = Vec::new();
+    let mut place = 0;
+    let digit = |byte: Option<&u8>| byte.and_then(|byte| char::from(*byte).to_digit(16)).and_then(|digit| u8::try_from(digit).ok());
+    while place < bytes.len() {
+        if bytes[place] == b'%' {
+            let byte = digit(bytes.get(place + 1))? * 16 + digit(bytes.get(place + 2))?;
+            escaped.push(byte);
+            place += 3;
+            continue;
+        }
+        if !escaped.is_empty() {
+            out.extend(std::str::from_utf8(&escaped).ok()?.as_bytes());
+            escaped.clear();
+        }
+        out.push(bytes[place]);
+        place += 1;
+    }
+    out.extend(std::str::from_utf8(&escaped).ok()?.as_bytes());
+    String::from_utf8(out).ok()
+}
+
+/// `encodeURIComponent` of JavaScript: every byte of UTF-8 as `%XX`, but letters, digits and
+/// `-_.!~*'()`.
+///
+/// ```
+/// use lonely_wiki_core::js::encode_uri_component;
+/// assert_eq!(encode_uri_component("Fees 2026.pdf"), "Fees%202026.pdf");
+/// assert_eq!(encode_uri_component("ç&a"), "%C3%A7%26a");
+/// ```
+#[must_use]
+pub fn encode_uri_component(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.!~*'()".contains(&byte) {
+            out.push(char::from(byte));
+        } else {
+            let _ = write!(out, "%{byte:02X}");
+        }
+    }
+    out
+}
+
 /// What `\s` matches, written inside a character class.
 const SPACE: &str = r"\t\n\x0B\x0C\r \u{a0}\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
 /// What ends a line for `.`, `^` and `$`, written inside a character class.
@@ -418,6 +529,17 @@ fn translate(source: &str, flags: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writes_json_as_javascript_does() {
+        // The expected text is what `JSON.stringify` of Node 26 writes for the same value.
+        let value = serde_json::json!({
+            "a": 1.0, "b": 1e21, "c": 1.5e-7, "d": -0.0, "e": "q\"\\\n\u{1}\u{7f}\u{2028}é😀",
+            "f": [null, true, 123_456_789_012_345_680_000.0, 0.1, 1e300, -5], "g": {}
+        });
+        let expected = "{\"a\":1,\"b\":1e+21,\"c\":1.5e-7,\"d\":0,\"e\":\"q\\\"\\\\\\n\\u0001\u{7f}\u{2028}é😀\",\"f\":[null,true,123456789012345680000,0.1,1e+300,-5],\"g\":{}}";
+        assert_eq!(stringify(&value), expected);
+    }
 
     #[test]
     fn writes_numbers_as_javascript_does() {
