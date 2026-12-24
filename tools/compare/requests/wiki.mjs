@@ -5,8 +5,8 @@
 // with folders that are closed and folders that only some people change. Then bodies that are
 // wrong in every shape, and paths that try to leave the wiki.
 //
-// Every Mermaid diagram here is one that draws: the Rust server does not check a diagram yet,
-// since `mermaid` is not ported (docs/server-in-rust.md, "Where the two servers differ today").
+// At the end, Mermaid diagrams that do not draw: a document is refused and a page is saved with
+// a warning.
 // Neither server is given a command line of lonely-chart, so a story is kept unchecked in both:
 // tools/compare/requests/stories.mjs asks the stories.
 import { readFileSync } from "node:fs";
@@ -376,6 +376,65 @@ export default async function wiki({ ask, base, ownerToken }) {
   await ask("POST", "/api/follow", { ...eva, raw: '\ufeff\ufeff\ufeff{"folder":"marked three times","on":true}' });
   await ask("POST", "/api/follow", { ...eva, raw: '{\ufeff"folder":"marked inside","on":true}' });
   await ask("POST", "/api/follow", { ...eva, raw: '\ufeff' });
+
+  // Mermaid diagrams that do not draw. A document that is one is refused, with the line and
+  // the column; a page that holds one is saved, and its author is told.
+  const wrong = "flowchart LR\n a --> \n";
+  const diagrams = [
+    write("wrong/arrow.mmd", wrong),
+    write("wrong/unknown.mmd", "a drawing of something\n"),
+    write("wrong/empty.mmd", ""),
+    write("wrong/blank.mmd", " \n\t\n"),
+    write("wrong/only a comment.mmd", "%% nothing drawn\n"),
+    write("wrong/state.mmd", "stateDiagram-v2\n [*] --> \n"),
+    write("wrong/sequence.mmd", "sequenceDiagram\n Shop->>: authorize\n"),
+    write("wrong/class.mmd", "classDiagram\n class {\n"),
+    write("wrong/pie.mmd", "pie title Outcomes\n \"Approved\" 92\n"),
+    write("wrong/ação 😀.mmd", "flowchart LR\n ação[\"São Paulo 😀\"] --> \n"),
+    write("wrong/a page as a diagram.mmd", "# A page\n\nNot a diagram.\n"),
+    write("wrong/windows.mmd", "flowchart LR\r\n a --> \r\n"),
+    write("right/flow.mmd", "flowchart LR\n a --> b\n"),
+    write("right/state.mmd", "stateDiagram-v2\n [*] --> Authorized\n Authorized --> [*]\n"),
+    write("right/class.mmd", "classDiagram\n class Payment\n"),
+    write("right/pie.mmd", "pie title Outcomes\n \"Approved\" : 92\n \"Declined\" : 8\n"),
+    write("right/sequence.mmd", "sequenceDiagram\n  Shop->>Acquirer: authorize\n"),
+    write("right/windows.mmd", "flowchart LR\r\n a --> b\r\n"),
+  ];
+  const fence = (text, mark = "```") => `${mark}mermaid\n${text}${mark}\n`;
+  const drawn = [
+    write("pages/One wrong.md", `Text\n\n${fence(wrong)}`),
+    write("pages/One right.md", `# Right\n\n${fence("sequenceDiagram\n  Shop->>Acquirer: authorize\n")}`),
+    write("pages/Two wrong and one right.md", `${fence(wrong)}\n${fence("flowchart LR\n a --> b\n")}\n${fence("nothing known\n", "~~~")}`),
+    write("pages/An empty one.md", `${fence("")}\n${fence(" \n")}`),
+    write("pages/In a quote and a list.md", `> ${fence(wrong).replaceAll("\n", "\n> ")}\n\n- item\n\n  ${fence(wrong).replaceAll("\n", "\n  ")}\n`),
+    write("pages/Not closed.md", `\`\`\`mermaid\n${wrong}`),
+    write("pages/Other names.md", `\`\`\`Mermaid\n${wrong}\`\`\`\n\n\`\`\`mermaid extra\n${wrong}\`\`\`\n\n\`\`\` mermaid\n${wrong}\`\`\`\n\n\`\`\`mermaidx\n${wrong}\`\`\`\n\n    \`\`\`mermaid\n    ${wrong}    \`\`\`\n`),
+    write("pages/With front matter.md", `---\ntitle: Drawn\n---\n${fence(wrong)}`),
+  ];
+  for (const who of [owner, caio, rui, {}]) await check(who, ...diagrams, ...drawn);
+  for (const edit of diagrams) await check(owner, edit);
+  // One wrong diagram stops the whole change, published or proposed, and nothing is kept.
+  for (const edit of diagrams.slice(0, 4)) await publish(owner, "A diagram that does not draw", edit);
+  await publish(eva, "A right page and a wrong diagram", write("pages/Beside.md", "# Beside\n"), diagrams[0]);
+  await propose(caio, "A wrong diagram, proposed", diagrams[0]);
+  await propose(bot, "A wrong diagram, by an agent", write("drafts/arrow.mmd", wrong));
+  for (const path of ["wrong/arrow.mmd", "wrong/unknown.mmd", "wrong/empty.mmd", "pages/Beside.md", "drafts/arrow.mmd"]) await ask("GET", `/api/history?path=${query(path)}`, owner);
+  // The right ones are saved, and one of them cannot become wrong.
+  await publish(owner, "Diagrams that draw", ...diagrams.filter((edit) => edit.path.startsWith("right/")));
+  await publish(eva, "A right diagram made wrong", write("right/flow.mmd", wrong, await at("right/flow.mmd")));
+  await publish(eva, "A right diagram moved and made wrong", move("right/state.mmd", "right/moved.mmd", await at("right/state.mmd"), "stateDiagram-v2\n [*] --> \n"));
+  await ask("GET", `/api/history?path=${query("right/flow.mmd")}`, owner);
+  // A page that is moved to the path of a diagram is read as one.
+  await publish(owner, "A page that will be moved", write("pages/To move.md", "# A page\n\nNot a diagram.\n"));
+  await publish(eva, "A page moved to the path of a diagram", move("pages/To move.md", "pages/moved.mmd", await at("pages/To move.md")));
+  await publish(eva, "A page moved and made a diagram", move("pages/To move.md", "pages/moved.mmd", await at("pages/To move.md"), "flowchart LR\n a --> b\n"));
+  // A page stays a page: it is saved, proposed and approved with its warnings.
+  await publish(eva, "Pages with diagrams", ...drawn);
+  const proposal = await propose(caio, "A page with a wrong diagram, proposed", write("pages/Proposed.md", fence(wrong)));
+  await ask("GET", `/api/changes/${proposal.json?.id}`, owner);
+  await ask("POST", `/api/changes/${proposal.json?.id}/approve`, { ...owner, body: { note: "" } });
+  for (const edit of drawn) await ask("GET", `/api/history?path=${query(edit.path)}`, owner);
+  await ask("GET", "/api/changes", owner);
 
   // What each person was told of all of the above.
   await each("GET", "/api/notices");

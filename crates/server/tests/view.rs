@@ -2,10 +2,10 @@
 //! then what the TypeScript tests leave out of `view.ts` and of its addresses.
 //!
 //! Everything goes through the addresses that a browser calls: a closed folder has to be
-//! closed in each of them, not in a function that one of them could forget. Three addresses of
+//! closed in each of them, not in a function that one of them could forget. Two addresses of
 //! the TypeScript tests are not built, since each joins a module that is not: where the
-//! TypeScript asks `/api/document`, `/api/upkeep` and `/api/preview`, these tests ask the view
-//! of the same person what the address asks it (`read` and `origin`, `upkeep`, `finder`).
+//! TypeScript asks `/api/document` and `/api/upkeep`, these tests ask the view of the same
+//! person what the address asks it (`read` and `origin`, `upkeep`).
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -153,6 +153,8 @@ async fn is_in_no_answer_to_whoever_may_not_read_it() {
     assert_eq!(upkeep["unlinked"][0]["path"], "open.md");
     assert_eq!(world.ask(owner, "/api/search?q=secret", None).await.json().as_array().unwrap().len(), 1);
     // `/api/preview` draws the link as one to a page that nobody wrote: the finder finds nothing.
+    let seen = world.ask(eva, "/api/preview", Some(json!({ "path": "x.md", "content": "[[Salaries]]" }))).await.json();
+    assert!(seen["html"].as_str().unwrap().contains("missing"), "{seen}");
     assert!(view.finder("x.md").await.unwrap().find("Salaries").is_none());
     assert_eq!(
         world.view(owner).await.finder("x.md").await.unwrap().find("Salaries").map(|found| found.path.as_str()),

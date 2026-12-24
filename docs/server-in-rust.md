@@ -6,7 +6,7 @@ The server of the wiki is being written again in Rust ([decision 12](decisions/0
 
 ## What is built
 
-The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, and the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it.
+The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it, and the pages: the Markdown of a page drawn as HTML, and the check of a Mermaid diagram.
 
 *   **`crates/core`, complete.** What a document says, by kind: `kinds`, `paths`, `links`, `extract`, `passages`, `review` and `suggest`, as `packages/core` has them. It reads no file, no database and no network. It also holds what the rules need and JavaScript gave for free: `js` (how JavaScript compares, cuts and writes text, and writes JSON), `xml` (the reader of draw.io and BPMN) and `yaml` (the front matter of a page).
 *   **`crates/server`, the base.** The table says what each file ports.
@@ -31,8 +31,11 @@ The first stage, the foundation that every other module stands on, the modules o
 | `store.rs` | `store.ts` | The bucket that keeps images and files, with the signature of S3 |
 | `meaning.rs` | `meaning.ts` | The search by meaning: the passages, the model, and what is close to a question, at `GET /api/close` |
 | `oidc.rs` | `oidc.ts` | Sign-in with an identity provider, `GET /api/oidc/start` and `GET /api/oidc/callback` |
+| `markdown/` | `markdown.ts`, and markdown-it with its plugins | The text of a page as HTML, its headings, its first words and its diagrams ([the pages](#the-pages)). `POST /api/preview` |
+| `mermaid.rs` | `mermaid.ts` | What is wrong with a Mermaid diagram |
+| `engine/` | Nothing: Node ran the libraries itself | The interpreter of JavaScript that colors code, draws formulas and checks a diagram ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)) |
 
-Started, the Rust server answers `/health`, signs people in with a token, a password, a second factor and an identity provider, keeps accounts, gives and takes access, keeps groups and the rules of folders, keeps the addresses of webhooks and tests one when asked, and asks Crossref for papers. It sends the files of the built screens. It keeps the documents: a person or an agent checks, publishes and proposes changes, a person approves, rejects and restores, and everyone reads the list, the history, the versions, the search, the graph, the stories and the export that their role, their groups and the rules of folders allow. A change that is published tells who follows, the email, the webhooks, the search by meaning and the storage of files, as in the Node server. It sends email when the installation names a server: the address of a new person, an address for who forgot the password, and, each minute, what gathered for who follows something. **The screens do not work with it yet**: they ask `/api/me` first and read a page at `/api/document`, and those addresses are ported last, with the others that join several modules. A page is kept, searched and linked, and not yet drawn as HTML: that is `markdown`.
+Started, the Rust server answers `/health`, signs people in with a token, a password, a second factor and an identity provider, keeps accounts, gives and takes access, keeps groups and the rules of folders, keeps the addresses of webhooks and tests one when asked, and asks Crossref for papers. It sends the files of the built screens. It keeps the documents: a person or an agent checks, publishes and proposes changes, a person approves, rejects and restores, and everyone reads the list, the history, the versions, the search, the graph, the stories and the export that their role, their groups and the rules of folders allow. A change that is published tells who follows, the email, the webhooks, the search by meaning and the storage of files, as in the Node server. It sends email when the installation names a server: the address of a new person, an address for who forgot the password, and, each minute, what gathered for who follows something. **The screens do not work with it yet**: they ask `/api/me` first and read a page at `/api/document`, and those addresses are ported last, with the others that join several modules. A text that is being written is drawn at `POST /api/preview`, and a Mermaid diagram is checked before it is saved. The page that a reader opens is drawn by `/api/document`, which is among those last addresses.
 
 The second stage: the modules that need only the foundation. The six that speak to no other server are built. Each takes a text and gives a text. Five have their cases in `fixtures/server/`, written by the TypeScript and read by both, and the texts of the sixth, the guides, are written from the TypeScript ([the tests](#the-tests)).
 
@@ -62,9 +65,11 @@ The two central modules, built on all of the above.
 | `wiki/changes.rs` | The half of `wiki.ts` that writes | What an edit does and what stops it, a change that is published or proposed, a proposal that is approved over what changed meanwhile, rejected, a revision that is restored, the changes and one change as a reader may see them. It is the only code that writes a document |
 | `view.rs` | `view.ts`, and the addresses of `app.ts` that need only `wiki` and a view | `View`, which a handler takes as an argument where the TypeScript calls `c.get("view")`: every reading without what the person may not read, and every writing with the rights of the person. `GET /api/documents`, `/api/history`, `/api/revisions/{id}`, `/api/search`, `/api/graph`, `/api/changes`, `/api/changes/{id}` and `/raw/{revision}`, and `POST /api/changes`, `/api/check`, `/api/revisions/{id}/restore`, `/api/changes/{id}/approve` and `/api/changes/{id}/reject` |
 
-`wiki` calls `events::changed` and `events::published` where the TypeScript calls `onChange` and `onPublished`, so a change tells the notices, the email, the webhooks, the mirror and the search by meaning. A new comment will call `events::commented` when `comments` exists. Two things wait inside what is built:
+`wiki` calls `events::changed` and `events::published` where the TypeScript calls `onChange` and `onPublished`, so a change tells the notices, the email, the webhooks, the mirror and the search by meaning. A new comment will call `events::commented` when `comments` exists. One thing waits inside what is built:
 
-*   **A Mermaid diagram is not checked.** `wiki.ts` asks `mermaid.ts` whether a `.mmd` document and each diagram of a page can be drawn. `markdown` and `mermaid` are not ported, so `Wiki::mermaid_problems` in `wiki/changes.rs` finds no diagram to check, and says so in its comment. A diagram that Mermaid refuses is saved by the Rust server. When the two modules exist, that one function calls them, and nothing else of `wiki` changes.
+*   **A Mermaid diagram is checked** as `wiki.ts` checks it: `Wiki::mermaid_problems` in `wiki/changes.rs` asks `mermaid` of a `.mmd` document, which is refused when it does not draw, and of each diagram that `markdown` finds in a page, which is saved with a warning. This is built, and is here because it is the one place where `wiki` meets the interpreter.
+
+It draws a page: `markdown::render_page`, `words_of` and `mermaid_of` answer what `renderPage`, `wordsOf` and `mermaidOf` answer, and `mermaid::mermaid_problem` what `mermaidProblem` answers. Two things call them today: `POST /api/preview`, and the check of a change. The page of a document, the comments, the highlights and the public pages will call `render_page` when their modules are built.
 
 Three modules of group D are built on `view`. A person marks the documents to keep at the top of the sidebar, the wiki counts how many times a document was opened and never who opened it, and the owner gives the wiki its name, its logo and its menu.
 
@@ -83,9 +88,12 @@ Every other module has its file already, with a comment that names the TypeScrip
 Rust 1.100.0, which `rust-toolchain.toml` names, and a PostgreSQL: the installation uses 18, and the tests run on 17. Docker for the tests, unless you have a PostgreSQL of your own for them.
 
 ```bash
+pnpm install && pnpm bundles          # the scripts of the interpreter, in packages/engine/dist
 cargo build --release                 # target/release/lonely-wiki
 DATABASE_URL=postgres://wiki:password@localhost:5432/wiki cargo run -p lonely-wiki-server
 ```
+
+`pnpm bundles` builds the three scripts that the interpreter runs. They are not in git, and `cargo` packs them into the program. Without them the build stops and says: "The scripts of the interpreter are not built (packages/engine/dist/hljs.js is missing). Run `pnpm install` and `pnpm bundles` at the root of the repository, then build again." `pnpm check`, `pnpm check:rust` and `pnpm compare` run it first. A build needs a C compiler, for the interpreter as for the cryptography.
 
 The server reads the same variables as the Node one ([the table](../README.md#start-on-your-machine)), with three differences:
 
@@ -115,12 +123,14 @@ Each test has a database of its own. The first test migrates a template database
 
 The tests of the stories run a script for `/bin/sh` in the place of the command line of lonely-chart. Four of them need the real one. They find it as the TypeScript tests do, in `LONELY_CHART_BIN`, then in `data/bin/lonely-chart`, then in a checkout of lonely-chart beside this one, and without it they are skipped and say so. Two tests of the export open the archive with `unzip` and with Node, and are skipped on a machine that has neither. The tests of the email that leaves start a server of email inside the test, on `127.0.0.1` and without TLS, and read the message that arrives: no test asks another machine.
 
-Five things keep the two servers the same while both exist:
+Seven things keep the two servers the same while both exist:
 
 *   **`fixtures/core/`** holds the cases that both languages must agree on. `crates/core/tests/fixtures.rs` and `packages/core/test/fixtures.test.ts` read the same files, so `packages/core` and `crates/core` cannot come apart without a test failing.
 *   **`fixtures/server/`** holds the cases of the modules of the server that take a text and give a text: `merge`, `related`, `mentions`, `files` and `stories`, and those of `notices` and `mail`: `follows.json` (the folder of a path), `mail.json` (the subject and the text of 369 messages, in both languages) and `notices.json`. That last file is not made of calls. The TypeScript lives twelve short stories through the real `wiki.ts`, `comments.ts`, `notices.ts` and `mail.ts`, and the file keeps the rows that were written, what `notices` was told, every answer it gave and every message that went out. The Rust tests put the same rows in a database, tell the Rust the same, and compare each answer. `apps/server/test/fixtures.notices.ts` holds these cases. The TypeScript writes them all: `apps/server/test/fixtures.test.ts` runs each function of `apps/server/src` on the inputs of `fixtures.cases.ts`, a few written by hand and most made by chance from a seed, and keeps what it answers. The same test then fails when the TypeScript answers something else, and the tests of `crates/server` fail when the Rust does. `TZ=UTC UPDATE_FIXTURES=1 pnpm vitest run apps/server/test/fixtures.test.ts` writes them again. The texts of `guides` are not cases: `node tools/guides.mjs` writes `crates/server/src/guides/texts.rs` from `guides.ts`, and the same TypeScript test fails when the file is not what the script would write.
 *   **`crates/server/tests/migrations.rs`** reads `apps/server/src/db.ts` and fails when the list of migrations in Rust is not the same statements in the same order.
 *   **`crates/server/tests/node/`** holds what the Node code itself answers, for the modules whose other side is another server: the signatures of `aws4fetch`, what `jose` says of 164 tokens, the passages and the vectors of the search by meaning, the papers of Crossref. `node crates/server/tests/node/fixtures.mjs` writes the files again, from the TypeScript of `apps/server/src`, with a `fetch` that asks no network. The Rust tests read them and expect the same.
+*   **`fixtures/markdown/`** holds what the Node server answers for 6,605 pages, and for the libraries that read an address in a text. `apps/server/test/pages-fixtures.test.ts` reads the pages in TypeScript, and `crates/server/tests/markdown.rs` and the tests beside `markdown/linkify.rs`, `mdurl.rs`, `punycode.rs` and `unicode.rs` ask the Rust server the same. [The pages](#the-pages) says what is in them.
+*   **`fixtures/engine/`** holds what highlight.js, KaTeX and Mermaid answer in Node for 6,985 inputs. `tests/engine.rs` and `tests/mermaid.rs` ask the interpreter the same.
 *   **`pnpm compare`** starts both servers, each on a new database, sends them the requests of `tools/compare/requests/`, and prints every answer that differs: the status, the body, the headers that matter and the cookies. It is not part of `pnpm check`. `LONELY_CHART_BIN=... pnpm compare story` gives both servers the command line of lonely-chart, so that each builds the stories of that file. Without it both keep a story unchecked.
 
 ## The crates
@@ -145,20 +155,44 @@ Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with 
 | `unicode-normalization` 0.1 | MIT or Apache-2.0, and Unicode-3.0 | core, server | NFKC of a password and NFC of a path, as `String.prototype.normalize` |
 | `fancy-regex` 0.22 | MIT | core | The patterns of `packages/core` that look ahead or back, which the `regex` crate does not do |
 | `saphyr-parser` 0.4 | MIT or Apache-2.0 | core | The events of YAML, for the front matter of a page |
-| `flate2` 1 | MIT or Apache-2.0 | core, server | Inflates the compressed diagram of a draw.io file, and deflates the files of the export, with its backend in Rust. It also gives the checksum of each file of the zip |
+| `flate2` 1 | MIT or Apache-2.0 | core, server | Inflates the compressed diagram of a draw.io file, and deflates the files of the export, with its backend in Rust. It also gives the checksum of each file of the zip. It packs the scripts of the interpreter at the build and unpacks one when its library is first used: 3.10 MB of scripts are 1.04 MB in the program |
 | `hyper-util` 0.1, `http-body-util` 0.1 | MIT | server | The client of HTTP for the requests to other servers, on the `hyper` that `axum` already brings. Only HTTP/1.1, no proxy, no compression |
 | `hyper-rustls` 0.27, `rustls` 0.23 | Apache-2.0 or ISC or MIT | server | TLS for those requests, in Rust: no OpenSSL of the system is linked. The key exchange that resists a quantum computer is preferred, as Node does |
 | `aws-lc-rs` 1 | ISC and (Apache-2.0 or ISC). Its `aws-lc-sys` adds MIT and BSD-3-Clause | server | The cryptography of `rustls`, and the check of the signature of a token of the identity provider. It compiles C: the build needs a C compiler |
 | `webpki-roots` 1 | CDLA-Permissive-2.0 | server | The certificates that Mozilla trusts, compiled in, so the server does not depend on the files of the machine |
 | `lettre` 0.11 | MIT | server | Speaks SMTP to the server of email, over the `rustls` and the `aws-lc-rs` of the rows above. Only its features `smtp-transport`, `tokio1-rustls`, `aws-lc-rs`, `webpki-roots` and `hostname`: no writer of messages, no file or `sendmail` transport, no pool, no native TLS |
+| `rquickjs` 0.15.0 | MIT; it carries QuickJS-NG, MIT | server | The interpreter of JavaScript of `engine/`. It gave the same bytes as Node for the three libraries, stops a call at a limit of time or memory, and goes on afterward ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)) |
+| `entities` 1.0.1 | MIT | server | The table of the names of HTML entities, `&amp;` and 2,124 more, for the Markdown |
 | `futures-util` 0.3 | MIT or Apache-2.0 | server | `join_all`, to check the edits of a change and build its stories side by side, as `Promise.all` does in `wiki.ts`. Only its `alloc` feature. It was in the tree already, under `hyper-util` |
 | `tower` 0.5, `http-body-util` 0.1 | MIT | the tests of the server | Call the application without a socket, and read a body |
 
-Later stages add, each with the module that needs it: `yrs` for writing together, and a library for Markdown. Neither is a dependency today.
+The scripts of the interpreter are built from npm packages that the screens and the Node server already use, so `pnpm-lock.yaml` resolves nothing new. `packages/engine` pins them, and its build refuses a package whose license `deny.toml` does not allow:
 
-Eight choices have a reason that is not in the table:
+| Package | License | What the interpreter does with it |
+|---|---|---|
+| `highlight.js` 11.13.0 | BSD-3-Clause | Colors a block of code: `highlight.js/lib/common`, as `markdown.ts` |
+| `katex` 0.19.1 | MIT | Draws a formula |
+| `@vscode/markdown-it-katex` 1.1.2 | MIT | Its two renderers write the HTML around a formula, and the formula in the color of an error |
+| `mermaid` 13.0.0 | MIT | Reads a diagram. It brings 37 packages into its script |
+| `rolldown` 1.5.0 | MIT | Builds each script. It is the bundler that the screens are built with, and is not in a script |
+
+The notices of the licenses of the 41 packages inside the scripts are at the top of each script, so inside the program, and in `packages/engine/dist/NOTICES.txt`.
+
+A later stage adds `yrs` for writing together, with the module that needs it. It is not a dependency today.
+
+Nine choices have a reason that is not in the table:
 
 *   **`tokio-postgres` with `deadpool`, and not `sqlx`.** The Node server writes plain SQL with `$1` and reads rows by name. `tokio-postgres` does exactly that, with a small tree of dependencies and no macro. `sqlx` without its macros gives no check that this one lacks, and brings more. The cost: the Rust type of a parameter must be the one PostgreSQL expects (see [SQL](#sql)).
+*   **Markdown is a port by hand, and no crate.** The HTML of a page has to be the bytes that markdown-it 15.1.0 writes, with addresses found as linkify-it finds them, the notes of `markdown-it-footnote`, the formulas found as `@vscode/markdown-it-katex` finds them, and the rules of the wiki between them. Four crates were given 1,154 texts, the 652 examples of the CommonMark specification among them, and compared with markdown-it with raw HTML off:
+
+    | Crate | License | Same HTML, addresses not looked for | Same HTML, as `markdown.ts` sets it up |
+    |---|---|---|---|
+    | `markdown-it` 0.6.1 | MIT | 1,129 | 1,096 |
+    | `comrak` 1.4.0 | BSD-2-Clause | 929 | 897 |
+    | `markdown` 1.0.0 | MIT | 860 | 875 |
+    | `pulldown-cmark` 0.13.6 | MIT | 842 | 799 |
+
+    The closest, `markdown-it`, is a port of the same library, last released in July 2024. It finds addresses with another algorithm, draws tables and empty quotes differently, and its footnotes agreed on 8 texts of 26. Closing those differences means changing its insides in a fork, with every rule of the wiki written against its tokens. The port by hand is the JavaScript line for line, which is what the tests then prove: it gives the same HTML for all 1,154 texts. `ammonia` is not needed: no HTML that a page writes reaches the reader, since every `<` of a page is written as `&lt;`.
 *   **XML and YAML.** `xml.rs` is a port by hand of the reader that the Node server uses, because the problems of a diagram quote its messages. For YAML the events come from `saphyr-parser` and `yaml.rs` builds the values by the rules of the Node library. The message of a YAML error is not the same text in both, so the fixtures compare its start only.
 *   **The comparison of lines, by hand.** Whether two edits of a page meet depends on which lines each is said to replace, and two programs that both find a shortest difference do not always find the same one. `merge.rs` holds the search of `diff` 9.0.0 written again, about 150 lines, with the same choice where two paths are as long. It was measured on 2026-12-24: for the 2,026 comparisons of `fixtures/server/merge.json`, the port gives what the package gives every time, and `similar` 3.3.0 (Apache-2.0) gives it 1,726 times with its Myers, 1,727 with its patience and 1,873 with its LCS. With 30,000 generated merges in the place of the 1,000 that are kept, the port agrees on all of them and on their 60,026 comparisons.
 *   **The zip, by hand.** A zip without encryption, without parts and without the 64-bit fields is a header before each file, a directory and an end: about 100 lines over `flate2`, which the tree has already. The `zip` crate 9.10.1 (MIT) also reads archives and brings features and dependencies that the export does not use. The archive is checked against what `fflate` writes, entry by entry, and is opened by `unzip -t` and by the reader of `fflate`.
@@ -175,6 +209,134 @@ Eight choices have a reason that is not in the table:
 *   **`aws-lc-rs`, and not `ring`.** `rustls` 0.23.48 marks its `ring` provider as deprecated, because `ring` has no key exchange that resists a quantum computer. Node 26 agrees on `X25519MLKEM768` with a server that has it, so a Rust server on `ring` would ask the same servers with a weaker handshake than the Node server does. `aws-lc-rs` also verifies the signatures that `jose` verifies and `ring` does not: `ES512` and the three `ML-DSA`. The cost is 1.4 MB of binary in the program above. `cargo deny check licenses` passes with the `deny.toml` that existed.
 *   **The token of the identity provider is verified by the wiki's own code, and not by `jsonwebtoken`.** `jsonwebtoken` 12 does not verify `ES512`, the name `Ed25519` or `ML-DSA`, which `jose` does, and its rules for the claims, for the choice of a key in a set and for a header are not those of `jose`: a token that one believes the other refuses. Its feature for cryptography in Rust adds about 47 crates. The rules of `jose` that `oidc.ts` relies on are some 250 lines, written out in `oidc.rs` over the signature checks of `aws-lc-rs`, and held to `jose` by the 164 tokens of `tests/node/oidc.json`.
 *   **`lettre` for the conversation with the server of email, and the message written by hand.** `lettre` is the SMTP client that most Rust programs use, under MIT, and it runs on `tokio` and on the `rustls` that the tree has. Its feature `builder`, which writes a message, needs `quoted_printable`, whose license is 0BSD. That license is permissive and `deny.toml` does not allow it, so the feature stays off and `mail.rs` writes the message: eight headers in the order of `nodemailer`, a subject and a name outside ASCII as the encoded words of RFC 2047, and the text as 7bit when it is ASCII in short lines, as base64 when more than a third of it is outside ASCII, and as quoted-printable otherwise. It is under 200 lines, and a message is always ASCII, so every server takes it. `mail.rs` also uses the connection of `lettre` and not its transport. The transport signs in whenever it has a user, and `nodemailer` signs in only when the server says that it takes a sign-in. And each step is named in the reason of a failure, with the password taken out, which needs the steps one by one. Measured on 2026-12-24 (macOS arm64, release, stripped): the server grows from 7,838,816 to 8,343,488 bytes, 0.5 MB, with `notices`, `mail` and the 5 crates that `lettre` adds to the 164 of the server (`lettre`, `email_address`, `nom`, `hostname`, `futures-io`). Before the modules that speak to other servers were in the tree, the same change took the server from 4,438,704 to 7,394,736 bytes with `aws-lc-rs` and to 5,985,312 with `ring`: nearly all of the growth is TLS, which the server now has for another reason.
+
+## The pages
+
+`markdown/` reads the Markdown of a page in Rust, and `engine/` runs the three JavaScript libraries that have no equal in Rust.
+
+```mermaid
+flowchart LR
+  text[Text of a page] --> parse[markdown/: the tokens of the page, in Rust]
+  parse -->|each block of code with a language| hljs[engine/: highlight.js]
+  parse -->|each formula| katex[engine/: KaTeX]
+  hljs --> render[markdown/: the HTML, in Rust]
+  katex --> render
+  parse --> render
+  diagram[Text of a diagram] --> mermaid[mermaid.rs] --> check[engine/: Mermaid]
+```
+
+| File of `crates/server/src/markdown` | What it ports |
+|---|---|
+| `mod.rs` | `markdown.ts`: `render_page`, `words_of`, `mermaid_of`, `slug`, `page_url` |
+| `chain.rs`, `block.rs`, `inline.rs`, `render.rs`, `token.rs`, `common.rs` | markdown-it 15.1.0 as `markdown.ts` sets it up, the notes of `markdown-it-footnote` 4.1.0, how `@vscode/markdown-it-katex` 1.1.2 finds a formula, and the rules of the wiki: tasks, `[[links]]`, blocks named `mermaid`, links to other sites |
+| `linkify.rs`, `mdurl.rs`, `punycode.rs`, `unicode.rs` | linkify-it 6.1.2, mdurl 2.1.0, punycode.js 2.3.1 and the classes of characters of uc.micro 3.0.0 |
+
+*   **`render_page` waits for the interpreter without holding a thread of the server.** It reads the text, asks the interpreter for the colors of each block of code and the drawing of each formula, and then writes the HTML. Reading and writing are plain Rust and take the time in the tables below.
+*   **Each library has an interpreter of its own, on a thread of its own,** made the first time the library is asked for and kept. A wiki without a diagram never loads Mermaid.
+*   **The interpreter is a `Part` of the state:** `state.part::<Engine>()`. One line of `lib.rs` declares the module, since it belongs to no TypeScript file. A `Wiki` that was made without a server, as a test makes one, asks `Engine::shared()`, one engine for the whole program, as the libraries of the Node server are loaded once for the whole program.
+*   **Two things ask it today:** `POST /api/preview` draws a text that is being written, with the links that whoever asks may follow, and `Wiki::mermaid_problems` checks a `.mmd` document and each diagram of a page before a change is saved.
+*   **Raw HTML is shown as text.** `tests/markdown.rs` reads the HTML of 1,500 pages and more, the hostile ones among them, and fails on a tag or an attribute that the Markdown does not write, on an attribute of an event, and on an address that a browser would run.
+
+### The limits of the interpreter
+
+The Node server had none of these. Each is far from what a page needs: the largest inputs that were measured take at most a tenth of the time and a third of the memory.
+
+| Library | One call may take | The interpreter may hold | Answers kept | What a person sees past a limit |
+|---|---|---|---|---|
+| highlight.js | 3 s | 96 MiB | 8 MiB | The block of code without colors |
+| KaTeX | 2 s | 64 MiB | 4 MiB | The formula in the color of an error, as KaTeX shows a wrong formula, with "This formula is too large to draw." |
+| Mermaid | 3 s | 128 MiB | 1 MiB | The check answers "This diagram is too large to check. Divide it into smaller diagrams." |
+
+*   **The stack of each interpreter is 16 MiB,** which decides how deep a formula may nest.
+*   **A call that is stopped does not end the interpreter.** It goes on with the next call, and is made again only when more than half of its memory is still held.
+*   **An answer made at a limit is kept for a minute,** and one line is written to the log. Every other answer is kept until the room of its library is needed, the one asked longest ago first.
+*   **Loading a library has no limit of time,** and the line of those who wait for an interpreter has no limit of length.
+
+### The proof
+
+The tools in `tools/fixtures/` ask the Node server and write its answers; the tests ask the Rust server the same and compare every byte. A long answer of a generated family is kept as its SHA-256 and its length.
+
+```bash
+node tools/fixtures/markdown.mjs          # fixtures/markdown/pages-*.json and names.json
+node tools/fixtures/links.mjs             # fixtures/markdown/links-*.json
+node tools/fixtures/engine.mjs            # fixtures/engine/*.json
+node tools/fixtures/markdown.mjs --full   # every answer whole, to see where two answers differ
+```
+
+| Family of `fixtures/markdown` | Pages | What is in it |
+|---|---|---|
+| `commonmark` | 440 | Every construct of CommonMark, section by section. The cases are written for this project in `tools/fixtures/pages/`: the examples of the specification are under a share-alike license and are not copied |
+| `emphasis` | 421 | Runs of `*`, `_` and `~` beside every kind of neighbor |
+| `entities` | 34 | Every name of an entity, 2,125 of them, and the numbers at every edge |
+| `tables`, `strikethrough`, `tasks` | 45, 21, 20 | |
+| `linkify` | 45 | Addresses written in the text, and links to other sites |
+| `footnotes` | 96 | Notes, each page with and without a name for its text |
+| `wikilinks` | 90 | Every shape of `[[link]]` and `![[embed]]`, each kind of document, each page for the screens and for a reader without scripts |
+| `formulas` | 52 | Every position where `$` opens a formula or does not |
+| `code` | 132 | Every language of `highlight.js/lib/common` by each of its names, and unknown ones |
+| `mermaid` | 36 | Blocks named `mermaid`, for the screens and without scripts |
+| `headings` | 26 | Accents, repeats, scripts without capitals, and the first words of a page |
+| `hostile` | 76 | Scripts, attributes of events and addresses that run, in every place of a page |
+| `odd` | 37 | Line breaks of Windows, the character zero, lengths at each limit, nesting a hundred and fifty deep |
+| `files` | 34 | Every Markdown file under `docs/`, `examples/` and `agent-kit/` |
+| `shuffled`, `mixed`, `soup` | 500, 2,000, 2,500 | Made by a generator with a fixed seed: lines of those files in another order, blocks put together, and marks in any order |
+
+The families `files` and `shuffled` hold the files as they were when the tool last ran, and the tests read the copy in the fixture, so a change of `docs/` breaks no test, and the next run of the tool rewrites those two families.
+
+For each page six answers are compared: the HTML, the headings, the diagrams, and the first words three ways. **All 6,605 pages agree on all six.** So do the 69 anchors and addresses of `names.json`, the 13,035 cases of the libraries that read an address, and the 6,985 answers of the interpreter, with the differences that [the last section](#where-the-two-servers-differ-today) lists.
+
+Three longer comparisons were made and are not kept:
+
+*   **510,000 generated pages,** in five runs with other seeds. The first run found two pages that differed, both by one rule of the notes; it was corrected, and all agreed afterward.
+*   **The 652 examples of the CommonMark specification** and 502 other texts of the tests of `pulldown-cmark`, read from the copy that `cargo` keeps on the machine. All agree.
+*   **360,000 texts given to the libraries that read an address.** All agree.
+
+```bash
+node tools/fixtures/markdown.mjs --soak 1000 60000 /tmp/more.json
+MARKDOWN_MORE=/tmp/more.json cargo test --release -p lonely-wiki-server --test markdown more
+```
+
+The tests were also run on Linux, on arm64 with Debian 12 in a container: `tests/markdown.rs`, `tests/engine.rs` and `tests/mermaid.rs` pass. Linux on x86-64, which the check of GitHub uses, was not run before the merge.
+
+### What it costs
+
+Measured on 2026-12-24 on an Apple M3 Max, with release builds and Node 26.13.1. "Again" is the median of 30 more draws of the same page, with the answers of the interpreter kept.
+
+| Page | Rust, first draw | Rust, again | Node, first draw | Node, again |
+|---|---|---|---|---|
+| The eight pages of `examples/`, 154 to 1,019 bytes | 0.007 to 1.2 ms, and 29 ms and 13 ms for the two that load a library | 0.004 to 0.025 ms | 0.08 to 3.7 ms | 0.03 to 0.30 ms |
+| `docs/server-in-rust.md`, 28 kB | 1.7 ms | 0.52 ms | 1.8 ms | 1.13 ms |
+| `docs/architecture.md`, 62 kB | 2.2 ms | 0.65 ms | 13.6 ms | 1.54 ms |
+| A page of 128 kB and 4,250 lines, no code and no formula | 9 ms | 7.5 ms | 44 ms | 18.5 ms |
+| A page with 100 blocks of code and 300 formulas, 32 kB | 240 ms with the two libraries to load, 155 ms with them loaded | 0.43 ms | 63 ms | 17 ms |
+
+*   **Node pays 91 ms before its first page,** to load `markdown.ts` and its libraries. The Rust server pays for a library when a page first needs it: 14 ms for highlight.js, 24 ms for KaTeX, 175 ms for Mermaid.
+*   **A new block of code costs about 0.15 ms and a new formula 0.25 ms** in the interpreter. That is the last row: with the libraries loaded and no answer kept it takes 155 ms where Node, once warm, takes 17 ms, nine times slower. With the answers kept it takes 0.43 ms, forty times faster.
+*   **Thirty-one hostile pages,** such as 50,000 `[` or 5,000 addresses, took from 0.1 to 31 ms, and none took longer than in Node.
+
+Resident memory of a program that draws pages, after each step:
+
+| Step | Linux arm64, in a container | macOS |
+|---|---|---|
+| Before any page | 3.8 MB | 7.7 MB |
+| The pages of `examples/` without code or formulas, 50 times | 5.8 MB | 10.4 MB |
+| The ones with code or formulas, 50 times | 13.4 MB | 19.3 MB |
+| The first check of a diagram | 43.9 MB | 62 MB |
+| The page of 128 kB, 100 times | 65 MB | 340 MB |
+
+The last row is the reading of a long page, not the interpreter: its tokens take about 10 MB while it is drawn. Linux gives that memory back. The allocator of macOS kept 260 MB of it after a hundred draws, and no more after six hundred.
+
+The program `lonely-wiki` itself, built for release and asked at its addresses on macOS, held 9.9 MB when it started, 13.1 MB after the pages of `examples/` without code or formulas were drawn 50 times at `POST /api/preview`, 22.5 MB after the ones with code or formulas, and 65.1 MB after the first diagram was checked at `POST /api/check`, which took 181 ms; a second diagram took 4.5 ms. `docs/architecture.md` drawn 100 times at the address took 2.7 ms each, with the search for its links in the database, and left 66.7 MB. A page of 134 kB drawn 100 times left 80.6 MB.
+
+The program `lonely-wiki` built for release is 9,117,952 bytes without the pages, with `Wiki::mermaid_problems` empty and no `POST /api/preview`, and 11,702,352 bytes with them: 2.58 MB more, of which 1.04 MB are the three scripts.
+
+### What the cutover adds to the Dockerfile
+
+The `Dockerfile` builds the Node server today and is not changed. When the Rust server takes its place:
+
+*   A stage with Node runs `pnpm install --frozen-lockfile` and `pnpm bundles`. It needs `deny.toml`, which the build of the scripts reads for the licenses that are allowed.
+*   The stage that runs `cargo build --release` copies `packages/engine/dist` first, and needs a C compiler.
+*   The image carries `packages/engine/dist/NOTICES.txt` beside the program.
 
 ## How a module is ported
 
@@ -276,24 +438,23 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | What the five ask other servers with | `fetch.rs` | Beside the code |
 | `notices.ts` | `notices.rs` | `tests/notices.rs`: the six of "following" in `notices.test.ts` and the following of `accounts.test.ts`, 225 paths, and twelve stories that the Node code lived |
 | `mail.ts` | `mail.rs` | `tests/mail.rs`, and beside the code: the five of "mail" in `notices.test.ts`, the email of `accounts.test.ts` and of `second-factor.test.ts`, 369 messages written by the Node code, and messages that leave to a server of email inside the test |
-| `wiki.ts`, without the check of a Mermaid diagram | `wiki/mod.rs`, `wiki/changes.rs` | `tests/wiki.rs`: `wiki.test.ts`, the example and the guides of `http.test.ts`, and a test for each refusal and each statement that the TypeScript tests leave out |
+| `wiki.ts` | `wiki/mod.rs`, `wiki/changes.rs` | `tests/wiki.rs`: `wiki.test.ts`, the example and the guides of `http.test.ts`, and a test for each refusal and each statement that the TypeScript tests leave out |
 | `view.ts`, and the addresses that need only `wiki` and a view | `view.rs` | `tests/view.rs`: `view.test.ts`, and each address. `tests/groups.rs`: the rules of folders of `groups.test.ts` with the documents. `tests/accounts.rs`: what a visitor reads |
+| `markdown.ts` | `markdown/` | `tests/markdown.rs`, and beside the code of the four files that read an address |
+| `mermaid.ts` | `mermaid.rs`, `engine/` | `tests/mermaid.rs`, also through `wiki.check` and a change that is saved, and `tests/engine.rs` |
 | `favorites.ts` | `favorites.rs` | `tests/favorites.rs`: the three of "favorites" in `own.test.ts`, and each refusal |
 | `reads.ts` | `reads.rs` | `tests/reads.rs`: `reading.test.ts`, what the table keeps and what it does not, and each refusal |
 | `settings.ts` | `settings.rs` | `tests/settings.rs`, and beside the code: the fifteen of the name, the logo and the menu in `own.test.ts`, each refusal in its order, the headers of the logo, and outside addresses as Node reads them |
 
 **Group A, first: needs only the foundation**
 
-| TypeScript | Rust | What it needs | Its tests |
-|---|---|---|---|
-| `markdown.ts` | `markdown.rs` | `pulldown-cmark` or `comrak`, and `ammonia`. Formulas and colored code are an open question (below) | The pages of `wiki.test.ts` and `http.test.ts` |
-| `mermaid.ts` | `mermaid.rs` | An open question (below) | The diagrams of `wiki.test.ts` and `http.test.ts` |
+Every module of this group is built, and is in the table above.
 
-Five modules own an address that reads documents through a view. Four are built: `POST /api/related` of `related`, `GET` and `POST /api/story` of `stories`, `GET /api/close` of `meaning` and `GET /api/export` of `files`. `POST /api/preview` of `markdown` is added to `markdown.rs` with the module.
+Five modules own an address that reads documents through a view, and the five are built: `POST /api/related` of `related`, `GET` and `POST /api/story` of `stories`, `GET /api/close` of `meaning`, `GET /api/export` of `files` and `POST /api/preview` of `markdown`.
 
 **Group B and `view`: built**
 
-`wiki.ts` and `view.ts` are built, before `markdown` and `mermaid`, which `wiki` reaches through one function ([what is built](#what-is-built)). Whoever ports `markdown` and `mermaid` fills `Wiki::mermaid_problems` in `wiki/changes.rs`, and ports the tests that wait for a real check. Whoever next edits `notices.rs` adds the half of `POST /api/follow` that takes the path of a document. The tests of `tests/notices.rs` and `tests/mail.rs` publish through `wiki` already, and `tests/written/mod.rs` still writes the row of a comment by hand, until `comments` exists.
+`wiki.ts` and `view.ts` are built, and `wiki` reaches `markdown` and `mermaid` through one function, `Wiki::mermaid_problems` in `wiki/changes.rs` ([what is built](#what-is-built)). Whoever next edits `notices.rs` adds the half of `POST /api/follow` that takes the path of a document. The tests of `tests/notices.rs` and `tests/mail.rs` publish through `wiki` already, and `tests/written/mod.rs` still writes the row of a comment by hand, until `comments` exists.
 
 **Group C: needs `wiki`**
 
@@ -310,7 +471,6 @@ Five modules own an address that reads documents through a view. Four are built:
 |---|---|---|---|
 | `highlights.ts` | `highlights.rs` | `view`, `markdown` | `highlights.test.ts` |
 | `together.ts` | `together.rs` | `view`, `wiki`, and `yrs`. WebSocket in `axum` | `together.test.ts` |
-| `POST /api/preview` | `markdown.rs` | `view`, `markdown` | The preview of `view.test.ts` |
 
 **Group E: needs group D**
 
@@ -336,10 +496,10 @@ Then the Node server is removed, with the fixtures test of `packages/core` kept 
 
 ### Open questions, decided when the module is reached
 
-*   **Mermaid.** `mermaid.ts` asks the parser of Mermaid whether a diagram is right before it is saved. No parser of Mermaid exists in Rust.
-*   **Formulas and colored code.** `markdown.ts` draws formulas with KaTeX and colors code with highlight.js, both JavaScript. The HTML of a page must stay the same for the screens and for a reader without scripts.
 *   **Writing together.** The browser speaks the protocol of Yjs. `yrs` is the port of Yjs in Rust, and that the two understand each other for the documents of the wiki is to be shown by a test with a real browser.
 *   **The example.** `pnpm example` keeps the example wiki in a PGlite of its own. With PostgreSQL only, it needs a database of its own.
+
+Two questions that stood here are answered. The check of a Mermaid diagram, the formulas and the colors of code stay in the server, in an interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)).
 
 ## The tests that wait
 
@@ -352,7 +512,7 @@ The tests of the TypeScript files that the built modules touch, and where each o
 | "follows, lists the notices, and counts them for the sidebar": what `/api/document` says of who follows, and the count in `/api/me` | `shell` |
 | "says that it sends no email ...": what `/api/sign-in` says | `shell` |
 | "sends the address of a new person, and one for who forgot the password": `sends_mail` in `/api/me` | `shell` |
-| "reads what is published now, outside the closed folders, and only that": `/api/document`, `/api/comments`, `/api/upkeep` and `/api/preview` as addresses, and `POST /mcp` | `shell`, `comments`, `markdown`, `mcp` |
+| "reads what is published now, outside the closed folders, and only that": `/api/document`, `/api/comments` and `/api/upkeep` as addresses, and `POST /mcp` | `shell`, `comments`, `mcp` |
 
 **`groups.test.ts`** (10 tests). Ported: the ten, in `tests/groups.rs`, with the documents published, moved and proposed through the addresses. Before them the same file keeps what the principals answer of the same rules (`hidden`, `limits` and `protected`). Where the TypeScript asks `/api/document`, the Rust test asks the view of the same person for the document, and `may_publish` and `limits` for what the address says of who changes it. They wait:
 
@@ -382,16 +542,13 @@ The tests of the TypeScript files that the built modules touch, and where each o
 | "is false for a visitor" | `shell` |
 | The same 30 tests, with `/api/me` and `/mcp` as the TypeScript asks them | `shell`, `mcp` |
 
-**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, without what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML". They wait:
+**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "never runs what a page writes", "draws links, embeds, missing targets and headings" and "colors code, draws formulas, numbers the notes and shows the tasks of a page" in `tests/markdown.rs`, and for the versions of the libraries in `tests/engine.rs`; "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" and "draws a Mermaid diagram written in a page, and warns when it is wrong" in `tests/mermaid.rs` and `tests/markdown.rs`, through `wiki.check` and `POST /api/changes`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, without what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML". They wait:
 
 | Test | Waits for |
 |---|---|
-| "ships an example without problems ..." and "gives a valid example of every kind": the Mermaid diagrams among them are not checked | `mermaid`, `markdown` |
-| "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" | `mermaid` |
-| "draws a Mermaid diagram written in a page, and warns when it is wrong" | `markdown`, `mermaid` |
 | "gives the documents close to a text ...": what `/api/me` says of the papers | `shell` |
 | "offers the templates of a kind with its guide, and says how an image and a file are sent" | `mcp` |
-| The other 10 | `markdown`, `highlights`, `comments` and `mcp` |
+| The other 6 | `highlights`, `comments` and `mcp` |
 
 **`wiki.test.ts`** (16 tests). Ported: the sixteen. "joins different lines, and refuses the same ones" is in `tests/merge.rs`, and the other fifteen in `tests/wiki.rs`, with eleven tests more for the refusals and the statements of `wiki.ts` that they leave out.
 
@@ -405,11 +562,11 @@ The tests of the TypeScript files that the built modules touch, and where each o
 
 **`highlights.test.ts`** (19 tests). Ported: "is the longest name after an @, whatever its case" and "is marked in the text that is shown, outside code and links" of "a mention", in `tests/mentions.rs`. The third of that group, "tells the person named, once, even one who does not follow the page", waits for `comments`: what `notices` does with a name in a comment is in `tests/notices.rs` and in the stories of `fixtures/server/notices.json`. The other 16 belong to `highlights` and `comments`.
 
-**`view.test.ts`** (10 tests). Ported: the ten, in `tests/view.rs`, through the addresses. Three addresses that the TypeScript tests ask are not built, and there the Rust test asks the view of the same person what the address asks it: `read` and `origin` for `/api/document`, `upkeep` for `/api/upkeep`, and `finder` for `/api/preview`. They wait:
+**`view.test.ts`** (10 tests). Ported: the ten, in `tests/view.rs`, through the addresses. Two addresses that the TypeScript tests ask are not built, and there the Rust test asks the view of the same person what the address asks it: `read` and `origin` for `/api/document`, and `upkeep` for `/api/upkeep`. They wait:
 
 | Test | Waits for |
 |---|---|
-| The tests that ask `/api/document`, `/api/upkeep` and `/api/preview`, with the addresses | `shell`, `markdown` |
+| The tests that ask `/api/document` and `/api/upkeep`, with the addresses | `shell` |
 
 **`notices.test.ts`** (11 tests). Ported: the six of "following" in `tests/notices.rs` and the five of "mail" in `tests/mail.rs`. A change is published, proposed, approved and rejected through `wiki`, by `tests/written/mod.rs`, which then tells the notices as `wiki.onChange` of the TypeScript tests does. `comments` is not built, so the same helper writes the row of a comment by hand and calls `notices::commented`. What does not depend on that hand is `fixtures/server/notices.json`, where the rows are those that the real `wiki.ts` and `comments.ts` wrote. They wait:
 
@@ -439,7 +596,7 @@ The tests of the TypeScript files that the built modules touch, and where each o
 
 `tests/sources.rs`, `tests/store.rs`, `tests/meaning.rs` and `tests/oidc.rs` also test what no TypeScript test asks, against what the Node code answered for the same input (`tests/node/`): each work of Crossref and each refusal, the signature of each request to the bucket and the tries after a busy answer, each passage, vector and answer of the search by meaning, each token that `jose` believes or refuses, and when the keys of a provider are asked again.
 
-`tests/http.rs` and `tests/accounts.rs` also test what no TypeScript test asks: the headers of every answer, the limit of a body, the answer to an address that does not exist, the files of the screens, the shape of `/api/access`, and the sign-in of an identity that a provider vouches for.
+**`public.test.ts`** (20 tests). Ported in full, in `tests/markdown.rs`: the four of "the text of a page, for whoever runs no script". The other 16 wait for `public`.
 
 `tests/notices.rs` and `tests/mail.rs` also test what no TypeScript test asks: what each address answers to a body that is wrong and to who may not ask, every message of `mail.json` and every answer of `notices.json`, a message that leaves over SMTP and arrives as it was written, the sign-in to the server of email, and sixteen ways for a message to fail, none of which may say the password of `SMTP_URL`, the address itself or a token that the message carried.
 
@@ -447,7 +604,9 @@ The tests of the TypeScript files that the built modules touch, and where each o
 
 `tests/stories.rs` and `tests/files.rs` also test what no TypeScript test asks: the limits of time and of output of the command line, four builds at once, the folder of a build and its removal, the name of a page, and the archive in the hands of `unzip` and of `fflate`.
 
-The other 4 test files of `apps/server/test` belong to modules that are not built. `apps/server/test/fixtures.test.ts` is not ported: it writes the cases that the Rust tests read.
+`apps/server/test/pages-fixtures.test.ts` asks `markdown.ts` for every page of `fixtures/markdown/` again, so a change of the TypeScript that the fixtures do not have fails a test. `tests/markdown.rs`, `tests/engine.rs` and `tests/mermaid.rs` test what the TypeScript gets from Node: that the deepest page is read on half the stack of a thread of the server, that a call past a limit is stopped and the next one answered, and that many ask the interpreter at once.
+
+The other 3 test files of `apps/server/test` belong to modules that are not built. `apps/server/test/fixtures.test.ts` and `pages-fixtures.test.ts` are not ported: they keep the cases that the Rust tests read equal to what the TypeScript answers.
 
 ## Where the two servers differ today
 
@@ -466,6 +625,12 @@ Known, and small. Each is closed or accepted when the Rust server is whole.
 *   What the command line of lonely-chart says is read as UTF-8, and cut at 4 MiB on each output. Where the cut falls inside a letter outside ASCII, the two servers may keep a different last letter. It was compared with a text in ASCII only.
 *   A mention is cut one unit late in both servers after the letter `İ`, which is two units of JavaScript in lower case and one as written. When that place falls inside a character of two units, such as in `İ@Ana𝒜`, the Node server sends two halves of the character and the Rust server sends U+FFFD twice.
 *   The letters of a word, in `related` and `mentions`, are those of the Unicode that each program knows: a letter that only one of the two versions has is a letter in one server only. No such letter was compared.
+*   **Half of a character.** JavaScript cuts a text at a number of UTF-16 units, which can leave half of a character such as an emoji: the first words of a page (`wordsOf`), the formula that KaTeX quotes in the message of an error, and an address of more than 10,000 units. Node keeps the half in JSON, and writes U+FFFD in its place when it sends HTML. A text in Rust holds no half, so the Rust server writes U+FFFD in both. `POST /api/preview` answers in JSON, so there the two servers differ for such a formula: `\ud83d` from Node, U+FFFD from Rust. 16 of the answers of `fixtures/markdown/` have one, and are kept with U+FFFD.
+*   **The limits of the interpreter** are new ([the table](#the-limits-of-the-interpreter)). Node draws or checks whatever it is given, for as long as it takes, on the one thread that answers everyone.
+*   **How deep a formula nests.** Each engine stops at the end of its own stack, and KaTeX then shows the formula as a wrong one. In Node the depth moves from one run to the next and with what ran before: on the machine of the measurements it drew from 625 to 1,149 square roots inside one another, from 1,938 to 2,950 braces and from 589 to 640 fractions. The interpreter drew 796, 3,822 and 682 each time. Other machines give other figures. So a formula between those depths is drawn by one server and shown as a wrong formula by the other. A formula of 5,000 fractions inside one another reaches the limit of 2 s first and is shown with "This formula is too large to draw.", where Node shows the error of its stack.
+*   **`\message`, `\errmessage` and `\show` in a formula** write to the output of the Node server. The interpreter has no console, so the Rust server writes nothing, which is better.
+*   **Characters newer than one of the two tables of Unicode.** Which characters are letters, marks, spaces and punctuation, and what the capital of a letter is, come from the tables of V8 in Node and from the tables of Rust and its crates here. They agree on every case that was compared. A character that only one of the two knows was not looked for.
+*   **The punycode of a host whose label decodes to half of a character,** such as `xn--ww0c`: JavaScript keeps the half, and the Rust server writes U+FFFD.
 *   `serde_json` and `JSON.parse` differ at the edges: a number such as `1e999`, half of a surrogate pair written as `\ud800`, and a body nested more than 128 levels deep are refused in Rust as not JSON.
 
 The modules that speak to other servers add these. None changes an answer of the wiki that `pnpm compare` or a test found.
@@ -494,7 +659,6 @@ The email and the notices add these. The first is about a secret.
 
 The documents add these.
 
-*   **A Mermaid diagram is not checked.** The Node server refuses a `.mmd` document that Mermaid cannot draw, with the line and the column, and warns of a diagram of a page that it cannot draw. The Rust server saves both without a word, until `markdown` and `mermaid` are ported ([what is built](#what-is-built)). Found by `pnpm compare wiki`, with a page that was moved to a path that ends in `.mmd`: 422 in Node, 200 in Rust. The request files hold only diagrams that draw.
 *   **The order of the links of `GET /api/graph`.** The statement names none, so PostgreSQL gives the links in the order of its own pages. Two databases with the same documents gave two orders, in one run of `pnpm compare wiki` of the three that compared the graph as it came. One server may do the same from one day to another, which was not seen. The request files compare the graph with its links in order. The Node server has the same statement.
 *   **The warnings of a change that stops more than one story of one drawing.** The Node server checks the stories side by side and adds each warning when its story ends, so their order is the order in which the builds ended. The Rust server builds them side by side too and adds the warnings in the order of the stories. Read in the code, not run: it needs two stories that draw one document and a change that stops both.
 *   **A list of changes with a change that has no edit.** `wiki.ts` would fail on it, and the Rust server shows no path for it. No address writes such a change, so neither was run.

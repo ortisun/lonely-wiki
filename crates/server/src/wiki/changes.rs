@@ -16,10 +16,14 @@ use serde_json::{Map, Value};
 
 use super::{Drawn, LiveDocument, Sees, Wiki, former_paths, kind_named};
 use crate::db::{Day, Moment, Queries, int};
+use crate::engine::Engine;
 use crate::errors::{Error, Result};
 use crate::events::{self, Change as What};
+use crate::markdown::mermaid_of;
 use crate::merge::merge;
+use crate::mermaid::mermaid_problem;
 use crate::principals::{self, Principal, Role, at_least, covers, require_role};
+use crate::state::AppState;
 use crate::stories::StoryResult;
 
 /// The lock that one publication holds while it reads the wiki and writes to it.
@@ -912,16 +916,22 @@ impl Wiki {
     }
 
     /// What `mermaidProblem` of `mermaid` says of each diagram of a document: of the document
-    /// itself for a `.mmd`, and of each diagram that `mermaidOf` of `markdown` finds in a page.
-    /// Nothing for a diagram that draws, and for another kind of document.
-    ///
-    /// The two modules are not built, so today this finds no diagram to check: a `.mmd` that
-    /// cannot be drawn is saved, where the Node server refuses it, and a page with such a
-    /// diagram is saved without the warning (`docs/server-in-rust.md`, "Where the two servers
-    /// differ today"). When the modules are built, this is the one place that calls them: the
-    /// problem of the content for [`Kind::Mermaid`], and of each diagram of a [`Kind::Page`].
-    async fn mermaid_problems(&self, _kind: Kind, _content: &str) -> Vec<String> {
-        Vec::new()
+    /// itself for a `.mmd`, and of each diagram that `mermaidOf` of `markdown` finds in a page,
+    /// in the order of the page. Nothing for a diagram that draws, and for another kind of
+    /// document. Mermaid is asked in the interpreter of the server that this wiki tells, and in
+    /// the one of the whole program when it tells none.
+    async fn mermaid_problems(&self, kind: Kind, content: &str) -> Vec<String> {
+        let diagrams = match kind {
+            Kind::Mermaid => vec![content.to_owned()],
+            Kind::Page => mermaid_of(content),
+            _ => return Vec::new(),
+        };
+        let engine = self.told.as_ref().map_or_else(Engine::shared, AppState::part::<Engine>);
+        let mut problems = Vec::new();
+        for diagram in &diagrams {
+            problems.extend(mermaid_problem(&engine, diagram).await);
+        }
+        problems
     }
 
     /// The base64 of what a revision holds, for an image or a file, and the text of any other.
