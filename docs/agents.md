@@ -85,6 +85,45 @@ A test keeps the kit true (`apps/server/test/kit.test.ts`): a skill names only t
 
 `lonely-chart mcp` is the other server: it works on the files of a folder of the person's computer, and teaches, drafts and checks a story there. The two do not know each other. An agent that has both writes the story with the tools of lonely-chart and publishes it with the tools of the wiki, and `publish-a-story` says in which order. With the wiki alone, `writing_guide` gives the language in short, and `check` gives the errors of the compiler.
 
+The two were run together on 2026-12-24, with the server of lonely-chart over a folder of stories and the example wiki beside it. The answers are shortened.
+
+1.  `guide`, of lonely-chart, with the topic `templates`, lists what a story can start from.
+
+    ```json
+    { "library": "lonely-chart/templates", "version": "0.1.0",
+      "templates": [ { "id": "blank", "scenes": 1 }, { "id": "an-order-on-the-web", "pattern": "A flow", "scenes": 3 },
+                     { "id": "parts-of-a-whole", "scenes": 3 }, { "id": "a-process-with-a-decision", "scenes": 4 } ] }
+    ```
+
+2.  `draft` writes the new document in the folder, and refuses to write over it a second time.
+
+    ```json
+    { "document": "stories/settlement-day.lcl.xml", "written": true, "bytes": 3430, "errors": 0, "warnings": 0 }
+    ```
+
+    ```text
+    `stories/settlement-day.lcl.xml` already exists, and `draft` never writes over a file, so nothing was written.
+    ```
+
+3.  `validate` finds no problem, and `storyboard` gives the three scenes, `the-parts`, `how-they-talk` and `the-order-travels`, 5.3 seconds in all.
+
+4.  `check`, of the wiki, receives the text of that file and a page that embeds it. With a key that the language does not have, the wiki's compiler answers as lonely-chart would:
+
+    ```text
+    error[LCL-S004]: `scene` has no key `nonsense`.
+      --> story.lcl.xml:57:16
+    ```
+
+5.  With the text as `draft` wrote it, `check` finds no problem, `propose_change` opens change 3, a person approves it, and the page plays the story.
+
+    ```json
+    { "path": "stories/settlement-day.lcl.xml", "kind": "lonely-chart", "revision": 16, "title": "A day of settlement" }
+    ```
+
+    ```json
+    { "from": "concepts/Settlement.md", "relation": "embeds", "to": "stories/settlement-day.lcl.xml" }
+    ```
+
 ## A worked example
 
 An agent with the role proposer tells the settlement as a story and shows it in the page of the settlement. The wiki is the example, `pnpm example`, with the command line of lonely-chart beside it. Each answer below is what the wiki answered, shortened where it says so.
