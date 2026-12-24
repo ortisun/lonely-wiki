@@ -66,6 +66,16 @@ The two central modules, built on all of the above.
 
 *   **A Mermaid diagram is not checked.** `wiki.ts` asks `mermaid.ts` whether a `.mmd` document and each diagram of a page can be drawn. `markdown` and `mermaid` are not ported, so `Wiki::mermaid_problems` in `wiki/changes.rs` finds no diagram to check, and says so in its comment. A diagram that Mermaid refuses is saved by the Rust server. When the two modules exist, that one function calls them, and nothing else of `wiki` changes.
 
+Three modules of group D are built on `view`. A person marks the documents to keep at the top of the sidebar, the wiki counts how many times a document was opened and never who opened it, and the owner gives the wiki its name, its logo and its menu.
+
+| File of `crates/server/src` | What it ports | What it holds |
+|---|---|---|
+| `favorites.rs` | `favorites.ts` | The mark of one person on one document. `GET /api/favorites` and `POST /api/favorite` |
+| `reads.rs` | `reads.ts` | A number for a document and a day. Who opened what in the last half hour is in memory only, so that a person counts once, and is never written. `POST /api/read` |
+| `settings.rs` | `settings.ts` | The name, the logo and the menu: each value checked again when the owner saves, the logo sent only as a visitor would see it, and the menu without the links to what a reader does not read. `GET /logo`, and `GET` and `POST /api/settings` |
+
+Four answers of these modules have no address yet, and are tested as functions: `Reads::of` and `Reads::summary`, which `/api/document` and `/api/upkeep` ask, and `Settings::brand` and `Settings::shown`, which `/api/sign-in` and `/api/me` ask. Those addresses belong to `shell`.
+
 Every other module has its file already, with a comment that names the TypeScript file, the addresses it owns, what it needs and its tests. Its `routes()` returns no address. [The modules](#the-modules) lists them.
 
 ## Build, run and test
@@ -268,6 +278,9 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | `mail.ts` | `mail.rs` | `tests/mail.rs`, and beside the code: the five of "mail" in `notices.test.ts`, the email of `accounts.test.ts` and of `second-factor.test.ts`, 369 messages written by the Node code, and messages that leave to a server of email inside the test |
 | `wiki.ts`, without the check of a Mermaid diagram | `wiki/mod.rs`, `wiki/changes.rs` | `tests/wiki.rs`: `wiki.test.ts`, the example and the guides of `http.test.ts`, and a test for each refusal and each statement that the TypeScript tests leave out |
 | `view.ts`, and the addresses that need only `wiki` and a view | `view.rs` | `tests/view.rs`: `view.test.ts`, and each address. `tests/groups.rs`: the rules of folders of `groups.test.ts` with the documents. `tests/accounts.rs`: what a visitor reads |
+| `favorites.ts` | `favorites.rs` | `tests/favorites.rs`: the three of "favorites" in `own.test.ts`, and each refusal |
+| `reads.ts` | `reads.rs` | `tests/reads.rs`: `reading.test.ts`, what the table keeps and what it does not, and each refusal |
+| `settings.ts` | `settings.rs` | `tests/settings.rs`, and beside the code: the fifteen of the name, the logo and the menu in `own.test.ts`, each refusal in its order, the headers of the logo, and outside addresses as Node reads them |
 
 **Group A, first: needs only the foundation**
 
@@ -291,11 +304,10 @@ Five modules own an address that reads documents through a view. Four are built:
 
 **Group D: needs `view`**
 
+`favorites.ts`, `reads.ts` and `settings.ts` are built ([what is built](#what-is-built)).
+
 | TypeScript | Rust | What it needs | Its tests |
 |---|---|---|---|
-| `favorites.ts` | `favorites.rs` | `view` | The favorites of `own.test.ts` |
-| `reads.ts` | `reads.rs` | `view` | `reading.test.ts` |
-| `settings.ts` | `settings.rs` | `view` | The name, the logo and the menu of `own.test.ts` |
 | `highlights.ts` | `highlights.rs` | `view`, `markdown` | `highlights.test.ts` |
 | `together.ts` | `together.rs` | `view`, `wiki`, and `yrs`. WebSocket in `axum` | `together.test.ts` |
 | `POST /api/preview` | `markdown.rs` | `view`, `markdown` | The preview of `view.test.ts` |
@@ -317,7 +329,7 @@ Five modules own an address that reads documents through a view. Four are built:
 
 | TypeScript | Rust | What it needs | Its tests |
 |---|---|---|---|
-| The addresses of `app.ts` that join several modules: `GET /api/me`, `GET /api/sign-in`, `GET /api/document`, `GET /api/upkeep` | `shell.rs` | Everything | What is left of `accounts.test.ts`, `own.test.ts`, `second-factor.test.ts` and `http.test.ts` |
+| The addresses of `app.ts` that join several modules: `GET /api/me`, `GET /api/sign-in`, `GET /api/document`, `GET /api/upkeep` | `shell.rs` | Everything | What is left of `accounts.test.ts`, `own.test.ts`, `reading.test.ts`, `second-factor.test.ts` and `http.test.ts` |
 | `main.ts`: `--example` and `--files-to-storage` | `main.rs` | `example`, `wiki`, `store` | By hand |
 
 Then the Node server is removed, with the fixtures test of `packages/core` kept for the screens, and this page, the architecture and the installation are written for one server.
@@ -349,7 +361,19 @@ The tests of the TypeScript files that the built modules touch, and where each o
 | "closes that page and no other, in every answer": `/api/comments` and `/api/document` as addresses | `comments`, `shell` |
 | The ten, with `/api/document` as the TypeScript asks it | `shell` |
 
-**`own.test.ts`** (19 tests). Ported: "is an ordinary document that upkeep does not ask anyone to link", in `tests/view.rs`, with `/api/upkeep` asked of the view. The other 18 need `settings` or `favorites`.
+**`own.test.ts`** (19 tests). Ported: the nineteen. "is an ordinary document that upkeep does not ask anyone to link" is in `tests/view.rs`, with `/api/upkeep` asked of the view. The eleven of "the name and the logo of the wiki" and the four of "the menu of the owner" are in `tests/settings.rs`, and the three of "favorites" in `tests/favorites.rs`. `GET /logo`, `/api/settings`, `/api/favorites` and `/api/favorite` are asked as addresses. Where the TypeScript asks `/api/me` for the `wiki` of a reader, the Rust test asks `Settings::shown` with the view of that reader, and where it asks `/api/sign-in`, it asks `Settings::brand`. Where it reads a document at `/api/document` to know its number, the Rust test asks the view of the owner. `tests/own/mod.rs` holds the three. They wait:
+
+| Test | Waits for |
+|---|---|
+| The fifteen of the name, the logo and the menu, with `/api/me` and `/api/sign-in` as the TypeScript asks them | `shell` |
+| "shows the name to whoever is not signed in, and to everyone who is" and "serves the logo, and only it, without a session": that `/api/sign-in` answers someone who did not sign in | `shell` |
+| The three of "favorites", with `/api/document` as the TypeScript asks it | `shell` |
+
+**`reading.test.ts`** (10 tests). Ported: the ten, in `tests/reads.rs`. The three of "the day a page is reviewed by" ask `wiki` and the view, and the six of "how many times a document was opened" ask `reads` with a clock of the test, as the TypeScript does. "count a visitor of a public wiki, and nobody who did not sign in to a private one" asks `POST /api/read` as an address, and then asks `Reads::of`, `Reads::summary` and the view of the owner what `/api/document` and `/api/upkeep` ask them. They wait:
+
+| Test | Waits for |
+|---|---|
+| "count a visitor of a public wiki ...": `views` and `review_on` in `/api/document`, that a visitor gets `views: null`, and `review` and `reading` in `/api/upkeep` | `shell` |
 
 **`second-factor.test.ts`** (31 tests). Ported: 30. Where the TypeScript asks `/api/me`, the Rust test asks the principals the same question. Where it asks `/api/documents` or `/mcp` only to know that a ticket opens nothing, the Rust test asks `/api/people`. The two tests of the address for a forgotten password ask the principals for the address that `mail` would send, in `tests/second_factor.rs`, and are ported again in `tests/mail.rs` as the TypeScript asks them: through `POST /api/forgot`, with the token read from the message. They wait:
 
@@ -419,9 +443,11 @@ The tests of the TypeScript files that the built modules touch, and where each o
 
 `tests/notices.rs` and `tests/mail.rs` also test what no TypeScript test asks: what each address answers to a body that is wrong and to who may not ask, every message of `mail.json` and every answer of `notices.json`, a message that leaves over SMTP and arrives as it was written, the sign-in to the server of email, and sixteen ways for a message to fail, none of which may say the password of `SMTP_URL`, the address itself or a token that the message carried.
 
+`tests/favorites.rs`, `tests/reads.rs` and `tests/settings.rs` also test what no TypeScript test asks: each refusal with its words (a role, a visitor, an agent, a body of the wrong shape, a name, a label and an address that are too long, a logo that is not an image, a menu that is too long), that a body is read before or after the role as in `app.ts`, the keys of an answer in their order, the headers of the logo and each form of `If-None-Match`, a favorite and a logo that follow a document that moves, the columns of `reads` and that no other table changes when a document is opened, the half hour document by document, and what the list of the unopened leaves out.
+
 `tests/stories.rs` and `tests/files.rs` also test what no TypeScript test asks: the limits of time and of output of the command line, four builds at once, the folder of a build and its removal, the name of a page, and the archive in the hands of `unzip` and of `fflate`.
 
-The other 5 test files of `apps/server/test` belong to modules that are not built. `apps/server/test/fixtures.test.ts` is not ported: it writes the cases that the Rust tests read.
+The other 4 test files of `apps/server/test` belong to modules that are not built. `apps/server/test/fixtures.test.ts` is not ported: it writes the cases that the Rust tests read.
 
 ## Where the two servers differ today
 
@@ -474,3 +500,9 @@ The documents add these.
 *   **A list of changes with a change that has no edit.** `wiki.ts` would fail on it, and the Rust server shows no path for it. No address writes such a change, so neither was run.
 *   **When the rules of folders are read.** The Node server reads what is closed to a person on every request to `/api`, `/render` and `/raw`. The Rust server reads it when a handler asks for the view. An address that needs no view asks the database once less, and answers the same.
 *   **Not compared:** `store` has no file in `tools/compare/requests/`, since it needs a bucket: `tests/store.rs` runs the five tests of `store.test.ts` against a bucket on the machine of the test. An export is compared by what it holds, each entry with the fingerprint of its bytes, and not byte for byte ([above](#where-the-two-servers-differ-today)).
+
+The favorites, the readings and the settings add these.
+
+*   **An outside address of the menu whose host has a label that starts with `xn--` and is not Punycode,** such as `https://xn--a.com/`. Node 26.13.1 keeps the address as it is written. The `url` crate refuses it, since the label does not decode to a name that a host may have, so the Rust server answers 400 with `... is not an address.` Found by `pnpm compare settings`. Then 61,575 addresses with hostile hosts, ports, paths and users were given to a copy of `outside` of `settings.ts` and to its port: the 8,280 that the two read differently all have such a label, and a label that is Punycode is read the same by both. A link that the Node server kept is shown by the Rust server as it is kept, as its code reads. The request file has no such host.
+*   **A number of the logo that the wiki does not write.** The table keeps the number of the document as text. `settings.ts` reads it with `Number()`, and the Rust server as a whole number of 32 bits: a text such as `1e1` or `12.5`, which only a hand in the database writes, is a logo in one server and none in the other. Read in the code, not run.
+*   **Not compared:** what `/api/me`, `/api/sign-in`, `/api/document` and `/api/upkeep` show of these modules, since `shell` is not built. In their place `tools/compare/kept.mjs` reads the tables `reads` and `settings` of the server that was asked, and the request files compare the rows: the count of each document, and the name, the logo and the menu as they are kept. The bytes and the `ETag` of the logo are compared by their fingerprint. A count after half an hour, after thirty days and after four hundred needs a clock that moves, and is in `tests/reads.rs` only.
