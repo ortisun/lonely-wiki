@@ -232,6 +232,45 @@ impl Answer {
     }
 }
 
+/// The bytes of a text in base64, as `Buffer.from(text, "base64")` of Node reads it: a
+/// character that is not of base64 is passed over, both alphabets are read, and the first `=`
+/// ends it. It is how the wiki reads the content of an image, and how Node reads the numbers
+/// of a public key.
+#[must_use]
+pub fn base64(text: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len() / 4 * 3 + 3);
+    let (mut bits, mut held) = (0_u32, 0_u32);
+    for byte in text.bytes() {
+        let six = match byte {
+            b'A'..=b'Z' => byte - b'A',
+            b'a'..=b'z' => byte - b'a' + 26,
+            b'0'..=b'9' => byte - b'0' + 52,
+            b'+' | b'-' => 62,
+            b'/' | b'_' => 63,
+            b'=' => break,
+            _ => continue,
+        };
+        bits = (bits << 6) | u32::from(six);
+        held += 6;
+        if held >= 8 {
+            held -= 8;
+            out.push((bits >> held).to_le_bytes()[0]);
+        }
+    }
+    out
+}
+
+/// A value of an answer as `String(value)` of JavaScript writes it, which is how a template
+/// writes it too: a text is itself, `null` is `null`, a list is its values with a comma between
+/// them, and any other object is `[object Object]`.
+#[must_use]
+pub fn string(value: &Value) -> String {
+    match value {
+        Value::Null => "null".to_owned(),
+        other => text_of(other),
+    }
+}
+
 /// A value as `String(value)` of JavaScript writes it inside a list that is made a number.
 fn text_of(value: &Value) -> String {
     match value {

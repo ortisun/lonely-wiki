@@ -263,32 +263,6 @@ impl Store {
     }
 }
 
-/// The bytes of a text in base64, as `Buffer.from(text, "base64")` of Node reads it: a
-/// character that is not of base64 is passed over, both alphabets are read, and the first `=`
-/// ends it.
-fn bytes_of(text: &str) -> Vec<u8> {
-    let mut out = Vec::with_capacity(text.len() / 4 * 3 + 3);
-    let (mut bits, mut held) = (0_u32, 0_u32);
-    for byte in text.bytes() {
-        let six = match byte {
-            b'A'..=b'Z' => byte - b'A',
-            b'a'..=b'z' => byte - b'a' + 26,
-            b'0'..=b'9' => byte - b'0' + 52,
-            b'+' | b'-' => 62,
-            b'/' | b'_' => 63,
-            b'=' => break,
-            _ => continue,
-        };
-        bits = (bits << 6) | u32::from(six);
-        held += 6;
-        if held >= 8 {
-            held -= 8;
-            out.push((bits >> held).to_le_bytes()[0]);
-        }
-    }
-    out
-}
-
 /// The fingerprint in a name that the database holds for a file of the storage:
 /// `/^blob:sha256:[0-9a-f]{64}$/`.
 fn fingerprint(content: &str) -> Option<&str> {
@@ -358,7 +332,7 @@ impl Files {
         let Some(store) = self.store.as_ref().filter(|_| is_bytes(kind) && fingerprint(content).is_none()) else {
             return Ok(content.to_owned());
         };
-        let bytes = bytes_of(content);
+        let bytes = fetch::base64(content);
         let hash = hex(&Sha256::digest(&bytes));
         // The same bytes have the same name, so a file saved twice is kept once.
         if self.known(&hash).is_none() && store.get(&key(&hash)).await?.is_none() {
