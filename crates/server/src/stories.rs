@@ -1,32 +1,393 @@
 //! The stories of lonely-chart. Its command line checks a story and writes it as one page that
 //! plays with no network; the wiki shows that page in an isolated frame. The pages are a cache,
-//! named by their content.
+//! named by their content, so the folder can be deleted at any time.
 //!
-//! **Not built yet.** This file is the place of `apps/server/src/stories.ts` in the Rust server. It
-//! is ported by editing this file, its tests and the dependencies of `Cargo.toml`, and nothing
-//! else: the module is declared in `lib.rs` and its addresses are merged into the application
-//! already. See `docs/server-in-rust.md`.
+//! Ports `apps/server/src/stories.ts`. [`Stories`] is built, with every limit of the
+//! TypeScript: the command line runs with nothing in its environment, for 15 seconds at the
+//! most, may say 4 MiB on each of its two outputs, and four run at once. `wiki` asks it to
+//! build a story with the files that the story names.
 //!
-//! The addresses that this module owns, as `apps/server/src/app.ts` declares them:
+//! A page is named by the SHA-256 of the story, of its files, and of the size and the time of
+//! writing of the command line, each written as the TypeScript writes it. So both servers give
+//! a story the same name, and a cache that one of them filled serves the other.
+//!
+//! The addresses that this module owns, as `apps/server/src/app.ts` declares them, **are not
+//! built yet**. The first two read documents through the view of who asks, so they wait for
+//! `view`, and the third is added with them:
 //!
 //! *   `GET /api/story`
 //! *   `POST /api/story`
 //! *   `GET /render/{hash}`
-//!
-//! It needs: only the foundation, and for the addresses `view`. Its tests: the stories of `apps/server/test/wiki.test.ts` and `view.test.ts`.
+
+use std::collections::HashMap;
+use std::ffi::OsString;
+use std::fs::Metadata;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::{Arc, LazyLock};
+use std::time::{Duration, UNIX_EPOCH};
 
 use axum::Router;
+use lonely_wiki_core::js::{self, Pattern, len16};
+use serde::Serialize;
+use sha2::{Digest as _, Sha256};
+use tokio::io::{AsyncRead, AsyncReadExt as _};
+use tokio::process::Command;
+use tokio::sync::Semaphore;
 
-use crate::state::AppState;
+use crate::errors::{Error, Result};
+use crate::state::{AppState, Part};
 
-/// What the server says when it starts, when the command line of lonely-chart was not found.
-/// Nothing until this module is ported: the line of `main.ts` about `LONELY_CHART_BIN`.
-#[must_use]
-pub fn note(_state: &AppState) -> Option<String> {
-    None
-}
+/// How long the command line may take to build one story.
+const TIMEOUT: Duration = Duration::from_secs(15);
+/// How many stories are built at the same time. The others wait for their turn.
+const MOST_AT_ONCE: usize = 4;
+/// How much the command line may say on each of its outputs: `maxBuffer` of Node.
+const MOST_OUTPUT: usize = 4 * 1024 * 1024;
 
-/// The addresses of this module. None until `apps/server/src/stories.ts` is ported.
+/// What the command line says of each file it reads and writes, which is not about the story.
+static NOTES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^(Wrote|Checked) .*$", "gm"));
+
+/// The addresses of this module. `GET /api/story`, `POST /api/story` and `GET /render/{hash}`
+/// wait for `view`.
 pub fn routes() -> Router<AppState> {
     Router::new()
+}
+
+/// What the server says when it starts, when the command line of lonely-chart was not found:
+/// the line of `main.ts` about `LONELY_CHART_BIN`.
+#[must_use]
+pub fn note(state: &AppState) -> Option<String> {
+    (!of(state).available()).then(|| {
+        "The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.".to_owned()
+    })
+}
+
+/// The stories of this server: the command line that the installation names, and the folder
+/// `stories` of its data.
+#[must_use]
+pub fn of(state: &AppState) -> Arc<Stories> {
+    state.part::<Stories>()
+}
+
+impl Part for Stories {
+    fn open(state: &AppState) -> Self {
+        Self::new(state.config().lonely_chart.clone(), state.config().data.join("stories"))
+    }
+}
+
+/// What came of building a story. As JSON it is `{"state": ..., "hash": ..., "diagnostics":
+/// ...}`, as the TypeScript writes it, with `hash` only for a story that is ready.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "state", rename_all = "lowercase")]
+pub enum StoryResult {
+    /// The story is built, and its page is kept under `hash`.
+    Ready {
+        /// The name of the page: 64 letters of hexadecimal.
+        hash: String,
+        /// What the command line said, such as a warning. Empty for a page that was kept already.
+        diagnostics: String,
+    },
+    /// The command line refused the story.
+    Refused {
+        /// Why, in the words of the command line.
+        diagnostics: String,
+    },
+    /// There is no compiler, so nothing is known of the story.
+    Unchecked {
+        /// The sentence that says how to name the command line.
+        diagnostics: String,
+    },
+}
+
+/// The command line of lonely-chart, and the pages that it built.
+#[derive(Debug)]
+pub struct Stories {
+    command: Option<PathBuf>,
+    cache: PathBuf,
+    turns: Semaphore,
+    limit: Duration,
+}
+
+impl Stories {
+    /// The stories built by `command`, which may be absent, with their pages in `cache`. The
+    /// folder is made now. When it cannot be made, the first story that is built says so.
+    #[must_use]
+    pub fn new(command: Option<PathBuf>, cache: impl Into<PathBuf>) -> Self {
+        let cache = cache.into();
+        let _ = std::fs::create_dir_all(&cache);
+        Self { command, cache, turns: Semaphore::new(MOST_AT_ONCE), limit: TIMEOUT }
+    }
+
+    /// The same stories with another limit of time than the 15 seconds of the wiki. A test
+    /// shortens it.
+    #[must_use]
+    pub fn with_limit(mut self, limit: Duration) -> Self {
+        self.limit = limit;
+        self
+    }
+
+    /// Whether there is a command line to build with.
+    #[must_use]
+    pub fn available(&self) -> bool {
+        self.command.as_deref().is_some_and(Path::exists)
+    }
+
+    /// Build a story with the files it names, each by the path that the story gives it. The
+    /// caller chooses the paths: `files_of_story` of `lonely-wiki-core` gives only paths that
+    /// stay inside the folder of the story.
+    ///
+    /// # Errors
+    /// When the command line cannot be read, or a file of the story or its page cannot be
+    /// written. A story that the command line refuses is not an error: it is
+    /// [`StoryResult::Refused`].
+    pub async fn build(&self, content: &str, files: &HashMap<String, Vec<u8>>) -> Result<StoryResult> {
+        let Some(command) = self.command.as_deref().filter(|command| command.exists()) else {
+            return Ok(StoryResult::Unchecked {
+                diagnostics: "The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path.".to_owned(),
+            });
+        };
+        // Another build of lonely-chart writes another page for the same story.
+        let written = tokio::fs::metadata(command).await?;
+        let mut digest = Sha256::new();
+        digest.update(format!("{}:{}\n{}\n{content}", js::number(milliseconds(&written)), written.len(), len16(content)));
+        // In the order in which JavaScript sorts texts: by their UTF-16 code units.
+        let mut sorted: Vec<(&String, &Vec<u8>)> = files.iter().collect();
+        sorted.sort_by(|(one, _), (other, _)| one.encode_utf16().cmp(other.encode_utf16()));
+        for (path, bytes) in sorted {
+            digest.update(format!("\n{path}\n{}\n", bytes.len()));
+            digest.update(bytes);
+        }
+        let hash: String = digest.finalize().iter().map(|byte| format!("{byte:02x}")).collect();
+        let kept = self.file(&hash);
+        if kept.exists() {
+            return Ok(StoryResult::Ready { hash, diagnostics: String::new() });
+        }
+        let _turn = self.turns.acquire().await.map_err(Error::internal)?;
+        // Dropped at the end, whatever the end is, and the folder goes with it.
+        let folder = Folder::new()?;
+        // XML is the other spelling of LCL, and its extension says so.
+        let name = if js::trim_start(content).starts_with('<') { "story.lcl.xml" } else { "story.lcl" };
+        let source = folder.at(name);
+        tokio::fs::write(&source, content).await?;
+        for (path, bytes) in files {
+            let file = folder.at(path);
+            if let Some(parent) = file.parent() {
+                tokio::fs::create_dir_all(parent).await?;
+            }
+            tokio::fs::write(&file, bytes).await?;
+        }
+        let Ran { ok, output } = run(command, &source, self.limit).await;
+        let diagnostics = output.replace(&*source.to_string_lossy(), name);
+        let diagnostics = js::trim(&NOTES.replace_all(&diagnostics, |_| String::new())).to_owned();
+        let page = folder.at("story.html");
+        if !ok || !page.exists() {
+            let diagnostics = if diagnostics.is_empty() { "The story was not built.".to_owned() } else { diagnostics };
+            return Ok(StoryResult::Refused { diagnostics });
+        }
+        // Written beside its place and then moved there, so nobody reads half a page.
+        let mut partial = OsString::from(&kept);
+        partial.push(format!(".{}.{}", std::process::id(), letters(11)?));
+        tokio::fs::create_dir_all(&self.cache).await?;
+        tokio::fs::write(&partial, tokio::fs::read(&page).await?).await?;
+        tokio::fs::rename(&partial, &kept).await?;
+        Ok(StoryResult::Ready { hash, diagnostics })
+    }
+
+    /// The page of a story that was built, by the name that [`Stories::build`] gave it.
+    pub async fn page(&self, hash: &str) -> Option<String> {
+        if hash.len() != 64 || !hash.bytes().all(|letter| matches!(letter, b'0'..=b'9' | b'a'..=b'f')) {
+            return None;
+        }
+        tokio::fs::read(self.file(hash)).await.ok().map(|page| String::from_utf8_lossy(&page).into_owned())
+    }
+
+    fn file(&self, hash: &str) -> PathBuf {
+        self.cache.join(format!("{hash}.html"))
+    }
+}
+
+/// When a file was last written, in milliseconds since 1970 with their fraction: `mtimeMs` of
+/// Node.
+#[allow(clippy::cast_precision_loss, reason = "the seconds of a file are far below what a double holds whole")]
+fn milliseconds(file: &Metadata) -> f64 {
+    match file.modified().map(|written| written.duration_since(UNIX_EPOCH)) {
+        Ok(Ok(since)) => milliseconds_of(since.as_secs() as f64, since.subsec_nanos()),
+        // Before 1970 the seconds are below zero and the nanoseconds still count forward.
+        Ok(Err(before)) => {
+            let before = before.duration();
+            match before.subsec_nanos() {
+                0 => milliseconds_of(-(before.as_secs() as f64), 0),
+                nanoseconds => milliseconds_of(-(before.as_secs() as f64) - 1.0, 1_000_000_000 - nanoseconds),
+            }
+        }
+        Err(_) => 0.0,
+    }
+}
+
+/// The milliseconds of a time that the system gives in seconds and nanoseconds, computed in
+/// the two steps of Node, so that the last digits of the fraction are the same.
+fn milliseconds_of(seconds: f64, nanoseconds: u32) -> f64 {
+    seconds * 1e3 + f64::from(nanoseconds) / 1e6
+}
+
+/// Letters and digits taken by chance, for a name that nothing else has.
+fn letters(count: usize) -> Result<String> {
+    const LETTERS: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let mut random = vec![0_u8; count];
+    getrandom::fill(&mut random).map_err(Error::internal)?;
+    Ok(random.iter().map(|byte| char::from(LETTERS[usize::from(*byte) % LETTERS.len()])).collect())
+}
+
+/// A folder of its own for one build, in the folder of temporary files, as `mkdtemp` makes
+/// it: `lonely-wiki-` and six letters, open to this user only. It is removed when dropped.
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new() -> Result<Self> {
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        let mut last = None;
+        for _ in 0..16 {
+            let folder = std::env::temp_dir().join(format!("lonely-wiki-{}", letters(6)?));
+            match builder.create(&folder) {
+                Ok(()) => return Ok(Self(folder)),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => last = Some(error),
+                Err(error) => return Err(error.into()),
+            }
+        }
+        Err(last.map_or_else(|| Error::internal("No folder was made for the story."), Error::from))
+    }
+
+    /// The place of a path inside the folder. The path is added after a `/`, as `join` of
+    /// Node adds it, so one that starts with `/` is still inside.
+    fn at(&self, path: &str) -> PathBuf {
+        let mut place = OsString::from(&self.0);
+        place.push("/");
+        place.push(path);
+        PathBuf::from(place)
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// What the command line said on one of its outputs, as far as the wiki keeps it.
+struct Heard<R> {
+    from: Option<R>,
+    bytes: Vec<u8>,
+}
+
+impl<R: AsyncRead + Unpin> Heard<R> {
+    fn open(&self) -> bool {
+        self.from.is_some()
+    }
+
+    /// Reads what there is. False when the command line said more than the wiki keeps.
+    async fn more(&mut self) -> bool {
+        let Some(from) = self.from.as_mut() else { return true };
+        let mut some = [0_u8; 16 * 1024];
+        match from.read(&mut some).await {
+            Ok(0) | Err(_) => {
+                self.from = None;
+                true
+            }
+            Ok(count) => {
+                let room = MOST_OUTPUT - self.bytes.len();
+                self.bytes.extend_from_slice(&some[..count.min(room)]);
+                count <= room
+            }
+        }
+    }
+}
+
+/// How a run of the command line ended.
+struct Ran {
+    /// Whether it ended by itself, in time, and said that all went well.
+    ok: bool,
+    /// What it said: its output, a new line, and its errors.
+    output: String,
+}
+
+/// Runs the command line on a story, as `execFile` of Node runs it for the TypeScript: with
+/// nothing in its environment, with a limit of time and a limit on each output. Past a limit
+/// it is ended, and what it said until then is kept.
+async fn run(command: &Path, source: &Path, limit: Duration) -> Ran {
+    let started = Command::new(command)
+        .args(["build", "--html", "--play-only"])
+        .arg(source)
+        .env_clear()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .spawn();
+    // A command line that does not start said nothing.
+    let Ok(mut child) = started else { return Ran { ok: false, output: "\n".to_owned() } };
+    // Node keeps the input open and writes nothing to it. So does this.
+    let _input = child.stdin.take();
+    let mut said = Heard { from: child.stdout.take(), bytes: Vec::new() };
+    let mut complained = Heard { from: child.stderr.take(), bytes: Vec::new() };
+    let late = tokio::time::sleep(limit);
+    tokio::pin!(late);
+    let mut took_too_long = false;
+    let ended = loop {
+        tokio::select! {
+            fits = said.more(), if said.open() => if !fits { break None },
+            fits = complained.more(), if complained.open() => if !fits { break None },
+            ended = child.wait(), if !said.open() && !complained.open() => break ended.ok(),
+            () = &mut late => {
+                // One that ended and left an output open to another program is not late.
+                let ended = child.try_wait().ok().flatten();
+                took_too_long = ended.is_none();
+                break ended;
+            }
+        }
+    };
+    let ok = match ended {
+        Some(status) => status.success(),
+        None => {
+            let _ = child.start_kill();
+            let _ = child.wait().await;
+            false
+        }
+    };
+    let late = if took_too_long { "\nThe story took longer than 15 seconds to build." } else { "" };
+    Ran { ok, output: format!("{}\n{}{late}", String::from_utf8_lossy(&said.bytes), String::from_utf8_lossy(&complained.bytes)) }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use serde_json::Value;
+
+    use super::*;
+
+    /// The cases `mtimeMs` of `fixtures/server/stories.json` were made by Node: the text of
+    /// `seconds * 1e3 + nanoseconds / 1e6`, which is how it computes the `mtimeMs` of a file.
+    #[test]
+    fn writes_the_time_of_a_file_as_node_does() {
+        let folder = std::env::var("SERVER_FIXTURES")
+            .map_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/server"), PathBuf::from);
+        let fixture: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("stories.json")).unwrap()).unwrap();
+        let cases: Vec<&Value> = fixture["cases"].as_array().unwrap().iter().filter(|case| case["call"] == "mtimeMs").collect();
+        assert!(cases.len() >= 20, "the file holds the cases");
+        for case in cases {
+            let (seconds, nanoseconds) = (case["args"][0].as_f64().unwrap(), u32::try_from(case["args"][1].as_u64().unwrap()).unwrap());
+            assert_eq!(js::number(milliseconds_of(seconds, nanoseconds)), case["expected"].as_str().unwrap(), "{}", case["name"]);
+        }
+    }
+
+    #[test]
+    fn puts_a_path_inside_the_folder_as_join_of_node_does() {
+        let folder = Folder(PathBuf::from("/tmp/lonely-wiki-abc123-not-made"));
+        assert_eq!(folder.at("story.lcl"), PathBuf::from("/tmp/lonely-wiki-abc123-not-made/story.lcl"));
+        assert_eq!(folder.at("deep/er/a.mmd"), PathBuf::from("/tmp/lonely-wiki-abc123-not-made/deep/er/a.mmd"));
+        assert!(folder.at("/etc/x").starts_with("/tmp/lonely-wiki-abc123-not-made"));
+    }
 }

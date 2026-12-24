@@ -1,0 +1,406 @@
+//! The stories of lonely-chart: what the tests of `apps/server/test/http.test.ts`,
+//! `view.test.ts` and `wiki.test.ts` ask of `stories.ts`, asked of the module, and the cases of
+//! `fixtures/server/stories.json`.
+//!
+//! The file was made by running `Stories` of `apps/server/src/stories.ts` in Node with a
+//! program that stands for the command line of lonely-chart: a script for `/bin/sh`, written at
+//! a fixed time, so that the name of the page is the same in both servers. A case holds what
+//! the first build answers, the page that was kept, and what a second build answers.
+//! `apps/server/test/fixtures.test.ts` writes it and says how.
+//!
+//! The tests with the real command line find it as the TypeScript tests do, in
+//! `LONELY_CHART_BIN`, in `data/bin/lonely-chart` or in a checkout of lonely-chart beside this
+//! one, and are skipped when there is none. The same stories through the addresses and through
+//! a change that is published wait for `wiki` and `view`: `docs/server-in-rust.md` lists them.
+
+#![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
+
+mod kit;
+
+use std::collections::HashMap;
+use std::os::unix::fs::PermissionsExt as _;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant, UNIX_EPOCH};
+
+use kit::Kit;
+use lonely_wiki_core::Kind;
+use lonely_wiki_server::guides::guide;
+use lonely_wiki_server::stories::{self, Stories, StoryResult};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+#[derive(Deserialize)]
+struct Fixture {
+    cases: Vec<Case>,
+}
+
+#[derive(Deserialize)]
+struct Case {
+    name: String,
+    call: String,
+    args: Vec<Value>,
+    expected: Value,
+}
+
+fn fixture() -> Fixture {
+    let folder = std::env::var("SERVER_FIXTURES").map_or_else(|_| root().join("fixtures/server"), PathBuf::from);
+    serde_json::from_str(&std::fs::read_to_string(folder.join("stories.json")).unwrap()).unwrap()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Programs that stand for the command line
+
+/// The fourth argument is the story. `${4%/*}` is its folder: the program starts with nothing
+/// in its environment, so it names every other program by its whole path.
+const WRITES: &str = "#!/bin/sh\nprintf '<!doctype html><title>built</title>' > \"${4%/*}/story.html\"\n";
+
+/// The programs of this file, all written before any of them is started. A program that is
+/// started while another thread still writes one may find it "busy", so no test writes one.
+struct Programs {
+    folder: PathBuf,
+    of: HashMap<String, PathBuf>,
+}
+
+static PROGRAMS: OnceLock<Programs> = OnceLock::new();
+static MADE: AtomicU32 = AtomicU32::new(0);
+
+fn programs() -> &'static Programs {
+    PROGRAMS.get_or_init(|| {
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("stories-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        let (turns, place) = (folder.join("turns.log"), folder.join("place.txt"));
+        let mut scripts: Vec<(String, String)> = fixture()
+            .cases
+            .iter()
+            .filter(|case| case.call == "build")
+            .map(|case| (case.name.clone(), case.args[0].as_str().unwrap().to_owned()))
+            .collect();
+        scripts.extend([
+            ("writes".to_owned(), WRITES.to_owned()),
+            ("writes, otherwise".to_owned(), format!("{WRITES}# another program\n")),
+            ("slow".to_owned(), "#!/bin/sh\necho before\n/bin/sleep 30\necho after\n".to_owned()),
+            ("loud".to_owned(), format!("{WRITES}/usr/bin/yes | /usr/bin/head -c 5000000\necho after >&2\n")),
+            ("loud in errors".to_owned(), format!("{WRITES}/usr/bin/yes | /usr/bin/head -c 5000000 >&2\n")),
+            ("as loud as may be".to_owned(), format!("{WRITES}/usr/bin/yes | /usr/bin/head -c 4194304\n")),
+            (
+                "in turns".to_owned(),
+                format!("#!/bin/sh\necho start >> '{0}'\n/bin/sleep 0.4\necho end >> '{0}'\n{1}", turns.display(), &WRITES[10..]),
+            ),
+            ("says its place".to_owned(), format!("{WRITES}echo \"${{4%/*}}\" > '{0}'\n", place.display())),
+            ("refuses, and says its place".to_owned(), format!("#!/bin/sh\necho \"${{4%/*}}\" > '{0}'\nexit 1\n", place.display())),
+        ]);
+        let mut of = HashMap::new();
+        for (at, (name, script)) in scripts.into_iter().enumerate() {
+            let file = folder.join(format!("lonely-chart-{at}"));
+            std::fs::write(&file, script).unwrap();
+            std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
+            // The second and the fraction of a second of `WRITTEN` in `fixtures.test.ts`.
+            let written = UNIX_EPOCH + Duration::new(1_700_000_000, 15_625_000);
+            std::fs::File::options().append(true).open(&file).unwrap().set_modified(written).unwrap();
+            of.insert(name, file);
+        }
+        Programs { folder, of }
+    })
+}
+
+fn program(name: &str) -> PathBuf {
+    programs().of[name].clone()
+}
+
+/// A folder of its own, for the pages of one test.
+fn fresh(name: &str) -> PathBuf {
+    let folder = programs().folder.join(format!("{name}-{}", MADE.fetch_add(1, Ordering::SeqCst)));
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+fn none() -> HashMap<String, Vec<u8>> {
+    HashMap::new()
+}
+
+fn decode(base64: &str) -> Vec<u8> {
+    lonely_wiki_server::files::content_of(Some(Kind::File), base64)
+}
+
+// ---------------------------------------------------------------------------------------------
+// The cases that both servers answer
+
+#[tokio::test]
+async fn builds_every_case_as_the_typescript_does() {
+    let cases = fixture().cases;
+    let mut built = 0;
+    for Case { name, call, args, expected } in &cases {
+        let answered = match call.as_str() {
+            "build" => {
+                let stories = Stories::new(Some(program(name)), fresh("cache"));
+                let files: Vec<(String, String)> = serde_json::from_value(args[2].clone()).unwrap();
+                let files: HashMap<String, Vec<u8>> = files.into_iter().map(|(path, bytes)| (path, decode(&bytes))).collect();
+                let content = args[1].as_str().unwrap();
+                let first = stories.build(content, &files).await.unwrap();
+                let page = match &first {
+                    StoryResult::Ready { hash, .. } => stories.page(hash).await,
+                    _ => None,
+                };
+                let again = stories.build(content, &files).await.unwrap();
+                built += 1;
+                json!({ "first": first, "page": page, "again": again })
+            }
+            "without" => {
+                let stories = Stories::new(args[0].as_str().map(PathBuf::from), fresh("cache"));
+                json!({ "available": stories.available(), "built": stories.build("lcl: 1.0\n", &none()).await.unwrap() })
+            }
+            "page" => {
+                let cache = fresh("cache");
+                std::fs::write(cache.join(format!("{}.html", "ab".repeat(32))), "<p>kept</p>").unwrap();
+                json!(Stories::new(None, cache).page(args[0].as_str().unwrap()).await)
+            }
+            // The tests of `stories.rs` read these.
+            "mtimeMs" => continue,
+            other => panic!("no call named {other}"),
+        };
+        assert_eq!(&answered, expected, "{call}: {name}");
+    }
+    assert!(built >= 11, "the file holds the cases");
+    println!("{built} stories are built, named and refused as the TypeScript does");
+}
+
+// ---------------------------------------------------------------------------------------------
+// With the command line of lonely-chart, as `http.test.ts` and `view.test.ts` ask
+
+/// Where the TypeScript tests find the command line: `config.lonelyChart`.
+fn compiler() -> Option<PathBuf> {
+    if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
+        return Some(PathBuf::from(named));
+    }
+    let data = std::env::var("WIKI_DATA").map_or_else(|_| root().join("data"), PathBuf::from);
+    [data.join("bin/lonely-chart"), root().join("../lonely-chart/target/release/lonely-chart")].into_iter().find(|file| file.exists())
+}
+
+/// The stories of a test with the real command line, or nothing and a line that says so.
+fn real(test: &str) -> Option<Stories> {
+    let Some(command) = compiler() else {
+        println!("skipped: {test} needs the command line of lonely-chart. Set LONELY_CHART_BIN.");
+        return None;
+    };
+    Some(Stories::new(Some(command), fresh("cache")))
+}
+
+/// A story that draws a Mermaid document: `told` of `http.test.ts`.
+fn told(source: &str) -> String {
+    format!(
+        "lcl: 1.0\ndocument: {{id: t, title: Told, language: en}}\nmodel: {{entities: [{{id: a, title: A}}]}}\nviews: [{{id: v, kind: mermaid, source: {source}, appearances: [{{entity: a, node: a}}]}}]\nstories: [{{id: main, scenes: [{{id: s, view: v}}]}}]\n"
+    )
+}
+
+fn with(path: &str, content: &str) -> HashMap<String, Vec<u8>> {
+    HashMap::from([(path.to_owned(), content.as_bytes().to_vec())])
+}
+
+fn state(result: &StoryResult) -> &'static str {
+    match result {
+        StoryResult::Ready { .. } => "ready",
+        StoryResult::Refused { .. } => "refused",
+        StoryResult::Unchecked { .. } => "unchecked",
+    }
+}
+
+#[tokio::test]
+async fn plays_a_story_and_refuses_one_with_an_error() {
+    let Some(stories) = real("plays_a_story_and_refuses_one_with_an_error") else { return };
+    let built = stories.build(guide(Kind::LonelyChart).example, &none()).await.unwrap();
+    let StoryResult::Ready { hash, .. } = &built else { panic!("the example of the guide is built: {built:?}") };
+    assert_eq!(hash.len(), 64);
+    let page = stories.page(hash).await.unwrap();
+    assert!(page.contains("<html"), "the page is a page of HTML");
+    let refused = stories.build("lcl: 1.0\nfoo", &none()).await.unwrap();
+    let StoryResult::Refused { diagnostics } = &refused else { panic!("a story with an error is refused: {refused:?}") };
+    assert!(diagnostics.contains("LCL-P016"), "{diagnostics}");
+    // The folder of the build is in no sentence: the story has the name that the wiki gave it.
+    assert!(diagnostics.contains("story.lcl") && !diagnostics.contains("lonely-wiki-"), "{diagnostics}");
+}
+
+#[tokio::test]
+async fn draws_the_documents_a_story_names() {
+    let Some(stories) = real("draws_the_documents_a_story_names") else { return };
+    let alone = stories.build(&told("flow.mmd"), &none()).await.unwrap();
+    assert_eq!(state(&alone), "refused", "{alone:?}");
+    let drawn = stories.build(&told("flow.mmd"), &with("flow.mmd", "flowchart LR\n a --> b\n")).await.unwrap();
+    assert_eq!(state(&drawn), "ready", "{drawn:?}");
+}
+
+#[tokio::test]
+async fn plays_a_story_written_in_xml() {
+    let Some(stories) = real("plays_a_story_written_in_xml") else { return };
+    let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<lcl xmlns="https://github.com/ortisun/lonely-chart/lcl/1.0" version="1.0">
+  <!-- [[flow.mmd]] -->
+  <document id="x" title="In XML" language="en"/>
+  <model><entities><entity id="a" title="A"/></entities></model>
+  <views><mermaid id="v" source="flow.mmd"><appearances><appearance entity="a" node="a"/></appearances></mermaid></views>
+  <stories><story id="main"><scenes><scene id="s" view="v"/></scenes></story></stories>
+</lcl>
+"#;
+    let built = stories.build(xml, &with("flow.mmd", "flowchart LR\n a --> b\n")).await.unwrap();
+    assert_eq!(state(&built), "ready", "{built:?}");
+}
+
+#[tokio::test]
+async fn lends_no_drawing_to_a_story_that_comes_without_it() {
+    let Some(stories) = real("lends_no_drawing_to_a_story_that_comes_without_it") else { return };
+    let story = "lcl: 1.0\ndocument: {id: t, title: T, language: en}\nmodel: {entities: [{id: a, title: A}]}\nviews: [{id: v, kind: mermaid, source: org.mmd, appearances: [{entity: a, node: boss}]}]\nstories: [{id: main, scenes: [{id: s, view: v}]}]\n";
+    let lent = stories.build(story, &with("org.mmd", "flowchart LR\n boss --> ana\n")).await.unwrap();
+    assert_eq!(state(&lent), "ready", "{lent:?}");
+    // The view of whoever may not read the drawing gives the story no file.
+    let refused = stories.build(story, &none()).await.unwrap();
+    let StoryResult::Refused { diagnostics } = &refused else { panic!("a story without its drawing is refused: {refused:?}") };
+    assert!(diagnostics.contains("no file"), "{diagnostics}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// The limits, which no TypeScript test asks
+
+#[tokio::test]
+async fn ends_a_program_that_takes_too_long() {
+    // Two seconds, because a machine that is busy takes a while to start a program it never ran.
+    let stories = Stories::new(Some(program("slow")), fresh("cache")).with_limit(Duration::from_secs(2));
+    let started = Instant::now();
+    let refused = stories.build("lcl: 1.0\n", &none()).await.unwrap();
+    assert!(started.elapsed() < Duration::from_secs(20), "the program is not waited for");
+    assert_eq!(refused, StoryResult::Refused { diagnostics: "before\n\n\nThe story took longer than 15 seconds to build.".to_owned() });
+}
+
+#[tokio::test]
+async fn ends_a_program_that_says_more_than_four_mebibytes() {
+    let most = 4 * 1024 * 1024;
+    for (name, first) in [("loud", "y\ny\n"), ("loud in errors", "y\ny\n")] {
+        let stories = Stories::new(Some(program(name)), fresh("cache"));
+        let refused = stories.build("lcl: 1.0\n", &none()).await.unwrap();
+        // What it said until then is kept, and nothing says that it was late: Node says the same.
+        let StoryResult::Refused { diagnostics } = &refused else { panic!("{name} is refused") };
+        assert_eq!(diagnostics.len(), most - 1, "{name}: the 4 MiB, without the new line at the end");
+        assert!(diagnostics.starts_with(first) && diagnostics.ends_with("\ny") && !diagnostics.contains("longer"));
+    }
+    let stories = Stories::new(Some(program("as loud as may be")), fresh("cache"));
+    let built = stories.build("lcl: 1.0\n", &none()).await.unwrap();
+    let StoryResult::Ready { diagnostics, .. } = &built else { panic!("exactly 4 MiB are taken") };
+    assert_eq!(diagnostics.len(), most - 1);
+}
+
+#[tokio::test]
+async fn builds_four_stories_at_once_and_no_more() {
+    let stories = std::sync::Arc::new(Stories::new(Some(program("in turns")), fresh("cache")));
+    let mut waiting = tokio::task::JoinSet::new();
+    for at in 0..9 {
+        let stories = std::sync::Arc::clone(&stories);
+        waiting.spawn(async move { stories.build(&format!("lcl: 1.0\n# story {at}\n"), &none()).await.unwrap() });
+    }
+    while let Some(built) = waiting.join_next().await {
+        assert_eq!(state(&built.unwrap()), "ready");
+    }
+    let (mut running, mut most, mut started) = (0, 0, 0);
+    for line in std::fs::read_to_string(programs().folder.join("turns.log")).unwrap().lines() {
+        if line == "start" {
+            running += 1;
+            started += 1;
+            most = most.max(running);
+        } else {
+            running -= 1;
+        }
+    }
+    assert_eq!((started, most, running), (9, 4, 0));
+}
+
+#[tokio::test]
+async fn builds_in_a_folder_of_its_own_and_removes_it() {
+    for name in ["says its place", "refuses, and says its place"] {
+        let stories = Stories::new(Some(program(name)), fresh("cache"));
+        // One test at a time reads the place: the two programs write the same file.
+        let built = stories.build("lcl: 1.0\n", &none()).await.unwrap();
+        assert_eq!(state(&built), if name == "says its place" { "ready" } else { "refused" });
+        let place = std::fs::read_to_string(programs().folder.join("place.txt")).unwrap();
+        let place = Path::new(place.trim_end());
+        assert_eq!(place.parent().map(Path::to_path_buf), Some(std::env::temp_dir().components().collect::<PathBuf>()));
+        let folder = place.file_name().unwrap().to_str().unwrap();
+        assert!(folder.starts_with("lonely-wiki-") && folder.len() == "lonely-wiki-".len() + 6, "{folder}");
+        assert!(!place.exists(), "the folder is removed");
+    }
+}
+
+#[tokio::test]
+async fn names_a_page_by_the_story_its_files_and_the_program() {
+    let cache = fresh("cache");
+    let stories = Stories::new(Some(program("writes")), cache.clone());
+    let hash = |result: StoryResult| match result {
+        StoryResult::Ready { hash, .. } => hash,
+        other => panic!("the story is built: {other:?}"),
+    };
+    let one = hash(stories.build("lcl: 1.0\n", &none()).await.unwrap());
+    assert_eq!(hash(stories.build("lcl: 1.0\n", &none()).await.unwrap()), one);
+    assert_ne!(hash(stories.build("lcl: 1.0\n\n", &none()).await.unwrap()), one);
+    assert_ne!(hash(stories.build("lcl: 1.0\n", &with("a.mmd", "x")).await.unwrap()), one);
+    assert_ne!(
+        hash(stories.build("lcl: 1.0\n", &with("a.mmd", "y")).await.unwrap()),
+        hash(stories.build("lcl: 1.0\n", &with("a.mmd", "x")).await.unwrap())
+    );
+    // Another build of lonely-chart writes another page for the same story.
+    let other = Stories::new(Some(program("writes, otherwise")), cache.clone());
+    assert_ne!(hash(other.build("lcl: 1.0\n", &none()).await.unwrap()), one);
+    // A page is one file named by its content, and nothing is left beside it.
+    let mut kept: Vec<String> = std::fs::read_dir(&cache).unwrap().map(|entry| entry.unwrap().file_name().into_string().unwrap()).collect();
+    kept.sort();
+    assert_eq!(kept.len(), 5);
+    assert!(kept.iter().all(|name| name.len() == 69 && name.ends_with(".html")), "{kept:?}");
+    assert_eq!(std::fs::read_to_string(cache.join(format!("{one}.html"))).unwrap(), "<!doctype html><title>built</title>");
+}
+
+#[test]
+fn is_written_as_json_with_the_keys_of_the_typescript() {
+    let ready = StoryResult::Ready { hash: "ab".repeat(32), diagnostics: "a warning".to_owned() };
+    assert_eq!(
+        serde_json::to_string(&ready).unwrap(),
+        format!("{{\"state\":\"ready\",\"hash\":\"{}\",\"diagnostics\":\"a warning\"}}", "ab".repeat(32))
+    );
+    let refused = StoryResult::Refused { diagnostics: "The story was not built.".to_owned() };
+    assert_eq!(serde_json::to_string(&refused).unwrap(), "{\"state\":\"refused\",\"diagnostics\":\"The story was not built.\"}");
+    let unchecked = StoryResult::Unchecked { diagnostics: "x".to_owned() };
+    assert_eq!(serde_json::to_string(&unchecked).unwrap(), "{\"state\":\"unchecked\",\"diagnostics\":\"x\"}");
+}
+
+// ---------------------------------------------------------------------------------------------
+// In the server: `main.ts` makes the stories from the configuration, and says when there is no
+// command line
+
+#[tokio::test]
+async fn keeps_the_pages_in_the_data_of_the_wiki_and_says_when_nothing_builds_them() {
+    let data = fresh("data");
+    let kit = Kit::with(|config| {
+        config.lonely_chart = None;
+        config.data.clone_from(&data);
+    })
+    .await;
+    assert_eq!(
+        stories::note(&kit.state).as_deref(),
+        Some("The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.")
+    );
+    assert!(data.join("stories").is_dir(), "the folder of the pages is made when the server starts");
+    assert_eq!(state(&stories::of(&kit.state).build("lcl: 1.0\n", &none()).await.unwrap()), "unchecked");
+
+    let data = fresh("data");
+    let kit = Kit::with(|config| {
+        config.lonely_chart = Some(program("writes"));
+        config.data.clone_from(&data);
+    })
+    .await;
+    assert_eq!(stories::note(&kit.state), None);
+    let StoryResult::Ready { hash, .. } = stories::of(&kit.state).build("lcl: 1.0\n", &none()).await.unwrap() else {
+        panic!("the story is built")
+    };
+    assert!(data.join("stories").join(format!("{hash}.html")).is_file());
+}
