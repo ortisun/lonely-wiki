@@ -1,8 +1,8 @@
 // The cases that the TypeScript of this server and the Rust of `crates/server` must answer in
 // the same way, for the modules that take a text and give a text: `merge`, `related`,
-// `mentions`, `files` and `stories`. They are in `fixtures/server/`, one file for each module,
-// and the tests of both languages read them (`crates/server/tests/` holds the other readers),
-// so the two cannot come apart without a test failing.
+// `mentions`, `files`, `stories` and `guides`. They are in `fixtures/server/`, one file for each
+// module, and the tests of both languages read them (`crates/server/tests/` holds the other
+// readers), so the two cannot come apart without a test failing.
 //
 // The TypeScript is the specification while both exist, and it writes the files. After a change
 // to one of these modules on purpose, or to the inputs in `fixtures.cases.ts`, write the files
@@ -14,6 +14,7 @@
 // of a server in UTC. `MERGE_CASES=20000` writes more merges than the 1,000 that are kept, and
 // `SERVER_FIXTURES=/another/folder` writes and reads them somewhere else: the Rust tests read
 // the same variable.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -265,5 +266,15 @@ describe("fixtures/server/merge.json", () => {
       expect(changes(cut(text(base)), cut(text(ours))), `case ${at}, ours`).toEqual(toOurs);
       expect(changes(cut(text(base)), cut(text(theirs))), `case ${at}, theirs`).toEqual(toTheirs);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// guides: the texts are written once, here, and the Rust file is made from them
+
+describe("crates/server/src/guides/texts.rs", () => {
+  it("holds the guides of guides.ts, byte for byte", () => {
+    // `node tools/guides.mjs` writes the file again.
+    expect(() => execFileSync(process.execPath, [join(root, "tools/guides.mjs"), "--check"], { stdio: "pipe" })).not.toThrow();
   });
 });
