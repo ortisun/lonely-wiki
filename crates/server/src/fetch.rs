@@ -86,6 +86,9 @@ pub enum Redirect {
 pub enum Keep {
     /// None of it: the caller reads the status only.
     Nothing,
+    /// Only what an answer that is not a success says, at most [`MOST_REFUSAL`] bytes: the
+    /// caller shows it in a message, and reads nothing of a success.
+    Refusal,
     /// At most this many bytes. A larger answer of success fails.
     AtMost(usize),
 }
@@ -414,10 +417,12 @@ where
 {
     let (parts, mut body) = response.into_parts();
     let status = parts.status.as_u16();
-    let Keep::AtMost(most) = keep else {
-        return Ok(Answer { status, headers: parts.headers, body: Bytes::new() });
-    };
     let success = (200..300).contains(&status);
+    let most = match keep {
+        Keep::AtMost(most) => most,
+        Keep::Refusal if !success => MOST_REFUSAL,
+        Keep::Nothing | Keep::Refusal => return Ok(Answer { status, headers: parts.headers, body: Bytes::new() }),
+    };
     let most_kept = if success { most } else { most.min(MOST_REFUSAL) };
     let mut kept: Vec<u8> = Vec::new();
     while let Some(frame) = body.frame().await {
@@ -561,6 +566,11 @@ mod tests {
         assert_eq!((refused.status, refused.body.len()), (403, MOST_REFUSAL));
         let refused = send(Request::get(format!("{base}/refused")).keep(Keep::AtMost(10))).await.unwrap();
         assert_eq!(refused.text(), "no no no n");
+        // What a caller reads when only a refusal has something to say.
+        let refused = send(Request::get(format!("{base}/refused")).keep(Keep::Refusal)).await.unwrap();
+        assert_eq!((refused.status, refused.body.len()), (403, MOST_REFUSAL));
+        let fine = send(Request::get(format!("{base}/large")).keep(Keep::Refusal)).await.unwrap();
+        assert_eq!((fine.status, fine.body.len()), (200, 0));
     }
 
     #[tokio::test]

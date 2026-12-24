@@ -87,3 +87,50 @@ const write = (name, value) => writeFileSync(join(here, name), `${JSON.stringify
   }
   write("sources.json", { items, found, asked, refused });
 }
+
+// store.json: what `s3()` of store.ts, which signs with aws4fetch, sends for a write and a
+// reading at a fixed moment, and the bytes that Node reads in a text of base64.
+{
+  const { s3 } = await from("store.ts");
+  const moment = "2026-12-24T12:34:56.789Z";
+  const RealDate = Date;
+  const realFetch = globalThis.fetch;
+  const key = `sha256/2d/${"2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"}`;
+  const buckets = [
+    { url: "https://account.r2.cloudflarestorage.com/wiki", region: "auto", keyId: "key-of-the-wiki", secret: "hush" },
+    { url: "https://wiki.s3.eu-west-1.amazonaws.com", region: "eu-west-1", keyId: "AKIAIOSFODNN7EXAMPLE", secret: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" },
+    { url: "http://127.0.0.1:9000/wiki/files///", region: "us-east-1", keyId: "minio", secret: "minio secret with spaces" },
+    { url: "https://S3.Example.com:8443/My Bucket/a+b/ç(1)*!'~", region: "auto", keyId: "k/e=y", secret: "s€cret" },
+    { url: "https://s3.example.com:443/bucket//double", region: "auto", keyId: "k", secret: "s" },
+    { url: "https://s3.example.com/a%ZZb/c%2Fd/e%20f", region: "auto", keyId: "k", secret: "s" },
+    { url: "https://s3.example.com/bucket?versionId=1&b=2&a=b&a=c&=x&z&sp=a+b%20c&m=!'()*", region: "auto", keyId: "k", secret: "s" },
+    { url: "http://[::1]:9000/wiki", region: "auto", keyId: "k", secret: "s" },
+  ];
+  const signed = [];
+  globalThis.Date = class extends RealDate {
+    constructor(...given) {
+      super(...(given.length ? given : [moment]));
+    }
+  };
+  try {
+    for (const options of buckets) {
+      const calls = [];
+      globalThis.fetch = async (request) => {
+        calls.push({ method: request.method, url: request.url, headers: Object.fromEntries(request.headers) });
+        return new Response(request.method === "PUT" ? "" : "x", { status: 200 });
+      };
+      const store = s3(options);
+      await store.put(key, Buffer.from("x"));
+      await store.get(key);
+      signed.push({ options, name: store.name, calls });
+    }
+  } finally {
+    globalThis.Date = RealDate;
+    globalThis.fetch = realFetch;
+  }
+  const texts = [
+    "aGVsbG8=", "aGVsbG8", "aGV sbG8\n", "aGVs=bG8=", "_-8", "a", "", "====", "aGVsbG8===", "aGVsbG8=x", "$$aGVs$$bG8$$", "çã😀aGVsbG8", "/+/+", "_-_-", "AA", "AAA", "AAAA", "AAAAA", "//8=", "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  ];
+  const base64 = texts.map((text) => ({ text, hex: Buffer.from(text, "base64").toString("hex") }));
+  write("store.json", { moment, key, signed, base64 });
+}
