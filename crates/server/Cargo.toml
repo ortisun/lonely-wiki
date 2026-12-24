@@ -39,6 +39,7 @@ tokio-postgres.workspace = true
 tower.workspace = true
 unicode-normalization.workspace = true
 url.workspace = true
+lettre.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true

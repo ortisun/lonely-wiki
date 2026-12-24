@@ -48,6 +48,9 @@ saphyr-parser = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 unicode-normalization = "0.1"
+# The email (crates/server/src/mail.rs): SMTP over rustls on tokio. Its writer of messages is
+# left out: it needs a crate under 0BSD, which deny.toml does not allow.
+lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1-rustls", "aws-lc-rs", "webpki-roots", "hostname"] }
 
 [profile.release]
 lto = "thin"

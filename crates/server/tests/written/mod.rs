@@ -16,6 +16,7 @@ use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::events::Change;
 use lonely_wiki_server::notices;
 use lonely_wiki_server::principals::Principal;
+use lonely_wiki_server::state::AppState;
 
 use crate::kit::Kit;
 
@@ -54,20 +55,26 @@ pub struct Document {
 }
 
 /// The hand that writes what `wiki` and `comments` would write.
-pub struct Written<'a> {
-    kit: &'a Kit,
+#[derive(Clone)]
+pub struct Written {
+    state: AppState,
 }
 
-impl<'a> Written<'a> {
+impl Written {
     /// For the wiki of a test.
-    pub fn new(kit: &'a Kit) -> Self {
-        Self { kit }
+    pub fn new(kit: &Kit) -> Self {
+        Self::of(kit.state.clone())
+    }
+
+    /// For a state, as a sender of email that a test wrote holds it.
+    pub fn of(state: AppState) -> Self {
+        Self { state }
     }
 
     /// `wiki.submit`: a change that is published at once, or that waits for a review. Answers
     /// its number.
     pub async fn write(&self, author: &Principal, message: &str, publish: bool, edits: &[Edit]) -> i32 {
-        let db = self.kit.db();
+        let db = self.state.db();
         let change: i32 = db
             .one("insert into changes (status, author_id, message) values ('proposed', $1, $2) returning id", &[&author.id, &message])
             .await
@@ -89,20 +96,20 @@ impl<'a> Written<'a> {
         if publish {
             self.apply(change, author, "").await;
         }
-        notices::changed(&self.kit.state, change, if publish { Change::Published } else { Change::Proposed }).await.unwrap();
+        notices::changed(&self.state, change, if publish { Change::Published } else { Change::Proposed }).await.unwrap();
         change
     }
 
     /// `wiki.approve`: a person publishes a proposal.
     pub async fn approve(&self, person: &Principal, change: i32) {
         self.apply(change, person, "").await;
-        notices::changed(&self.kit.state, change, Change::Published).await.unwrap();
+        notices::changed(&self.state, change, Change::Published).await.unwrap();
     }
 
     /// `wiki.reject`: a person refuses a proposal, and says why.
     pub async fn reject(&self, person: &Principal, change: i32, note: &str) {
         let rows = self
-            .kit
+            .state
             .db()
             .execute(
                 "update changes set status = 'rejected', decided_by = $2, decided_at = now(), note = $3 where id = $1 and status = 'proposed'",
@@ -111,13 +118,13 @@ impl<'a> Written<'a> {
             .await
             .unwrap();
         assert_eq!(rows, 1, "the change {change} waits for a decision");
-        notices::changed(&self.kit.state, change, Change::Rejected).await.unwrap();
+        notices::changed(&self.state, change, Change::Rejected).await.unwrap();
     }
 
     /// `wiki.read`: a document that is in the wiki now.
     pub async fn read(&self, path: &str) -> Document {
         let row = self
-            .kit
+            .state
             .db()
             .first("select id, path, current_revision_id from documents where path_key = $1 and not deleted", &[&fold(path)])
             .await
@@ -130,7 +137,7 @@ impl<'a> Written<'a> {
     pub async fn comment(&self, author: &Principal, path: &str, text: &str, reply_to: Option<i32>) -> i32 {
         let document = self.read(path).await.id;
         let id: i32 = self
-            .kit
+            .state
             .db()
             .one(
                 "insert into comments (document_id, parent_id, author_id, text) values ($1, $2, $3, $4) returning id",
@@ -139,14 +146,14 @@ impl<'a> Written<'a> {
             .await
             .unwrap()
             .get("id");
-        notices::commented(&self.kit.state, id).await.unwrap();
+        notices::commented(&self.state, id).await.unwrap();
         id
     }
 
     /// What `apply` of `wiki.ts` writes: the decision, a revision for each edit, and the
     /// document as it is after it.
     async fn apply(&self, change: i32, decider: &Principal, note: &str) {
-        let db = self.kit.db();
+        let db = self.state.db();
         let rows = db
             .execute(
                 "update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3 where id = $1 and status = 'proposed'",
