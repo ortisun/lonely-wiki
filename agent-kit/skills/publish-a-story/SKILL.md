@@ -12,7 +12,7 @@ A story of lonely-chart is one model of entities and relations, drawn by views a
 1.  Call `about`. `stories_checked` says whether this wiki has the compiler. Without it a story is saved as it is written and nobody learns of an error until it does not play: say so to the person before you go on.
 2.  Call `search` for the subject. A story that exists is changed, not written a second time, and the pages that explain the subject are what the story must agree with: read them with `read_document`.
 3.  Write the story.
-    *   When this session has the tools of lonely-chart, use them: they teach the language, start a document, and give its diagnostics and its scenes before the wiki sees it.
+    *   When this session has the tools of lonely-chart, use them, in this order: `guide` teaches the language and lists the templates, `draft` starts the document in a folder of the person's computer, `validate` gives its diagnostics, and `storyboard` gives its scenes as the player plays them. The text of that file is what you send to the wiki.
     *   Otherwise call `writing_guide` with the kind `lonely-chart`. It gives the language in short, a small story that compiles, and the stories that this wiki keeps as templates.
     *   Name things as the pages of the wiki name them. A scene shows a few new things, and says what the reader should understand when it ends.
 4.  Call `check` with the story as an edit, at a path such as `stories/authorization.lcl`. The problems are the errors of the compiler, each with its line. Correct and check again until none is left.
@@ -50,5 +50,5 @@ These are the tools of `lonely-chart mcp`, when the session has that server too.
 *   `guide`: the language, the components, the assets and the templates
 *   `draft`: a new document, checked by the compiler
 *   `validate`: the diagnostics of a document
-*   `outline`: the scenes of a document, as the player plays them
+*   `storyboard`: the scenes of a document, as the player plays them
 *   `build`: one file that plays the story with no network
