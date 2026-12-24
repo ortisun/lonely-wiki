@@ -4,6 +4,10 @@
 //! commit; a restore, an image, a file and a path outside ASCII; a push; calls that wait for
 //! each other; git that is absent, that fails, that takes too long and that says too much.
 //!
+//! One test lives the changes of `tests/node/example.json` again, at the same moments, and
+//! expects the commits that `mirror.ts` wrote for them, down to their names.
+//! `node crates/server/tests/node/example.mjs` writes the file.
+//!
 //! The last tests are of what stops the mirror of the Node server, which this one ports as it
 //! is. `node tools/compare/mirror.mjs` runs the same through both servers.
 //!
@@ -26,12 +30,14 @@ use std::time::{Duration, Instant};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kit::Kit;
+use lonely_wiki_server::db::Queries as _;
+use lonely_wiki_server::example;
 use lonely_wiki_server::mirror::{self, Mirror};
 use lonely_wiki_server::principals::{self, Principal, Role};
 use lonely_wiki_server::store::Files;
 use lonely_wiki_server::stories::Stories;
 use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
-use serde_json::json;
+use serde_json::{Value, json};
 
 const PIXEL: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 /// What every command of the mirror starts with.
@@ -173,6 +179,19 @@ fn git(folder: &Path, args: &[&str]) -> String {
         .unwrap();
     assert!(ran.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&ran.stderr));
     String::from_utf8(ran.stdout).unwrap().trim().to_owned()
+}
+
+/// The same, with what git said as it said it.
+fn git_whole(folder: &Path, args: &[&str]) -> String {
+    let ran = Command::new("git")
+        .args(args)
+        .current_dir(folder)
+        .env("GIT_CEILING_DIRECTORIES", folder.parent().unwrap())
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .output()
+        .unwrap();
+    assert!(ran.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&ran.stderr));
+    String::from_utf8(ran.stdout).unwrap()
 }
 
 /// Every file of the folder outside `.git`, in order: `files()` of `files.test.ts`.
@@ -659,6 +678,106 @@ async fn refuses_a_command_that_says_more_than_64_mib() {
     let mirror = Mirror::new(wiki.clone(), scratch.at("another"), false).with_program(&full);
     mirror.sync().await;
     assert_eq!(mirror.problem(), format!("git init: Command failed: {} {ALWAYS} init --quiet --initial-branch=main\n", full.display()));
+}
+
+// ---------------------------------------------------------------------------------------------
+// The commits of the Node server, for the same changes at the same moments.
+
+/// Every commit of the folder, the first one first, and every file that git holds in the last
+/// one: `history()` of `tests/node/example.mjs`.
+fn history(folder: &Path) -> Value {
+    let log = git_whole(folder, &["log", "--reverse", "--format=%H%x01%T%x01%an <%ae>%x01%at%x01%cn <%ce>%x01%ct%x01%B%x00"]);
+    let commits: Vec<Value> = log
+        .split('\0')
+        .map(|one| one.strip_prefix('\n').unwrap_or(one))
+        .filter(|one| !one.is_empty())
+        .map(|one| {
+            let parts: Vec<&str> = one.split('\u{1}').collect();
+            json!({
+                "commit": parts[0], "tree": parts[1], "author": parts[2], "authored": parts[3].parse::<i64>().unwrap(),
+                "committer": parts[4], "committed": parts[5].parse::<i64>().unwrap(), "message": parts[6],
+            })
+        })
+        .collect();
+    let files: Vec<String> = git(folder, &["-c", "core.quotePath=false", "ls-tree", "-r", "HEAD"]).lines().map(str::to_owned).collect();
+    json!({ "commits": commits, "files": files })
+}
+
+/// A history without the names that git gives, for a git that does not name with SHA-1.
+fn unnamed(mut history: Value) -> Value {
+    for commit in history["commits"].as_array_mut().unwrap() {
+        commit["commit"] = Value::Null;
+        commit["tree"] = Value::Null;
+    }
+    for file in history["files"].as_array_mut().unwrap() {
+        *file = json!(file.as_str().unwrap().split_once('\t').unwrap().1);
+    }
+    history
+}
+
+#[tokio::test]
+async fn writes_the_commits_that_the_node_server_writes_for_the_same_changes() {
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/node/example.json");
+    let fixture: Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+    let kit = Kit::new().await;
+    let token = kit.owner_token().await;
+    let owner = kit.principals().by_token(&token).await.unwrap().unwrap();
+    let wiki =
+        Wiki::new(kit.db().clone(), Arc::new(Stories::new(None, kit.state.config().data.join("stories"))), Arc::new(Files::new(None)));
+    example::fill(&wiki, kit.principals()).await.unwrap();
+    let scratch = Scratch::new();
+    let folder = scratch.wiki();
+    let mirror = Mirror::new(wiki.clone(), &folder, false);
+    // The clock of the revisions, fixed after each step as the Node code fixed it.
+    let clock = fixture["clock"].as_str().unwrap();
+    let mut histories = Vec::new();
+    for step in std::iter::once(&Value::Null).chain(fixture["steps"].as_array().unwrap()) {
+        assert!(step.is_null() || step["as"] == "owner", "the steps are those of the owner");
+        match step["does"].as_str() {
+            Some("approve") => {
+                wiki.approve(&owner, i32::try_from(step["change"].as_i64().unwrap()).unwrap(), "", &everything).await.unwrap()
+            }
+            Some("publish") => {
+                let mut edits = Vec::new();
+                for edit in step["edits"].as_array().unwrap() {
+                    let mut edit = edit.clone();
+                    if let Some(base) = edit["base"].as_str() {
+                        edit["base_revision"] = wiki.read(base).await.unwrap()["revision"].clone();
+                    }
+                    edit.as_object_mut().unwrap().remove("base");
+                    edits.push(serde_json::from_value::<EditInput>(edit).unwrap());
+                }
+                publish(&wiki, &owner, step["message"].as_str().unwrap(), edits).await;
+            }
+            // The first version of the document: the one that the example wrote.
+            Some("restore") => {
+                let document = i32::try_from(wiki.read(step["path"].as_str().unwrap()).await.unwrap()["id"].as_i64().unwrap()).unwrap();
+                let first = wiki.history(document).await.unwrap().last().unwrap()["id"].as_i64().unwrap();
+                wiki.restore(&owner, i32::try_from(first).unwrap(), &everything).await.unwrap();
+            }
+            _ => assert!(step.is_null(), "a step that this test does not know: {step}"),
+        }
+        kit.db().execute(clock, &[]).await.unwrap();
+        mirror.sync().await;
+        assert_eq!(mirror.problem(), "");
+        histories.push(history(&folder));
+    }
+    let expected = fixture["histories"].as_array().unwrap();
+    assert_eq!(histories.len(), expected.len());
+    // The names of the commits and of the trees are the same when git names with SHA-1, as
+    // the git of the fixture did.
+    let sha1 = git(&folder, &["rev-parse", "--show-object-format"]) == "sha1";
+    for (at, (found, expected)) in histories.into_iter().zip(expected).enumerate() {
+        if sha1 {
+            assert_eq!(&found, expected, "after step {at}");
+        } else {
+            assert_eq!(unnamed(found), unnamed(expected.clone()), "after step {at}");
+        }
+    }
+    // And the wiki holds the same rows.
+    for (name, sql) in fixture["queries"].as_object().unwrap() {
+        assert_eq!(Value::Array(kit.db().json(sql.as_str().unwrap(), &[]).await.unwrap()), fixture["rows"][name], "{name}");
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
