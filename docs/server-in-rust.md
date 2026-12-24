@@ -304,7 +304,7 @@ Resident memory of a program that draws pages, after each step:
 
 The last row is the reading of a long page, not the interpreter: its tokens take about 10 MB while it is drawn. Linux gives that memory back. The allocator of macOS kept 260 MB of it after a hundred draws, and no more after six hundred.
 
-The program `lonely-wiki` built for release is 4,438,032 bytes on `develop` and 4,438,096 bytes with these modules, since nothing that it starts calls them yet. With a call to `render_page` and to `mermaid_problem` added to it for the measurement, it is 7,157,536 bytes: 2.7 MB more, of which 1.04 MB are the three scripts.
+The program `lonely-wiki` built for release was measured before the modules that speak to other servers were in it. It was 4,438,032 bytes without the pages and 4,438,096 bytes with them, since nothing that it starts calls them yet. With a call to `render_page` and to `mermaid_problem` added to it for the measurement, it was 7,157,536 bytes: 2.7 MB more, of which 1.04 MB are the three scripts.
 
 ### What the cutover adds to the Dockerfile
 
