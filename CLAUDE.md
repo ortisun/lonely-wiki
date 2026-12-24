@@ -7,6 +7,7 @@ A wiki with versions, linked subjects, diagrams and a layer for agents. Start wi
 *   Only `apps/server/src/wiki.ts` writes documents. The screens and the tools for agents call the same methods, so a rule holds for both.
 *   A published migration in `db.ts` is never edited. Add another.
 *   Every new kind of document needs: its extraction in `packages/core/src/extract.ts`, its view, its editor or text, its blank template, and its guide in `guides.ts` with an example that the tests check.
+*   A tool for agents is added in `apps/server/src/mcp.ts`, in the table of `docs/agents.md`, and in a skill of `agent-kit/`: the test of the kit refuses a tool that no skill uses.
 *   Nothing loads from another server. A library that does so is configured or patched at the build.
 *   Only permissive licenses. Never GPL or AGPL code; Wiki.js is AGPL, so nothing is copied from it.
 *   A change that people see updates `docs/` in the same branch. Plain words, no em dash.

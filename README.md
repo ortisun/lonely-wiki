@@ -18,7 +18,7 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Groups and rules.** The owner puts people and agents in groups, closes a folder or one page to all but some, and lets only some change a folder that everyone reads. The others propose there, and one of those people decides ([how](docs/sign-in.md#who-reads-and-who-changes-a-folder-or-a-page)).
 *   **A second factor.** Whoever signs in with a password can add the code of an authenticator app, with recovery codes for a lost phone. The owner sees who has it on ([how](docs/sign-in.md#a-second-factor)).
 *   **Its own.** The owner gives the wiki a name and a logo, which replace "lonely-wiki" on the screens, and writes a menu of links for the top of the sidebar. Each person keeps favorites there. A document in the folder `templates/` is a template that **New document** starts from.
-*   **Agents.** A server of the Model Context Protocol with search, reading, the graph and proposals. A person approves what an agent writes, except in the folders you name.
+*   **Agents.** A server of the Model Context Protocol with search, reading, the graph, what changed lately, and proposals. A person approves what an agent writes, except in the folders you name. A kit for Claude Code adds four skills: answer from the wiki, write in it, keep it true, and publish a story of lonely-chart.
 *   **Two languages.** The screens speak English and Brazilian Portuguese. The language of the browser chooses the first time, and each person changes it in **Your account** or on the sign-in page. A document stays in the language it was written in.
 
 ## Put it online
@@ -62,7 +62,14 @@ In **Access**, give access to an agent. The wiki shows the command for Claude Co
 claude mcp add --transport http lonely-wiki http://127.0.0.1:4780/mcp --header "Authorization: Bearer <token>"
 ```
 
-[The layer for agents](docs/agents.md) lists the tools and what an agent may do.
+With the kit, the agent also gets the skills that say how to use the tools, and the token stays in the environment:
+
+```bash
+export LONELY_WIKI_TOKEN=<token>
+claude --plugin-dir agent-kit
+```
+
+[The layer for agents](docs/agents.md) lists the tools, what an agent may do, and a worked example. [The kit](agent-kit/README.md) says what each skill is for.
 
 ## Work on it
 

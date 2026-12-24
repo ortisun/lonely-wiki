@@ -1,0 +1,14 @@
+{
+  "name": "lonely-wiki",
+  "version": "0.0.0",
+  "description": "Read, write and keep a lonely-wiki from an agent: its tools over the Model Context Protocol, and four skills that say how to use them.",
+  "author": {
+    "name": "The lonely-wiki project"
+  },
+  "license": "MIT",
+  "keywords": [
+    "wiki",
+    "documentation",
+    "mcp"
+  ]
+}
