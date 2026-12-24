@@ -48,5 +48,9 @@ hyper-util.workspace = true
 rustls.workspace = true
 lettre.workspace = true
 
+# The mirror asks a command of git to end as Node does, with SIGTERM.
+[target.'cfg(unix)'.dependencies]
+nix.workspace = true
+
 [dev-dependencies]
 http-body-util.workspace = true

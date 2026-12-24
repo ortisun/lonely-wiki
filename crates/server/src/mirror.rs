@@ -1,24 +1,515 @@
 //! A copy of the wiki as a folder of files under git: one commit for each published change, by
-//! its author, on its day. The wiki stays the source.
+//! its author, on its day. The wiki stays the source. The folder is for reading, for tools that
+//! work on files, and for leaving: everything written is in it, with its history.
 //!
-//! **Not built yet.** This file is the place of `apps/server/src/mirror.ts` in the Rust server. It
-//! is ported by editing this file, its tests and the dependencies of `Cargo.toml`, and nothing
-//! else: the module is declared in `lib.rs` and its addresses are merged into the application
-//! already. See `docs/server-in-rust.md`.
+//! Ports `apps/server/src/mirror.ts`. [`Mirror`] is built, and it runs the program `git` as the
+//! TypeScript does: no library of git, never through a shell, the arguments as a list, and
+//! what a person wrote, a message and the paths, on the input of the command and never among
+//! its arguments. The same changes give the same commits in both servers, down to their
+//! names: `node tools/compare/mirror.mjs` lives one session through both and compares the two
+//! histories and every command that each server ran.
 //!
-//! It has no address of its own.
+//! What it runs, in the folder of `WIKI_MIRROR`, each time something is published and once
+//! when the server starts:
 //!
-//! It needs: `wiki`, `files`. Its tests: the mirror of `apps/server/test/files.test.ts`.
+//! 1.  `git init --quiet --initial-branch=main`, when the folder has no `.git`.
+//! 2.  `git rev-parse --verify --quiet HEAD`. When it fails the folder has no commit, and the
+//!     copy starts at the first revision.
+//! 3.  Otherwise `git log -1 --grep=^Wiki-Revision:  --format=%(trailers:key=Wiki-Revision,valueonly)`:
+//!     the last revision that has a commit. A repository whose last such commit names none is
+//!     somebody else's, and is left alone.
+//! 4.  For each change published since, in the order of its first revision: the files that
+//!     moved or were deleted are removed and the others written, then
+//!     `git rm --cached --quiet --ignore-unmatch --pathspec-from-file=- --pathspec-file-nul`
+//!     with the paths that are gone, `git add --force --pathspec-from-file=- --pathspec-file-nul`
+//!     with the paths that were written, each path as `:(literal)path` and a NUL between two,
+//!     and `git commit --quiet --allow-empty --no-verify --cleanup=verbatim --file=-` with the
+//!     message of the change, who approved it, and `Wiki-Revision:` with its last revision.
+//!     The author is the author of the change, the committer is `lonely-wiki`, both at
+//!     `wiki@localhost`, and both dates are the moment of the first revision of the change.
+//! 5.  `git push --quiet origin HEAD`, with `WIKI_MIRROR_PUSH=1`, when there was a commit.
+//!
+//! Every command starts with `-c core.quotePath=false -c commit.gpgSign=false
+//! -c core.autocrlf=false -c core.ignoreCase=false`, gets the environment of the server with
+//! `GIT_TERMINAL_PROMPT=0`, may take 60 seconds and may say 64 MiB on each of its outputs.
+//! Past a limit it is asked to end with SIGTERM, as Node asks, so that git removes its lock.
+//!
+//! The paths and the contents are those of the database, as `wiki` checked them when they were
+//! written: a path never starts with a dot, never climbs and never names `.git`. This file
+//! checks nothing again, as `mirror.ts` does not.
+//!
+//! It has no address of its own. `GET /api/upkeep`, which belongs to `shell`, shows
+//! [`problem`].
+
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::{ExitStatus, Stdio};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 use axum::Router;
+use lonely_wiki_core::{Kind, js};
+use serde::Deserialize;
+use serde_json::Value;
+use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::process::{Child, Command};
 
-use crate::state::AppState;
+use crate::errors::{Error, Result};
+use crate::files::content_of;
+use crate::state::{AppState, Part};
+use crate::wiki::Wiki;
+use crate::{fetch, store, stories};
 
-/// Write what was published since the last commit. Does nothing until this module is ported:
-/// `mirror?.sync()` of `apps/server/src/main.ts`.
-pub fn sync(_state: &AppState) {}
+/// The line of a commit that names the last revision it holds.
+const TRAILER: &str = "Wiki-Revision";
+/// How long one command of git may take: `timeout` of `execFile`.
+const TIMEOUT: Duration = Duration::from_secs(60);
+/// How much a command may say on each of its outputs: `maxBuffer` of `execFile`.
+const MOST_OUTPUT: usize = 64 * 1024 * 1024;
+/// How long a command that was asked to end may take to end, before it is ended.
+const GRACE: Duration = Duration::from_secs(5);
+/// What every command starts with, so that the configuration of the machine does not change a
+/// path, sign a commit, rewrite the end of a line or take `A.md` for `a.md`.
+const ALWAYS: [&str; 8] =
+    ["-c", "core.quotePath=false", "-c", "commit.gpgSign=false", "-c", "core.autocrlf=false", "-c", "core.ignoreCase=false"];
 
-/// The addresses of this module. None until `apps/server/src/mirror.ts` is ported.
+/// The addresses of this module: none.
 pub fn routes() -> Router<AppState> {
     Router::new()
+}
+
+/// The mirror of a server, when the installation names a folder with `WIKI_MIRROR`.
+struct Installed(Option<Arc<Mirror>>);
+
+impl Part for Installed {
+    fn open(state: &AppState) -> Self {
+        // An empty variable is not set, where the TypeScript tests whether it is true.
+        let folder = state.config().mirror.clone().filter(|folder| !folder.as_os_str().is_empty());
+        // The mirror only reads the wiki, so this one tells no module of anything.
+        let wiki = || Wiki::new(state.db().clone(), stories::of(state), store::of(state));
+        Self(folder.map(|folder| Arc::new(Mirror::new(wiki(), folder, state.config().mirror_push))))
+    }
+}
+
+/// The mirror in git of this server, when the installation names its folder.
+#[must_use]
+pub fn of(state: &AppState) -> Option<Arc<Mirror>> {
+    state.part::<Installed>().0.clone()
+}
+
+/// Write what was published since the last commit, beside the request that published:
+/// `void mirror?.sync()` of `apps/server/src/main.ts`. Nothing without a folder.
+pub fn sync(state: &AppState) {
+    if let Some(mirror) = of(state) {
+        tokio::spawn(async move { mirror.sync().await });
+    }
+}
+
+/// Why the last copy failed, or an empty text, also without a mirror: `mirror?.problem ?? ""`
+/// of `GET /api/upkeep`.
+#[must_use]
+pub fn problem(state: &AppState) -> String {
+    of(state).map(|mirror| mirror.problem()).unwrap_or_default()
+}
+
+/// A revision as `Wiki::revisions_after` gives it.
+#[derive(Debug, Deserialize)]
+struct Revision {
+    id: i64,
+    action: String,
+    path: String,
+    #[serde(default)]
+    kind: Option<String>,
+    #[serde(default)]
+    content: Option<String>,
+    /// The moment as JavaScript writes it, which is what `toISOString` gives the TypeScript.
+    created_at: String,
+    change: i64,
+    message: String,
+    author: String,
+    #[serde(default)]
+    approved_by: Option<String>,
+    /// The path that the document had before this revision, when it had one.
+    #[serde(default)]
+    before: Option<String>,
+}
+
+/// A copy of a wiki in a folder under git.
+#[derive(Debug)]
+pub struct Mirror {
+    /// Why the last copy failed, or an empty text.
+    problem: Mutex<String>,
+    wiki: Wiki,
+    folder: PathBuf,
+    push: bool,
+    /// Held by the copy that runs: the others wait for it.
+    work: tokio::sync::Mutex<()>,
+    program: OsString,
+    limit: Duration,
+}
+
+impl Mirror {
+    /// The mirror of a wiki in a folder, which also sends each commit to the remote `origin`
+    /// of that folder when `push` is true: `new Mirror(wiki, { folder, push })`.
+    #[must_use]
+    pub fn new(wiki: Wiki, folder: impl Into<PathBuf>, push: bool) -> Self {
+        Self {
+            problem: Mutex::new(String::new()),
+            wiki,
+            folder: folder.into(),
+            push,
+            work: tokio::sync::Mutex::new(()),
+            program: OsString::from("git"),
+            limit: TIMEOUT,
+        }
+    }
+
+    /// The same mirror with another program in the place of `git`. A test gives one that is
+    /// absent, that hangs, or that writes down what it was asked.
+    #[must_use]
+    pub fn with_program(mut self, program: impl Into<OsString>) -> Self {
+        self.program = program.into();
+        self
+    }
+
+    /// The same mirror with another limit of time for a command than the 60 seconds of the
+    /// wiki. A test shortens it.
+    #[must_use]
+    pub fn with_limit(mut self, limit: Duration) -> Self {
+        self.limit = limit;
+        self
+    }
+
+    /// Why the last copy failed, or an empty text. The upkeep of the wiki shows it.
+    #[must_use]
+    pub fn problem(&self) -> String {
+        self.problem.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// Copy what was published since the last commit. Calls wait for each other, in the order
+    /// in which they came, so two never write the folder at once. A copy that fails says why
+    /// in [`Mirror::problem`] and in the log, and is tried again at the next call.
+    pub async fn sync(&self) {
+        let _turn = self.work.lock().await;
+        let problem = match self.copy().await {
+            Ok(()) => String::new(),
+            Err(error) => {
+                let problem = error.to_string();
+                eprintln!("The mirror in git failed, and is tried again after the next change. {problem}");
+                problem
+            }
+        };
+        *self.problem.lock().unwrap_or_else(PoisonError::into_inner) = problem;
+    }
+
+    async fn copy(&self) -> Result<()> {
+        tokio::fs::create_dir_all(&self.folder).await.map_err(|error| self.disk("make the folder", &self.folder, &error))?;
+        if !self.at(".git").exists() {
+            self.git(&["init", "--quiet", "--initial-branch=main"], "", &[]).await?;
+        }
+        // The revisions of one change together, and the changes in the order in which each
+        // one first comes: a `Map` of JavaScript keeps its keys in that order.
+        let mut groups: Vec<Vec<Revision>> = Vec::new();
+        for row in self.wiki.revisions_after(self.last().await?).await? {
+            let revision: Revision = serde_json::from_value(row)?;
+            match groups.iter_mut().find(|group| group.first().is_some_and(|first| first.change == revision.change)) {
+                Some(group) => group.push(revision),
+                None => groups.push(vec![revision]),
+            }
+        }
+        for revisions in &groups {
+            self.commit(revisions).await?;
+        }
+        if self.push && !groups.is_empty() {
+            self.git(&["push", "--quiet", "origin", "HEAD"], "", &[]).await?;
+        }
+        Ok(())
+    }
+
+    /// The last revision that has a commit, 0 for a new folder.
+    async fn last(&self) -> Result<i32> {
+        if self.git(&["rev-parse", "--verify", "--quiet", "HEAD"], "", &[]).await.is_err() {
+            return Ok(0);
+        }
+        let grep = format!("--grep=^{TRAILER}: ");
+        let format = format!("--format=%(trailers:key={TRAILER},valueonly)");
+        let found = self.git(&["log", "-1", &grep, &format], "", &[]).await?;
+        // `Number(found.trim())`: nothing found is 0, and what is no number is `NaN`.
+        let last = fetch::number(Some(&Value::String(found)));
+        if !last.is_finite() || last.fract() != 0.0 || last < 1.0 {
+            return Err(Error::internal(format!(
+                "{} is a git repository with other commits. Give the mirror a folder of its own.",
+                self.folder.display()
+            )));
+        }
+        // A number past what the database counts with is refused by PostgreSQL in the Node
+        // server, with these words.
+        let written = js::number(last);
+        written.parse().map_err(|_| {
+            Error::internal(if written.bytes().all(|digit| digit.is_ascii_digit()) {
+                format!("value \"{written}\" is out of range for type integer")
+            } else {
+                format!("invalid input syntax for type integer: \"{written}\"")
+            })
+        })
+    }
+
+    async fn commit(&self, revisions: &[Revision]) -> Result<()> {
+        let Some(first) = revisions.first() else { return Ok(()) };
+        // In the order in which each path first comes, once, as a `Set` of JavaScript.
+        let mut gone: Vec<&str> = Vec::new();
+        let mut written: Vec<&str> = Vec::new();
+        for revision in revisions {
+            if let Some(before) = revision.before.as_deref().filter(|before| !before.is_empty() && *before != revision.path) {
+                add(&mut gone, before);
+            }
+            if revision.action == "delete" {
+                add(&mut gone, &revision.path);
+            }
+        }
+        // Remove first: in one change a document can take the path another one had.
+        for path in &gone {
+            let file = self.at(path);
+            match tokio::fs::remove_file(&file).await {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(self.disk("remove the file", &file, &error)),
+            }
+            self.prune(dirname(path)).await;
+        }
+        for revision in revisions {
+            if revision.action == "delete" {
+                continue;
+            }
+            let file = self.at(&revision.path);
+            if let Some(folder) = file.parent() {
+                tokio::fs::create_dir_all(folder).await.map_err(|error| self.disk("make the folder", folder, &error))?;
+            }
+            let kind = revision.kind.as_deref().and_then(|kind| kind.parse::<Kind>().ok());
+            let content = content_of(kind, revision.content.as_deref().unwrap_or_default());
+            tokio::fs::write(&file, content).await.map_err(|error| self.disk("write the file", &file, &error))?;
+            add(&mut written, &revision.path);
+        }
+        // Apart from the files: on a disk that ignores case, `a.md` is there after `A.md` is gone.
+        self.stage(&["rm", "--cached", "--quiet", "--ignore-unmatch"], &gone).await?;
+        self.stage(&["add", "--force"], &written).await?;
+        let name = first.author.as_str();
+        let date = first.created_at.as_str();
+        let approved = first.approved_by.as_deref().filter(|name| !name.is_empty()).map(|name| format!("Approved-By: {name}\n"));
+        let last = revisions.iter().map(|revision| revision.id).max().unwrap_or(first.id);
+        let message = format!("{}\n\n{}{TRAILER}: {last}\n", first.message, approved.unwrap_or_default());
+        let who = [
+            ("GIT_AUTHOR_NAME", name),
+            ("GIT_AUTHOR_EMAIL", "wiki@localhost"),
+            ("GIT_AUTHOR_DATE", date),
+            ("GIT_COMMITTER_NAME", "lonely-wiki"),
+            ("GIT_COMMITTER_EMAIL", "wiki@localhost"),
+            ("GIT_COMMITTER_DATE", date),
+        ];
+        self.git(&["commit", "--quiet", "--allow-empty", "--no-verify", "--cleanup=verbatim", "--file=-"], &message, &who).await?;
+        Ok(())
+    }
+
+    /// Tells git which paths changed, on its input: a path is never an argument, and
+    /// `:(literal)` keeps git from reading a mark in it.
+    async fn stage(&self, command: &[&str], paths: &[&str]) -> Result<()> {
+        if paths.is_empty() {
+            return Ok(());
+        }
+        let mut args = command.to_vec();
+        args.extend(["--pathspec-from-file=-", "--pathspec-file-nul"]);
+        let input = paths.iter().map(|path| format!(":(literal){path}")).collect::<Vec<_>>().join("\0");
+        self.git(&args, &input, &[]).await?;
+        Ok(())
+    }
+
+    /// Remove the folders that a move or a deletion left empty.
+    async fn prune(&self, folder: &str) {
+        let mut at = folder;
+        while at != "." && !at.is_empty() {
+            if tokio::fs::remove_dir(self.at(at)).await.is_err() {
+                return;
+            }
+            at = dirname(at);
+        }
+    }
+
+    /// The place of a path inside the folder. The path is added after a `/`, as `join` of Node
+    /// adds it, so one that starts with `/` is still inside.
+    fn at(&self, path: &str) -> PathBuf {
+        let mut place = OsString::from(&self.folder);
+        place.push("/");
+        place.push(path);
+        PathBuf::from(place)
+    }
+
+    /// What the disk refused, with the place. Node says the same with other words.
+    fn disk(&self, what: &str, place: &Path, error: &std::io::Error) -> Error {
+        Error::internal(format!("The mirror in {} could not {what} {}: {error}", self.folder.display(), place.display()))
+    }
+
+    /// Runs git in the folder, as `execFile` of Node runs it for the TypeScript: with the
+    /// environment of the server, with what a person wrote on its input, with a limit of time
+    /// and a limit on each output. What it answers is its output.
+    async fn git(&self, args: &[&str], input: &str, env: &[(&str, &str)]) -> Result<String> {
+        let failed = |why: &str| Error::internal(format!("git {}: {why}", args.first().copied().unwrap_or_default()));
+        let started = Command::new(&self.program)
+            .args(ALWAYS)
+            .args(args)
+            .current_dir(&self.folder)
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .envs(env.iter().copied())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn();
+        let program = self.program.to_string_lossy();
+        let mut child = match started {
+            Ok(child) => child,
+            Err(error) => {
+                let code = match error.kind() {
+                    std::io::ErrorKind::NotFound => "ENOENT".to_owned(),
+                    std::io::ErrorKind::PermissionDenied => "EACCES".to_owned(),
+                    _ => error.to_string(),
+                };
+                return Err(failed(&format!("spawn {program} {code}")));
+            }
+        };
+        let to = child.stdin.take();
+        // An input that git does not read is not an error: what git says is.
+        let write = async {
+            if let Some(mut to) = to {
+                let _ = to.write_all(input.as_bytes()).await;
+                let _ = to.shutdown().await;
+            }
+        };
+        tokio::pin!(write);
+        let mut wrote = false;
+        let mut said = Heard { from: child.stdout.take(), bytes: Vec::new() };
+        let mut complained = Heard { from: child.stderr.take(), bytes: Vec::new() };
+        let late = tokio::time::sleep(self.limit);
+        tokio::pin!(late);
+        let ended = loop {
+            tokio::select! {
+                () = &mut write, if !wrote => wrote = true,
+                fits = said.more(), if said.open() => if !fits { break Ended::Loud("stdout") },
+                fits = complained.more(), if complained.open() => if !fits { break Ended::Loud("stderr") },
+                status = child.wait(), if !said.open() && !complained.open() => break Ended::Alone(status.ok()),
+                // One that ended and left an output open to another program is not late.
+                () = &mut late => break match child.try_wait().ok().flatten() {
+                    Some(status) => Ended::Alone(Some(status)),
+                    None => Ended::Late,
+                },
+            }
+        };
+        let complaint = String::from_utf8_lossy(&complained.bytes);
+        let complaint = js::trim(&complaint);
+        let status = match ended {
+            Ended::Alone(status) => status,
+            Ended::Loud(output) => {
+                end(&mut child).await;
+                let why = format!("{output} maxBuffer length exceeded");
+                return Err(failed(if complaint.is_empty() { &why } else { complaint }));
+            }
+            Ended::Late => {
+                end(&mut child).await;
+                None
+            }
+        };
+        if status.is_some_and(|status| status.success()) {
+            return Ok(String::from_utf8_lossy(&said.bytes).into_owned());
+        }
+        // The words of Node for a command that failed and said nothing.
+        let why = format!("Command failed: {program} {}\n", ALWAYS.iter().chain(args).copied().collect::<Vec<_>>().join(" "));
+        Err(failed(if complaint.is_empty() { &why } else { complaint }))
+    }
+}
+
+/// The folder of a path, as `dirname` of Node gives it for a path of the wiki: what is before
+/// the last `/`, and `.` for a path without one.
+fn dirname(path: &str) -> &str {
+    match path.rfind('/') {
+        None => ".",
+        Some(0) => "/",
+        Some(at) => &path[..at],
+    }
+}
+
+/// Adds a path to the paths of a commit, once.
+fn add<'p>(paths: &mut Vec<&'p str>, path: &'p str) {
+    if !paths.contains(&path) {
+        paths.push(path);
+    }
+}
+
+/// How a command stopped being listened to.
+enum Ended {
+    /// It ended by itself, with this status when the system gave one.
+    Alone(Option<ExitStatus>),
+    /// It said more than the wiki keeps, on this output.
+    Loud(&'static str),
+    /// It took longer than its limit.
+    Late,
+}
+
+/// Ends a command that passed a limit. It is asked with SIGTERM, as Node asks: git then
+/// removes the lock that it holds, where one that is killed leaves `index.lock` behind and
+/// every command after it fails. One that does not end when asked is killed.
+async fn end(child: &mut Child) {
+    #[cfg(unix)]
+    {
+        use nix::sys::signal::{Signal, kill};
+        use nix::unistd::Pid;
+        if let Some(id) = child.id().and_then(|id| i32::try_from(id).ok()) {
+            let _ = kill(Pid::from_raw(id), Signal::SIGTERM);
+            if tokio::time::timeout(GRACE, child.wait()).await.is_ok() {
+                return;
+            }
+        }
+    }
+    let _ = child.start_kill();
+    let _ = child.wait().await;
+}
+
+/// What a command said on one of its outputs, as far as the wiki keeps it.
+struct Heard<R> {
+    from: Option<R>,
+    bytes: Vec<u8>,
+}
+
+impl<R: AsyncRead + Unpin> Heard<R> {
+    fn open(&self) -> bool {
+        self.from.is_some()
+    }
+
+    /// Reads what there is. False when the command said more than the wiki keeps.
+    async fn more(&mut self) -> bool {
+        let Some(from) = self.from.as_mut() else { return true };
+        let mut some = [0_u8; 16 * 1024];
+        match from.read(&mut some).await {
+            Ok(0) | Err(_) => {
+                self.from = None;
+                true
+            }
+            Ok(count) => {
+                let room = MOST_OUTPUT - self.bytes.len();
+                self.bytes.extend_from_slice(&some[..count.min(room)]);
+                count <= room
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_the_folder_of_a_path_as_dirname_of_node_does() {
+        // What `dirname` of `node:path` answers for the same paths.
+        for (path, folder) in [("a.md", "."), ("x/a.md", "x"), ("deep/er/a.md", "deep/er"), ("x", "."), ("", "."), ("/a.md", "/")] {
+            assert_eq!(dirname(path), folder, "{path}");
+        }
+    }
 }

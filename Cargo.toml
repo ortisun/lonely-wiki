@@ -59,6 +59,9 @@ rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", 
 # The email (crates/server/src/mail.rs): SMTP over rustls on tokio. Its writer of messages is
 # left out: it needs a crate under 0BSD, which deny.toml does not allow.
 lettre = { version = "0.11.26", default-features = false, features = ["smtp-transport", "tokio1-rustls", "aws-lc-rs", "webpki-roots", "hostname"] }
+# The mirror in git (crates/server/src/mirror.rs): SIGTERM for a command of git that takes too
+# long, so that git removes its lock. The standard library and tokio only kill.
+nix = { version = "0.32", default-features = false, features = ["signal"] }
 
 [profile.release]
 lto = "thin"
