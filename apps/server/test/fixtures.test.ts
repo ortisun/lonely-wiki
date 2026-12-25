@@ -1,7 +1,8 @@
 // The cases that the TypeScript of this server and the Rust of `crates/server` must answer in
 // the same way, for the modules that take a text and give a text: `merge`, `related`,
 // `mentions`, `files`, `stories` and `guides`, and for `notices` and `mail`, whose cases are in
-// `fixtures.notices.ts`. They are in `fixtures/server/`, one file for each
+// `fixtures.notices.ts`, and for the bytes of `together`, whose cases are in
+// `fixtures.together.ts`. They are in `fixtures/server/`, one file for each
 // module, and the tests of both languages read them (`crates/server/tests/` holds the other
 // readers), so the two cannot come apart without a test failing.
 //
@@ -31,6 +32,7 @@ import { keywords } from "../src/related.ts";
 import { Stories } from "../src/stories.ts";
 import { Chance, type Leaf, archives, contents, cut, merges, proses, shown, spoken, tellings } from "./fixtures.cases.ts";
 import { NOTICE_CALLS, type Telling, noticeInputs, tellingsOfNotices } from "./fixtures.notices.ts";
+import { TOGETHER_CALLS, togetherInputs } from "./fixtures.together.ts";
 
 const root = join(import.meta.dirname, "../../..");
 const folder = process.env.SERVER_FIXTURES ?? join(root, "fixtures/server");
@@ -134,6 +136,7 @@ const CALLS: Readonly<Record<string, (...args: any[]) => unknown>> = {
   // What Node gives as `mtimeMs` for a file, written as the name of a built story has it.
   mtimeMs: (seconds: number, nanoseconds: number) => String(seconds * 1e3 + nanoseconds / 1e6),
   ...NOTICE_CALLS,
+  ...TOGETHER_CALLS,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -176,13 +179,14 @@ function inputs(): Record<string, { about: string; cases: Case[] }> {
       ],
     },
     ...noticeInputs(),
+    ...togetherInputs(),
   };
 }
 
 // ---------------------------------------------------------------------------------------------
 // The cases of four modules, one call each
 
-const FILES = ["files.json", "follows.json", "mail.json", "mentions.json", "related.json", "stories.json"];
+const FILES = ["files.json", "follows.json", "mail.json", "mentions.json", "related.json", "stories.json", "together.json"];
 const read = (file: string): { about: string; cases: Case[] } => JSON.parse(readFileSync(join(folder, file), "utf8")) as { about: string; cases: Case[] };
 /** The time of an entry is compared only where the clock on the wall is the one of the files. */
 const timeless = (value: unknown): unknown => (utc || !Array.isArray(value) ? value : value.map((one: Record<string, unknown>) => ({ ...one, time: 0 })));
