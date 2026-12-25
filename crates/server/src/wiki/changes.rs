@@ -820,7 +820,11 @@ impl Wiki {
                 results.push(result);
                 continue;
             }
-            let extraction = extract(kind, &result.report.path, result.content());
+            let mut extraction = extract(kind, &result.report.path, result.content());
+            // The search reads the start of the text of a document. The rest of a long one is not held until the change is written.
+            if let Cow::Owned(start) = searchable(&extraction.text) {
+                extraction.text = start;
+            }
             result.report.problems.extend(extraction.problems.iter().cloned());
             // A new document has no id yet; a negative one stands for it while the links are read.
             let id = document.map_or(new_id(index), |document| document.id);
