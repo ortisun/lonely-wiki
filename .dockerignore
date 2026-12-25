@@ -4,5 +4,5 @@
 .git
 data
 docs
-examples
 deploy
+target

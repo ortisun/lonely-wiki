@@ -1,10 +1,10 @@
 #!/bin/sh
-# The PostgreSQL of a wiki on one machine, which the Rust server needs where the Node server
-# kept a database inside itself. It starts the database when it is not running, and runs a
+# The PostgreSQL of a wiki on one machine: the server keeps its documents in PostgreSQL and
+# holds no database inside itself. This starts the database when it is not running, and runs a
 # command with DATABASE_URL set for that command alone:
 #
-#   tools/local-db.sh example target/release/lonely-wiki --example --sign-in   (pnpm example:rust)
-#   tools/local-db.sh wiki target/release/lonely-wiki                          (pnpm start:rust)
+#   tools/local-db.sh example target/release/lonely-wiki --example --sign-in   (pnpm example)
+#   tools/local-db.sh wiki target/release/lonely-wiki                          (pnpm start)
 #   tools/local-db.sh example            starts the database and says where it is
 #   tools/local-db.sh example --stop     stops it. Its data stay, and the next start finds them
 #   tools/local-db.sh example --forget   removes it with its data, for an example that starts again
