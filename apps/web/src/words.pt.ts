@@ -550,6 +550,7 @@ export const PT: Readonly<Record<string, string>> = {
     "<strong>Alguém mudou este diagrama na página enquanto você desenhava.</strong> Nada foi escrito ainda.",
   "Replace their diagram with mine": "Trocar o diagrama da outra pessoa pelo meu",
   "Keep theirs, and put mine after it": "Manter o da outra pessoa, e pôr o meu depois",
+  "This diagram has {size}, and a diagram written in the text of a page has 1 MiB at most. Draw it as a document of its own, and embed it in the page.": "Este diagrama tem {size}, e um diagrama escrito no texto de uma página tem no máximo 1 MiB. Desenhe-o como um documento próprio, e incorpore-o na página.",
   "{kind}, before": "{kind}, antes",
   "{kind}, after": "{kind}, depois",
   "{kind}, new": "{kind}, novo",

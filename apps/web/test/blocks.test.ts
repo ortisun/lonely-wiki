@@ -6,7 +6,7 @@ import { diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
 import { describe, expect, it } from "vitest";
 
 import { blocks, blocksOf, held, heldBlock, hold } from "../src/visual/blocks-field.ts";
-import { blockAgain, changedDiagrams, isLong, mermaidPlaces, removalOf, replaceBlock, sizeOf, withoutBlock, withoutDrawings } from "../src/diagrams/blocks.ts";
+import { MOST_BYTES, blockAgain, changedDiagrams, isLong, isTooLarge, mermaidPlaces, removalOf, replaceBlock, sizeOf, withoutBlock, withoutDrawings } from "../src/diagrams/blocks.ts";
 
 const page = (...parts: string[]): string => `${parts.join("\n\n")}\n`;
 const sketch = (label: string): string => `{\n  "type": "excalidraw",\n  "elements": [{"type": "text", "text": "${label}"}]\n}\n`;
@@ -88,6 +88,15 @@ describe("a long diagram in the Markdown of a page", () => {
     expect(sizeOf("a\nb\n")).toEqual({ lines: 2, bytes: 4 });
     expect(sizeOf("a\nb")).toEqual({ lines: 2, bytes: 3 });
     expect(sizeOf("é\n")).toEqual({ lines: 1, bytes: 3 });
+  });
+
+  it("is too large for a page above one mebibyte, counted in bytes", () => {
+    expect(MOST_BYTES).toBe(1024 * 1024);
+    expect(isTooLarge("x".repeat(MOST_BYTES))).toBe(false);
+    expect(isTooLarge("x".repeat(MOST_BYTES + 1))).toBe(true);
+    // A letter with an accent is two bytes, so half as many of them fill the room.
+    expect(isTooLarge("é".repeat(MOST_BYTES / 2))).toBe(false);
+    expect(isTooLarge(`${"é".repeat(MOST_BYTES / 2)}x`)).toBe(true);
   });
 });
 

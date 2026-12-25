@@ -80,6 +80,16 @@ export const FOLD = { lines: 20, characters: 2000 } as const;
 /** Whether the Markdown of a page shows a diagram folded until someone opens it. */
 export const isLong = (content: string): boolean => sizeOf(content).lines > FOLD.lines || content.length > FOLD.characters;
 
+/**
+ * The most bytes of a diagram that is drawn in a page. The people who write a page together
+ * send each change in one message, of two mebibytes at most, and a drawing is put in the
+ * text as one change. Past this size it is a document of its own, which takes eight.
+ */
+export const MOST_BYTES = 1024 * 1024;
+
+/** Whether a diagram is too large to be written in the text of a page. */
+export const isTooLarge = (content: string): boolean => sizeOf(content).bytes > MOST_BYTES;
+
 /** A diagram that two versions of a page do not both have: changed, new (`before` null) or removed (`after` null). */
 export interface ChangedDiagram { kind: Kind; before: string | null; after: string | null }
 

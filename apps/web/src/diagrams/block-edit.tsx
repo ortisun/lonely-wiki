@@ -14,10 +14,11 @@ import { useAction } from "../hooks.ts";
 import { kindName } from "../kind-names.ts";
 import { pageUrl } from "../router.tsx";
 import { rich, t } from "../words.ts";
-import { type BlockRead, blockAgain, replaceBlock } from "./blocks.ts";
+import { type BlockRead, blockAgain, isTooLarge, replaceBlock, sizeOf } from "./blocks.ts";
 import { DiagramEdit, hasCanvas } from "./edit.tsx";
 import type { BlockRequest } from "./in-place.ts";
 import { Dialog } from "./shell.tsx";
+import { fileSize } from "./size.ts";
 import { TextPreview } from "./view.tsx";
 
 const TextEditor = lazy(() => import("../text-editor.tsx"));
@@ -111,6 +112,7 @@ export function BlockSave({ request, documents, onClose, onSaved }: {
   const kind = first.kind;
   const changed = content !== first.content;
   const save = (publish: boolean) => run(async () => {
+    if (isTooLarge(content)) throw new Error(tooLarge(content));
     const block = blockAgain(over.text, over.was);
     if (!block) throw new Error(t("This diagram is no longer in the page. Open the page again."));
     const words = message.trim() || t("Edit a diagram of {path}", { path: page });
@@ -182,6 +184,10 @@ export function BlockSave({ request, documents, onClose, onSaved }: {
   );
 }
 
+/** What is said of a diagram that is too large for a page, with the way out. */
+const tooLarge = (content: string): string =>
+  t("This diagram has {size}, and a diagram written in the text of a page has 1 MiB at most. Draw it as a document of its own, and embed it in the page.", { size: fileSize(sizeOf(content).bytes) });
+
 /**
  * The editor of a diagram over the editor of its page: a new diagram, or the one of a block.
  * Done gives the drawing to the page that is written, and answers "changed" when someone else
@@ -198,7 +204,10 @@ export function BlockDraw({ kind, page, content, existing, documents, onDone, on
   const root = useFocus();
   const changed = now !== content;
   const name = kindName(kind);
+  const [problem, setProblem] = useState("");
+  useEffect(() => setProblem(""), [now]);
   const done = (how?: "replace" | "after") => {
+    if (isTooLarge(now)) return setProblem(tooLarge(now));
     if (onDone(now, how) === "changed") setAsked(true);
   };
   return (
@@ -210,6 +219,7 @@ export function BlockDraw({ kind, page, content, existing, documents, onDone, on
           <button className="primary" disabled={asked || (existing && !changed)}>{t("Done|with the diagram")}</button>
           <button type="button" className="quiet-button" onClick={onClose}>{changed ? t("Discard") : t("Close")}</button>
         </form>
+        {problem && <pre className="problem editor-problem" role="alert">{problem}</pre>}
         {asked && (
           <section className="conflict" aria-label={t("Changed meanwhile")}>
             <p role="alert">{rich("<strong>Someone changed this diagram in the page while you drew.</strong> Nothing was written yet.", { strong: (words) => <strong>{words}</strong> })}</p>
