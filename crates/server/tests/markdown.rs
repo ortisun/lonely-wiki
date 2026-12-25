@@ -536,6 +536,8 @@ async fn draws_the_place_of_a_diagram_of_any_kind_written_in_a_page() {
     // Nothing of a diagram is text of the page: no tag and no word of it is outside an attribute.
     assert!(!html.contains("<x") && !html.contains("<b>") && !html.contains("<mxfile"), "{html}");
     assert_eq!(times(&html, "diagram-block"), 4);
+    // The words that a reader marks and a search of the page reads are the prose alone.
+    assert_eq!(lonely_wiki_server::highlights::text_of(&html), "Before let a;");
     // Lines that end with a return, as a page written on Windows has them, find the same places.
     let returns = draw(&text.replace('\n', "\r\n"), None).await;
     assert_eq!(returns, html);
