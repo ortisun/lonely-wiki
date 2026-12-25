@@ -18,6 +18,7 @@
 //! Its tests: `crates/server/tests/meaning.rs`.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use axum::Router;
@@ -100,6 +101,8 @@ pub struct Meaning {
     send: Sender,
     /// Held by the reading that runs: the others wait for it.
     work: tokio::sync::Mutex<()>,
+    /// Whether a reading asked by [`Meaning::follow`] waits for its turn.
+    waiting: AtomicBool,
     /// The passages of this model, as the database has them, until one changes.
     passages: Mutex<Option<Arc<Vec<Passage>>>>,
 }
@@ -124,6 +127,7 @@ impl Meaning {
             prefix,
             send,
             work: tokio::sync::Mutex::new(()),
+            waiting: AtomicBool::new(false),
             passages: Mutex::new(None),
         }
     }
@@ -139,6 +143,29 @@ impl Meaning {
     /// tried again at the next call.
     pub async fn sync(&self) {
         let _turn = self.work.lock().await;
+        self.turn().await;
+    }
+
+    /// Ask for a reading beside the caller, as a publication does. While a reading asked this
+    /// way waits for its turn, another call starts nothing: the one that waits looks, when its
+    /// turn comes, for every document that has no vectors, so a burst of publications starts
+    /// one reading after the one that runs and not one for each, and a document that changed
+    /// many times meanwhile is sent to the model once.
+    pub fn follow(self: &Arc<Self>) {
+        if self.waiting.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let meaning = Arc::clone(self);
+        tokio::spawn(async move {
+            let _turn = meaning.work.lock().await;
+            // From here on a publication asks for a reading of its own: this one may have looked already.
+            meaning.waiting.store(false, Ordering::Release);
+            meaning.turn().await;
+        });
+    }
+
+    /// One reading, by whoever holds the turn.
+    async fn turn(&self) {
         let problem = match self.read_all().await {
             Ok(()) => String::new(),
             Err(error) => {
@@ -500,10 +527,11 @@ pub fn of(state: &AppState) -> Option<Arc<Meaning>> {
 }
 
 /// Bring the vectors up to date with what was published, beside the request that published:
-/// `void meaning?.sync()` of `apps/server/src/main.ts`. Nothing without a model.
+/// `void meaning?.sync()` of `apps/server/src/main.ts`. Nothing without a model, and nothing
+/// more while a reading already waits for its turn ([`Meaning::follow`]).
 pub fn sync(state: &AppState) {
     if let Some(meaning) = of(state) {
-        tokio::spawn(async move { meaning.sync().await });
+        meaning.follow();
     }
 }
 
