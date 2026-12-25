@@ -17,13 +17,16 @@
 //! and `x-lonely-wiki-signature`, which is `sha256=` and the HMAC-SHA-256 of the body with the
 //! secret of the address. The wiki waits ten seconds for an answer, does not follow an answer
 //! that sends it elsewhere, and reads nothing of the body. When the other side fails it tries
-//! again after five seconds and after a minute, with the same message.
+//! again after five seconds and after a minute, with the same message. At most eight messages
+//! go to one address at once: in a burst of changes the others wait for one to end, so an
+//! address that is slow holds eight connections of the server and not one for each change.
 //!
 //! The secret of an address is written to no log and to no error.
 //!
 //! Its tests: `crates/server/tests/webhooks.rs`.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use axum::Router;
 use axum::extract::{Path, State};
@@ -37,6 +40,7 @@ use lonely_wiki_core::js::{encode_uri_component, len16, start16, stringify, trim
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::Sha256;
+use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 
 use crate::auth::{User, number};
@@ -56,6 +60,10 @@ pub const EVENTS: [&str; 4] = ["published", "proposed", "rejected", "comment"];
 /// The most addresses that the wiki tells.
 const MOST: i32 = 20;
 const FIELDS: &str = "id, url, events, created_at, last_at, last_status, last_error";
+/// How many messages go to one address at once. The others wait for one to end, so that an
+/// address that answers slowly, or not at all, holds this many connections and not one for
+/// each change of a burst.
+const AT_ONCE: usize = 8;
 /// How long the wiki waits for the other side, in milliseconds.
 const PATIENCE: u64 = 10_000;
 
@@ -97,6 +105,8 @@ pub struct Webhooks {
     send: Sender,
     waits: Vec<u64>,
     now: Clock,
+    /// For each address, who may send to it now: [`AT_ONCE`] messages and no more.
+    lines: Mutex<HashMap<i32, Arc<Semaphore>>>,
 }
 
 impl std::fmt::Debug for Webhooks {
@@ -116,7 +126,7 @@ impl Webhooks {
     /// fails, a new try waits five seconds, and the next a minute.
     #[must_use]
     pub fn new(db: Db, address: impl Into<String>, send: Sender) -> Self {
-        Self { db, address: address.into(), send, waits: vec![5_000, 60_000], now: clock() }
+        Self { db, address: address.into(), send, waits: vec![5_000, 60_000], now: clock(), lines: Mutex::default() }
     }
 
     /// How long before each new try, in milliseconds, when the other side fails. A test waits
@@ -173,7 +183,13 @@ impl Webhooks {
     /// When the database refuses.
     pub async fn remove(&self, id: i32) -> Result<()> {
         self.db.execute("delete from webhooks where id = $1", &[&id]).await?;
+        self.lines.lock().unwrap_or_else(PoisonError::into_inner).remove(&id);
         Ok(())
+    }
+
+    /// The line of one address: a message takes a place in it for each try.
+    fn line(&self, id: i32) -> Arc<Semaphore> {
+        Arc::clone(self.lines.lock().unwrap_or_else(PoisonError::into_inner).entry(id).or_insert_with(|| Arc::new(Semaphore::new(AT_ONCE))))
     }
 
     /// Calls one address now, once, so that the owner sees whether it answers.
@@ -324,13 +340,13 @@ impl Webhooks {
         format!("{}/w/{}", self.address, escaped.join("/"))
     }
 
-    /// Every address at once, each with its own tries.
+    /// Every address at once, each with its own tries and its own line.
     async fn tell(&self, targets: Vec<Target>, event: &str, about: Map<String, Value>) -> Result<()> {
         let mut told = JoinSet::new();
         for target in targets {
             let message = self.message(&target, event, &about)?;
-            let (db, send, waits) = (self.db.clone(), Arc::clone(&self.send), self.waits.clone());
-            told.spawn(async move { call(&db, &send, &target, message, &waits).await });
+            let (db, send, waits, line) = (self.db.clone(), Arc::clone(&self.send), self.waits.clone(), self.line(target.id));
+            told.spawn(async move { call(&db, &send, &line, &target, message, &waits).await });
         }
         let mut first = Ok(());
         while let Some(ended) = told.join_next().await {
@@ -342,8 +358,9 @@ impl Webhooks {
         first
     }
 
+    /// One message now, for the owner who tests an address: it does not wait in the line.
     async fn deliver(&self, target: &Target, event: &str, about: &Map<String, Value>, waits: &[u64]) -> Result<Delivered> {
-        call(&self.db, &self.send, target, self.message(target, event, about)?, waits).await
+        call(&self.db, &self.send, &Semaphore::new(1), target, self.message(target, event, about)?, waits).await
     }
 
     /// The message for one address: its body, signed with the secret of the address.
@@ -376,11 +393,17 @@ fn target(row: &tokio_postgres::Row) -> Result<Target> {
 }
 
 /// Sends one message, again after each wait while the other side fails, and keeps what it
-/// answered last.
-async fn call(db: &Db, send: &Sender, target: &Target, message: Request, waits: &[u64]) -> Result<Delivered> {
+/// answered last. Each try takes a place in the line of the address, and leaves it before
+/// the wait for the next try.
+async fn call(db: &Db, send: &Sender, line: &Semaphore, target: &Target, message: Request, waits: &[u64]) -> Result<Delivered> {
     let mut attempt = 0;
     let result = loop {
-        let result = match send(message.clone()).await {
+        let answered = {
+            // The line is never closed: a place is always given, sooner or later.
+            let _place = line.acquire().await;
+            send(message.clone()).await
+        };
+        let result = match answered {
             Ok(answer) => {
                 Delivered { status: Some(answer.status), error: (!answer.ok()).then(|| format!("The address answered {}.", answer.status)) }
             }
