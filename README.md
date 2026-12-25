@@ -28,21 +28,21 @@ On a server with Docker, with HTTPS, PostgreSQL, draw.io and a backup each day: 
 
 ## Start on your machine
 
-Node 22.18 or later and pnpm. Nothing else: without a database address the wiki keeps its data in `data/`.
+Four things: Node 22.18 or later with pnpm, which build the screens; Rust 1.100, which `rustup` installs from `rust-toolchain.toml`, and a C compiler, which build the server; and Docker, or a PostgreSQL of your own, since the wiki keeps its documents in PostgreSQL.
 
 ```bash
 pnpm install
-pnpm example   # a wiki about card payments, kept apart in data/example
+pnpm example   # a wiki about card payments, in a database of its own
 pnpm start     # your own wiki
 ```
 
-Each prints the address to sign in. Open it once; the browser remembers. To get another one, run `pnpm start --sign-in`, which also forgets the password and the second factor of the owner.
+Each builds the screens and the server, starts a PostgreSQL in Docker when it is not running ([the example and its database](docs/server-in-rust.md#the-example-and-its-database)), and prints the address to sign in. The first build takes a few minutes. Open it once; the browser remembers. To get another one, run `pnpm start --sign-in`, which also forgets the password and the second factor of the owner.
 
 | Variable | What it does | Without it |
 |---|---|---|
 | `LONELY_CHART_BIN` | The command line of lonely-chart, which checks and builds stories | Uses `data/bin/lonely-chart`, then `../lonely-chart/target/release/lonely-chart`, when one exists. Otherwise stories are saved, unchecked, and do not play |
 | `DRAWIO_URL` | A draw.io of your own, such as `http://localhost:8088` after `docker compose up -d drawio` | draw.io diagrams are saved and searched, not drawn |
-| `DATABASE_URL` | A PostgreSQL server | PGlite, in `data/db`, for one process |
+| `DATABASE_URL` | The PostgreSQL that keeps the wiki, such as `postgres://wiki:<password>@127.0.0.1:5432/wiki`. The server does not start without one | `pnpm start` starts one in Docker, the container `lonely-wiki-db` on `127.0.0.1:54332`, and gives its address to the server. `pnpm example` never reads this variable: the example has a container of its own, or the database of `EXAMPLE_DATABASE_URL` |
 | `FILES_URL`, `FILES_KEY_ID`, `FILES_SECRET` | A bucket of S3, Cloudflare R2, Backblaze B2, MinIO or another service of the same language, for the bytes of images and files: the address that reaches the bucket, such as `https://<account>.r2.cloudflarestorage.com/wiki`, and a key that reads and writes it. `FILES_REGION` is the region, `auto` when absent. [Keep the files in a bucket](docs/online.md#keep-the-files-in-a-bucket) | Images and files are in the database |
 | `WIKI_MIRROR` | A folder of its own, where each published change becomes a commit of git with its author and its day. `WIKI_MIRROR_PUSH=1` also pushes to the remote `origin` you give that folder. Git runs without the secrets of the wiki (`DATABASE_URL`, `SMTP_URL`, `FILES_SECRET`, `OIDC_CLIENT_SECRET`, `EMBEDDINGS_KEY`) | No mirror |
 | `EMBEDDINGS_URL`, `EMBEDDINGS_MODEL` | Search by meaning, with a model behind the address of OpenAI's format, such as `http://localhost:11434/v1` and `bge-m3` in Ollama. `EMBEDDINGS_KEY` goes as the key. **The text of every document goes to that address** | Search by words, and no text leaves the wiki |
@@ -52,7 +52,8 @@ Each prints the address to sign in. Open it once; the browser remembers. To get 
 | `POPULAR_HIGHLIGHTS` | How many people must highlight the same words for everyone to see them underlined. Never fewer than 2 | 3 |
 | `WIKI_URL` | The address of the wiki as a browser opens it. The identity provider sends people back to it, and a public wiki writes it in the canonical address of each page, in the sitemap and in the feed | `http://` with `HOST` and `PORT` |
 | `HOST`, `PORT` | Where it listens | `127.0.0.1`, `4780` |
-| `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, and the name of the first person | `data`, `owner` |
+| `WIKI_DATA`, `WIKI_OWNER` | The folder of the data, where the built stories are kept, and the name of the first person | `data` in the folder where the server is started, and `owner` |
+| `WIKI_WEB` | The folder of the built screens, for a server that is not started at the root of the repository | `apps/web/dist` in the folder where the server is started |
 
 To open it to other machines, [put it online](docs/online.md). Without HTTPS the passwords and the tokens would travel in the open.
 
@@ -75,9 +76,9 @@ claude --plugin-dir agent-kit
 
 ## Work on it
 
-`pnpm check` runs the types, the tests and the build, and then the checks of the Rust crates. [The architecture](docs/architecture.md) says where things are, [how the wiki looks](docs/design.md) gives the rules of the screens, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
+`pnpm check` runs the types, the tests and the build of the screens, and then the checks of the server: `cargo fmt`, `cargo clippy`, `cargo test` and `cargo deny`. Besides what a start needs, it needs [`cargo-deny`](https://github.com/EmbarkStudios/cargo-deny), and Docker, where it starts a PostgreSQL for the tests, or a PostgreSQL of your own in `TEST_DATABASE_URL`. `tools/linux/check.sh` runs the same checks on Linux, in a container.
 
-The server is being written again in Rust, in `crates/`. The Node server in `apps/server` still runs the wiki, and everything above describes it. For the Rust checks, `pnpm check` needs Rust 1.100, which `rustup` installs from `rust-toolchain.toml`, [`cargo-deny`](https://github.com/EmbarkStudios/cargo-deny), and Docker, where it starts a PostgreSQL for the tests, or a PostgreSQL of your own in `TEST_DATABASE_URL`. [The server in Rust](docs/server-in-rust.md) says what is built and how the rest is ported. `pnpm example:rust` and `pnpm start:rust` start the Rust server on your machine, with a PostgreSQL that they start in Docker, and `tools/linux/check.sh` runs the checks on Linux in a container.
+The screens are in `apps/web`, in TypeScript, and the server is in `crates/`, in Rust. `cargo run -p lonely-wiki-server` starts the server alone, on the database of `DATABASE_URL`, and `pnpm web` starts the screens with their changes shown as they are saved. [The architecture](docs/architecture.md) says where things are, [the server](docs/server-in-rust.md) says how the server is built, run and tested and what it costs, [how the wiki looks](docs/design.md) gives the rules of the screens, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
 
 ## License
 

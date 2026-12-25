@@ -4,9 +4,10 @@
 flowchart LR
   person([Person]) --> web[apps/web<br/>React]
   agent([Agent]) -->|MCP, /mcp| server
-  web -->|/api| server[apps/server<br/>Hono]
-  server --> core[packages/core<br/>links, words, problems]
-  server --> db[(PostgreSQL<br/>or PGlite)]
+  web -->|/api| server[crates/server<br/>one program in Rust]
+  server --> core[crates/core<br/>links, words, problems]
+  web --> webcore[packages/core<br/>the same rules, in the browser]
+  server --> db[(PostgreSQL)]
   server -->|build --html| lcl[lonely-chart<br/>command line]
   web -.->|isolated frame| story[A story, one HTML page]
   web -.->|frame, messages| drawio[draw.io, optional]
@@ -14,37 +15,37 @@ flowchart LR
 
 | Folder | What it holds |
 |---|---|
-| `packages/core` | What a document says, by kind: its title, words, links, tags and problems. It also checks paths and finds what a link names. It reads no file and no database |
-| `crates/core`, `crates/server` | The server in Rust, which is being written to take the place of `apps/server`. Its foundation and the documents are built ([the server in Rust](#the-server-is-being-written-again-in-rust)) |
-| `apps/server/src/wiki.ts` | The one place that writes documents. The API and the agents both go through it |
-| `apps/server/src/app.ts`, `mcp.ts` | The two doors: JSON for the screens, tools for agents |
+| `crates/core` | What a document says, by kind: its title, words, links, tags and problems. It also checks paths and finds what a link names. It reads no file, no database and no network |
+| `packages/core` | The same rules in TypeScript, for the screens. The cases of `fixtures/core/` are read by the tests of both, so the two cannot come apart without a test failing |
+| `crates/server` | The server: one program, `lonely-wiki`, that touches the database, the network and the disk ([the server](server-in-rust.md)). The rows below are files of `crates/server/src` |
+| `wiki/` | The one place that writes documents. The API and the agents both go through it |
+| `app.rs`, `shell.rs`, `mcp.rs` | The doors: what stands in front of every address, the addresses that the screens ask first, and the tools for agents |
 | `agent-kit` | The plugin that an agent installs: the address of the tools, and four skills that say how to use them. It holds no code and no token, and a test compares it with the tools the server offers ([the kit](agents.md#the-kit)) |
-| `apps/server/src/principals.ts`, `passwords.ts` | Who has access and how each one proves it: tokens, passwords, sessions and the brake on guessing ([who someone is](#who-someone-is)) |
-| `apps/server/src/second-factor.ts` | The codes of an authenticator app, the address that gives it the key, and the recovery codes ([the second factor](#the-second-factor)) |
-| `packages/core/src/passages.ts`, `apps/server/src/highlights.ts`, `mentions.ts` | A passage of a page and where it is found, the highlights of each person and what many people highlighted, and the people that a comment names ([a passage of a page](#a-passage-of-a-page)) |
-| `apps/server/src/together.ts` | The sessions in which several people write one text, and the save of that text ([several people in one text](#several-people-in-one-text)) |
-| `apps/server/src/reads.ts` | How many times each document was opened on each day ([what is counted](#what-is-counted)) |
-| `apps/server/src/notices.ts`, `mail.ts` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
-| `apps/server/src/public.ts` | What a public wiki sends to a reader without scripts: the page inside the shell of the screens, `robots.txt`, the sitemap and the feed ([what a reader without scripts gets](#what-a-reader-without-scripts-gets)) |
-| `apps/server/src/webhooks.ts` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
-| `apps/server/src/settings.ts`, `favorites.ts` | The name, the logo and the menu that the owner gives the wiki, and the documents that each person marked ([the wiki of its people](#the-wiki-of-its-people)) |
-| `apps/server/src/stories.ts` | Runs lonely-chart and caches the pages by their content |
+| `principals/`, `passwords.rs` | Who has access and how each one proves it: tokens, passwords, sessions and the brake on guessing ([who someone is](#who-someone-is)) |
+| `second_factor.rs` | The codes of an authenticator app, the address that gives it the key, and the recovery codes ([the second factor](#the-second-factor)) |
+| `crates/core/src/passages.rs`, `highlights.rs`, `mentions.rs` | A passage of a page and where it is found, the highlights of each person and what many people highlighted, and the people that a comment names ([a passage of a page](#a-passage-of-a-page)) |
+| `together/` | The sessions in which several people write one text, and the save of that text ([several people in one text](#several-people-in-one-text)) |
+| `reads.rs` | How many times each document was opened on each day ([what is counted](#what-is-counted)) |
+| `notices.rs`, `mail.rs` | Who follows what and what each person is told, and the email that carries it ([who is told](#who-is-told)) |
+| `public.rs` | What a public wiki sends to a reader without scripts: the page inside the shell of the screens, `robots.txt`, the sitemap and the feed ([what a reader without scripts gets](#what-a-reader-without-scripts-gets)) |
+| `webhooks.rs` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
+| `settings.rs`, `favorites.rs` | The name, the logo and the menu that the owner gives the wiki, and the documents that each person marked ([the wiki of its people](#the-wiki-of-its-people)) |
+| `stories.rs` | Runs lonely-chart and caches the pages by their content |
+| `markdown/`, `engine/`, `mermaid.rs` | The text of a page as HTML, and the interpreter of JavaScript that colors code, draws formulas and checks a Mermaid diagram ([the text of a page](#the-text-of-a-page)) |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
 | `apps/web/src/visual` | The visual editor of a page: what it finds in the text, what it draws over it, and the commands of the toolbar ([the visual editor](#the-visual-editor-of-a-page)) |
-| `packages/core/src/suggest.ts`, `apps/server/src/related.ts`, `sources.ts`, `apps/web/src/suggestions.tsx`, `cite.ts` | What the wiki suggests beside the text of a page: the rules that read the text, the documents close to a paragraph, the papers asked of Crossref, the panel, and the form of a citation ([what the wiki suggests](#what-the-wiki-suggests-while-a-page-is-written)) |
+| `packages/core/src/suggest.ts`, `crates/server/src/related.rs`, `sources.rs`, `apps/web/src/suggestions.tsx`, `cite.ts` | What the wiki suggests beside the text of a page: the rules that read the text, the documents close to a paragraph, the papers asked of Crossref, the panel, and the form of a citation ([what the wiki suggests](#what-the-wiki-suggests-while-a-page-is-written)) |
 | `apps/web/src/words.ts`, `words.pt.ts` | The two languages of the screens: the English sentence is the key, and the Portuguese is its entry ([the rules](design.md#two-languages)) |
 
-## The server is being written again in Rust
+## One server, and the rules twice
 
-The server that this page describes is the Node one, in `apps/server`, and it is the one that runs the wiki. A server in Rust is being written to take its place, for speed and for less memory ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). It is in two crates: `crates/core`, the rules of `packages/core` in Rust, and `crates/server`, everything that touches the database, the network and the disk.
+The server is one program in Rust, in two crates ([decision 12](decisions/0012-the-server-is-written-in-rust.md)): `crates/core`, the rules that read a document, and `crates/server`, everything that touches the database, the network and the disk. It keeps the documents in PostgreSQL and nowhere else. Node builds the screens and is not in the program or in its image. [The server](server-in-rust.md) says how it is built, run and tested, what it keeps in memory, what it costs, and how it took the place of the server in Node that the wiki had until 2026-12-25.
 
-Today the Rust server has its foundation: the rules that read a document, the database with the same migrations, the people and their rights with the second factor, groups and the rules of folders, and what stands in front of every address. It has the modules that speak to other servers, the notices and the email. It has the documents: `wiki`, the one place that writes them, and `view`, the wiki as one person may see it, with the addresses of the changes, the history, the versions, the search, the graph, the stories and the export. It draws a page as HTML and checks a Mermaid diagram before it is saved, with the answers of the Node server ([the text of a page](#the-text-of-a-page)). It has the comments, the highlights, the favorites, the count of readings, the settings, the public pages, the mirror in git, and the sessions in which several people write one text, with `yrs` in the place of `yjs`. The tools for agents and the addresses that the screens ask first are in the Node server only. [The server in Rust](server-in-rust.md) says what is built, how the rest is ported, and in which order.
+The rules that the browser also needs, such as reading the links of a page while it is written, exist twice: in `crates/core` for the server and in `packages/core` for the screens. Three things keep the wiki true to itself:
 
-While both servers exist, three things keep them the same:
-
-*   The cases of `fixtures/core/` are read by the tests of `packages/core` and of `crates/core`, and the cases of `fixtures/server/` by the tests of both servers. The guides of the Rust server are written from `guides.ts` by `node tools/guides.mjs`. The pages of `fixtures/markdown/` and what highlight.js, KaTeX and Mermaid answer in `fixtures/engine/` are written by the Node server and asked of the Rust one in the same way.
-*   A migration is added to `apps/server/src/db.ts` and to `crates/server/src/migrations.rs`, the same statement in both, and a test fails when the two lists differ. A database that one server made opens with the other.
-*   `pnpm compare` sends the same requests to both servers and prints where the answers differ.
+*   The cases of `fixtures/core/` are read by the tests of `packages/core` and of `crates/core`. The test of `packages/core` writes them, with `UPDATE_FIXTURES=1`, so a rule that changes in one language fails a test of the other until it changes there too.
+*   A migration is added at the end of `crates/server/src/migrations.rs`, and a published one is never edited: `fixtures/server/migrations.json` holds every published version, and a test fails when the list says one of them differently.
+*   The other fixtures, `fixtures/server/`, `fixtures/markdown/` and `crates/server/tests/node/`, hold what the Node server answered on its last day, and the tests of the server still expect it. `fixtures/engine/` holds what the three JavaScript libraries answer in Node, and `node tools/fixtures/engine.mjs` writes it again when a library changes.
 
 ## How a save works
 
@@ -65,7 +66,7 @@ A person or an agent has an access, with a role. An agent proves who it is with 
 
 ## The second factor
 
-Someone who signs in with a password can add the code of an authenticator app ([decision 8](decisions/0008-the-second-factor-is-the-code-of-an-app.md)). The functions are in `second-factor.ts`, with no library: `node:crypto` makes the codes. What the database keeps is written by `principals.ts`.
+Someone who signs in with a password can add the code of an authenticator app ([decision 8](decisions/0008-the-second-factor-is-the-code-of-an-app.md)). The functions are in `second_factor.rs`: the crates `hmac` and `sha1` make the codes, as RFC 6238 computes them. What the database keeps is written by `principals/mod.rs`.
 
 ```mermaid
 sequenceDiagram
@@ -82,12 +83,12 @@ sequenceDiagram
 *   **A clock that drifts.** The wiki accepts the code of its own step, of the one before and of the one after.
 *   **A code passes once.** The step of the last code that passed is kept, and the statement that writes it only writes a later step. Two requests with the same code at the same moment make one session.
 *   **Wrong codes are slowed as wrong passwords are:** ten for one person, then the next tries wait for the quarter of an hour to end, with the same `Brake`. The count is by person and not by ticket, so a new ticket does not start it again, and it is the same count wherever a code is typed. With three codes accepted at a time, ten tries find one of them with a chance of about 1 in 33,000.
-*   **The ticket** is what the browser holds between the password and the code. It lasts five minutes and is spent by the right code. The database keeps its fingerprint in a table of its own, `tickets`, that only the step of the code reads, so it is not a session: `byToken` does not know it. Its cookie cannot be read by a script and goes only to `/api/session` and the address under it.
+*   **The ticket** is what the browser holds between the password and the code. It lasts five minutes and is spent by the right code. The database keeps its fingerprint in a table of its own, `tickets`, that only the step of the code reads, so it is not a session: `by_token` does not know it. Its cookie cannot be read by a script and goes only to `/api/session` and the address under it.
 *   **The address for a forgotten password** gives a ticket too when the person has a second factor. Until the code is right the password and the sessions stay as they were, so someone who only reads the email of the person changes nothing.
-*   **What turns it off without a code:** **Reset the password** by the owner in **Access** (`renew`), and `--sign-in` and `--new-owner-address` for the owner (`ownerToken`). The owner vouches for the person, and whoever runs the server is the owner. Signing in with an identity provider asks no code, since the provider has its own, and an agent proves who it is with a token.
+*   **What turns it off without a code:** **Reset the password** by the owner in **Access** (`renew`), and `--sign-in` and `--new-owner-address` for the owner (`owner_token`). The owner vouches for the person, and whoever runs the server is the owner. Signing in with an identity provider asks no code, since the provider has its own, and an agent proves who it is with a token.
 *   **Recovery codes** are ten, of 60 random bits each. The database keeps their SHA-256, and deletes one when it is used.
 *   **The key of the app is kept as it is,** in `second_factors.secret`. The server needs it to compute the code that it compares, so it cannot be a fingerprint. Whoever reads the database of the wiki, or a copy of it, reads the key and can make the codes. A key that no code confirmed yet is in the same table, is not a factor, and waits an hour for its code.
-*   **The QR code** is made by the server from the address `otpauth://totp/…` and answered as rows of dark and light modules (`uqr` 0.1.3, MIT, which brings no other package). The screens draw it as an SVG of the page (`qr.ts`), so the key goes to no other server.
+*   **The QR code** is made by the server from the address `otpauth://totp/…` and answered as rows of dark and light modules (the crate `qrcode` 0.15, MIT or Apache-2.0, without its default features, so no image crate enters). The screens draw it as an SVG of the page (`qr.ts`), so the key goes to no other server.
 
 | Address | Who | What it does |
 |---|---|---|
@@ -104,9 +105,9 @@ sequenceDiagram
 
 The wiki is private until the owner opens it in **Access**. Then anyone who has the address reads it without signing in.
 
-A visitor is the principal `VISITOR` of `principals.ts`. It is not in the database, so it can write nothing. Two rules hold it:
+A visitor is the principal that `Principal::visitor()` gives. It is not in the database, so it can write nothing. Two rules hold it:
 
-*   `FOR_VISITORS` in `app.ts` lists the addresses that answer a visitor, all of them readings. Anything else asks to sign in, so an address added later is closed to visitors until someone adds it there.
+*   `for_visitors` in `auth.rs` lists the addresses that answer a visitor, all of them readings. Anything else asks to sign in, so an address added later is closed to visitors until someone adds it there.
 *   Its `View` hides every closed folder, what was deleted, and every version but the current one. Text that was removed from a page is not public.
 
 A visitor writes one thing: that a document was opened (`POST /api/read`), which adds one to a count and says nothing about who opened it.
@@ -133,13 +134,13 @@ flowchart LR
 A rule (`closed_folders`, with `folder_readers` and `folder_groups`) is about a folder, kept as text, or about one document, kept by its number, so the rule goes with the document when it moves. A path has one rule. A rule has a mode:
 
 *   **`read`** closes: only the named read there. `principals.hidden` gives a request the folders and the pages that its user does not read, and `View` takes them out of every answer.
-*   **`write`** protects: everyone reads, and only the named change. `Principal.protected`, read with the session, lists what the user does not change. `mayPublish` answers no for a path under one of them, whatever the role, so the change is a proposal, and `Wiki.apply` refuses whoever publishes or approves a change with such a path, where the document is now too. A rule limits and never gives: someone it names still needs the role.
+*   **`write`** protects: everyone reads, and only the named change. `Principal::protected`, read with the session, lists what the user does not change. `may_publish` answers no for a path under one of them, whatever the role, so the change is a proposal, and `Wiki::apply` refuses whoever publishes or approves a change with such a path, where the document is now too. A rule limits and never gives: someone it names still needs the role.
 
 Someone is named by a rule when it names them or a group (`groups`, `group_members`) that they are in. The owner is in no list and passes every rule. A group that is removed leaves its rules without it, so nothing opens.
 
 A rule for a document compares the whole path, and one for a folder compares the start (`covers`). The questions that filter in the database (the search, the upkeep) compare the start for both, so with a page `a.md` closed, a document named `a.md.md` is left out of those lists for the same readers. That hides more, never less.
 
-Every address of the API and every tool for agents reads through `View` (`view.ts`), made for the user of the request, and never through `Wiki`. `test/view.test.ts` asks each address as someone to whom a folder is closed. The rules:
+Every address of the API and every tool for agents reads through `View` (`view.rs`), made for the user of the request, and never through `Wiki`. `crates/server/tests/view.rs` asks each address as someone to whom a folder is closed. The rules:
 
 *   What is hidden is answered as what does not exist: 404, a link to nothing, a graph without the node.
 *   A version is hidden when the document is in a closed folder now, or was when the version was written.
@@ -148,7 +149,7 @@ Every address of the API and every tool for agents reads through `View` (`view.t
 *   An edit inside a closed folder is refused with that reason. The name of the folder is not a secret; its content is.
 *   Whoever follows a closed folder or page is told of a change there only while a rule names them, by themselves or by a group, and a webhook is told nothing of it.
 
-`test/groups.test.ts` asks the addresses as five people for the groups, the rule of one page and the folders that only some change.
+`crates/server/tests/groups.rs` asks the addresses as five people for the groups, the rule of one page and the folders that only some change.
 
 The mirror in git, the database and the model of the search by meaning hold the whole wiki. Whoever reads the disk of the installation reads all of it.
 
@@ -158,7 +159,7 @@ The owner gives the wiki a name, a logo and a menu, each person marks favorites,
 
 ```mermaid
 flowchart LR
-  owner([Owner]) -->|POST /api/settings| settings[settings.ts<br/>checks every value again]
+  owner([Owner]) -->|POST /api/settings| settings[settings.rs<br/>checks every value again]
   settings --> table[(settings<br/>name, logo, menu)]
   table -->|GET /api/me<br/>wiki: name, logo, menu| shell[The shell, once]
   table -->|GET /api/sign-in<br/>name, logo| signin[The sign-in page]
@@ -168,7 +169,7 @@ flowchart LR
 ```
 
 *   **Where it is kept.** The name, the logo and the menu are three rows of the table `settings`, which already held whether the wiki is public. The logo is the number of a document. The menu is JSON: each link has a label and either the number of a document or an outside address. A number and not a path, so a link and the logo follow a document that moves.
-*   **The server checks every value again** (`Settings.save`), whatever the screen sent: the name has at most 60 characters; the logo is a live document of the kind image that no closed folder holds; the menu has at most 12 links, each with a label of 1 to 40 characters; a link names a document that exists, or an address that starts with `https://`, parses, and carries no user and no password. A value with any other scheme, such as `http:` or `javascript:`, is refused. Everything is kept or nothing is.
+*   **The server checks every value again** (`Settings::save`), whatever the screen sent: the name has at most 60 characters; the logo is a live document of the kind image that no closed folder holds; the menu has at most 12 links, each with a label of 1 to 40 characters; a link names a document that exists, or an address that starts with `https://`, parses, and carries no user and no password. A value with any other scheme, such as `http:` or `javascript:`, is refused. Everything is kept or nothing is.
 *   **The shell asks once.** `GET /api/me` carries `wiki`, with the name, the address of the logo and the menu as this reader may see it. A link to a document is left out when the reader's `View` does not see the document, or when it was deleted, so a closed folder is closed in the menu too. A visitor of a public wiki gets the same answer through its own view.
 *   **The name and the logo are public by nature,** since the sign-in page shows them before a session exists. Nothing else of the wiki is. `GET /api/sign-in` gives the name and the address of the logo, never the menu.
 *   **`GET /logo` gives one image and takes no name of a document,** so it cannot be asked for another. It reads the image through the `View` of a visitor, which is the rule of what may be public: no closed folder, whoever is named as its reader, no deleted document, and only the current version. It answers 404 otherwise, and the screens show the mark. The type comes from the extension, with `X-Content-Type-Options: nosniff` and a security policy that runs nothing. The version is in the address the screens use, `/logo?v=16`, and the answer carries an `ETag`, so a browser asks again and gets the new image when it changes:
@@ -191,7 +192,7 @@ flowchart LR
 *   **A template needs nothing of the server.** It is a document whose path starts with `templates/`, and the screens find it in the list of documents, which the `View` of the reader already filtered. **New document** opens the editor with `?from=templates/Decision.md`; the editor reads the template as any document, replaces `{{title}}`, `{{date}}` and `{{author}}` (`apps/web/src/templates.ts`), and the new document is saved by the same save as every other. The address is honored only for a template of the same kind as the new document. `Wiki.upkeep` leaves the folder out of the documents that nothing links to.
 ## What a reader without scripts gets
 
-The screens are drawn by a script. A search engine, the preview of a link in a chat and a browser without JavaScript run none, and would read an empty page. So for `/` and `/w/<path>` the server (`public.ts`) writes the document into the shell of the screens before it sends it.
+The screens are drawn by a script. A search engine, the preview of a link in a chat and a browser without JavaScript run none, and would read an empty page. So for `/` and `/w/<path>` the server (`public.rs`) writes the document into the shell of the screens before it sends it.
 
 ```mermaid
 flowchart TD
@@ -209,9 +210,9 @@ The rules, each with its reason:
 
 *   **The answer is what a visitor reads, whoever asks.** The server does not look at the cookie here. An answer that changed with the person could stay in a cache, or in the preview that a chat makes of a link, and show a closed page to someone else. A person who is signed in gets the screens a moment later, with everything they may see.
 *   **What a visitor does not read is the plain shell,** the same bytes as before, with `X-Robots-Tag: noindex`: a private wiki, a closed folder, a deleted or missing document, a proposal, and every screen that is not a document. The status stays 200, since the screens then show the sign-in or "Nothing is published here". The header keeps a search engine from listing an empty page.
-*   **The page says whose wiki it is.** The name that the owner gave the wiki is in the title of the tab, in `og:site_name`, beside the logo at the top, and in the title of the feed. `public.ts` gets both from `Settings.brand`, read as a visitor reads, so a logo in a closed folder is the mark again. Without a name the wiki is "lonely-wiki".
-*   **The text is drawn by `renderPage`,** the function that draws it for the screens, so HTML in a page is text here too. The server adds no script and the security policy does not change: `test/public.test.ts` counts the `<script` of the answer and compares the policy.
-*   **A figure that needs a script is a link.** An embedded diagram or story is a line with its title, which leads to its document, and its kind. A block of code named `mermaid` is its source. A diagram of another kind [written in the text of the page](#a-diagram-in-the-text-of-a-page) is one quiet line that names its kind, and not its JSON or XML, in the Rust server. An image is an `<img>` that loads, and a file is its name with a link to download it. The screens draw the real figure when they start.
+*   **The page says whose wiki it is.** The name that the owner gave the wiki is in the title of the tab, in `og:site_name`, beside the logo at the top, and in the title of the feed. `public.rs` gets both from `Settings::brand`, read as a visitor reads, so a logo in a closed folder is the mark again. Without a name the wiki is "lonely-wiki".
+*   **The text is drawn by `render_page`,** the function that draws it for the screens, so HTML in a page is text here too. The server adds no script and the security policy does not change: `crates/server/tests/public.rs` counts the `<script` of the answer and compares the policy.
+*   **A figure that needs a script is a link.** An embedded diagram or story is a line with its title, which leads to its document, and its kind. A block of code named `mermaid` is its source. A diagram of another kind [written in the text of the page](#a-diagram-in-the-text-of-a-page) is one quiet line that names its kind, and not its JSON or XML. An image is an `<img>` that loads, and a file is its name with a link to download it. The screens draw the real figure when they start.
 *   **A document that is not a page** has its title and the words that the search knows about it: the labels of a diagram, the text of a CSV. An image has its picture, which is also the `og:image` of the page.
 *   **The home page has one address.** `/` and `/w/Home.md` send the same text, and both name `/` as the canonical one, so a search engine does not list it twice.
 *   **The few words around the text** (the kind, "Created by", "Last edited by") follow the `Accept-Language` of the request, Portuguese or English, and the answer says `Vary: Accept-Language`. They are the sentences of the screens, and a test holds each one equal to its entry in `words.pt.ts`.
@@ -312,13 +313,13 @@ $ curl -s http://127.0.0.1:4802/feed.xml | head -17
   <entry>
 ```
 
-The feed names each document by its title and its path of now, never by an old one: a title that was changed is text that was removed, which a visitor does not read. A deleted document is not in it. Every address is absolute and starts with `WIKI_URL`, since a reader of feeds and a search engine keep it apart from the page where they found it. The titles, the names and the messages are escaped where they are written, without the characters that XML refuses, and `test/public.test.ts` parses the sitemap and the feed with `fast-xml-parser` to prove it.
+The feed names each document by its title and its path of now, never by an old one: a title that was changed is text that was removed, which a visitor does not read. A deleted document is not in it. Every address is absolute and starts with `WIKI_URL`, since a reader of feeds and a search engine keep it apart from the page where they found it. The titles, the names and the messages are escaped where they are written, without the characters that XML refuses, and `crates/server/tests/public.rs` reads the sitemap and the feed with a small reader of XML that refuses what is not well formed, to prove it.
 
 ## Comments
 
 A comment belongs to a document, not to one of its versions, and follows it when it moves. The first one opens a conversation; an answer to a resolved one opens it again. Whoever reads a document as a person may comment on it, and an agent needs the role proposer. Its author or an editor resolves it. The text is Markdown drawn by the same code as a page, so raw HTML stays text. Comments do not go in the export or in the mirror.
 
-A conversation can be about [a passage of a page](#a-passage-of-a-page): its first comment keeps the words. A comment that names a person with `@` and their name tells that person (`mentions.ts`). A name has spaces, so a mention is the longest name of a person that fits after the `@`, whatever its case, and `mail@example.com` names nobody.
+A conversation can be about [a passage of a page](#a-passage-of-a-page): its first comment keeps the words. A comment that names a person with `@` and their name tells that person (`mentions.rs`). A name has spaces, so a mention is the longest name of a person that fits after the `@`, whatever its case, and `mail@example.com` names nobody.
 
 ## A passage of a page
 
@@ -327,7 +328,7 @@ A highlight, and a conversation about some words, point at a passage. The passag
 ```mermaid
 flowchart LR
   page[The page, in Markdown] -->|renderPage| html[HTML]
-  html -->|textOf, on the server| text1[Text, each run of white space one space]
+  html -->|text_of, on the server| text1[Text, each run of white space one space]
   html -->|readText, in the browser| text2[The same text, with the place of each character]
   text2 -->|a selection| passage[quote, prefix, suffix]
   passage -->|locate| text1
@@ -335,24 +336,24 @@ flowchart LR
   many -->|locate| text2
 ```
 
-*   **One text on both sides.** The server takes the marks out of the HTML it drew (`textOf`), and the browser reads the text nodes of the page it shows (`readText`). What the screens add afterwards, a diagram in its place, is in neither. So words chosen in the browser are found on the server, which refuses a passage that is not in the page.
+*   **One text on both sides.** The server takes the marks out of the HTML it drew (`text_of`), and the browser reads the text nodes of the page it shows (`readText`). What the screens add afterwards, a diagram in its place, is in neither. So words chosen in the browser are found on the server, which refuses a passage that is not in the page.
 *   **Found again by its words.** `locate` looks for the quote, and when it is there more than once takes the place whose surroundings fit best. A passage whose words were edited is not found: the highlight stays with its owner and says so, and the conversation says that its words left the page.
-*   **A highlight is for one person** (`highlights.ts`). The routes give a person only their own, with their notes. Two highlights of one person that overlap become one, with both notes.
+*   **A highlight is for one person** (`highlights.rs`). The routes give a person only their own, with their notes. Two highlights of one person that overlap become one, with both notes.
 *   **What many highlighted is computed on the server.** It places every highlight of the page in the text, counts the different people over each stretch, and gives the stretches that at least three people marked (`POPULAR_HIGHLIGHTS`), with how many. The browser never receives the highlight of another person. With a threshold of one, each highlight would be shown to all, so the least is two.
 *   A person without access any more is not counted. A visitor and an agent highlight nothing, and a visitor is not told what people highlighted.
 *   The marks are put into the page that is on the screen, around its text nodes, and taken out before they are put again. The page is not drawn again for them, which would restart every diagram in it.
 
 ## Who is told
 
-A person follows a document, a folder or the whole wiki (`notices.ts`). After a change is published, proposed or refused, and after a comment, the wiki writes a notice for each person it concerns:
+A person follows a document, a folder or the whole wiki (`notices.rs`). After a change is published, proposed or refused, and after a comment, the wiki writes a notice for each person it concerns:
 
 ```mermaid
 flowchart LR
-  wiki[wiki.ts<br/>a change is saved] -->|onChange| notices[notices.ts]
-  comments[comments.ts<br/>a comment is saved] -->|onAdded| notices
+  wiki[wiki<br/>a change is saved] -->|events::changed| notices[notices.rs]
+  comments[comments.rs<br/>a comment is saved] -->|events::commented| notices
   notices -->|one row a person| table[(notices)]
   table --> screen[Notices, in the wiki]
-  table --> mail[mail.ts<br/>one message with what gathered]
+  table --> mail[mail.rs<br/>one message with what gathered]
   mail -->|SMTP| server([the server of email of the installation])
 ```
 
@@ -366,12 +367,12 @@ flowchart LR
 *   Never the person who did it, never an agent, and never someone about a folder they do not read. The list is filtered again when it is read, since a folder can be closed afterwards.
 *   Whoever creates a document follows it. A change that creates more than 20 documents, such as an import, makes nobody follow them.
 *   The notice is written after the change is saved. If writing it fails, the change stays saved and the error goes to the log.
-*   **Email** (`mail.ts`) is off until the installation names a server. A notice waits five minutes for others, so ten saves are one message, in the language of the screens of the person. What the person read in the wiki meanwhile is not sent. A message that fails is tried again at the next turn, and **Upkeep** says why it failed. The same module sends the address of a new person and the address for someone who forgot the password, which works once and for half an hour.
+*   **Email** (`mail.rs`) is off until the installation names a server. A notice waits five minutes for others, so ten saves are one message, in the language of the screens of the person. What the person read in the wiki meanwhile is not sent. A message that fails is tried again at the next turn, and **Upkeep** says why it failed. The same module sends the address of a new person and the address for someone who forgot the password, which works once and for half an hour.
 *   The password of the server of email is in `SMTP_URL`, in the environment, and is never written to the log or to the database.
 
 ## What is counted
 
-The screen of a document tells the server that it was opened (`POST /api/read`), and `reads.ts` adds one to the number of that document for that day. The table `reads` has a document, a day and a number, and nothing else.
+The screen of a document tells the server that it was opened (`POST /api/read`), and `reads.rs` adds one to the number of that document for that day. The table `reads` has a document, a day and a number, and nothing else.
 
 *   **Never who.** No row says which person opened which document, so nobody, the owner included, can ask the wiki what a colleague read. To count a person once in half an hour, the server remembers in memory, and never writes, when each person opened each document last. A restart forgets it, and the next opening counts again.
 *   **A person counts once in half an hour, a visitor every time, an agent never.** One visitor is not told from another, so a visitor who loads a page ten times counts ten times.
@@ -379,18 +380,18 @@ The screen of a document tells the server that it was opened (`POST /api/read`),
 *   A number older than 400 days is deleted. The margin of a document and the upkeep read the last 30 and 90 days.
 *   A visitor is not told the numbers.
 
-The day by which a page is read again is the key `review` of its front matter (`packages/core/src/review.ts`). `wiki.ts` keeps it in `documents.review_on` when it saves the page, and refuses a value that is not a day of the calendar, so a typing mistake does not become a review that never comes. `upkeep` lists the pages whose day passed or comes within two weeks, and what nobody changed in a year and that no day covers. Both lists leave out the folders that the reader does not read. A document in `templates/` is in neither the list of what nobody changed nor the list of what nobody opened: a template is copied, not read.
+The day by which a page is read again is the key `review` of its front matter (`crates/core/src/review.rs`, and `packages/core/src/review.ts` for the screens). `wiki` keeps it in `documents.review_on` when it saves the page, and refuses a value that is not a day of the calendar, so a typing mistake does not become a review that never comes. `upkeep` lists the pages whose day passed or comes within two weeks, and what nobody changed in a year and that no day covers. Both lists leave out the folders that the reader does not read. A document in `templates/` is in neither the list of what nobody changed nor the list of what nobody opened: a template is copied, not read.
 
 ## Several people in one text
 
-Whoever opens the editor of a page, a Mermaid diagram or a story that exists enters the session of that document (`together.ts`). The text of a session is a Yjs document that the server and every browser in it hold, and that the connections keep the same ([decision record 10](decisions/0010-people-write-one-text-through-yjs.md)).
+Whoever opens the editor of a page, a Mermaid diagram or a story that exists enters the session of that document (`crates/server/src/together/`). The text of a session is a Yjs document that the server and every browser in it hold, and that the connections keep the same ([decision record 10](decisions/0010-people-write-one-text-through-yjs.md)).
 
 ```mermaid
 sequenceDiagram
   participant Eva as Eva's editor
-  participant Wiki as together.ts
+  participant Wiki as together
   participant Bia as Bia's editor
-  participant Db as The wiki (wiki.ts)
+  participant Db as The wiki (wiki)
   Eva->>Wiki: WebSocket /api/together?path=…
   Wiki->>Db: read the document as Eva reads it
   Wiki-->>Eva: hello (the base revision), then the text
@@ -407,44 +408,44 @@ sequenceDiagram
 *   **A connection is checked as a request is, once more.** It is not a request of the API, so `admit` applies the rules itself: the session of a person (an agent proposes a change and enters no session), a role that writes, a document that this person reads through `View`, and an `Origin` that is the wiki itself, since a browser sends the cookie on a WebSocket from any site. Every minute the wiki asks again whether each person may still write the document, and closes the connection of whoever may not, so a folder closed meanwhile is closed here too.
 *   **A cursor carries the name of who signed in.** Each browser says where its cursor is and under which name. The server reads that name and closes a connection that gives another, or that speaks for the cursor of someone else.
 *   **A session is in memory.** It starts from the current revision when the first person arrives. It ends when the last one closes the editor or its tab, or a minute after the last connection dropped. Nothing of it is in the database. A session takes 20 connections, and one more writes alone.
-*   **Saving is a change of the wiki** (`POST /api/together/save`). The browser says which words it has (the state vector of its copy), the server waits for them, at most three seconds, and submits the text that it holds as a change by that person through `View.submit`, with the base of the session. So the rules of a change all hold: closed folders, folders that only some change, the role, the compiler of a story. After a publication the base of the session is the new revision, and everyone in it is told.
-*   **A version from outside is joined by `merge.ts`, as for a person alone.** When the wiki joins the two, the published text is not the text of the session. The server then writes the difference into the text of the session as an edit over the text that it saved, so the join lands in the right place whatever was written during the save.
+*   **Saving is a change of the wiki** (`POST /api/together/save`). The browser says which words it has (the state vector of its copy), the server waits for them, at most three seconds, and submits the text that it holds as a change by that person through `View::submit`, with the base of the session. So the rules of a change all hold: closed folders, folders that only some change, the role, the compiler of a story. After a publication the base of the session is the new revision, and everyone in it is told.
+*   **A version from outside is joined by `merge.rs`, as for a person alone.** When the wiki joins the two, the published text is not the text of the session. The server then writes the difference into the text of the session as an edit over the text that it saved, so the join lands in the right place whatever was written during the save.
 *   **Coming back never writes the page twice.** The start of a session is a Yjs document made from the revision alone, the same bytes each time (`seeded`). A browser that lost its connection returns with its copy, which started from those bytes, and Yjs sees the same start. A browser whose copy started from another revision is told that the session ended. It keeps its text and saves alone, with the base it had, and the wiki joins the versions.
 *   **Without a session the editor works as before.** When the connection does not open in four seconds, the person writes alone and saves through `POST /api/changes`.
 
-`test/together.test.ts` opens real connections to a real server for each of these rules.
+`crates/server/tests/together.rs` opens real connections to a real server for each of these rules.
 
-**In the Rust server** the same sessions are `crates/server/src/together/`, with the document of `yrs` where `together.ts` has the one of `yjs`. A browser cannot tell the two apart: the frames that it receives are the same bytes. Four things are the module's own, because `yrs` does not do them as `yjs` does. It counts the places of a text in UTF-16, as a browser does. It keeps the cursors by the rules of `y-protocols` itself. It does not save while an update waits for another one that never came, since the text of `yrs` lacks those words. And it closes the one connection whose bytes make `yrs` panic, so the session and the server go on. A connection that the wiki told to leave is not read again, and a number that `lib0` reads as Infinity closes the connection, where it stops the Node server. `crates/server/tests/together.rs` holds the thirteen tests of `together.test.ts` and these rules. [The server in Rust](server-in-rust.md#writing-together) has what was measured.
+**The text of a session is a document of `yrs`,** the port of Yjs in Rust, and the browser holds its copy in `yjs`. The two understand each other, and four things are the module's own, because `yrs` does not do them as `yjs` does. It counts the places of a text in UTF-16, as a browser does. It keeps the cursors by the rules of `y-protocols` itself. It does not save while an update waits for another one that never came, since the text of `yrs` lacks those words. And it closes the one connection whose bytes make `yrs` panic, so the session and the server go on. A connection that the wiki told to leave is not read again, and a number that `lib0` reads as Infinity closes the connection. [The server](server-in-rust.md#writing-together) has what was measured.
 
 ## Two edits at the same time
 
-Every edit carries the revision its author read. When the document is at another one, `merge.ts` compares both versions with the one they started from, line by line:
+Every edit carries the revision its author read. When the document is at another one, `merge.rs` compares both versions with the one they started from, line by line:
 
 *   Changes in different places both stay. The joined text is examined as any other, so a story whose halves do not fit is still refused by the compiler.
 *   Changes of the same lines, or of lines side by side, are refused, unless they are identical. The editor shows what the other person changed and keeps the text being written.
-*   A drawing is never joined. It is one structure, and half of each version would be neither. A move goes with any content. In the Rust server the same holds for a drawing written in the text of a page: two edits of the page are joined, and the join is refused when it holds a drawing of Excalidraw, draw.io or BPMN that neither version has.
+*   A drawing is never joined. It is one structure, and half of each version would be neither. A move goes with any content. The same holds for a drawing written in the text of a page: two edits of the page are joined, and the join is refused when it holds a drawing of Excalidraw, draw.io or BPMN that neither version has.
 
 A joined edit says so in the change, for a person and for an agent.
 
 ## The text of a page
 
-A page is Markdown, and the server draws it as HTML (`markdown.ts`), so a page arrives drawn and every screen and every comment reads the same language.
+A page is Markdown, and the server draws it as HTML (`crates/server/src/markdown/`), so a page arrives drawn and every screen and every comment reads the same language.
 
 | What is written | What is drawn | By |
 |---|---|---|
 | ` ```ts ` and the code under it | The code colored by what each word is | highlight.js 11.13.0, BSD 3-Clause |
-| `$a^2$` in a line, `$$` around a block | A formula | KaTeX 0.19.1, MIT, found by `@vscode/markdown-it-katex` 1.1.2, MIT |
-| `text[^why]` and `[^why]: the note` | A number that leads to the note at the foot, and back | `markdown-it-footnote` 4.1.0, MIT |
+| `$a^2$` in a line, `$$` around a block | A formula | KaTeX 0.19.1, MIT, behind the two renderers of `@vscode/markdown-it-katex` 1.1.2, MIT |
+| `text[^why]` and `[^why]: the note` | A number that leads to the note at the foot, and back | The reader of Markdown of the server, by the rules of `markdown-it-footnote` 4.1.0 |
 | `- [ ] to do`, `- [x] done` | A list of tasks with boxes | A rule of the wiki |
 | ` ```mermaid ` | A diagram | Mermaid, in the browser |
-| ` ```excalidraw `, ` ```drawio `, ` ```bpmn `, ` ```lonely-chart ` | [A diagram of that kind](#a-diagram-in-the-text-of-a-page) | The viewer of the kind, in the browser. The Rust server only |
+| ` ```excalidraw `, ` ```drawio `, ` ```bpmn `, ` ```lonely-chart ` | [A diagram of that kind](#a-diagram-in-the-text-of-a-page) | The viewer of the kind, in the browser |
 
 *   **Code** is colored only when the block names a language that highlight.js knows. A block with no name or an unknown one stays plain: a guess would color text wrongly. The colors are four tokens of the wiki, light and dark.
 *   **A formula** is drawn by the server with the same KaTeX whose styles and fonts the screens load, and a test keeps the two versions equal: another version names its classes differently and the indexes fall out of place. `$5 and $10` is not a formula, since a formula does not close before a digit. A wrong formula is shown in the color of an error. KaTeX trusts no input, so a command that would write a link or HTML is refused.
 *   **A note** gets anchors of its own in each text, so a comment under a page does not answer to the numbers of the page.
 *   **A box of a task** cannot be changed on the page: a page changes by a new version.
 
-**In the Rust server** the same text gives the same HTML, byte for byte, by another road ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)). The Markdown is read and written in Rust, by a port of markdown-it and of the rules above (`crates/server/src/markdown/`). highlight.js and KaTeX are JavaScript and stay so: they run in an interpreter inside the server (`crates/server/src/engine/`), in the versions of the table, with no Node. Each has an interpreter of its own, loaded when a page first needs it, a limit of time and of memory for each call, and its answers kept, so a page that was drawn once is drawn again without it. Past a limit a block of code is shown without colors and a formula as a wrong formula. [The server in Rust](server-in-rust.md#the-pages) has the proof and the figures.
+**How it is drawn** ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)). The Markdown is read and written in Rust (`crates/server/src/markdown/`), by a port of markdown-it 15.1.0 and of the rules above, which gives the HTML that markdown-it gave the Node server, byte for byte. highlight.js and KaTeX are JavaScript and stay so: they run in an interpreter inside the server (`crates/server/src/engine/`), in the versions of the table, with no Node. Each has an interpreter of its own, loaded when a page first needs it, a limit of time and of memory for each call, and its answers kept, so a page that was drawn once is drawn again without it. Past a limit a block of code is shown without colors and a formula as a wrong formula. [The server](server-in-rust.md#the-pages) has the proof and the figures.
 
 ## The visual editor of a page
 
@@ -487,7 +488,7 @@ flowchart LR
 
 A story of lonely-chart can show a BPMN process, an Excalidraw sketch, a draw.io diagram, a Mermaid diagram or an image that is another document of the wiki, and tell it part by part. It names the file as the compiler asks: a path from its own folder that stays inside it, `source: authorization.bpmn`.
 
-*   `filesOfStory` finds those names in both spellings, `.lcl` and `.lcl.xml`. Each one is a link with the relation `draws`, so the drawing shows which stories use it.
+*   `files_of_story` finds those names in both spellings, `.lcl` and `.lcl.xml`. Each one is a link with the relation `draws`, so the drawing shows which stories use it.
 *   To build, the server gives the compiler the story and those documents in a folder of their own. The name is resolved as a link is, so a drawing that moved is still found under its former path.
 *   The build is kept under a hash of the story and of its files. A new version of the drawing is drawn at the next reading.
 *   A change to a drawing builds the stories that show it, and warns when one would stop playing. It warns and does not refuse: the drawing is right by itself, and whoever edits it may not be who tells the story.
@@ -507,7 +508,7 @@ flowchart LR
 ```
 
 *   **The server reads, the browser draws.** At each change the server asks Mermaid whether the text is a diagram. A wrong document is refused with the line and the column, for a person and for an agent. A wrong block in a page is a warning, since the page is still a page. The library is loaded at the first diagram.
-*   **The Rust server asks the same Mermaid,** the version that the screens draw with, in the interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)), and gives the same words. A check that takes more than 3 s or 128 MiB is stopped, and answers that the diagram is too large to check.
+*   **The server asks the same Mermaid,** the version that the screens draw with, in the interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)). A check that takes more than 3 s or 128 MiB is stopped, and answers that the diagram is too large to check.
 *   **A block in a page** becomes an empty place in the HTML that carries the text, and the screens draw it there. It has no versions of its own and no page of its own: it changes with the page. A diagram that several pages show is a document, embedded with `![[name.mmd]]`. The other kinds are written in a page the same way ([a diagram in the text of a page](#a-diagram-in-the-text-of-a-page)).
 *   **What is drawn carries no script.** Mermaid writes a label as text, so HTML in it is shown as written. A link of a diagram goes to a web address or to a path, and any other is left out. The text of a diagram cannot loosen this: only the wiki sets the level of trust. The policy of the wiki, which runs no script written in a page, stands behind it.
 *   **The room decides the layout.** The screens tell Mermaid the width of the place, and a flowchart or a state diagram is laid out for it. A sequence diagram or a gantt chart keeps its form and is made smaller.
@@ -562,9 +563,9 @@ The boxes at the right are the lists of the panel. Crossref is the only part out
 
 **In the browser** (`packages/core/src/suggest.ts`). `mentions` strikes out of the text what is not prose (the properties, code, formulas, links, addresses, headings, the notes at the foot), folds it to lower case without accents, and looks for every title and file name that finds one document and only one. The longest name wins, a name of fewer than four letters is left, and a document that the page links to already is not offered again. `advice` reads the same prose for what a reader would stumble on. Each finding has its place in the text, so a press replaces or selects exactly those characters. The functions read no file and parse no YAML, since they run at every pause.
 
-**The close documents** (`apps/server/src/related.ts`, `Wiki.related`). `keywords` takes the words of a paragraph that are not in every text, the most written first, twelve at most. The index of the search is then asked for any of them, where the search of the screens asks for all. The order is how many of the words a document has, then the rank of the index: a page with four of the words is closer than one whose title is one of them. The page itself and the templates are left out, and so is what the reader may not read. Only who may propose asks.
+**The close documents** (`crates/server/src/related.rs`, `Wiki::related`). `keywords` takes the words of a paragraph that are not in every text, the most written first, twelve at most. The index of the search is then asked for any of them, where the search of the screens asks for all. The order is how many of the words a document has, then the rank of the index: a page with four of the words is closer than one whose title is one of them. The page itself and the templates are left out, and so is what the reader may not read. Only who may propose asks.
 
-**Papers** (`apps/server/src/sources.ts`). Off unless the installation sets `SOURCES=crossref`. The server asks `api.crossref.org/works` with the words of the question, five works, and the six fields it reads. The request carries no cookie, no address of the wiki and no name of a person. The browser never talks to Crossref, so the rule that the screens load nothing from another server holds.
+**Papers** (`crates/server/src/sources.rs`). Off unless the installation sets `SOURCES=crossref`. The server asks `api.crossref.org/works` with the words of the question, five works, and the six fields it reads. The request carries no cookie, no address of the wiki and no name of a person. The browser never talks to Crossref, so the rule that the screens load nothing from another server holds.
 
 **A citation** (`apps/web/src/cite.ts`) is a note at the foot of the page, which the Markdown of the wiki already draws. Citing a work that the page cites already reuses its note.
 
@@ -572,7 +573,7 @@ The boxes at the right are the lists of the panel. Crossref is the only part out
 
 The search by words is the index of PostgreSQL, in Portuguese, in English and without accents. It answers at each key.
 
-The search by meaning (`meaning.ts`) is off until the installation names a model ([decision 5](decisions/0005-the-installation-chooses-the-model-of-the-search.md)). After each publication it splits the text of the new versions into passages of up to 1,200 characters, asks the model for a vector of each, and keeps them in the table `passages`. A question becomes a vector too, and the server compares it with all of them in memory. With another model, everything is read again.
+The search by meaning (`meaning.rs`) is off until the installation names a model ([decision 5](decisions/0005-the-installation-chooses-the-model-of-the-search.md)). After each publication it splits the text of the new versions into passages of up to 1,200 characters, asks the model for a vector of each, and keeps them in the table `passages`. A question becomes a vector too, and the server compares it with all of them in memory. With another model, everything is read again.
 
 The two answers stay apart on the screen, and an agent gets `found_by`. A document with the words is certain to have them; a document close in meaning can be about something else. When the model fails, the words still answer, and **Upkeep** says why.
 
@@ -584,7 +585,7 @@ A file that is not an image has the kind `file`: `.pdf`, `.docx`, `.xlsx`, `.ppt
 
 ## Where the bytes are
 
-An image and a file that is not text are bytes. Without a storage they are in the database, in base64, beside the text of the other documents. When the installation names a bucket ([decision 7](decisions/0007-the-bytes-of-files-may-live-in-a-bucket.md)), `store.ts` sends them there at publication, and the version keeps a name in their place:
+An image and a file that is not text are bytes. Without a storage they are in the database, in base64, beside the text of the other documents. When the installation names a bucket ([decision 7](decisions/0007-the-bytes-of-files-may-live-in-a-bucket.md)), `store.rs` sends them there at publication, and the version keeps a name in their place:
 
 ```mermaid
 flowchart LR
@@ -597,17 +598,17 @@ flowchart LR
   whole -->|base64, as before| rest[the rest of the wiki]
 ```
 
-Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a version is written and `whole` where one is read, so the screens, the export, the mirror, the stories and the agents see the same content with or without a bucket.
+Only `wiki` knows that a name stands for bytes. It calls `keep` where a version is written and `whole` where one is read, so the screens, the export, the mirror, the stories and the agents see the same content with or without a bucket.
 
 *   The name is the SHA-256 of the bytes. Two documents with the same picture share one object, and a wrong or changed object is refused when it is read.
 *   A proposal holds its bytes in the database. They go to the bucket when it is published, inside the same step that writes the version: when the bucket refuses, nothing is published and the person reads what it answered.
 *   The browser asks the wiki, never the bucket. The wiki keeps up to 64 MiB of what it read in memory.
 *   Nothing is deleted from the bucket, because the history may read any version.
-*   `node apps/server/src/main.ts --files-to-storage` moves there what the database held before the bucket was named. It can run twice.
+*   `lonely-wiki --files-to-storage` moves there what the database held before the bucket was named. It can run twice.
 
 *   **Export** gives one zip of the current versions.
 *   **Import** reads a folder in the browser, asks `POST /api/check` what each file would do, and sends what is new or changed as changes of at most 100 documents. It deletes nothing. An edit that brings the content the wiki already has is left out of any change, so importing twice does nothing the second time.
-*   **The mirror** (`mirror.ts`) writes a commit for each published change, in the order of publication. The last revision copied is in the message of the commit, `Wiki-Revision: 41`, so it needs no state of its own: a folder that starts late, or a wiki that was stopped, catches up. It refuses a repository that has commits of someone else. What fails is shown in **Upkeep** and tried after the next change. Nobody reads the mirror back: an edit made there is lost at the next change of the same document.
+*   **The mirror** (`mirror.rs`) writes a commit for each published change, in the order of publication. The last revision copied is in the message of the commit, `Wiki-Revision: 41`, so it needs no state of its own: a folder that starts late, or a wiki that was stopped, catches up. It refuses a repository that has commits of someone else. What fails is shown in **Upkeep** and tried after the next change. Nobody reads the mirror back: an edit made there is lost at the next change of the same document.
 
 ## What the wiki does not trust
 

@@ -103,7 +103,7 @@ $ claude --plugin-dir agent-kit mcp list
 plugin:lonely-wiki:lonely-wiki: http://127.0.0.1:4810/mcp (HTTP) - ✔ Connected
 ```
 
-A test keeps the kit true (`apps/server/test/kit.test.ts`): a skill names only tools that the wiki offers, every tool is in at least one skill, the four rules are in each, and the manifests hold no token.
+A test keeps the kit true (`crates/server/tests/agent_kit.rs`): a skill names only tools that the wiki offers, every tool is in at least one skill, the four rules are in each, and the manifests hold no token.
 
 ### With lonely-chart
 

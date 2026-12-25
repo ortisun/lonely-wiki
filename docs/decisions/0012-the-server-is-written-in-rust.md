@@ -2,6 +2,8 @@
 
 Accepted on 2026-12-24. The owner asked for the server to be replaced by one written in Rust, for speed and for the use of fewer resources.
 
+Carried out on 2026-12-25: the Node server was removed, and the Rust server is the one that runs the wiki. [The server](../server-in-rust.md#how-it-replaced-the-node-server) says what was measured, what stayed and how to go back.
+
 **Before.** The server is a Node program in TypeScript, in `apps/server`: Hono for the addresses, PostgreSQL when `DATABASE_URL` is set and PGlite, the same PostgreSQL compiled to WebAssembly, when it is not. It was measured on 2026-12-24, on an Apple M3 Max with Node 26.13, with the example of 15 documents, 32 requests at once, signed in as the owner:
 
 | What | With PGlite, in the process | With PostgreSQL 17 beside it |

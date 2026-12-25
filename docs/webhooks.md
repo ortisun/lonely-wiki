@@ -146,4 +146,4 @@ An answer from 200 to 299 is a success. Anything else, no answer in 10 seconds, 
 
 ## How it is built
 
-`apps/server/src/webhooks.ts` holds the addresses and sends the messages. `wiki.ts` calls it after a change is saved, and `comments.ts` after a comment, through the same two hooks that write [the notices](architecture.md#who-is-told). The secret is kept as it is in the database, since the wiki needs it to sign: whoever reads the database reads it.
+`crates/server/src/webhooks.rs` holds the addresses and sends the messages. `wiki` tells it after a change is saved, and `comments` after a comment, through the two functions of `events.rs` that also write [the notices](architecture.md#who-is-told). At most eight messages are on their way to one address at once, and the others wait. The secret is kept as it is in the database, since the wiki needs it to sign: whoever reads the database reads it.
