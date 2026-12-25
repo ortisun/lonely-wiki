@@ -750,7 +750,15 @@ impl Wiki {
             live.push(one);
         }
         let by_key: HashMap<&str, &LiveDocument> = live.iter().map(|one| (one.path_key.as_str(), &one.document)).collect();
-        let bases = self.bases(db, &edits).await?;
+        // The version that an author read is compared with the document only when it is not the current one.
+        let read: Vec<i32> = edits
+            .iter()
+            .filter_map(|edit| {
+                let current = by_key.get(fold(&edit.path).as_str()).map(|document| document.current_revision_id);
+                edit.base_revision_id.filter(|base| current != Some(*base))
+            })
+            .collect();
+        let bases = if read.is_empty() { HashMap::new() } else { self.bases(db, &read).await? };
         // What the change does to the documents: the ones it deletes, and the ones it writes, as they will be.
         let mut gone: HashSet<i32> = HashSet::new();
         let mut set: Vec<Resolvable> = Vec::with_capacity(edits.len());
@@ -1008,8 +1016,7 @@ impl Wiki {
     }
 
     /// The versions that the authors of some edits had read.
-    async fn bases(&self, db: &impl Queries, edits: &[Edit]) -> Result<HashMap<i32, Base>> {
-        let ids: Vec<i32> = edits.iter().filter_map(|edit| edit.base_revision_id).collect();
+    async fn bases(&self, db: &impl Queries, ids: &[i32]) -> Result<HashMap<i32, Base>> {
         let mut bases = HashMap::with_capacity(ids.len());
         for row in db.query("select id, document_id, action, kind, content from revisions where id = any($1)", &[&ids]).await? {
             let content = self.whole(row.try_get("kind")?, row.try_get("content")?).await?;
