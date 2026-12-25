@@ -66,6 +66,7 @@ ENV HOST=0.0.0.0 PORT=4780 WIKI_DATA=/data WIKI_WEB=/app/apps/web/dist LONELY_CH
 USER wiki
 VOLUME /data
 EXPOSE 4780
-# The program asks its own /health, so the image needs no other program for it.
-HEALTHCHECK --interval=15s --timeout=5s --start-period=30s CMD ["lonely-wiki", "--health"]
+# The program asks its own /health, so the image needs no other program for it. While the wiki
+# starts it is asked every 2 seconds, so what waits for it, such as the proxy, waits little.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --start-interval=2s CMD ["lonely-wiki", "--health"]
 CMD ["lonely-wiki"]

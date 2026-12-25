@@ -13,8 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip && rm
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack && corepack enable
-# The version is the one of the workflow.
-RUN cargo install --locked cargo-deny@0.19.9 && rm -rf /usr/local/cargo/registry
+# The version is the one of the workflow. Four crates at a time: the build of an image has no
+# limit of memory, and on a processor that Docker imitates each compiler takes more.
+RUN cargo install --locked --jobs 4 cargo-deny@0.19.9 && rm -rf /usr/local/cargo/registry
 # The tests run as a person without rights, as on the runner: a test of a folder that cannot
 # be written would pass as root for the wrong reason.
 RUN useradd --uid 1000 --create-home check \
