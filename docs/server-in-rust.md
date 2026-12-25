@@ -6,7 +6,7 @@ The server of the wiki is being written again in Rust ([decision 12](decisions/0
 
 ## What is built
 
-The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it, and the pages: the Markdown of a page drawn as HTML, and the check of a Mermaid diagram. On `wiki` and `view` stands `together`, the sessions in which several people write one text. On all of them stands `mcp`, the layer for agents.
+The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it, and the pages: the Markdown of a page drawn as HTML, and the check of a Mermaid diagram. On `wiki` and `view` stands `together`, the sessions in which several people write one text. On all of them stand `mcp`, the layer for agents, and `shell`, the four addresses that join several modules. Every flag of `main.ts` is built. No module is left.
 
 *   **`crates/core`, complete.** What a document says, by kind: `kinds`, `paths`, `links`, `extract`, `passages`, `review` and `suggest`, as `packages/core` has them. It reads no file, no database and no network. It also holds what the rules need and JavaScript gave for free: `js` (how JavaScript compares, cuts and writes text, and writes JSON), `xml` (the reader of draw.io and BPMN) and `yaml` (the front matter of a page).
 *   **`crates/server`, the base.** The table says what each file ports.
@@ -35,7 +35,7 @@ The first stage, the foundation that every other module stands on, the modules o
 | `mermaid.rs` | `mermaid.ts` | What is wrong with a Mermaid diagram |
 | `engine/` | Nothing: Node ran the libraries itself | The interpreter of JavaScript that colors code, draws formulas and checks a diagram ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)) |
 
-Started, the Rust server answers `/health`, signs people in with a token, a password, a second factor and an identity provider, keeps accounts, gives and takes access, keeps groups and the rules of folders, keeps the addresses of webhooks and tests one when asked, and asks Crossref for papers. It sends the files of the built screens. It keeps the documents: a person or an agent checks, publishes and proposes changes, a person approves, rejects and restores, and everyone reads the list, the history, the versions, the search, the graph, the stories and the export that their role, their groups and the rules of folders allow. A change that is published tells who follows, the email, the webhooks, the search by meaning and the storage of files, as in the Node server. It sends email when the installation names a server: the address of a new person, an address for who forgot the password, and, each minute, what gathered for who follows something. **The screens do not work with it yet**: they ask `/api/me` first and read a page at `/api/document`, and those addresses are ported last, with the others that join several modules. A text that is being written is drawn at `POST /api/preview`, and a Mermaid diagram is checked before it is saved. The page that a reader opens is drawn by `/api/document`, which is among those last addresses.
+Started, the Rust server answers `/health`, signs people in with a token, a password, a second factor and an identity provider, keeps accounts, gives and takes access, keeps groups and the rules of folders, keeps the addresses of webhooks and tests one when asked, and asks Crossref for papers. It sends the files of the built screens. It keeps the documents: a person or an agent checks, publishes and proposes changes, a person approves, rejects and restores, and everyone reads the list, the history, the versions, the search, the graph, the stories and the export that their role, their groups and the rules of folders allow. A change that is published tells who follows, the email, the webhooks, the search by meaning and the storage of files, as in the Node server. It sends email when the installation names a server: the address of a new person, an address for who forgot the password, and, each minute, what gathered for who follows something. **The screens work with it**: they ask `/api/sign-in` and `/api/me` first and read a page at `/api/document`, and `shell.rs` answers the three, with `/api/upkeep`. [The screens on the Rust server](#the-screens-on-the-rust-server) says what was done in a browser and what it showed. A text that is being written is drawn at `POST /api/preview`, a Mermaid diagram is checked before it is saved, and the page that a reader opens is drawn by `GET /api/document`. One address is not answered: `/mcp`, where an agent speaks to the wiki.
 
 The second stage: the modules that need only the foundation. The six that speak to no other server are built. Each takes a text and gives a text. Five have their cases in `fixtures/server/`, written by the TypeScript and read by both, and the texts of the sixth, the guides, are written from the TypeScript ([the tests](#the-tests)).
 
@@ -69,7 +69,7 @@ The two central modules, built on all of the above.
 
 *   **A Mermaid diagram is checked** as `wiki.ts` checks it: `Wiki::mermaid_problems` in `wiki/changes.rs` asks `mermaid` of a `.mmd` document, which is refused when it does not draw, and of each diagram that `markdown` finds in a page, which is saved with a warning. This is built, and is here because it is the one place where `wiki` meets the interpreter.
 
-It draws a page: `markdown::render_page`, `words_of` and `mermaid_of` answer what `renderPage`, `wordsOf` and `mermaidOf` answer, and `mermaid::mermaid_problem` what `mermaidProblem` answers. Five things call them today: `POST /api/preview`, the check of a change, the comments, the highlights and the public pages. `GET /api/document` will call `render_page` when `shell` is built.
+It draws a page: `markdown::render_page`, `words_of` and `mermaid_of` answer what `renderPage`, `wordsOf` and `mermaidOf` answer, and `mermaid::mermaid_problem` what `mermaidProblem` answers. Six things call them: `GET /api/document`, `POST /api/preview`, the check of a change, the comments, the highlights and the public pages.
 
 Three modules of group D are built on `view`. A person marks the documents to keep at the top of the sidebar, the wiki counts how many times a document was opened and never who opened it, and the owner gives the wiki its name, its logo and its menu.
 
@@ -79,14 +79,14 @@ Three modules of group D are built on `view`. A person marks the documents to ke
 | `reads.rs` | `reads.ts` | A number for a document and a day. Who opened what in the last half hour is in memory only, so that a person counts once, and is never written. `POST /api/read` |
 | `settings.rs` | `settings.ts` | The name, the logo and the menu: each value checked again when the owner saves, the logo sent only as a visitor would see it, and the menu without the links to what a reader does not read. `GET /logo`, and `GET` and `POST /api/settings` |
 
-Four answers of these modules have no address yet, and are tested as functions: `Reads::of` and `Reads::summary`, which `/api/document` and `/api/upkeep` ask, and `Settings::brand` and `Settings::shown`, which `/api/sign-in` and `/api/me` ask. Those addresses belong to `shell`.
+Four answers of these modules are shown by the addresses of `shell`: `Reads::of` and `Reads::summary` by `/api/document` and `/api/upkeep`, and `Settings::brand` and `Settings::shown` by `/api/sign-in` and `/api/me`.
 
 Two modules that need only `wiki`. Neither answers an address.
 
 | File of `crates/server/src` | What it ports | What it holds |
 |---|---|---|
-| `mirror.rs` | `mirror.ts` | With `WIKI_MIRROR`, each published change as a commit of git in a folder of its own, by its author, on its day, and a push with `WIKI_MIRROR_PUSH=1`. It runs the program `git`, never through a shell, with what a person wrote on the input of the command. `mirror::problem` is what `GET /api/upkeep` will show |
-| `example.rs` | `example.ts` | The 15 files of `examples/payments`, kept in the program, and `fill`, which writes them into an empty wiki and leaves one proposal of an agent. The flag `--example` is not built: it waits for [the decision](#open-questions-decided-when-the-module-is-reached) on where the example wiki lives |
+| `mirror.rs` | `mirror.ts` | With `WIKI_MIRROR`, each published change as a commit of git in a folder of its own, by its author, on its day, and a push with `WIKI_MIRROR_PUSH=1`. It runs the program `git`, never through a shell, with what a person wrote on the input of the command. `mirror::problem` is what `GET /api/upkeep` shows |
+| `example.rs` | `example.ts` | The 15 files of `examples/payments`, kept in the program, and `fill`, which writes them into an empty wiki and leaves one proposal of an agent. The flag `--example` calls it ([the flags](#the-flags)) |
 
 The same changes give the same commits in both servers, down to the names that git gives them. Two things show it. `crates/server/tests/mirror.rs` lives the changes of `tests/node/example.json` again and expects the commits that `mirror.ts` wrote. And `node tools/compare/mirror.mjs` sends 35 changes to both servers, each with a mirror folder of its own, and compares the commits, every command of git that each server ran, and what each says when its mirror fails ([the tests](#the-tests)).
 
@@ -100,7 +100,7 @@ Three modules that draw a page. A person marks passages of a page, for that pers
 
 A highlight is read, changed and removed only by the person who made it: `tests/highlights.rs` tries each address as another person, as the owner, as an agent, as a visitor of a public wiki and as a reader whose folder was closed. Raw HTML in a comment stays text: `tests/comments.rs` writes 35 texts made to break out of a comment and reads each answer tag by tag: no tag and no attribute but those of the Markdown of the wiki. `pnpm compare comments` writes 56, and both servers draw each one the same. Every value that a person wrote and that `public` puts in HTML or XML outside the text of a page goes through `public::text`: the title, the path and each part of it, the name of the wiki, the name of who wrote, the words of a diagram and the message of a change. `tests/public.rs` writes `</title>`, `"><script>`, `</script>`, U+2028 and a control character in a title, a path, the name of an agent and the message of a change, and the marks of HTML in the name of the wiki, which the settings keep without such characters, and looks at each place, and `fixtures/server/public.json` holds the bytes that the Node server answered for 184 addresses of such a wiki. The TypeScript lets none of them through.
 
-One answer of these modules has no address yet, and is tested as a function: `Comments::open`, which `/api/upkeep` asks. The tools `upkeep` and `highlighted` of `/mcp` ask it and `Highlights::shared`.
+`Comments::open` is what `/api/upkeep` shows of the open conversations. The tools `upkeep` and `highlighted` of `/mcp` ask it and `Highlights::shared`.
 
 Writing together, built on `view` and `wiki`. [Writing together](#writing-together) says how it was shown that a browser and `yrs` understand each other, what was found on the way, and what it costs.
 
@@ -123,7 +123,15 @@ The layer for agents, built on every module that a tool asks. [The layer for age
 | `mcp/json.rs` | `JSON.parse` and `JSON.stringify` | A body read as JavaScript reads it: the numbers, the order of the keys, a key written twice |
 | `mcp/moment.rs` | `Date.parse` of V8 | The moment of `since` in `recent_changes` |
 
-Every other module has its file already, with a comment that names the TypeScript file, the addresses it owns, what it needs and its tests. Its `routes()` returns no address. [The modules](#the-modules) lists them.
+The addresses that join several modules. Each asks the modules above what they know and writes one answer. None reads a document around `view`: what a person may not read is left out by the same code as everywhere else.
+
+| File of `crates/server/src` | What it ports | What it holds |
+|---|---|---|
+| `shell.rs` | `GET /api/me`, `GET /api/sign-in`, `GET /api/document` and `GET /api/upkeep` of `app.ts` | Who asks and what they may do, with the name, the logo and the menu of the wiki, the notices not read and what the installation offers. What the page of the sign-in needs before anyone signed in. A document with its page drawn, its links, who follows it, how often it was opened and what the person may do with it. And what the wiki asks to be looked after |
+
+The four answers say nothing of writing together or of `/mcp`, as in `app.ts`, so they are the same with and without those two modules.
+
+Every TypeScript file of `apps/server/src` has its Rust file, and every address of `app.ts` is answered. [The modules](#the-modules) lists them.
 
 ## Build, run and test
 
@@ -143,7 +151,35 @@ The server reads the same variables as the Node one ([the table](../README.md#st
 *   **`WIKI_DATA` and the screens are found from the folder where the server is started.** The Node server finds the root of the repository from its own file. A compiled program has no such file, so `data` and `apps/web/dist` are looked for in the current folder. Start it at the root of the repository, or name the folders.
 *   **`WIKI_WEB` is new.** It names the folder of the built screens, for a server that does not run from the repository.
 
-The flags are those of `main.ts`. `--sign-in` and `--new-owner-address` work. `--example` and `--files-to-storage` are not built: the server says so and ends with an error. What they call is built, `example::fill` and `Wiki::move_to_storage`, and the flags are added to `main.rs` at the last stage.
+### The flags
+
+The flags are those of `main.ts`, and each does what it does there.
+
+| Flag | What it does |
+|---|---|
+| `--sign-in` | Gives the owner a new address to sign in, and forgets the password, the second factor and the sessions that the owner had |
+| `--new-owner-address` | Prints such an address and ends, without listening. It is looked at first: with it, no other flag is read |
+| `--example` | Fills an empty wiki with the 15 documents of `examples/payments` and one proposal of an agent, keeps the built stories in `data/example/stories`, and starts no mirror even when `WIKI_MIRROR` is set |
+| `--files-to-storage` | Moves the images and the files that the database holds to the bucket of `FILES_URL`, prints `Moved <n> versions of images and files to <the bucket>.` and ends. It ends with an error and a sentence when the installation names no bucket, when `FILES_URL` is not an address, and when the bucket refuses |
+
+**The example needs a database of its own.** The Node server keeps the example in a PGlite inside `data/example/db` and does not read `DATABASE_URL` with `--example`. The Rust server has PostgreSQL only, so `--example` fills the database that `DATABASE_URL` names. Give it one that holds nothing else:
+
+```bash
+createdb -h localhost -U wiki wiki_example
+DATABASE_URL=postgres://wiki:password@localhost:5432/wiki_example cargo run --release -p lonely-wiki-server -- --example
+```
+
+`fill` writes only into a wiki that has no document, so a second start leaves the example as people changed it. **Do not give `--example` the database of a real wiki**: a wiki with no document yet would be filled with the example, and `pnpm example` also passes `--sign-in`, which forgets the password, the second factor and the sessions of the owner. How `pnpm example` gets its database, a container or a database beside the real one, belongs to the cutover and is not built: `pnpm example` still starts the Node server.
+
+### What the server says and how it ends
+
+The server prints the lines that `main.ts` prints, in the same order: where the wiki is, the address for the owner to sign in when there is a new one, and one line for each thing that the installation does not have or names wrongly (the command line of lonely-chart, draw.io, the bucket, the email, the mirror). The token of the owner is printed once, on the standard output, and is written to no log and to no error. `tests/main.rs` starts the program and reads both outputs.
+
+*   **It ends with 0** after `--new-owner-address`, after `--files-to-storage`, and when it is told to end.
+*   **It ends with 1 and one sentence** without `DATABASE_URL`, with a database that it cannot reach (the sentence does not hold the password of the address), with a `PORT` that is not a port, and with a port that another program holds.
+*   **SIGTERM and SIGINT** stop the listening at once. The requests that are being answered end, and the server ends after 2 seconds whatever is still open, as the Node server does. Measured in both with a connection that sent nothing, one that was kept alive, half of a head and half of a body: both end with 0, at once in the first two and after 2.0 seconds in the last two.
+
+When the port is taken at the first start, the owner is made and the address to sign in is never printed, in both servers: the line comes after the port is held. `--sign-in` or `--new-owner-address` gives a new one.
 
 The connection to PostgreSQL has no TLS yet. In `deploy/compose.yml` the database is on a private network beside the wiki, so nothing changes there. A database on another machine waits for it.
 
@@ -482,7 +518,7 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | `second-factor.ts` | `second_factor.rs` | Beside the code: the first two groups of `second-factor.test.ts` |
 | `principals.ts` | `principals/` | `tests/accounts.rs`, `tests/groups.rs`, `tests/second_factor.rs` |
 | `app.ts`, what stands in front of every address | `app.rs`, `auth.rs`, `input.rs`, `web.rs`, `reply.rs` | `tests/http.rs`, and beside the code |
-| `main.ts`, without two flags | `main.rs` | Started by `pnpm compare` |
+| `main.ts` | `main.rs` | `tests/main.rs`, which starts the program: what it prints and in which order, that the token of the owner is printed once, how it ends when asked and when it cannot start, each flag, and the test of `store.test.ts` that moves the files to the bucket. `pnpm compare` starts it too |
 | `merge.ts` | `merge.rs` | `tests/merge.rs`, and beside the code: the merges of `wiki.test.ts`, 1,013 merges and 2,026 comparisons of lines made by the Node code |
 | `related.ts` | `related.rs` | `tests/related.rs`: `related.test.ts`, the documents close to a text of `http.test.ts`, and 376 texts |
 | `mentions.ts` | `mentions.rs` | `tests/mentions.rs`: the mentions of `highlights.test.ts`, and 604 texts |
@@ -505,8 +541,9 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | `reads.ts` | `reads.rs` | `tests/reads.rs`: `reading.test.ts`, what the table keeps and what it does not, and each refusal |
 | `settings.ts` | `settings.rs` | `tests/settings.rs`, and beside the code: the fifteen of the name, the logo and the menu in `own.test.ts`, each refusal in its order, the headers of the logo, and outside addresses as Node reads them |
 | `mirror.ts` | `mirror.rs` | `tests/mirror.rs`: the three of "the mirror in git" of `files.test.ts`, each command of git, the limits, the failures, and the commits that `mirror.ts` wrote for the same changes |
-| `example.ts`, without the flag `--example` | `example.rs` | `tests/example.rs`: the example of `http.test.ts`, the files of `examples/payments`, and the rows that `fill()` of the Node code leaves |
+| `example.ts` | `example.rs` | `tests/example.rs`: the example of `http.test.ts`, the files of `examples/payments`, and the rows that `fill()` of the Node code leaves. `tests/main.rs`: the flag `--example` |
 | `mcp.ts`, and `ALL /mcp` of `app.ts` | `mcp.rs`, `mcp/` | `tests/mcp.rs`: the seven of "the layer for agents" in `http.test.ts`, 491 requests and 12 lists of tools that the Node server answered, and a test for each way to reach a tool without the right to it. `tests/agent_kit.rs`: `kit.test.ts`. Beside the code: 382 moments as `Date.parse` reads them |
+| The addresses of `app.ts` that join several modules: `GET /api/me`, `GET /api/sign-in`, `GET /api/document`, `GET /api/upkeep` | `shell.rs` | `tests/shell.rs`: each value of the four answers with the lowest role that gets it, the next lower one that does not, and a visitor, the keys in their order, each refusal, the wrong questions, and documents of every kind, moved and deleted. The tests of the TypeScript that ask these addresses are in the file of their module |
 
 **Group A, first: needs only the foundation**
 
@@ -520,7 +557,7 @@ Five modules own an address that reads documents through a view, and the five ar
 
 **Group C: built**
 
-`mirror.ts` and `example.ts` are built. Whoever ports `shell` shows `mirror::problem(&state)` in `GET /api/upkeep`, where the TypeScript writes `mirror?.problem ?? ""`. Whoever adds `--example` to `main.rs` calls `example::fill(&wiki::of(&state), state.principals())` after the owner has a token and before the server listens, with a configuration that has no `mirror`, a folder of data of its own and a database of its own, as `main.ts` does.
+`mirror.ts` and `example.ts` are built. `GET /api/upkeep` shows `mirror::problem(&state)`, where the TypeScript writes `mirror?.problem ?? ""`. With `--example`, `main.rs` calls `example::fill(&wiki::of(&state), state.principals())` after the owner has a token and before the server listens, with a configuration that has no `mirror` and a folder of data of its own, as `main.ts` does. The database is the one of `DATABASE_URL` ([the flags](#the-flags)).
 
 **Group D: needs `view`**
 
@@ -531,25 +568,22 @@ Five modules own an address that reads documents through a view, and the five ar
 
 **Group E: built**
 
-`comments.ts` and `public.ts` are built ([what is built](#what-is-built)). Whoever ports `shell` shows `comments::of(&state).open(&view)` in `GET /api/upkeep`, where the TypeScript writes `comments.open(c.get("view"))`.
+`comments.ts` and `public.ts` are built ([what is built](#what-is-built)). `GET /api/upkeep` shows `comments::of(&state).open(&view)`, where the TypeScript writes `comments.open(c.get("view"))`.
 
 **Group F: built**
 
 `mcp.ts` is built ([the layer for agents](#the-layer-for-agents)).
 
-**Last**
+**Last: built**
 
-| TypeScript | Rust | What it needs | Its tests |
-|---|---|---|---|
-| The addresses of `app.ts` that join several modules: `GET /api/me`, `GET /api/sign-in`, `GET /api/document`, `GET /api/upkeep` | `shell.rs` | Everything | What is left of `accounts.test.ts`, `own.test.ts`, `reading.test.ts`, `second-factor.test.ts` and `http.test.ts` |
-| `main.ts`: `--example` and `--files-to-storage` | `main.rs` | `example`, `wiki`, `store` | By hand |
+The addresses of `app.ts` that join several modules are in `shell.rs`, and the flags `--example` and `--files-to-storage` in `main.rs` ([what is built](#what-is-built)). `tools/compare/requests/routes.mjs` reads the addresses out of `app.ts` and asks each one of both servers, with no sign-in, as a reader and as the owner: the Rust server answers every address but `/mcp`.
 
 Then the Node server is removed, with the fixtures test of `packages/core` kept for the screens, and this page, the architecture and the installation are written for one server.
 
 ### Open questions, decided when the module is reached
 
 *   **Writing together. Answered:** `yrs` and the `yjs` of the browser understand each other for the documents of the wiki, with four things that the module does itself. [Writing together](#writing-together) has the evidence.
-*   **The example.** `pnpm example` keeps the example wiki in a PGlite of its own. With PostgreSQL only, it needs a database of its own.
+*   **The example. Answered in part:** the flag `--example` fills the database of `DATABASE_URL`, which a person makes for the example alone ([the flags](#the-flags)). How `pnpm example` gets that database by itself is decided at the cutover.
 
 Two more questions that stood here are answered. The check of a Mermaid diagram, the formulas and the colors of code stay in the server, in an interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)).
 
@@ -563,7 +597,7 @@ Two more questions that stood here are answered. The check of a Mermaid diagram,
 *   **A session of the browser's own module.** `node tools/compare/together.mjs` imports `apps/web/src/together.ts` as it is, and runs it in Node against each server: two people type at once, a third joins late and three type at once, a connection drops and comes back with what was written away, one person undoes, 96,000 characters are pasted at once, an editor publishes, a proposer proposes, and everyone leaves. The eleven steps end with the same texts, people, cursors and answers. 686 frames cross with each server. Each browser sends the same frames in the same order, and the 443 frames that the browsers receive are the same bytes from both servers. Their order differs where two people wrote at once: which frame a server sends on first is a matter of time.
 *   **What a browser never sends.** The same command opens raw connections that send 56 things: every refusal of a connection, frames that mean nothing, cursors under another name, numbers that do not end, a message of 2 MiB and one byte, the 21st connection, seeds that are not numbers. The two servers answer the same in 48. The other 8 are in [where the two servers differ](#where-the-two-servers-differ-today), and the command fails when a difference appears that its list does not name.
 *   **One request after another.** `pnpm compare together` asks the address of the sessions without a WebSocket, and `POST /api/together/save` as each kind of person and with bodies that are wrong in every shape: 95 requests, and the two servers answer the same.
-*   **A real browser.** Two pages of headless Chromium opened the editor of one page, built from `apps/web`, and typed at once. A third client in Node read the session and wrote into it, one page was loaded again, and one person published from the bar of the editor. The Rust server alone answered the four WebSockets and the save. A Node wiki on the same database answered the other 58 requests of the screens, which the Rust server does not have yet, through a proxy of some 30 lines. Both pages showed the same text and each other's cursor, the wiki had the text of the session under the name of who published, and the console of the browser had no error. This run is not kept as a command: it needs the proxy until `shell` is built.
+*   **A real browser.** Two pages of headless Chromium opened the editor of one page, built from `apps/web`, and typed at once. A third client in Node read the session and wrote into it, one page was loaded again, and one person published from the bar of the editor. The Rust server alone answered the four WebSockets and the save. A Node wiki on the same database answered the other 58 requests of the screens, which the Rust server does not have yet, through a proxy of some 30 lines. Both pages showed the same text and each other's cursor, the wiki had the text of the session under the name of who published, and the console of the browser had no error. That run needed the proxy because `shell` was not built then. [The walk through the screens](#the-screens-on-the-rust-server) did it again with the Rust server alone.
 
 ### What the module does itself
 
@@ -689,48 +723,17 @@ A `ping` is one question to the database. A tool is mostly its questions to the 
 
 The tests of the TypeScript files that the built modules touch, and where each one is.
 
-**`accounts.test.ts`** (15 tests). Ported: the two of "passwords", the five of "an account", "says that it sends no email when the installation named no server" for `POST /api/account/mail`, `POST /api/forgot` and an access that asks to be sent, "sends the address of a new person, and one for who forgot the password", "lets only the owner name an address, and shows its secret once", in `tests/webhooks.rs`, and the four of "a visitor": "reads nothing until the owner opens the wiki, and nothing after it closes", "gives a file as a download, never as a page of the wiki", "reads what is published now, outside the closed folders, and only that" and "gets the published story without sending one". Where a test of a visitor asks `/api/document`, the Rust test asks the view of a visitor what the address asks it. "follows, lists the notices, and counts them for the sidebar" is in `tests/notices.rs`, with the changes sent to `wiki` and the count asked of the module. They wait:
+**`accounts.test.ts`** (15 tests). Ported: the two of "passwords", the five of "an account", "says that it sends no email when the installation named no server", "sends the address of a new person, and one for who forgot the password", "lets only the owner name an address, and shows its secret once", in `tests/webhooks.rs`, and the four of "a visitor": "reads nothing until the owner opens the wiki, and nothing after it closes", "gives a file as a download, never as a page of the wiki", "reads what is published now, outside the closed folders, and only that" and "gets the published story without sending one". "follows, lists the notices, and counts them for the sidebar" is in `tests/notices.rs`. Each asks `/api/sign-in`, `/api/me`, `/api/document`, `/api/upkeep` and `POST /mcp` where the TypeScript does.
 
-| Test | Waits for |
-|---|---|
-| "follows, lists the notices, and counts them for the sidebar": what `/api/document` says of who follows, and the count in `/api/me` | `shell` |
-| "says that it sends no email ...": what `/api/sign-in` says | `shell` |
-| "sends the address of a new person, and one for who forgot the password": `sends_mail` in `/api/me` | `shell` |
-| "reads what is published now, outside the closed folders, and only that": `/api/document` and `/api/upkeep` as addresses | `shell` |
+**`groups.test.ts`** (10 tests). Ported: the ten, in `tests/groups.rs`, with the documents published, moved and proposed through the addresses, and read at `/api/document`, with what it says of who changes them (`may_publish` and `limits`). Before them the same file keeps what the principals answer of the same rules (`hidden`, `limits` and `protected`).
 
-**`groups.test.ts`** (10 tests). Ported: the ten, in `tests/groups.rs`, with the documents published, moved and proposed through the addresses. Before them the same file keeps what the principals answer of the same rules (`hidden`, `limits` and `protected`). Where the TypeScript asks `/api/document`, the Rust test asks the view of the same person for the document, and `may_publish` and `limits` for what the address says of who changes it. They wait:
+**`own.test.ts`** (19 tests). Ported: the nineteen. "is an ordinary document that upkeep does not ask anyone to link" is in `tests/view.rs`. The eleven of "the name and the logo of the wiki" and the four of "the menu of the owner" are in `tests/settings.rs`, and the three of "favorites" in `tests/favorites.rs`. Every address is asked as the TypeScript asks it: `GET /logo`, `/api/settings`, `/api/favorites`, `/api/favorite`, `/api/me` for the `wiki` of a reader, `/api/sign-in` for someone who did not sign in, and `/api/document`. `tests/own/mod.rs` holds what the three files share.
 
-| Test | Waits for |
-|---|---|
-| "closes that page and no other, in every answer": `/api/document` as an address | `shell` |
-| The ten, with `/api/document` as the TypeScript asks it | `shell` |
+**`reading.test.ts`** (10 tests). Ported: the ten, in `tests/reads.rs`. The three of "the day a page is reviewed by" ask `wiki` and the view, and the six of "how many times a document was opened" ask `reads` with a clock of the test, as the TypeScript does. "count a visitor of a public wiki, and nobody who did not sign in to a private one" asks `POST /api/read`, `/api/document` and `/api/upkeep`.
 
-**`own.test.ts`** (19 tests). Ported: the nineteen. "is an ordinary document that upkeep does not ask anyone to link" is in `tests/view.rs`, with `/api/upkeep` asked of the view. The eleven of "the name and the logo of the wiki" and the four of "the menu of the owner" are in `tests/settings.rs`, and the three of "favorites" in `tests/favorites.rs`. `GET /logo`, `/api/settings`, `/api/favorites` and `/api/favorite` are asked as addresses. Where the TypeScript asks `/api/me` for the `wiki` of a reader, the Rust test asks `Settings::shown` with the view of that reader, and where it asks `/api/sign-in`, it asks `Settings::brand`. Where it reads a document at `/api/document` to know its number, the Rust test asks the view of the owner. `tests/own/mod.rs` holds the three. They wait:
+**`second-factor.test.ts`** (31 tests). Ported: the 31, in `tests/second_factor.rs`, with `/api/me` asked as the TypeScript asks it, and `POST /mcp` with the ticket in the place of a token. The two tests of the address for a forgotten password ask the principals for the address that `mail` would send, and are ported again in `tests/mail.rs` as the TypeScript asks them: through `POST /api/forgot`, with the token read from the message.
 
-| Test | Waits for |
-|---|---|
-| The fifteen of the name, the logo and the menu, with `/api/me` and `/api/sign-in` as the TypeScript asks them | `shell` |
-| "shows the name to whoever is not signed in, and to everyone who is" and "serves the logo, and only it, without a session": that `/api/sign-in` answers someone who did not sign in | `shell` |
-| The three of "favorites", with `/api/document` as the TypeScript asks it | `shell` |
-
-**`reading.test.ts`** (10 tests). Ported: the ten, in `tests/reads.rs`. The three of "the day a page is reviewed by" ask `wiki` and the view, and the six of "how many times a document was opened" ask `reads` with a clock of the test, as the TypeScript does. "count a visitor of a public wiki, and nobody who did not sign in to a private one" asks `POST /api/read` as an address, and then asks `Reads::of`, `Reads::summary` and the view of the owner what `/api/document` and `/api/upkeep` ask them. They wait:
-
-| Test | Waits for |
-|---|---|
-| "count a visitor of a public wiki ...": `views` and `review_on` in `/api/document`, that a visitor gets `views: null`, and `review` and `reading` in `/api/upkeep` | `shell` |
-
-**`second-factor.test.ts`** (31 tests). Ported: 30. Where the TypeScript asks `/api/me`, the Rust test asks the principals the same question. Where it asks `/api/documents` only to know that a ticket opens nothing, the Rust test asks `/api/people` too, and it asks `POST /mcp` with the ticket in the place of a token, as the TypeScript does. The two tests of the address for a forgotten password ask the principals for the address that `mail` would send, in `tests/second_factor.rs`, and are ported again in `tests/mail.rs` as the TypeScript asks them: through `POST /api/forgot`, with the token read from the message. They wait:
-
-| Test | Waits for |
-|---|---|
-| "is false for a visitor" | `shell` |
-| The same 30 tests, with `/api/me` as the TypeScript asks it | `shell` |
-
-**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "never runs what a page writes", "draws links, embeds, missing targets and headings" and "colors code, draws formulas, numbers the notes and shows the tasks of a page" in `tests/markdown.rs`, and for the versions of the libraries in `tests/engine.rs`; "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" and "draws a Mermaid diagram written in a page, and warns when it is wrong" in `tests/mermaid.rs` and `tests/markdown.rs`, through `wiki.check` and `POST /api/changes`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, without what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`, and the first again in `tests/example.rs`, with the edits that `example.rs` gives; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML"; and the seven of "the layer for agents" in `tests/mcp.rs`, with a client that sends what the client of the SDK sends: it starts, says that it started, and names the version of the protocol in each request. "gives the passages that several readers highlighted, and nothing of who or what they wrote" is also in `tests/highlights.rs`, asked of `Highlights::shared`. They wait:
-
-| Test | Waits for |
-|---|---|
-| "gives the documents close to a text ...": what `/api/me` says of the papers | `shell` |
+**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "never runs what a page writes", "draws links, embeds, missing targets and headings" and "colors code, draws formulas, numbers the notes and shows the tasks of a page" in `tests/markdown.rs`, and for the versions of the libraries in `tests/engine.rs`; "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" and "draws a Mermaid diagram written in a page, and warns when it is wrong" in `tests/mermaid.rs` and `tests/markdown.rs`, through `wiki.check` and `POST /api/changes`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, with what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`, and the first again in `tests/example.rs`, with the edits that `example.rs` gives; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML"; and the seven of "the layer for agents" in `tests/mcp.rs`, with a client that sends what the client of the SDK sends: it starts, says that it started, and names the version of the protocol in each request. "gives the passages that several readers highlighted, and nothing of who or what they wrote" is also in `tests/highlights.rs`, asked of `Highlights::shared`.
 
 **`kit.test.ts`** (9 tests, three of them once for each of the four skills). Ported: the nine, in `tests/agent_kit.rs`, which reads the files of `agent-kit/` and asks the Rust server for its tools. A test that the TypeScript runs once for each skill goes through the four skills.
 
@@ -742,49 +745,25 @@ The tests of the TypeScript files that the built modules touch, and where each o
 
 **`highlights.test.ts`** (19 tests). Ported: the nineteen. "is the longest name after an @, whatever its case" and "is marked in the text that is shown, outside code and links" of "a mention" are in `tests/mentions.rs`, and the other seventeen in `tests/highlights.rs`. They ask the modules, as the TypeScript does: a comment is made through `comments` with a wiki that tells nobody, and the test then calls `notices::commented`, as `comments.onAdded` of the TypeScript tests does.
 
-**`comments.test.ts`** (3 tests). Ported: the three, in `tests/comments.rs`. They ask `Comments::open` what `/api/upkeep` shows of the open conversations. They wait:
+**`comments.test.ts`** (3 tests). Ported: the three, in `tests/comments.rs`, with the open conversations read at `/api/upkeep`.
 
-| Test | Waits for |
-|---|---|
-| "keeps a conversation until it is resolved, and opens it again with an answer" and "follows a document that moves, and stays closed with its folder", with `/api/upkeep` as an address | `shell` |
+**`view.test.ts`** (10 tests). Ported: the ten, in `tests/view.rs`, through the addresses, `/api/document` and `/api/upkeep` among them.
 
-**`view.test.ts`** (10 tests). Ported: the ten, in `tests/view.rs`, through the addresses. Two addresses that the TypeScript tests ask are not built, and there the Rust test asks the view of the same person what the address asks it: `read` and `origin` for `/api/document`, and `upkeep` for `/api/upkeep`. They wait:
-
-| Test | Waits for |
-|---|---|
-| The tests that ask `/api/document` and `/api/upkeep`, with the addresses | `shell` |
-
-**`together.test.ts`** (13 tests). Ported: the thirteen, in `tests/together.rs`, over a real WebSocket to a server that listens on a port of the machine of the test. Where the TypeScript asks `/api/document` for the text that was saved, the Rust test asks `wiki` for the document. The same file has thirty tests more: each refusal and each limit, the timers on a clock that the test moves, what was found when `yrs` took the place of `yjs`, and the cases of `fixtures/server/together.json`. They wait:
-
-| Test | Waits for |
-|---|---|
-| The tests that read what was saved, with `/api/document` as the TypeScript asks it | `shell` |
+**`together.test.ts`** (13 tests). Ported: the thirteen, in `tests/together.rs`, over a real WebSocket to a server that listens on a port of the machine of the test. The text that was saved is read at `/api/document`. The same file has thirty tests more: each refusal and each limit, the timers on a clock that the test moves, what was found when `yrs` took the place of `yjs`, and the cases of `fixtures/server/together.json`.
 
 **`notices.test.ts`** (11 tests). Ported: the six of "following" in `tests/notices.rs` and the five of "mail" in `tests/mail.rs`. A change is published, proposed, approved and rejected through `wiki`, by `tests/written/mod.rs`, which then tells the notices as `wiki.onChange` of the TypeScript tests does. A comment is made through `comments` by the same helper, which then calls `notices::commented`, as `comments.onAdded` of the TypeScript tests does. `fixtures/server/notices.json` holds the rows that the real `wiki.ts` and `comments.ts` wrote.
 
 **`webhooks.test.ts`** (6 tests) and **`sources.test.ts`** (5 tests). Ported in full. The tests of webhooks publish, propose and reject through `wiki`. One test more publishes, proposes, rejects and approves through the addresses, and waits for the message that `events` sends. The comment of "sends only the events that the address asked for" and of "says nothing of a closed folder" is made through `comments`.
 
-**`store.test.ts`** (5 tests). Ported: the five, in `tests/store.rs`, through a wiki that keeps its files in a bucket that is a listener on this machine. The same file keeps the five at the level of the module, where `store::Files` is asked what `wiki` asks it. They wait:
-
-| Test | Waits for |
-|---|---|
-| "moves there what the database held before ...": the flag `--files-to-storage`, which calls `Wiki::move_to_storage` | `main` |
+**`store.test.ts`** (5 tests). Ported: the five. Four are in `tests/store.rs`, through a wiki that keeps its files in a bucket that is a listener on this machine. The same file keeps the five at the level of the module, where `store::Files` is asked what `wiki` asks it. "moves there what the database held before, and reads it from there afterwards" is in `tests/main.rs`: it starts the program with `--files-to-storage`, as a person does, and then a server that reads the file from the bucket.
 
 **`meaning.test.ts`** (3 tests). Ported: the three, in `tests/meaning.rs`, with the documents published through `wiki`. One test more publishes through `POST /api/changes`, waits for the reading that `events` starts, and asks `GET /api/close` as a reader and as the owner.
 
-**`oidc.test.ts`** (4 tests). Ported: the four, against a provider that is a listener on this machine. Who a session signs in is asked of the principals, and why someone was refused is read from the cookie that `/api/sign-in` reads. They wait:
-
-| Test | Waits for |
-|---|---|
-| The four, with `/api/me` and `/api/sign-in` as the TypeScript asks them | `shell` |
+**`oidc.test.ts`** (4 tests). Ported: the four, in `tests/oidc.rs`, against a provider that is a listener on this machine. Who a session signs in is asked at `/api/me`, and why someone was refused at `/api/sign-in`, with the cookie of the answer that refused.
 
 `tests/sources.rs`, `tests/store.rs`, `tests/meaning.rs` and `tests/oidc.rs` also test what no TypeScript test asks, against what the Node code answered for the same input (`tests/node/`): each work of Crossref and each refusal, the signature of each request to the bucket and the tries after a busy answer, each passage, vector and answer of the search by meaning, each token that `jose` believes or refuses, and when the keys of a provider are asked again.
 
-**`public.test.ts`** (20 tests). Ported: the twenty. The four of "the text of a page, for whoever runs no script" are in `tests/markdown.rs`, and the other sixteen in `tests/public.rs`, through the addresses, with `apps/web/index.html` as the page of the screens, as in the TypeScript. Where the TypeScript reads the number of a revision at `/api/document`, the Rust test asks the wiki. The feed and the sitemap are read by a small reader of XML in the test, which refuses what is not well formed, where the TypeScript uses `fast-xml-parser`. They wait:
-
-| Test | Waits for |
-|---|---|
-| The tests that read the revision of a document, with `/api/document` as the TypeScript asks it | `shell` |
+**`public.test.ts`** (20 tests). Ported: the twenty. The four of "the text of a page, for whoever runs no script" are in `tests/markdown.rs`, and the other sixteen in `tests/public.rs`, through the addresses, with `apps/web/index.html` as the page of the screens, as in the TypeScript. The number of a revision is read at `/api/document`. The feed and the sitemap are read by a small reader of XML in the test, which refuses what is not well formed, where the TypeScript uses `fast-xml-parser`.
 
 `tests/highlights.rs`, `tests/comments.rs` and `tests/public.rs` also test what no TypeScript test asks: every case of `highlights.json` and every answer of `public.json`; each rule of privacy of a highlight, with someone who tries to break it; the limits of a passage, of a note and of a page, counted in the units of JavaScript; what each address answers, with its keys in their order, and each refusal with its words; who resolves and who removes a comment; the comments of a closed folder; 35 texts made to break out of a comment, read back tag by tag; that a comment made through its address tells the notices; a title, a path, a name and a text made to break out of a public page, in every place where the server writes them, and in the feed and the sitemap read as XML; a page of the screens that is not as `public` expects; and what a visitor does not read, asked of the module by every form of its path.
 

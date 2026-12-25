@@ -7,18 +7,22 @@
 // The other files of this folder ask each address in depth. This one asks every address once
 // in each of its shapes: bare, with the query that it reads, and with an empty body.
 //
-// `WAITS` names the addresses of the modules that are not ported, which are not asked. Whoever
-// ports a module takes its line out. A session of writing together is a WebSocket, which
-// tools/compare/together.mjs opens: here its address is asked as any other.
+// `WAITS` names the addresses that are not asked, each with the module that it waits for. It is
+// empty: every module is ported. A session of writing together is a WebSocket, which
+// tools/compare/together.mjs opens, and the layer for agents speaks a protocol of its own, which
+// tools/compare/requests/mcp.mjs speaks: here their addresses are asked as any other.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+// A public page says the day of a change, which the Node server writes in the time zone of the
+// machine and the Rust server in UTC (docs/server-in-rust.md). With the clock of both in UTC
+// the two are the same at every hour, as in tools/compare/requests/public.mjs.
+export const env = { TZ: "UTC" };
+
 const source = readFileSync(resolve(import.meta.dirname, "../../../apps/server/src/app.ts"), "utf8");
 
-/** The addresses that wait for a module of the Rust server, each with the module. */
-const WAITS = {
-  "all /mcp": "mcp",
-};
+/** The addresses that wait for a module of the Rust server, each with the module. None waits. */
+const WAITS = {};
 
 /** What an address reads of its query, so that it is asked with it as well as bare. */
 const QUERIES = {
