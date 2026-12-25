@@ -6,7 +6,7 @@ The server of the wiki is being written again in Rust ([decision 12](decisions/0
 
 ## What is built
 
-The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it, and the pages: the Markdown of a page drawn as HTML, and the check of a Mermaid diagram.
+The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it, and the pages: the Markdown of a page drawn as HTML, and the check of a Mermaid diagram. On `wiki` and `view` stands `together`, the sessions in which several people write one text.
 
 *   **`crates/core`, complete.** What a document says, by kind: `kinds`, `paths`, `links`, `extract`, `passages`, `review` and `suggest`, as `packages/core` has them. It reads no file, no database and no network. It also holds what the rules need and JavaScript gave for free: `js` (how JavaScript compares, cuts and writes text, and writes JSON), `xml` (the reader of draw.io and BPMN) and `yaml` (the front matter of a page).
 *   **`crates/server`, the base.** The table says what each file ports.
@@ -102,6 +102,16 @@ A highlight is read, changed and removed only by the person who made it: `tests/
 
 Two answers of these modules have no address yet, and are tested as functions: `Comments::open`, which `/api/upkeep` asks, and `Highlights::shared`, which the tool `highlighted` of `/mcp` asks.
 
+Writing together, built on `view` and `wiki`. [Writing together](#writing-together) says how it was shown that a browser and `yrs` understand each other, what was found on the way, and what it costs.
+
+| File of `crates/server/src` | What it ports | What it holds |
+|---|---|---|
+| `together/mod.rs` | `together.ts`, and `POST /api/together/save` of `app.ts` | The sessions: who may open one, the WebSocket at `GET /api/together`, what a connection may send and show, the save under the name of who saves, a version from outside joined to the text, and the timers, on the clock of the state |
+| `together/text.rs` | What `together.ts` asks of `yjs` | The text of a session as a document of `yrs`: the seed of a revision, what a browser lacks, an update that is taken, and the text rewritten to another version |
+| `together/awareness.rs` | `y-protocols/awareness` | The cursors: which state is newer, who is told, and a cursor that nobody renewed for 30 seconds |
+| `together/wire.rs` | `lib0/encoding`, `lib0/decoding`, and the frames of `y-protocols/sync` | The numbers and the frames of the wire, read as `lib0` reads them |
+| `together/json.rs` | `JSON.parse` and `JSON.stringify`, for what a cursor shows | A state read and written again as JavaScript does it, so that every browser is sent the bytes that the Node server sends |
+
 Every other module has its file already, with a comment that names the TypeScript file, the addresses it owns, what it needs and its tests. Its `routes()` returns no address. [The modules](#the-modules) lists them.
 
 ## Build, run and test
@@ -155,6 +165,15 @@ Eight things keep the two servers the same while both exist:
 *   **`pnpm compare`** starts both servers, each on a new database, sends them the requests of `tools/compare/requests/`, and prints every answer that differs: the status, the body, the headers that matter and the cookies. It is not part of `pnpm check`. `LONELY_CHART_BIN=... pnpm compare story` gives both servers the command line of lonely-chart, so that each builds the stories of that file. Without it both keep a story unchecked.
 *   **`node tools/compare/mirror.mjs`** is the same idea for the mirror, which has no address to ask. It starts both servers with a mirror folder each, fixes the clock of the table `revisions` in both databases, since the date of a commit is the moment of a revision, and sends both the same changes: a folder that starts late, moves, a swap, a deletion, a restore, an image, a file, paths outside ASCII and paths that start with a dash, a proposal that a person approves, a push, a push that fails, and three things that stop the mirror. A program named `git`, first in the `PATH` of both servers, writes down each command with its arguments, its input and who it says the author is. The script prints where the commits, the files, the commands or the log differ, and ends with an error when they do. It is not part of `pnpm compare`.
 
+Writing together has a command of its own beside `pnpm compare`, since a session is a WebSocket that both ends write to:
+
+```bash
+node tools/compare/together.mjs           # the session of the browser's own module, then the probes, against both servers
+node tools/compare/together.mjs --slow    # adds the cursor that nobody renews for 30 seconds
+```
+
+It fails when the two servers differ in something that its list of known differences does not name ([Writing together](#writing-together)).
+
 ## The crates
 
 Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with `deny.toml`, which allows MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, Zlib, Unicode-3.0 and CDLA-Permissive-2.0, and nothing with a copyleft. No crate under MPL-2.0 is in the tree.
@@ -187,7 +206,11 @@ Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with 
 | `entities` 1.0.1 | MIT | server | The table of the names of HTML entities, `&amp;` and 2,124 more, for the Markdown |
 | `nix` 0.32 | MIT | server, on Unix | SIGTERM for a command of git that takes too long, as Node sends it: git then removes its lock, where one that is killed leaves `index.lock` and every command after it fails. The standard library and `tokio` only kill. Only its `signal` feature. It brings `cfg_aliases` (MIT) |
 | `futures-util` 0.3 | MIT or Apache-2.0 | server | `join_all`, to check the edits of a change and build its stories side by side, as `Promise.all` does in `wiki.ts`. Only its `alloc` feature. It was in the tree already, under `hyper-util` |
+| `yrs` 0.28 | MIT | server | The text of a session of writing together: the port of Yjs in Rust, which reads and writes the updates of the `yjs` of the browser. Only its feature `sync`, which lets a document be held by the threads of `tokio`. Not its `yrs::sync` module for the cursors, which does not follow `y-protocols` ([Writing together](#writing-together)) |
+| `axum` with `ws`, which brings `tokio-tungstenite` 0.29 and `tungstenite` 0.29 | MIT, and MIT or Apache-2.0 | server | The WebSocket of a session. `tungstenite` is named by the server to read why a message was refused, so that a message that is too long closes with 1009 as `ws` does. Without TLS and without compression |
+| `hyper` 1 | MIT | server | Already in the tree under `axum`. Named to write the words of a refusal, `HTTP/1.1 403 Refused`, as the Node server does |
 | `tower` 0.5, `http-body-util` 0.1 | MIT | the tests of the server | Call the application without a socket, and read a body |
+| `tokio-tungstenite` 0.29 | MIT | the tests of the server | The browser of the tests of writing together: a WebSocket over a real connection. `futures-util` gets its `sink` feature for it |
 
 The scripts of the interpreter are built from npm packages that the screens and the Node server already use, so `pnpm-lock.yaml` resolves nothing new. `packages/engine` pins them, and its build refuses a package whose license `deny.toml` does not allow:
 
@@ -491,7 +514,6 @@ Five modules own an address that reads documents through a view, and the five ar
 
 | TypeScript | Rust | What it needs | Its tests |
 |---|---|---|---|
-| `together.ts` | `together.rs` | `view`, `wiki`, and `yrs`. WebSocket in `axum` | `together.test.ts` |
 
 **Group E: built**
 
@@ -514,10 +536,47 @@ Then the Node server is removed, with the fixtures test of `packages/core` kept 
 
 ### Open questions, decided when the module is reached
 
-*   **Writing together.** The browser speaks the protocol of Yjs. `yrs` is the port of Yjs in Rust, and that the two understand each other for the documents of the wiki is to be shown by a test with a real browser.
+*   **Writing together. Answered:** `yrs` and the `yjs` of the browser understand each other for the documents of the wiki, with four things that the module does itself. [Writing together](#writing-together) has the evidence.
 *   **The example.** `pnpm example` keeps the example wiki in a PGlite of its own. With PostgreSQL only, it needs a database of its own.
 
-Two questions that stood here are answered. The check of a Mermaid diagram, the formulas and the colors of code stay in the server, in an interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)).
+Two more questions that stood here are answered. The check of a Mermaid diagram, the formulas and the colors of code stay in the server, in an interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)).
+
+## Writing together
+
+`together.ts` keeps the text of a session as a document of `yjs`, and the browser holds a copy in the same library. The Rust server keeps it in `yrs` 0.28.2, the port of Yjs in Rust. The question was whether the two understand each other for the documents of the wiki. They do, and the bytes that the Rust server sends are the bytes that the Node server sends. This section says how that was shown on 2026-12-24, what the module does itself because `yrs` does not do it as `yjs` does, and what a session costs.
+
+### How it was shown
+
+*   **The bytes.** `fixtures/server/together.json` holds 839 cases that `yjs` 13.6.33, `lib0` 0.2.121 and `y-protocols` 1.0.7 answered, written by `apps/server/test/fixtures.together.ts`. `tests/together.rs` expects the same bytes of the Rust module for: the seed of 75 revisions; the difference of 165 rewrites of a text; the state vector and the whole document after each of 50 stories in which two to four people write, delete and undo; what 21 state vectors lack; 91 numbers of the wire; and each of 51 stories of cursors, step by step. It expects the same text for 367 texts of JSON written again, and for the 50 stories with their updates in four other orders.
+*   **A session of the browser's own module.** `node tools/compare/together.mjs` imports `apps/web/src/together.ts` as it is, and runs it in Node against each server: two people type at once, a third joins late and three type at once, a connection drops and comes back with what was written away, one person undoes, 96,000 characters are pasted at once, an editor publishes, a proposer proposes, and everyone leaves. The eleven steps end with the same texts, people, cursors and answers. 686 frames cross with each server. Each browser sends the same frames in the same order, and the 443 frames that the browsers receive are the same bytes from both servers. Their order differs where two people wrote at once: which frame a server sends on first is a matter of time.
+*   **What a browser never sends.** The same command opens raw connections that send 56 things: every refusal of a connection, frames that mean nothing, cursors under another name, numbers that do not end, a message of 2 MiB and one byte, the 21st connection, seeds that are not numbers. The two servers answer the same in 48. The other 8 are in [where the two servers differ](#where-the-two-servers-differ-today), and the command fails when a difference appears that its list does not name.
+*   **One request after another.** `pnpm compare together` asks the address of the sessions without a WebSocket, and `POST /api/together/save` as each kind of person and with bodies that are wrong in every shape: 95 requests, and the two servers answer the same.
+*   **A real browser.** Two pages of headless Chromium opened the editor of one page, built from `apps/web`, and typed at once. A third client in Node read the session and wrote into it, one page was loaded again, and one person published from the bar of the editor. The Rust server alone answered the four WebSockets and the save. A Node wiki on the same database answered the other 58 requests of the screens, which the Rust server does not have yet, through a proxy of some 30 lines. Both pages showed the same text and each other's cursor, the wiki had the text of the session under the name of who published, and the console of the browser had no error. This run is not kept as a command: it needs the proxy until `shell` is built.
+
+### What the module does itself
+
+*   **The places of a text are counted in UTF-16.** A browser counts the units of JavaScript, and `yrs` counts bytes unless it is told otherwise. Every document is made with `OffsetKind::Utf16` (`text::doc`). The difference between two versions never starts or ends inside a character of two units (`text::rewrite`).
+*   **The cursors are kept by hand** (`awareness.rs`), by the rules of `y-protocols`: 30 seconds without a word and a cursor is removed, looked at every 3 seconds. `yrs::sync::Awareness` raises the clock of a cursor when it removes it, and then a browser that comes back with its next clock is not shown.
+*   **The bytes are written in the order of `yjs`.** A state vector and the deletions at the end of an update name their clients from the largest number to the smallest in `yjs`, and from the smallest in `yrs`. Both say the same. `text::vector` and `text::in_order` write the order of `yjs`, which is what makes the frames of the two servers the same bytes.
+*   **An update that waits for another.** In some orders `yrs` keeps an update waiting for words that it has by then, where `yjs` has the whole text: three such orders were found among 8,200 tried, and they are kept in the fixtures. `text::settle` gives the document what it holds again. A save does this, and when an update still waits it answers 409 with the words of a save whose last words did not arrive, since the text of `yrs` lacks those words.
+*   **A panic of `yrs` closes one connection.** `yrs` 0.28.2 panics on some updates that are not well made. A program that changed bytes of real updates at random found them: in 13 million messages, a panic while an update is read (in a debug build only), while it is applied (also in a release build), and for ever after in `encode_state_as_update_v1` once an update that waits is not written back as it was read. None ended the process. The module never calls that function on a session: it answers a new browser with what the text has, without what waits. Everything that touches the document for one message runs inside `text::guarded`, which turns a panic into a close with 4400 for that connection. `tests/together.rs` sends two such updates over a WebSocket, and the others in the session go on writing, a new browser is answered, the text is saved and the server answers. A release build checks the arithmetic of `yrs` (`overflow-checks` for that crate alone, in the root `Cargo.toml`), so a number that passes its type is such a panic too, where it would otherwise go on as another number. One risk is left: a second panic while `yrs` unwinds from the first would end the process. It was not seen.
+*   **A number that has no end.** `lib0` reads a number of 148 bytes as Infinity. The Node server never finishes writing it back, and answers nobody after that ([where the two servers differ](#where-the-two-servers-differ-today)). The Rust server closes the connection with 4400.
+*   **The timers are on the clock of the state.** A session that its last person lost is kept 60 seconds, each person is asked again every 60 seconds, and a cursor lasts 30. `Together::tick` does what is due, and a task calls it while a session is open. A test moves the clock and calls it, so no test waits.
+
+### What it costs
+
+Measured on 2026-12-24 on macOS arm64, release builds. The load is the one of the trial that came before the module: 50 sessions open at once, each a page of 51,000 units reached by 5,000 edits, with two connections each.
+
+| What | Rust server | Node server | The trial said, for `yrs` |
+|---|---|---|---|
+| Apply one update of a browser (31 bytes), in the module | 1.2 µs median, 6.5 µs at the 99th percentile | not measured again | 1.1 µs |
+| Answer a new browser with the whole document (173,161 bytes), in the module | 249 to 270 µs median in three runs | not measured again | 232 µs for 170,000 bytes |
+| Memory of the server process for each session, over the wire | 2.01 MB (10.6 MB idle, 111.1 MB with 50 sessions) | 3.39 MB (154.2 MB idle, 323.9 MB with 50 sessions, before any collection) | 1.99 MB |
+| A person opens the editor: from the connection to the whole text | 7.0 ms median | 8.2 ms median | 7.1 ms |
+| One edit, from one person to the other | 0.139 ms median | 0.141 ms median | 0.125 ms |
+| The release binary | 9,932,320 bytes, from 9,117,888 before: 814,432 more | | 430,192 more, for `yrs` alone |
+
+The answer to a new browser costs a little more than in the trial because the module reads the deletions twice, once to write them in the order of `yjs`. The trial measured the Node server at 16 ms to open the editor and 1.2 ms for an edit. That was a Node wiki with its database in the same process. The real Node server, with PostgreSQL beside it, is as fast as the Rust one in both: most of that time is the client of the measure. The memory of Node is the whole process as `ps` reports it, with what its collector has not freed. The server has 197 crates in its tree, from 169.
 
 ## The tests that wait
 
@@ -588,6 +647,12 @@ The tests of the TypeScript files that the built modules touch, and where each o
 |---|---|
 | The tests that ask `/api/document` and `/api/upkeep`, with the addresses | `shell` |
 
+**`together.test.ts`** (13 tests). Ported: the thirteen, in `tests/together.rs`, over a real WebSocket to a server that listens on a port of the machine of the test. Where the TypeScript asks `/api/document` for the text that was saved, the Rust test asks `wiki` for the document. The same file has thirty tests more: each refusal and each limit, the timers on a clock that the test moves, what was found when `yrs` took the place of `yjs`, and the cases of `fixtures/server/together.json`. They wait:
+
+| Test | Waits for |
+|---|---|
+| The tests that read what was saved, with `/api/document` as the TypeScript asks it | `shell` |
+
 **`notices.test.ts`** (11 tests). Ported: the six of "following" in `tests/notices.rs` and the five of "mail" in `tests/mail.rs`. A change is published, proposed, approved and rejected through `wiki`, by `tests/written/mod.rs`, which then tells the notices as `wiki.onChange` of the TypeScript tests does. A comment is made through `comments` by the same helper, which then calls `notices::commented`, as `comments.onAdded` of the TypeScript tests does. `fixtures/server/notices.json` holds the rows that the real `wiki.ts` and `comments.ts` wrote.
 
 **`webhooks.test.ts`** (6 tests) and **`sources.test.ts`** (5 tests). Ported in full. The tests of webhooks publish, propose and reject through `wiki`. One test more publishes, proposes, rejects and approves through the addresses, and waits for the message that `events` sends. The comment of "sends only the events that the address asked for" and of "says nothing of a closed folder" is made through `comments`.
@@ -626,7 +691,7 @@ The tests of the TypeScript files that the built modules touch, and where each o
 
 `apps/server/test/pages-fixtures.test.ts` asks `markdown.ts` for every page of `fixtures/markdown/` again, so a change of the TypeScript that the fixtures do not have fails a test. `tests/markdown.rs`, `tests/engine.rs` and `tests/mermaid.rs` test what the TypeScript gets from Node: that the deepest page is read on half the stack of a thread of the server, that a call past a limit is stopped and the next one answered, and that many ask the interpreter at once.
 
-The other 2 test files of `apps/server/test` belong to modules that are not built. `apps/server/test/fixtures.test.ts`, `fixtures.highlights.test.ts`, `fixtures.public.test.ts` and `pages-fixtures.test.ts` are not ported: they keep the cases that the Rust tests read equal to what the TypeScript answers.
+The other 1 test file of `apps/server/test` belongs to a module that is not built. `apps/server/test/fixtures.test.ts`, `fixtures.highlights.test.ts`, `fixtures.public.test.ts` and `pages-fixtures.test.ts` are not ported: they keep the cases that the Rust tests read equal to what the TypeScript answers.
 
 ## Where the two servers differ today
 
@@ -687,6 +752,20 @@ The mirror in git adds these. The commits are the same, and so is every command 
 *   **The same in both, and ported as it is.** The mirror trusts what the database holds. Three things that the wiki accepts stop it, and then no change is copied until someone repairs the folder by hand: a message of a change that holds the cut line of git, `# ------------------------ >8 ------------------------`, after which git reads no `Wiki-Revision:` in that commit; an approval by a person whose name has a new line followed by `Wiki-Revision:`; and a document whose path is under the path of another, such as `a.md/b.md` beside `a.md`, which a disk cannot hold. Each was run with `mirror.ts` first, and `tests/mirror.rs` and `node tools/compare/mirror.mjs` hold the three.
 *   **Two protections, the same in both.** `wiki` refuses a path that climbs or that starts with a dot. The mirror checks again before it writes: a row with a part `..` or `.git`, which could only come from outside `wiki`, stops the copy with "The mirror does not write ...", and nothing is written outside the folder or inside the repository. Git gets the environment of the server without `DATABASE_URL`, `SMTP_URL`, `FILES_SECRET`, `OIDC_CLIENT_SECRET` and `EMBEDDINGS_KEY`, which a hook or a helper of git has no use for, and without `GIT_DIR`, `GIT_WORK_TREE` and the other variables that name another repository. `tests/mirror.rs`, the tests beside `mirror.rs` and `files.test.ts` hold both.
 *   **Not compared:** what `GET /api/upkeep` says of the mirror, since the address belongs to `shell`. The tests ask `mirror::problem`, which it will show. The flag `--example` is not built, so `fill` was compared by its rows in a test, and not through two servers that start with the flag.
+
+Writing together adds these. `node tools/compare/together.mjs` shows each one, and the first two are about safety.
+
+*   **A number of 148 bytes stops the Node server.** A cursor whose client or clock is written as 147 bytes `0x80` and one `0x01` is read by `lib0` as Infinity, and `writeVarUint(Infinity)` never returns: the Node server answers nobody after it. Anyone who may write one document can send it. Run with `--hang`: `/health` gave no answer in a second, and the process was killed. With `lib0` alone, the memory of the process passed 2 GB in five seconds. The Rust server closes that connection with 4400, and a test holds it.
+*   **What is written after the wiki told a connection to leave.** The Node server closes a connection that shows a cursor under another name, or whose person may no longer write the document, and goes on taking what that connection writes until it answers the close or 30 seconds pass. The others in the session received such an update. The Rust server takes nothing more from a connection that it told to leave.
+*   **A save while an update waits for another** is 409 in the Rust server, with the words of a save whose last words did not arrive, and 200 in the Node server, which saves the text without those words. A browser never sends such an update. A connection that sends one whose beginning never comes keeps the others of that session from saving until the session ends.
+*   **A browser that joins while an update waits** is given the document without it by the Rust server, and with it by the Node server. It gets those words when they go in. Both end with the same text.
+*   **Nobody signed in.** The guard of the Rust server stands before every address under `/api/`, so a connection with no token is answered `401` with the JSON of `Sign in first.` The Node server answers with a status and no words: 403 from another site, 401 from the wiki's own screens, and 500 for a cookie that `decodeURIComponent` refuses. Someone who is signed in is refused by both in the same words, `HTTP/1.1 403 Refused`. It closes when `auth::OPEN` names `GET /api/together`.
+*   **A WebSocket asked of another address** is cut by the Node server, and answered by the Rust server as any request to that address.
+*   **A cursor nested more than 128 deep** closes the connection with 4400 in the Rust server. The Node server sends it on, a million deep too. The cursor of the editor is four deep.
+*   **A message that is too long.** Both close with 1009. The Node server closes when the browser answers, and the Rust server a second after it said why, without reading the rest.
+*   **A connection that does not read.** The Rust server keeps at most 64 MiB waiting for a connection, and then drops it. The Node server keeps what waits without a limit, as its code reads. This was not run against Node.
+*   **The server's own save.** `together.ts` tells a session that someone published outside while it is not itself saving. Read in the code: a change of the session's own save whose notice arrives after the save ended would be told as one from outside. The Rust server remembers the changes that a session saved, and never tells them. It was not seen to happen in Node.
+*   **Not compared:** a session whose document is deleted or closed while people write, and the times of the timers, which the tests of each server hold with a clock of their own.
 
 The documents add these.
 

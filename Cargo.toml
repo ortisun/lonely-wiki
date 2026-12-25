@@ -66,11 +66,26 @@ nix = { version = "0.32", default-features = false, features = ["signal"] }
 # colors code and checks a Mermaid diagram (decision 13).
 entities = "1.0.1"
 rquickjs = "0.15.0"
+# Writing together (crates/server/src/together/): the documents of Yjs. `sync` makes a document
+# one that several threads may hold. The WebSocket is the `ws` feature of axum, which brings
+# `tokio-tungstenite`: the server names `tungstenite` to read why a connection failed, `hyper`
+# to write the words of a refusal as the Node server does, and the tests name
+# `tokio-tungstenite` to be the browser.
+yrs = { version = "0.28.2", features = ["sync"] }
+hyper = { version = "1.13", default-features = false, features = ["http1"] }
+tungstenite = { version = "0.29", default-features = false }
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }
 
 [profile.release]
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# The documents of writing together are read from bytes that any writer may send. A number
+# of yrs that passes its type stops that one call, which the server catches, and never goes
+# on as another number.
+[profile.release.package.yrs]
+overflow-checks = true
 
 # The fingerprint of a password is real work for a processor. The tests make many, so what the
 # workspace depends on is compiled fast even when the workspace itself is not.
