@@ -633,20 +633,31 @@ impl Wiki {
         if words.is_empty() && tags.is_empty() {
             return Ok(Vec::new());
         }
+        // Whether there are words is known here, so the statement says it: while it asked
+        // `$1 = '' or d.search @@ q.query`, no plan could read the index of the search.
+        //
+        // The last condition of the words is true of every document. It is there for the
+        // planner of PostgreSQL, which counts the cost of `@@` as that of comparing two
+        // numbers, while the words of a document are kept apart from its row and are fetched
+        // for each one: it read the words of every document of the wiki to find the few that
+        // have a word, and left the index unused. `to_tsvector` is counted a hundred times
+        // dearer, and a condition is counted for each row that a plan reads, so the plan that
+        // reads only the rows of the index wins. The condition is then computed last, for the
+        // documents that have the words, on a text of four or five letters. If a version of
+        // PostgreSQL counts otherwise, the plan is the one of before, and the answer the same.
+        let matches = if words.is_empty() { "" } else { "and d.search @@ q.query and to_tsvector('simple', d.kind) is not null" };
         // Three readings of the words: as Portuguese, as English, and as written without accents.
-        self.db
-            .json(
-                r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
+        let statement = format!(
+            r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
          case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
-       where not d.deleted and d.tags @> $3::text[] and ($1 = '' or d.search @@ q.query)
+       where not d.deleted and d.tags @> $3::text[] {matches}
          and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
-       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#,
-                &[&words, &fold(words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden],
-            )
-            .await
+       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#
+        );
+        self.db.json(&statement, &[&words, &fold(words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden]).await
     }
 
     /// The documents close to a text that is being written: those that have any of the words

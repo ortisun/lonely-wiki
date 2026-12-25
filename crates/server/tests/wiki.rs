@@ -310,6 +310,95 @@ async fn finds_portuguese_words_in_another_form_without_accents_and_by_tag() {
     assert_eq!(wiki.search("'; drop table documents; --", None, &[]).await.unwrap(), Vec::<Value>::new());
 }
 
+/// The statement of the search of the Node server (`apps/server/src/wiki.ts`), as it is there.
+const SEARCH_OF_NODE: &str = r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
+       select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
+         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
+           'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
+       from documents d cross join q join revisions r on r.id = d.current_revision_id
+       where not d.deleted and d.tags @> $3::text[] and ($1 = '' or d.search @@ q.query)
+         and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
+       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#;
+
+#[tokio::test]
+async fn searches_as_the_statement_of_the_node_server_does_with_words_with_tags_and_with_neither() {
+    // The Rust server writes the statement in two ways, with words and without, so that
+    // PostgreSQL may read the index of the words. The answers are the ones of the one statement.
+    let world = world().await;
+    let wiki = &world.wiki;
+    let pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    for (path, content) in [
+        ("liq.md", "---\ntags: [pagamentos, noite]\n---\n# Compensação\nAs liquidações ocorrem à noite, the settlement of payments."),
+        ("staff/Pay.md", "---\ntags: [pagamentos]\n---\n# Pay\nThe settlement of salaries is at night. Payments."),
+        ("notes/The.md", "# The\nThe and of a."),
+        ("notes/Payments.md", "# Payments\nPayments, payments and more payments settle."),
+        ("notes/Other.md", "# Payments\nA second page with the same title: payment."),
+        ("flow.mmd", "flowchart LR\n  payments --> settlement\n"),
+        ("pictures/payments.png", pixel),
+    ] {
+        world.write(path, content, None).await.unwrap();
+    }
+    let gone = world.revision("notes/Other.md").await;
+    world.write("notes/Gone.md", "# Gone\nPayments that were.", None).await.unwrap();
+    let last = world.revision("notes/Gone.md").await;
+    wiki.submit(&world.owner, change("Remove", true, vec![EditInput::delete("notes/Gone.md", Some(last))]), &everything).await.unwrap();
+    assert!(gone > 0);
+    let mut asked = 0;
+    for query in [
+        "payments",
+        "payment",
+        "settlement",
+        "liquidação",
+        "liquidacoes",
+        "noite",
+        "the",
+        "the of a",
+        "tag:pagamentos",
+        "tag:pagamentos noite",
+        "tag:pagamentos tag:noite",
+        "tag:none",
+        "tag:pagamentos the",
+        "payments settlement",
+        "PAYMENTS",
+        "  payments  ",
+        "flowchart",
+        "gone",
+        "nothing-like-this",
+        "'; drop table documents; --",
+        "pay:* & !x",
+        "tag:",
+        "ção",
+        "🙂",
+    ] {
+        for hidden in [vec![], vec!["staff/".to_owned()], vec!["staff/".to_owned(), "notes/".to_owned(), "liq.md".to_owned()]] {
+            for limit in [None, Some(1), Some(2), Some(50), Some(0), Some(500)] {
+                // What `Wiki::search` reads of the words, as the TypeScript reads them.
+                let tags: Vec<&str> =
+                    query.split_whitespace().filter_map(|word| word.strip_prefix("tag:")).filter(|tag| !tag.is_empty()).collect();
+                let rest: Vec<&str> = query.split_whitespace().filter(|word| word.strip_prefix("tag:").is_none_or(str::is_empty)).collect();
+                let words = rest.join(" ");
+                let found = wiki.search(query, limit, &hidden).await.unwrap();
+                if words.is_empty() && tags.is_empty() {
+                    assert_eq!(found, Vec::<Value>::new(), "{query}");
+                    continue;
+                }
+                let expected = world
+                    .kit
+                    .db()
+                    .json(SEARCH_OF_NODE, &[&words, &lonely_wiki_core::fold(&words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden])
+                    .await
+                    .unwrap();
+                assert_eq!(found, expected, "{query:?} with {hidden:?} closed and at most {limit:?}");
+                asked += 1;
+            }
+        }
+    }
+    assert!(asked > 300, "{asked}");
+    // Some of them found something, in each of the two ways.
+    assert_eq!(paths(&wiki.search("payments", None, &[]).await.unwrap()).len(), 6);
+    assert_eq!(paths(&wiki.search("tag:pagamentos", None, &["staff/".to_owned()]).await.unwrap()), ["liq.md"]);
+}
+
 // ---------------------------------------------------------------------------------------------
 // proposals
 // ---------------------------------------------------------------------------------------------
