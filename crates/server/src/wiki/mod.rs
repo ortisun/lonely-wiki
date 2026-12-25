@@ -600,6 +600,26 @@ impl Wiki {
         Ok(row)
     }
 
+    /// Where a version is, without its content: its path, the path of its document now, and
+    /// whether it is the current one, which are what [`Wiki::revision`] says of them. Nothing
+    /// when the wiki has no such revision.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn revision_place(&self, id: i32) -> Result<Option<(String, String, bool)>> {
+        let row = self
+            .db
+            .first(
+                "select r.path, d.path as document_path, coalesce(r.id = d.current_revision_id and not d.deleted, false) as current
+       from revisions r join documents d on d.id = r.document_id join changes c on c.id = r.change_id
+       join principals p on p.id = c.author_id where r.id = $1",
+                &[&id],
+            )
+            .await?;
+        let Some(row) = row else { return Ok(None) };
+        Ok(Some((row.try_get("path")?, row.try_get("document_path")?, row.try_get("current")?)))
+    }
+
     /// The documents that have some words, the closest first, each with the passage that has
     /// them. `tag:name` asks for a tag. `limit` is 20 when absent, and from 1 to 50. `hidden`
     /// are the folders and the documents, folded, that who asks may not read.

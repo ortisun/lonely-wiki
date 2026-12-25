@@ -134,6 +134,65 @@ async fn answers_that_the_logo_did_not_change_to_a_browser_that_has_it() {
 }
 
 #[tokio::test]
+async fn a_browser_that_has_the_logo_is_answered_as_one_that_has_none_but_for_the_image() {
+    // The tag is compared before the image is read: whatever takes the logo away, or changes
+    // it, is told to a browser that has the old one as it is told to a browser that has none.
+    let world = branded().await;
+    let owner = &world.owner;
+    let both = async |tag: &str| {
+        let without = world.ask("", "/logo", None).await;
+        let with = world.kit.send("GET", "/logo", &[("if-none-match", tag)], None).await;
+        (without, with)
+    };
+    world.settings(json!({ "logo": "staff/seal.png" })).await;
+    let (first, again) = both("\"0\"").await;
+    let tag = first.header("etag").to_owned();
+    assert_eq!((first.status, again.status, again.header("etag")), (200, 200, tag.as_str()), "another tag gets the image");
+    assert_eq!(again.bytes, pixel());
+    let (first, again) = both(&tag).await;
+    assert_eq!((first.status, again.status, again.header("etag"), again.header("cache-control")), (200, 304, tag.as_str(), "no-cache"));
+    assert!(again.bytes.is_empty() && again.header("content-type").is_empty());
+    // The image changes: the old tag gets the new image and its tag.
+    let before = world.read("staff/seal.png").await;
+    let other = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    world
+        .publish(owner, json!([{ "action": "write", "path": "staff/seal.png", "content": other, "base_revision": before["revision"] }]))
+        .await;
+    let (first, again) = both(&tag).await;
+    let newer = first.header("etag").to_owned();
+    assert_ne!(newer, tag);
+    assert_eq!((first.status, again.status, again.header("etag")), (200, 200, newer.as_str()));
+    assert_eq!(again.bytes, content_of(Some(Kind::Image), other));
+    assert_eq!(both(&newer).await.1.status, 304);
+    // Its folder closes, even to who reads the folder: no logo, with the tag or without.
+    world.close("staff", &[]).await;
+    let (first, again) = both(&newer).await;
+    assert_eq!((first.status, again.status), (404, 404));
+    assert_eq!(again.json(), first.json());
+    assert_eq!(
+        world
+            .kit
+            .send("GET", "/logo", &[("if-none-match", newer.as_str()), ("authorization", &format!("Bearer {}", world.eva))], None)
+            .await
+            .status,
+        404
+    );
+    // Another image is chosen, and then deleted.
+    world.settings(json!({ "logo": "brand/logo.png" })).await;
+    let (first, again) = both(&newer).await;
+    let third = first.header("etag").to_owned();
+    assert_eq!((first.status, again.status, again.bytes == pixel()), (200, 200, true));
+    assert_eq!(both(&third).await.1.status, 304);
+    let before = world.read("brand/logo.png").await;
+    world.publish(owner, json!([deletes("brand/logo.png", &before["revision"])])).await;
+    let (first, again) = both(&third).await;
+    assert_eq!((first.status, again.status), (404, 404));
+    // No logo chosen.
+    world.settings(json!({ "logo": null })).await;
+    assert_eq!(both(&third).await.1.status, 404);
+}
+
+#[tokio::test]
 async fn takes_only_an_image_that_the_wiki_holds() {
     let world = branded().await;
     for (logo, reason) in [("Home.md", "not an image"), ("brand/none.png", "no document"), ("staff/Pay.md", "not an image")] {

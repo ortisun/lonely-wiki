@@ -334,6 +334,17 @@ impl View {
         Ok(revision)
     }
 
+    /// Whether [`View::revision`] gives this version to this reader, asked without reading
+    /// its content: the same three questions about the same row. It does not say whether the
+    /// storage of a file would give its bytes.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn reads_revision(&self, id: i32) -> Result<bool> {
+        let Some((path, document_path, current)) = self.wiki.revision_place(id).await? else { return Ok(false) };
+        Ok(self.sees(&path) && self.sees(&document_path) && (current || !self.visitor()))
+    }
+
     /// Every live document that this reader may see, with its content, to leave as files.
     ///
     /// # Errors

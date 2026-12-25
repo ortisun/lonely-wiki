@@ -117,17 +117,31 @@ pub async fn brand_for_all(state: &AppState) -> Result<Brand> {
 /// The logo, for anyone: the sign-in page shows it before a session exists. The address names
 /// no document, so it gives this one image and never another.
 async fn logo(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
-    let Some(logo) = of(&state).logo(&open(&state).await?).await? else { return Err(Error::wiki(404, "This wiki has no logo.")) };
-    let tag = format!("\"{}\"", logo.revision);
+    let none = || Error::wiki(404, "This wiki has no logo.");
+    let settings = of(&state);
+    // What is closed to a visitor and what the owner chose are asked together.
+    let (open, kept) = tokio::try_join!(open(&state), settings.kept())?;
+    let Some((kind, revision)) = settings.version_of(kept.logo, &open).await? else { return Err(none()) };
+    let tag = format!("\"{revision}\"");
     // Node gives the values of a header that came twice as one text, with a comma between.
     let has: Vec<&str> = headers.get_all(IF_NONE_MATCH).iter().filter_map(|value| value.to_str().ok()).collect();
     let same = !has.is_empty() && has.join(", ") == tag;
-    let mut response = if same { StatusCode::NOT_MODIFIED.into_response() } else { (StatusCode::OK, logo.bytes).into_response() };
+    // A browser that has this version is told so without the image being read: the view is
+    // asked whether a visitor reads the version, and not for its bytes.
+    let mut response = if same {
+        if !open.reads_revision(revision).await? {
+            return Err(none());
+        }
+        StatusCode::NOT_MODIFIED.into_response()
+    } else {
+        let Some(logo) = settings.logo_of(kind, revision, &open).await else { return Err(none()) };
+        (StatusCode::OK, logo.bytes).into_response()
+    };
     let headers = response.headers_mut();
     headers.insert(ETAG, HeaderValue::from_str(&tag).map_err(Error::internal)?);
     headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     if !same {
-        headers.insert(CONTENT_TYPE, HeaderValue::from_static(logo.kind));
+        headers.insert(CONTENT_TYPE, HeaderValue::from_static(kind));
         headers.insert(CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; sandbox"));
         headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     }
@@ -385,17 +399,37 @@ impl Settings {
     /// # Errors
     /// When the database does not answer while the choice is read.
     pub async fn logo(&self, open: &View) -> Result<Option<Logo>> {
-        let logo = self.kept().await?.logo;
+        let Some((kind, revision)) = self.logo_version(open).await? else { return Ok(None) };
+        Ok(self.logo_of(kind, revision, open).await)
+    }
+
+    /// The type of the logo and the revision of its document, which is its version: what a
+    /// browser is told of the logo before its bytes are read. Nothing when the wiki has no
+    /// logo to show. `open` is the wiki as a visitor sees it.
+    ///
+    /// # Errors
+    /// When the database does not answer while the choice is read.
+    pub async fn logo_version(&self, open: &View) -> Result<Option<(&'static str, i32)>> {
+        self.version_of(self.kept().await?.logo, open).await
+    }
+
+    /// [`Settings::logo_version`], from the choice of a logo that was read already.
+    async fn version_of(&self, logo: Option<i32>, open: &View) -> Result<Option<(&'static str, i32)>> {
         let Some(chosen) = self.chosen(logo, open).await? else { return Ok(None) };
         let (Some(kind), None, Some(revision)) = (image_type(&extension_of(&chosen.image.path)), chosen.problem, chosen.image.revision)
         else {
             return Ok(None);
         };
+        Ok(Some((kind, revision)))
+    }
+
+    /// The logo of [`Settings::logo_version`], with its bytes.
+    async fn logo_of(&self, kind: &'static str, revision: i32, open: &View) -> Option<Logo> {
         // Read as a visitor reads: the view refuses a closed folder and any version but the
         // current one. Whatever fails here, there is no logo to show, as in the TypeScript.
-        let Ok(found) = open.revision(revision).await else { return Ok(None) };
+        let found = open.revision(revision).await.ok()?;
         let bytes = content_of(Some(Kind::Image), found["content"].as_str().unwrap_or_default());
-        Ok(Some(Logo { kind, bytes, revision }))
+        Some(Logo { kind, bytes, revision })
     }
 
     /// What the shell shows to one reader: a link to a document they do not read is left out.
