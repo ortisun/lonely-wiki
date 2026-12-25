@@ -774,3 +774,59 @@ async fn the_neighbors_of_a_document_are_the_ones_that_each_agent_may_see() {
     assert!(!names_the_secret(&near(&other.app, "aid").await));
     assert!(!names_the_secret(&near(&world.kit.app, "aid").await));
 }
+
+// The list of the documents.
+
+#[tokio::test]
+async fn the_list_and_the_count_of_the_documents_are_the_ones_of_each_reader_after_each_change() {
+    let world = world().await.with_pages().await;
+    let other = world.other().await;
+    world.close("staff", &["Eva", "aid"]).await;
+    // The count that `about` tells an agent comes from what the wiki keeps for its links, and
+    // the list from the database: they agree for every reader, on both servers, after each change.
+    let check = async |what: &str, all: usize| {
+        for _ in 0..2 {
+            for (who, reads) in [("aid", true), ("spy", false)] {
+                for (server, app) in [("first", &world.kit.app), ("second", &other.app)] {
+                    let about: Value = serde_json::from_str(&tool(app, &world.token[who], "about", json!({})).await).unwrap();
+                    let list = send(app, &world.token[who], "/api/documents", None, "GET").await;
+                    let listed: Vec<Value> =
+                        serde_json::from_str(&tool(app, &world.token[who], "list_documents", json!({})).await).unwrap();
+                    let expected = if reads { all } else { all - 1 };
+                    assert_eq!(about["documents"], json!(expected), "{what}: {who} on the {server} server");
+                    assert_eq!(list.json().as_array().unwrap().len(), expected, "{what}: {who} on the {server} server");
+                    assert_eq!(listed.len(), expected, "{what}: {who} on the {server} server");
+                    assert_eq!(names_the_secret(&list.text()), reads, "{what}: {who}: {}", list.text());
+                    assert_eq!(listed.iter().any(|one| one["path"] == "staff/Pay.md"), reads, "{what}: {who}");
+                }
+            }
+        }
+    };
+    check("at the start", 3).await;
+    world.publish("Eva", json!([write("Later.md", "# Later\n"), write("templates/Page.md", "# A template\n")])).await;
+    check("two new documents", 5).await;
+    let base = other.page(&world.token["Eva"], "Later.md").await["revision"].clone();
+    other
+        .post(
+            &world.token["Eva"],
+            "/api/changes",
+            json!({ "message": "x", "publish": true, "edits": [{ "action": "delete", "path": "Later.md", "base_revision": base }] }),
+        )
+        .await;
+    check("a deletion by the second server", 4).await;
+    // The folder of an agent, and the templates of a kind, from the same rows.
+    let under: Vec<Value> =
+        serde_json::from_str(&tool(&other.app, &world.token["aid"], "list_documents", json!({ "folder": "staff" })).await).unwrap();
+    assert_eq!(under.iter().map(|one| one["path"].as_str().unwrap()).collect::<Vec<_>>(), ["staff/Pay.md"]);
+    assert_eq!(tool(&other.app, &world.token["spy"], "list_documents", json!({ "folder": "staff" })).await, "[]");
+    let guide: Value =
+        serde_json::from_str(&tool(&world.kit.app, &world.token["Caio"], "writing_guide", json!({ "kind": "page" })).await).unwrap();
+    assert_eq!(guide["templates"], json!([{ "path": "templates/Page.md", "title": "A template" }]));
+    // The folder closes to the agent that read it: one document fewer, at once, on both.
+    world.close("staff", &["Eva"]).await;
+    for app in [&world.kit.app, &other.app] {
+        let about: Value = serde_json::from_str(&tool(app, &world.token["aid"], "about", json!({})).await).unwrap();
+        assert_eq!(about["documents"], 3);
+        assert!(!names_the_secret(&send(app, &world.token["aid"], "/api/documents", None, "GET").await.text()));
+    }
+}

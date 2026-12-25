@@ -232,6 +232,13 @@ impl Comments {
     /// 404 when the reader does not read the document.
     pub async fn of(&self, view: &View, path: &str) -> Result<Vec<Comment>> {
         let document = id_of(&view.read(path).await?)?;
+        self.of_document(view, document).await
+    }
+
+    /// [`Comments::of`] for a document that was read already. **The number is the one of a
+    /// document that [`View::read`] gave to this view**: nothing here asks again whether the
+    /// reader may read it.
+    pub(crate) async fn of_document(&self, view: &View, document: i32) -> Result<Vec<Comment>> {
         let rows = self
             .db
             .query(

@@ -41,8 +41,9 @@ use lonely_wiki_core::js::{Pattern, trim};
 use lonely_wiki_core::{Former, Kind, Resolvable, Resolver, extension_of, files_of_story, fold, is_bytes, kind_of};
 use serde::Serialize;
 use serde_json::Value;
+use tokio_postgres::Row;
 
-use crate::db::{Db, Moment, Queries};
+use crate::db::{Db, Moment, Queries, row_to_json};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::related::keywords;
@@ -365,8 +366,17 @@ impl Wiki {
     /// # Errors
     /// When the database does not answer.
     pub async fn list(&self) -> Result<Vec<Value>> {
+        self.listed().await?.iter().map(row_to_json).collect()
+    }
+
+    /// [`Wiki::list`] as the rows of the database, for who needs a column or two of each, or
+    /// writes them as they are ([`crate::db::AsJson`]).
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn listed(&self) -> Result<Vec<Row>> {
         self.db
-            .json(
+            .query(
                 "select d.id, d.path, d.kind, d.title, d.tags, d.current_revision_id, r.created_at as updated_at, p.name as author
        from documents d join revisions r on r.id = d.current_revision_id
        join changes c on c.id = r.change_id join principals p on p.id = c.author_id

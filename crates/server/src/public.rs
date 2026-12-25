@@ -330,10 +330,20 @@ impl Public {
         let Some(view) = self.visitor().await? else { return Ok(None) };
         let at = match path {
             Some(path) => path.to_owned(),
-            None => match view.list().await?.iter().find(|one| is_home(said(one, "path"))) {
-                Some(home) => said(home, "path").to_owned(),
-                None => return Ok(None),
-            },
+            None => {
+                let mut home = None;
+                for one in &view.listed().await? {
+                    let path: &str = one.try_get("path")?;
+                    if is_home(path) {
+                        home = Some(path.to_owned());
+                        break;
+                    }
+                }
+                match home {
+                    Some(home) => home,
+                    None => return Ok(None),
+                }
+            }
         };
         if at.is_empty() {
             return Ok(None);
@@ -488,10 +498,12 @@ impl Public {
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>".to_owned(),
             "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">".to_owned(),
         ];
-        for document in view.list().await?.iter().take(MOST_ADDRESSES) {
+        // Two columns of each row are read: no value of JSON is made of a document.
+        for document in view.listed().await?.iter().take(MOST_ADDRESSES) {
             // The day of UTC, which is the first ten letters of the moment.
-            let changed = said(document, "updated_at").get(..10).unwrap_or_default();
-            lines.push(format!("  <url><loc>{}</loc><lastmod>{changed}</lastmod></url>", text(&self.url_of(said(document, "path")))));
+            let moment = document.try_get::<_, Moment>("updated_at")?.iso();
+            let changed = moment.get(..10).unwrap_or_default();
+            lines.push(format!("  <url><loc>{}</loc><lastmod>{changed}</lastmod></url>", text(&self.url_of(document.try_get("path")?))));
         }
         lines.extend(["</urlset>".to_owned(), String::new()]);
         Ok(Some(lines.join("\n")))

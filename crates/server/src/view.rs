@@ -48,10 +48,10 @@ use lonely_wiki_core::js::{encode_uri_component, trim};
 use lonely_wiki_core::{Resolver, extension_of, file_type, fold, image_type};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use tokio_postgres::Row;
 
 use crate::auth::{User, number, query};
-use crate::db::Kept;
-use crate::db::json_answer;
+use crate::db::{Kept, json_answer, row_to_json, rows_answer};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::input::{Input, Schema, array, boolean, int, object, one_of, string};
@@ -201,9 +201,35 @@ impl View {
     /// # Errors
     /// When the database does not answer.
     pub async fn list(&self) -> Result<Vec<Value>> {
-        let mut documents = self.wiki.list().await?;
-        documents.retain(|document| self.sees_row(document));
-        Ok(documents)
+        self.listed().await?.iter().map(row_to_json).collect()
+    }
+
+    /// [`View::list`] as the rows of the database: the rows of [`Wiki::listed`] whose
+    /// document this reader may see.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn listed(&self) -> Result<Vec<Row>> {
+        let mut rows = self.wiki.listed().await?;
+        if !self.hidden.is_empty() {
+            let mut seen = Vec::with_capacity(rows.len());
+            for row in rows {
+                if self.sees(row.try_get("path")?) {
+                    seen.push(row);
+                }
+            }
+            rows = seen;
+        }
+        Ok(rows)
+    }
+
+    /// How many live documents this reader may see: the length of [`View::list`], counted in
+    /// the documents that the wiki keeps for its links, without reading the list.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn count(&self) -> Result<usize> {
+        Ok(self.sight().await?.places.len())
     }
 
     /// A document, with its content.
@@ -380,30 +406,33 @@ impl View {
     /// # Errors
     /// When the database does not answer.
     pub async fn finder(&self, path: &str) -> Result<Finder> {
+        Ok(Finder { sight: self.sight().await?, path: path.to_owned() })
+    }
+
+    /// The documents that this reader may see, as links find them: kept under the state of
+    /// the documents and what is closed to the reader, both read in this request.
+    async fn sight(&self) -> Result<Arc<Sight>> {
         let catalog = self.wiki.catalog().await?;
         let make = || {
             let (resolver, places) = catalog.resolver(&|path| self.sees(path));
             Arc::new(Sight { catalog: Arc::clone(&catalog), resolver, places })
         };
-        let Some(state) = self.wiki.state() else { return Ok(Finder { sight: make(), path: path.to_owned() }) };
+        let Some(state) = self.wiki.state() else { return Ok(make()) };
         // What is closed to the reader, in one order whatever order the database gave it in.
         let mut closed = self.hidden.clone();
         closed.sort_unstable();
         let key = (catalog.stamp(), closed);
         let sights = state.part::<Sights>();
-        let sight = match sights.0.get(&key) {
-            Some(sight) => sight,
-            None => {
-                let sight = make();
-                // The names by which links find a document take about three times its path and title.
-                let bytes = 4 * catalog.bytes() + key.1.iter().map(String::len).sum::<usize>();
-                // The sights of a state of the documents that is gone are never asked for again.
-                sights.0.keep_only(|(stamp, _)| *stamp == key.0);
-                sights.0.put(key, Arc::clone(&sight), bytes);
-                sight
-            }
-        };
-        Ok(Finder { sight, path: path.to_owned() })
+        if let Some(sight) = sights.0.get(&key) {
+            return Ok(sight);
+        }
+        let sight = make();
+        // The names by which links find a document take about three times its path and title.
+        let bytes = 4 * catalog.bytes() + key.1.iter().map(String::len).sum::<usize>();
+        // The sights of a state of the documents that is gone are never asked for again.
+        sights.0.keep_only(|(stamp, _)| *stamp == key.0);
+        sights.0.put(key, Arc::clone(&sight), bytes);
+        Ok(sight)
     }
 
     /// The story as it is published, for whoever may not ask to build another text.
@@ -546,7 +575,7 @@ fn edit_schema() -> Schema {
 }
 
 async fn documents(view: View) -> Result<Response> {
-    Ok(json_answer(&view.list().await?))
+    rows_answer(&view.listed().await?)
 }
 
 async fn history(view: View, RawQuery(raw): RawQuery) -> Result<Response> {

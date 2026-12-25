@@ -387,15 +387,20 @@ pub(crate) fn id_of(document: &Value) -> Result<i32> {
 /// 404 when the reader does not read the document, 400 when it is not a page.
 pub async fn page_text(engine: &Engine, view: &View, path: &str) -> Result<(Value, String)> {
     let document = view.read(path).await?;
-    let at = document["path"].as_str().unwrap_or_default();
     if document["kind"] != "page" {
+        let at = document["path"].as_str().unwrap_or_default();
         return Err(Error::wiki(400, format!("Only the text of a page is highlighted, and `{at}` is not a page.")));
     }
-    let finder = view.finder(at).await?;
+    let text = text_of_page(engine, view, &document).await?;
+    Ok((document, text))
+}
+
+/// The text of a page that [`View::read`] gave to the reader of a view, as the reader is drawn it.
+async fn text_of_page(engine: &Engine, view: &View, document: &Value) -> Result<String> {
+    let finder = view.finder(document["path"].as_str().unwrap_or_default()).await?;
     // The page as it is drawn for this reader, and its text, both kept from the last time.
     let drawn = draw_page(engine, document["content"].as_str().unwrap_or_default(), &|target| target_of(&finder, target), None, None).await;
-    let text = drawn.text().to_owned();
-    Ok((document, text))
+    Ok(drawn.text().to_owned())
 }
 
 /// Where the words that a reader chose are in the text of a page, with the words around them.
@@ -485,10 +490,11 @@ impl Highlights {
     pub async fn of(&self, view: &View, path: &str) -> Result<Highlighted> {
         person(view.user())?;
         // A diagram has no text to highlight, and its screen asks all the same.
-        if view.read(path).await?["kind"] != "page" {
+        let document = view.read(path).await?;
+        if document["kind"] != "page" {
             return Ok(Highlighted { mine: Vec::new(), popular: Vec::new(), least: self.least, page: false });
         }
-        let (document, text) = page_text(&self.engine, view, path).await?;
+        let text = text_of_page(&self.engine, view, &document).await?;
         let rows = self
             .db
             .query(

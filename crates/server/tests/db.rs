@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 
 use futures_util::future::join_all;
 use kit::Kit;
-use lonely_wiki_server::db::{Db, Queries};
+use lonely_wiki_core::js::stringify;
+use lonely_wiki_server::db::{AsJson, Db, Queries, json_text, row_to_json};
 
 /// A pool of `most` connections on the database of a kit.
 async fn pool(kit: &Kit, most: usize) -> Db {
@@ -193,4 +194,49 @@ async fn a_closed_pool_answers_no_statement() {
     assert!(db.one("select 1 as one", &[]).await.is_err());
     assert!(db.begin().await.is_err());
     let _ = sleeping.await.unwrap();
+}
+
+#[tokio::test]
+async fn a_row_is_written_as_json_the_same_way_with_and_without_a_value_of_it() {
+    let kit = Kit::new().await;
+    let db = kit.db();
+    // Every type that a row is read as, each with a value, with nothing, and in a list.
+    let rows = db
+        .query(
+            r#"select * from (values
+                (true, 7::int2, -8::int4, 9007199254740993::int8, 1.5::float4, 3::float8, 'text "quoted" é'::text, 'v'::varchar, 'ab'::char(3), 'n'::name,
+                 '2026-12-25 10:11:12.3456+00'::timestamptz, '2026-12-25 10:11:12'::timestamp, '{"a":[1,2.0,null],"b":"é"}'::json, '{"z":1,"a":{"k":1e21}}'::jsonb,
+                 array[true,null,false], array[1,null]::int2[], array[2,null]::int4[], array[9007199254740993,null]::int8[], array['a',null,'"']::text[],
+                 array['x']::varchar[], array['2026-12-25 10:11:12+00'::timestamptz, null], 'documents'::regclass::oid, 'NaN'::float8, 'Infinity'::float4, 1e21::float8),
+                (null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null),
+                (false, 0::int2, 0, 0, 0, -0.0::float8, '', '', '', '', 'epoch'::timestamptz, 'epoch'::timestamp, 'null'::json, '[]'::jsonb,
+                 '{}'::bool[], '{}'::int2[], '{}'::int4[], '{}'::int8[], '{}'::text[], '{}'::varchar[], '{}'::timestamptz[], 0::oid, 0.1::float8, 0.1::float4, 1e-7::float8)
+            ) as t (truth, small, whole, big, single, double, words, shorter, padded, named, moment, plain_moment, object, packed,
+                    truths, smalls, wholes, bigs, texts, shorts, moments, number, not_one, endless, large)"#,
+            &[],
+        )
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 3);
+    for row in &rows {
+        let through = row_to_json(row).unwrap();
+        assert_eq!(serde_json::to_value(AsJson(row)).unwrap(), through);
+        assert_eq!(json_text(&AsJson(row)).unwrap(), stringify(&through));
+    }
+    let first = json_text(&AsJson(&rows[0])).unwrap();
+    assert!(
+        first.starts_with(
+            r#"{"truth":true,"small":7,"whole":-8,"big":"9007199254740993","single":1.5,"double":3,"words":"text \"quoted\" é","#
+        ),
+        "{first}"
+    );
+    assert!(first.contains(r#""moment":"2026-12-25T10:11:12.345Z""#) && first.contains(r#""bigs":["9007199254740993",null]"#), "{first}");
+    assert!(first.ends_with(r#""not_one":null,"endless":null,"large":1e+21}"#), "{first}");
+    // A list of rows is the list of them.
+    let all: Vec<AsJson<'_>> = rows.iter().map(AsJson).collect();
+    let through: Vec<_> = rows.iter().map(|row| row_to_json(row).unwrap()).collect();
+    assert_eq!(json_text(&all).unwrap(), stringify(&serde_json::Value::Array(through)));
+    // A type that is not read as JSON is refused the same way.
+    let odd = db.one("select '1 day'::interval as span", &[]).await.unwrap();
+    assert!(row_to_json(&odd).is_err() && json_text(&AsJson(&odd)).is_err());
 }

@@ -22,7 +22,7 @@ use super::json::{pretty, quoted};
 use super::moment;
 use super::zod::{self, Schema, boolean, object, one_of, text};
 use crate::comments::{self, NewComment};
-use crate::db::int;
+use crate::db::{int, row_to_json};
 use crate::errors::{Error, Result};
 use crate::guides::guide;
 use crate::highlights::{self, Chosen};
@@ -380,8 +380,10 @@ async fn run(layer: &Layer, which: Which, arguments: &Value) -> Result<Value> {
     match which {
         Which::About => {
             // A wiki that its owner did not name is lonely-wiki, as its screens say.
-            let name = settings::of(state).brand(view).await?.name;
-            let documents = view.list().await?.len();
+            // How many documents the agent reads is counted in what the wiki keeps for its links.
+            let settings = settings::of(state);
+            let (brand, documents) = tokio::try_join!(settings.brand(view), view.count())?;
+            let name = brand.name;
             Ok(json!({
                 "wiki": if name.is_empty() { "lonely-wiki" } else { name.as_str() },
                 "you": {
@@ -400,11 +402,14 @@ async fn run(layer: &Layer, which: Which, arguments: &Value) -> Result<Value> {
         Which::ListDocuments => {
             let folder = arguments["folder"].as_str().filter(|folder| !folder.is_empty());
             let under = folder.map(|folder| format!("{}/", folder.trim_start_matches('/').trim_end_matches('/')));
-            let documents = view.list().await?.into_iter().filter(|one| match &under {
-                Some(under) => one["path"].as_str().is_some_and(|path| path.starts_with(under.as_str())),
-                None => true,
-            });
-            Ok(documents.map(|one| only(&one, &["path", "title", "kind", "tags", "updated_at"])).collect())
+            // The rows outside the folder are left before a value of JSON is made of them.
+            let mut documents = Vec::new();
+            for row in &view.listed().await? {
+                if under.as_ref().is_none_or(|under| row.try_get::<_, &str>("path").is_ok_and(|path| path.starts_with(under.as_str()))) {
+                    documents.push(only(&row_to_json(row)?, &["path", "title", "kind", "tags", "updated_at"]));
+                }
+            }
+            Ok(Value::Array(documents))
         }
         Which::ReadDocument => read_document(layer, word(arguments, "path")).await,
         Which::Neighbors => {
@@ -445,11 +450,15 @@ async fn run(layer: &Layer, which: Which, arguments: &Value) -> Result<Value> {
         }
         Which::WritingGuide => {
             let kind: Kind = word(arguments, "kind").parse().map_err(Error::internal)?;
-            let templates = view.list().await?.into_iter().filter(|one| {
-                one["kind"] == kind.as_str() && one["path"].as_str().is_some_and(|path| path.to_lowercase().starts_with("templates/"))
-            });
+            let mut templates = Vec::new();
+            for row in &view.listed().await? {
+                let (path, of): (&str, &str) = (row.try_get("path")?, row.try_get("kind")?);
+                if of == kind.as_str() && path.to_lowercase().starts_with("templates/") {
+                    templates.push(only(&row_to_json(row)?, &["path", "title"]));
+                }
+            }
             let Value::Object(mut guide) = to_value(guide(kind))? else { return Err(Error::internal("The guide is not an object.")) };
-            guide.insert("templates".to_owned(), templates.map(|one| only(&one, &["path", "title"])).collect());
+            guide.insert("templates".to_owned(), Value::Array(templates));
             Ok(Value::Object(guide))
         }
         Which::Check => to_value(view.check(edits_of(arguments)?).await?),
@@ -540,11 +549,12 @@ async fn read_document(layer: &Layer, path: &str) -> Result<Value> {
     let Layer { state, view } = layer;
     let whole = view.read(path).await?;
     let id = int(whole["id"].as_i64().unwrap_or_default())?;
-    let at = whole["path"].as_str().unwrap_or_default();
     let comments = comments::of(state);
+    // The document was read through the view, so its comments are asked by its number: it is
+    // not read a second time.
     let (links, linked_from, said, origin) =
-        tokio::try_join!(view.outgoing(id), view.backlinks(id), comments.of(view, at), view.origin(&whole))?;
-    let Value::Object(mut document) = whole.clone() else { return Err(Error::internal("The document is not an object.")) };
+        tokio::try_join!(view.outgoing(id), view.backlinks(id), comments.of_document(view, id), view.origin(&whole))?;
+    let Value::Object(mut document) = whole else { return Err(Error::internal("The document is not an object.")) };
     document.shift_remove("id");
     let content = document.shift_remove("content");
     let content = content.as_ref().and_then(Value::as_str).unwrap_or_default();
