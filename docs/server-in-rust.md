@@ -922,7 +922,7 @@ The memory is the resident memory of the process of the server, read in `/proc`.
 | Memory at rest | 8.2 MiB | 147 MiB |
 | Memory of the server that just filled the example | 42.1 MiB | not measured |
 | After 100 pages were read at `/api/document` | 19.1 MiB | 160 MiB |
-| After the first check of a Mermaid diagram at `/api/check`, which took | 49.2 to 49.4 MiB, 196 to 200 ms, and 4 ms for the next | 187 MiB, 131 ms, and 27 ms for the next |
+| After the first check of a Mermaid diagram at `/api/check`, which took | 49.2 to 49.4 MiB, 196 to 200 ms, and 3 to 5 ms for the next | 187 MiB, 131 ms, and 27 ms for the next |
 | After the requests of `ab` | 51.2 MiB | 233 MiB |
 | After a page of 128 kB was drawn 100 times at `/api/preview`, each taking | 59.3 to 59.4 MiB, 6.3 to 6.7 ms | 251 MiB, 8.6 ms |
 | The same, 60 seconds later | 59.0 to 59.4 MiB | 136 MiB |
@@ -930,12 +930,12 @@ The memory is the resident memory of the process of the server, read in `/proc`.
 | 90 seconds after their connections closed | 156 MiB | 278 MiB |
 | With 50 new sessions after that | 171 MiB | 353 MiB |
 | The most that the container was charged | 177 MiB, and 244 MiB in the run where the 50 new sessions came before the first 50 had ended | 466 MiB |
-| `/health` | 24,985 to 26,359 a second | 6,173 to 11,370 |
-| `/api/document?path=concepts/Settlement.md` | 3,895 to 5,444, 6 to 8 ms median | 1,757 to 2,054, 14 to 16 ms |
-| `/api/search?q=settlement` | 4,214 to 4,894, 2 to 3 ms | 3,095 to 3,321, 4 to 5 ms |
-| `/api/documents` | 11,929 to 14,713, 2 ms | 5,198 to 5,271, 5 ms |
+| `/health` | 24,542 to 26,973 a second | 6,173 to 11,370 |
+| `/api/document?path=concepts/Settlement.md` | 3,731 to 5,444, 6 to 8 ms median | 1,757 to 2,054, 14 to 16 ms |
+| `/api/search?q=settlement` | 3,974 to 4,894, 2 to 3 ms | 3,095 to 3,321, 4 to 5 ms |
+| `/api/documents` | 9,132 to 14,713, 2 to 3 ms | 5,198 to 5,271, 5 ms |
 | `/api/graph` | 9,763 to 12,983, 2 to 3 ms | 5,634 to 5,681, 5 ms |
-| `/api/history?path=concepts/Settlement.md` | 13,593 to 17,965, 2 ms | 4,520 to 4,564, 5 ms |
+| `/api/history?path=concepts/Settlement.md` | 13,436 to 19,644, 2 ms | 4,520 to 4,564, 5 ms |
 | The 250,000 edits of the 50 sessions, through 100 connections | 6.8 to 7.1 seconds | 5.3 to 5.5 seconds |
 
 The 50 sessions are those of [writing together](#what-it-costs-1): each a page of about 51,000 characters reached by 5,000 edits, with two connections. A session whose connections dropped is kept 60 seconds, so the row after it is read when the sessions are gone.
@@ -943,8 +943,8 @@ The 50 sessions are those of [writing together](#what-it-costs-1): each a page o
 What the figures say, and what keeps them from saying more:
 
 *   **The Rust server fits a small server with room to spare.** With everything of the table done to it, it held 171 MiB of 2 GiB. The whole of [the installation](#the-installation), at rest after a page with a diagram, held 490 MiB: draw.io 283, PostgreSQL 91, Caddy 53, the wiki 63, the backup 1.
-*   **The Node server takes the edits of a session faster,** 5.4 seconds where the Rust server takes 6.9. On macOS the Rust server took 5 seconds for the same load. The program that sends them is one process of Node on the machine, outside Docker, so part of the time is the way in.
-*   **The search has a slow hundredth in both servers:** 99 of 100 answers came in under 70 ms and the median in 3. It is the same in both, so it is not of the server. It was not looked into.
+*   **The Node server takes the edits of a session faster,** 5.4 seconds where the Rust server takes 6.9. The program that sends them is one process of Node on the machine, outside Docker, and the steps that read pages are sent from there too: only `ab` runs beside the server. Why the Node server is faster here was not looked into.
+*   **The search has a slow hundredth in both servers:** one answer in a hundred took 65 to 74 ms, where the median took 2 to 5. It is the same in both, so it is not of the server. It was not looked into.
 *   **The machine was not idle,** with a load of 5 to 10 on 16 cores from other work, and Docker on macOS is a virtual machine. The requests a second say which server is faster and by about how much, not what a rented server will do.
 *   **One run of the Node server.** Its figures have no range.
 *   **Not measured on x86-64.** The imitation is not a processor to measure.
@@ -966,13 +966,13 @@ The same program was built for musl, the C library of Alpine, and for glibc with
 | 90 seconds after their connections closed | 156 MiB | 144 MiB | 46 MiB |
 | With 50 new sessions | 171 MiB | 153 MiB | 161 MiB |
 | The long page, each draw | 6.3 to 6.7 ms | 6.8 ms | 8.5 ms |
-| `/api/documents` | 11,929 to 14,713 a second | 10,543 to 12,696 | 6,501 to 7,137 |
+| `/api/documents` | 9,132 to 14,713 a second | 10,543 to 12,696 | 6,501 to 7,137 |
 | `/api/graph` | 9,763 to 12,983 | 8,339 to 9,376 | 5,559 to 6,235 |
-| `/api/document` | 3,895 to 5,444 | 3,858 to 4,979 | 3,299 to 4,484 |
+| `/api/document` | 3,731 to 5,444 | 3,858 to 4,979 | 3,299 to 4,484 |
 | `/api/search`, `/api/history`, `/health` | as in the table above | within the same range | within the same range |
 
 *   **For memory, musl is the better base.** It gives back what the server frees: 46 MiB after the sessions where glibc holds 156, and nothing kept of the long page. It also starts lower.
-*   **It costs speed where an answer is many small pieces:** the list of the documents and the graph were answered about half as often. The other addresses did not change.
+*   **It costs speed where an answer is many small pieces:** the list of the documents and the graph were answered about half as often, in one run. The other addresses did not change.
 *   **`MALLOC_ARENA_MAX=2` saves about a tenth** and gives nothing back. It is not set.
 *   **The image stays on Debian and glibc for now.** A server of 2 GiB has ten times what the wiki held at its highest, so the memory that musl gives back buys nothing there today, and the speed it costs is paid on every list. Every test of the suite ran on glibc, and the musl build ran only this measurement: the command line of lonely-chart was not built for it, and the image of the trial had no stories. The trial is not in the repository. It says what an Alpine image would be: the program is 13.8 MB and links nothing, and with `git`, which needs no Perl there, the image was 78 MB on the disk without lonely-chart, where the Debian one is 353 MB without it.
 
