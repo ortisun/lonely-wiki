@@ -37,7 +37,7 @@ use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use lonely_wiki_core::js::{encode_uri_component, trim};
-use lonely_wiki_core::{Resolver, extension_of, file_type, fold, image_type};
+use lonely_wiki_core::{Kind, Resolver, diagram_blocks, extension_of, file_type, fold, image_type};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -330,16 +330,28 @@ impl View {
         Ok(Finder { resolver, by_id, path: path.to_owned() })
     }
 
-    /// The story as it is published, for whoever may not ask to build another text.
+    /// The story as it is published, for whoever may not ask to build another text: the story
+    /// of a document, or the story written in a page, named by the number of its block among
+    /// the diagrams of the page (`diagram_blocks` of the core, counted from zero). The text
+    /// that is built is the one of the published page, never one that the reader sends.
     ///
     /// # Errors
-    /// What [`View::read`] refuses, and 404 when the document is not a story.
-    pub async fn published(&self, path: &str) -> Result<StoryResult> {
+    /// What [`View::read`] refuses, and 404 when the document, or the block of the page, is
+    /// not a story.
+    pub async fn published(&self, path: &str, block: Option<usize>) -> Result<StoryResult> {
         let document = self.read(path).await?;
-        if document["kind"] != "lonely-chart" {
-            return Err(Error::wiki(404, format!("`{path}` is not a story.")));
+        let (path, content) = (document["path"].as_str().unwrap_or_default(), document["content"].as_str().unwrap_or_default());
+        let Some(block) = block else {
+            if document["kind"] != "lonely-chart" {
+                return Err(Error::wiki(404, format!("`{path}` is not a story.")));
+            }
+            return self.story(path, content).await;
+        };
+        let story = (document["kind"] == "page").then(|| diagram_blocks(content).into_iter().nth(block)).flatten();
+        match story.filter(|story| story.kind == Kind::LonelyChart) {
+            Some(story) => self.story(path, &story.content).await,
+            None => Err(Error::wiki(404, format!("The diagram {block} of `{path}` is not a story."))),
         }
-        self.story(document["path"].as_str().unwrap_or_default(), document["content"].as_str().unwrap_or_default()).await
     }
 
     /// Build a story with the documents it names, among those that this reader may see.

@@ -11,7 +11,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use futures_util::future::join_all;
 use lonely_wiki_core::js::{len16, slice16, trim};
 use lonely_wiki_core::{
-    Extraction, Kind, Link, Resolvable, Resolver, Sought, check_path, extract, files_of_story, fold, folder_of, is_bytes, kind_of,
+    DiagramBlock, Extraction, KINDS, Kind, Link, Resolvable, Resolver, Sought, check_path, diagram_blocks, extract, files_of_story, fold,
+    folder_of, is_bytes, kind_of,
 };
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value};
@@ -887,10 +888,22 @@ impl Wiki {
                 }
             }
         }
+        // A story is a document, or a block of a page: a page that draws has one story for
+        // each block of the kind.
+        let mut told: Vec<Told<'_>> = Vec::new();
         for story in &shown {
-            let path: &str = story.try_get("path")?;
-            for name in files_of_story(story.try_get("content")?) {
-                asked.link(&name, path);
+            let (id, path, content, drawn): (i32, &str, &str, i32) =
+                (story.try_get("id")?, story.try_get("path")?, story.try_get("content")?, story.try_get("drawn")?);
+            if kind_of(path) == Some(Kind::Page) {
+                let stories = diagram_blocks(content).into_iter().filter(|block| block.kind == Kind::LonelyChart);
+                told.extend(stories.map(|block| Told { id, path, drawn, content: Cow::Owned(block.content), of_page: true }));
+            } else {
+                told.push(Told { id, path, drawn, content: Cow::Borrowed(content), of_page: false });
+            }
+        }
+        for story in &told {
+            for name in files_of_story(&story.content) {
+                asked.link(&name, story.path);
             }
         }
         let near = Near::read(db, &asked).await?;
@@ -930,13 +943,19 @@ impl Wiki {
                 None => live_by_id.get(&id).map(|document| Drawn::Kept { path: &document.path, revision: document.current_revision_id }),
             }
         };
-        let stopped = join_all(shown.iter().map(async |story| -> Result<Option<(i32, String)>> {
-            let (id, path, content): (i32, &str, &str) = (story.try_get("id")?, story.try_get("path")?, story.try_get("content")?);
+        let stopped = join_all(told.iter().map(async |story| -> Result<Option<(i32, String)>> {
+            let Told { id, path, drawn, ref content, of_page } = *story;
             if edited.contains_key(&id) || !kept(id) || !sees(path) {
                 return Ok(None);
             }
+            // A page may hold stories that draw other files: only the ones that this change can stop are built.
+            let names = |name: String| resolver.resolve(&name, path).is_none_or(|found| found == drawn || !kept(found));
+            if of_page && !files_of_story(content).into_iter().any(names) {
+                return Ok(None);
+            }
             let StoryResult::Refused { diagnostics } = self.play(db, path, content, &resolver, &find).await? else { return Ok(None) };
-            Ok(Some((story.try_get("drawn")?, format!("The story `{path}` shows this and would stop playing. {diagnostics}"))))
+            let story = if of_page { format!("A story of the page `{path}`") } else { format!("The story `{path}`") };
+            Ok(Some((drawn, format!("{story} shows this and would stop playing. {diagnostics}"))))
         }))
         .await
         .into_iter()
@@ -970,6 +989,31 @@ impl Wiki {
             } else {
                 // A page stays a page with a diagram that does not draw, so its author is only told.
                 warnings.extend(diagrams.into_iter().map(|problem| format!("A Mermaid diagram of this page cannot be drawn. {problem}")));
+            }
+            // A diagram of another kind written in the page is told what its document is told.
+            for block in drawn_in(result.kind, result.content()) {
+                let label = KINDS.iter().find(|info| info.kind == block.kind).map_or(block.kind.as_str(), |info| info.label);
+                let line = block.line + 1;
+                let wrong = extract(block.kind, &report.path, &block.content).problems;
+                if !wrong.is_empty() {
+                    let done = if block.kind == Kind::LonelyChart { "played" } else { "drawn" };
+                    warnings.push(format!("The {label} at line {line} of this page cannot be {done}. {}", wrong.join(" ")));
+                } else if block.kind == Kind::LonelyChart {
+                    match self.play(db, &report.path, &block.content, &resolver, &find).await? {
+                        StoryResult::Refused { diagnostics } => {
+                            warnings.push(format!("The {label} at line {line} of this page cannot be played. {diagnostics}"));
+                        }
+                        StoryResult::Unchecked { diagnostics } => {
+                            warnings.push(format!("The {label} at line {line} of this page is not checked. {diagnostics}"));
+                        }
+                        StoryResult::Ready { diagnostics, .. } => {
+                            if !diagnostics.is_empty() {
+                                warnings
+                                    .push(format!("The {label} at line {line} of this page plays, and its compiler says: {diagnostics}"));
+                            }
+                        }
+                    }
+                }
             }
             Ok((problems, warnings))
         }))
@@ -1556,6 +1600,27 @@ fn new_id(index: usize) -> i32 {
     -1 - i32::try_from(index).unwrap_or(i32::MAX - 1)
 }
 
+/// A story that shows a drawing that a change writes or deletes: a document, or one block of
+/// a page.
+struct Told<'a> {
+    /// The document that holds the story.
+    id: i32,
+    path: &'a str,
+    /// The drawing that the change touches.
+    drawn: i32,
+    content: Cow<'a, str>,
+    of_page: bool,
+}
+
+/// The diagrams written in the text of a page that are not Mermaid's, which has a check of its
+/// own. Nothing for another kind of document, and for a page with no fence of a block.
+fn drawn_in(kind: Kind, content: &str) -> Vec<DiagramBlock> {
+    if kind != Kind::Page || !(content.contains("```") || content.contains("~~~")) {
+        return Vec::new();
+    }
+    diagram_blocks(content).into_iter().filter(|block| block.kind != Kind::Mermaid).collect()
+}
+
 /// Whether a page can have a Mermaid diagram: it has a line of three backticks or tildes, which
 /// starts a block of code, and the word `mermaid`, which names the block. Without both,
 /// `mermaid_of` finds no diagram, and the page is not read as Markdown to learn it.
@@ -1569,11 +1634,27 @@ fn join(kind: Kind, base: &str, current: &str, proposed: Option<&str>) -> Option
     match proposed {
         None => Some(Joined::Current),
         Some(proposed) if proposed == base => Some(Joined::Current),
-        Some(proposed) if matches!(kind, Kind::Page | Kind::LonelyChart | Kind::Mermaid) => {
-            merge(base, current, proposed).map(Joined::Text)
-        }
+        Some(proposed) if matches!(kind, Kind::Page | Kind::LonelyChart | Kind::Mermaid) => merge(base, current, proposed)
+            .filter(|joined| kind != Kind::Page || whole_drawings(joined, current, proposed))
+            .map(Joined::Text),
         Some(_) => None,
     }
+}
+
+/// Whether each drawing written in a joined page is whole: the drawing of one of the two
+/// versions, and not lines of both. A drawing in a block of a page is one structure, as its
+/// document is, while a Mermaid diagram and a story are text and are joined as text.
+fn whole_drawings(joined: &str, current: &str, proposed: &str) -> bool {
+    let drawings = |text: &str| -> Vec<DiagramBlock> {
+        drawn_in(Kind::Page, text).into_iter().filter(|block| block.kind != Kind::LonelyChart).collect()
+    };
+    let joined = drawings(joined);
+    if joined.is_empty() {
+        return true;
+    }
+    let (current, proposed) = (drawings(current), drawings(proposed));
+    let known = |block: &DiagramBlock| current.iter().chain(&proposed).any(|one| one.kind == block.kind && one.content == block.content);
+    joined.iter().all(known)
 }
 
 /// The index of PostgreSQL holds at most 1 MB of words for a document.
