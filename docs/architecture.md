@@ -327,7 +327,7 @@ A highlight, and a conversation about some words, point at a passage. The passag
 
 ```mermaid
 flowchart LR
-  page[The page, in Markdown] -->|renderPage| html[HTML]
+  page[The page, in Markdown] -->|render_page| html[HTML]
   html -->|text_of, on the server| text1[Text, each run of white space one space]
   html -->|readText, in the browser| text2[The same text, with the place of each character]
   text2 -->|a selection| passage[quote, prefix, suffix]
