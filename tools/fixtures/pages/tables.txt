@@ -1,0 +1,219 @@
+=== simple
+| Name | Value |
+|------|-------|
+| alpha | 1 |
+| bravo | 2 |
+=== without the outer pipes
+Name | Value
+--- | ---
+alpha | 1
+bravo | 2
+=== alignment
+| Left | Center | Right | None |
+|:-----|:------:|------:|------|
+| a | b | c | d |
+=== one column
+| Name |
+|------|
+| alpha |
+=== one column without pipes is not a table
+Name
+----
+alpha
+=== one column with one pipe at the start
+| Name
+| ---
+| alpha
+=== one column with one pipe at the end
+Name |
+--- |
+alpha |
+=== marks inside cells
+| Name | Value |
+|---|---|
+| *alpha* | `code` |
+| **bravo** | [link](/url) |
+| ~~gone~~ | [[Clearing]] |
+| $a^2$ | https://example.com |
+=== an escaped pipe
+| Name | Value |
+|---|---|
+| a \| b | `c \| d` |
+| a \\| b | c |
+=== a pipe inside code
+| Name | Value |
+|---|---|
+| `a | b` | c |
+=== fewer cells than the header
+| a | b | c |
+|---|---|---|
+| 1 |
+| 1 | 2 |
+=== more cells than the header
+| a | b |
+|---|---|
+| 1 | 2 | 3 | 4 |
+=== header and line with different numbers of columns
+| a | b |
+|---|
+| 1 | 2 |
+=== ends at a blank line
+| a | b |
+|---|---|
+| 1 | 2 |
+
+after
+=== ends at another block
+| a | b |
+|---|---|
+| 1 | 2 |
+> quote
+
+| a | b |
+|---|---|
+| 1 | 2 |
+# heading
+
+| a | b |
+|---|---|
+| 1 | 2 |
+- item
+
+| a | b |
+|---|---|
+| 1 | 2 |
+```
+code
+```
+=== a line of text continues the table
+| a | b |
+|---|---|
+| 1 | 2 |
+text
+=== after a paragraph
+text
+| a | b |
+|---|---|
+| 1 | 2 |
+=== no body
+| a | b |
+|---|---|
+=== no body and then text after a blank line
+| a | b |
+|---|---|
+
+text
+=== inside a quote
+> | a | b |
+> |---|---|
+> | 1 | 2 |
+=== inside a list
+- | a | b |
+  |---|---|
+  | 1 | 2 |
+- next
+=== indented
+   | a | b |
+   |---|---|
+   | 1 | 2 |
+=== indented four is code
+    | a | b |
+    |---|---|
+    | 1 | 2 |
+=== the line indented four
+| a | b |
+    |---|---|
+| 1 | 2 |
+=== the line with spaces
+| a | b |
+| - | - |
+| 1 | 2 |
+=== the line with one dash
+a | b
+- | -
+1 | 2
+=== the line with colons only
+| a | b |
+|:|:|
+| 1 | 2 |
+=== the line with wrong characters
+| a | b |
+|-x-|---|
+| 1 | 2 |
+=== the line starting with a colon and a space
+| a | b |
+: --- | --- |
+| 1 | 2 |
+=== the line with a dash first and no pipe
+a | b
+-- -- | --
+1 | 2
+=== empty cells
+| a | b |
+|---|---|
+|   |   |
+| | |
+||
+=== a row that is only a pipe
+| a | b |
+|---|---|
+|
+=== tabs between cells
+| a→|→b |
+|---|---|
+| 1→|→2 |
+=== spaces after the last pipe
+| a | b |␠␠
+|---|---|␠␠
+| 1 | 2 |␠␠
+=== a backslash at the end of a row
+| a | b |
+|---|---|
+| 1 | 2 \
+=== a backslash before the last pipe
+| a | b |
+|---|---|
+| 1 | 2 \|
+=== two tables
+| a | b |
+|---|---|
+| 1 | 2 |
+
+| c | d |
+|---|---|
+| 3 | 4 |
+=== accents and wide characters
+| Nome | Preço |
+|---|--:|
+| Açaí | R$ 12,50 |
+| 東京 | 😀 |
+=== a header with only pipes
+|||
+|---|---|
+| 1 | 2 |
+=== the header starts as a list
+- a | b
+--- | ---
+1 | 2
+=== a row that looks like a rule
+| a | b |
+|---|---|
+---
+| 1 | 2 |
+=== a line break inside a cell is not possible
+| a | b |
+|---|---|
+| 1
+continues | 2 |
+=== a link with a pipe in its title
+| a | b |
+|---|---|
+| [x](/u "t|t") | 2 |
+=== a wikilink with a label
+| a | b |
+|---|---|
+| [[Clearing\|the clearing]] | [[Clearing|label]] |
+=== many columns
+| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
+|-|-|-|-|-|-|-|-|-|-|-|-|
+| a | b | c | d | e | f | g | h | i | j | k | l |

@@ -1,0 +1,59 @@
+=== simple
+~~gone~~
+=== inside a sentence
+alpha ~~bravo~~ charlie
+=== one tilde is not
+~gone~
+=== three tildes
+~~~gone~~~ in a line is a fence that never closes
+=== three tildes inside a line
+alpha ~~~gone~~~ bravo
+=== four tildes
+alpha ~~~~gone~~~~ bravo
+=== five and uneven
+alpha ~~~~~gone~~ bravo ~~gone~~~~~ charlie ~~~gone~~ delta ~~gone~~~ echo
+=== spaces inside
+alpha ~~ gone ~~ bravo ~~gone ~~ charlie ~~ gone~~
+=== inside a word
+al~~ph~~a
+=== with emphasis
+~~*gone*~~ *~~gone~~* **~~gone~~** ~~**gone**~~ ~~_gone_~~
+=== crossing emphasis
+~~alpha *bravo~~ charlie*
+
+*alpha ~~bravo* charlie~~
+=== nested
+~~alpha ~~bravo~~ charlie~~
+=== around a link
+~~[alpha](/url)~~ [~~alpha~~](/url)
+=== around code
+~~`alpha`~~ `~~alpha~~`
+=== escaped
+\~~alpha~~ ~\~alpha~~ ~~alpha\~~
+=== across lines
+~~alpha
+bravo~~
+=== not across paragraphs
+~~alpha
+
+bravo~~
+=== unmatched
+~~alpha
+
+alpha~~
+=== only tildes
+~~
+
+~~~~ a
+
+a ~~~~~~
+=== in a heading, a list and a table
+# ~~gone~~
+
+- ~~gone~~
+
+| a |
+|---|
+| ~~gone~~ |
+=== with punctuation around
+(~~gone~~). "~~gone~~" ~~(gone)~~ a~~(gone)~~b

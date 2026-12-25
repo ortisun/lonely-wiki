@@ -1,0 +1,110 @@
+{
+  "about": "The items of a list with a box. What apps/server/src/markdown.ts answers, for crates/server/src/markdown/ to answer the same.",
+  "made": "Made by `node tools/fixtures/markdown.mjs`. Do not edit: change the script or tools/fixtures/pages/ and run it again.",
+  "documents": {
+    "Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "finance/Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "Olá mundo": {
+      "path": "guides/Olá mundo.md",
+      "kind": "page",
+      "title": "Olá, mundo & <amigos>",
+      "revision": 12
+    },
+    "logo.png": {
+      "path": "art/logo \"big\" <1>.png",
+      "kind": "image",
+      "title": "The <logo> & \"mark\"",
+      "revision": 7
+    },
+    "report.pdf": {
+      "path": "files/Q3 report.final.pdf",
+      "kind": "file",
+      "title": "Q3 report",
+      "revision": 41
+    },
+    "noext": {
+      "path": "files/LICENSE",
+      "kind": "file",
+      "title": "License",
+      "revision": 5
+    },
+    "strasse": {
+      "path": "files/maß.straße",
+      "kind": "file",
+      "title": "Maß",
+      "revision": 6
+    },
+    "flow": {
+      "path": "diagrams/flow.mmd",
+      "kind": "mermaid",
+      "title": "Flow of <money>",
+      "revision": 2
+    },
+    "story": {
+      "path": "stories/dns.lcl",
+      "kind": "lonely-chart",
+      "title": "How DNS answers",
+      "revision": 9
+    },
+    "sketch": {
+      "path": "drawings/sketch.excalidraw",
+      "kind": "excalidraw",
+      "title": "Sketch",
+      "revision": 1
+    },
+    "net": {
+      "path": "drawings/net.drawio",
+      "kind": "drawio",
+      "title": "Network",
+      "revision": 8
+    },
+    "process": {
+      "path": "processes/pay.bpmn",
+      "kind": "bpmn",
+      "title": "Payment",
+      "revision": 4
+    },
+    "https://example.com": {
+      "path": "odd/https:/example.com.md",
+      "kind": "page",
+      "title": "An address as a name",
+      "revision": 10
+    }
+  },
+  "still": {
+    "kindName": "A <{kind}> & more",
+    "download": "Save \"it\" <now>"
+  },
+  "cases": [
+    {"name":"to do and done","content":"- [ ] to do\n- [x] done\n- [X] also done","html":"<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> to do</li>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> done</li>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> also done</li>\n</ul>\n","headings":[],"words":"to do done also done","wordsTitled":"to do done also done","wordsShort":"to do done also done","mermaid":[]},
+    {"name":"in a numbered list","content":"1. [ ] to do\n2. [x] done","html":"<ol>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> to do</li>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> done</li>\n</ol>\n","headings":[],"words":"to do done","wordsTitled":"to do done","wordsShort":"to do done","mermaid":[]},
+    {"name":"not a task without the space after","content":"- [ ]to do\n- [x]done","html":"<ul>\n<li>[ ]to do</li>\n<li>[x]done</li>\n</ul>\n","headings":[],"words":"[ ]to do [x]done","wordsTitled":"[ ]to do [x]done","wordsShort":"[ ]to do [x]done","mermaid":[]},
+    {"name":"not a task with other characters","content":"- [y] no\n- [] no\n- [  ] no\n- [xx] no","html":"<ul>\n<li>[y] no</li>\n<li>[] no</li>\n<li>[  ] no</li>\n<li>[xx] no</li>\n</ul>\n","headings":[],"words":"[y] no [] no [ ] no [xx] no","wordsTitled":"[y] no [] no [ ] no [xx] no","wordsShort":"[y] no [] no [ ] no [xx] no","mermaid":[]},
+    {"name":"only the box","content":"- [ ]\n- [x]\n- [ ] \n- [x]  ","html":"<ul>\n<li>[ ]</li>\n<li>[x]</li>\n<li>[ ]</li>\n<li>[x]</li>\n</ul>\n","headings":[],"words":"[ ] [x] [ ] [x]","wordsTitled":"[ ] [x] [ ] [x]","wordsShort":"[ ] [x] [ ] [x]","mermaid":[]},
+    {"name":"the box and then marks","content":"- [ ] *alpha*\n- [x] `code`\n- [ ] [link](/url)\n- [x] [[Clearing]]","html":"<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> <em>alpha</em></li>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> <code>code</code></li>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> <a href=\"/url\">link</a></li>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> <a href=\"/w/finance/Clearing.md\" data-kind=\"page\">Clearing</a></li>\n</ul>\n","headings":[],"words":"alpha code link Clearing","wordsTitled":"alpha code link Clearing","wordsShort":"alpha code link Clearing","mermaid":[]},
+    {"name":"the box written with marks is not one","content":"- *[ ]* alpha\n- \\[ ] alpha\n- `[ ]` alpha","html":"<ul>\n<li><em>[ ]</em> alpha</li>\n<li>[ ] alpha</li>\n<li><code>[ ]</code> alpha</li>\n</ul>\n","headings":[],"words":"[ ] alpha [ ] alpha [ ] alpha","wordsTitled":"[ ] alpha [ ] alpha [ ] alpha","wordsShort":"[ ] alpha [ ] alpha [ ] alpha","mermaid":[]},
+    {"name":"a loose list","content":"- [ ] alpha\n\n- [x] bravo","html":"<ul>\n<li class=\"task\">\n<p><input type=\"checkbox\" disabled aria-label=\"To do\"> alpha</p>\n</li>\n<li class=\"task\">\n<p><input type=\"checkbox\" disabled checked aria-label=\"Done\"> bravo</p>\n</li>\n</ul>\n","headings":[],"words":"alpha bravo","wordsTitled":"alpha bravo","wordsShort":"alpha bravo","mermaid":[]},
+    {"name":"nested","content":"- [ ] alpha\n  - [x] bravo\n    - [ ] charlie\n- plain\n  - [x] delta","html":"<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> alpha\n<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> bravo\n<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> charlie</li>\n</ul>\n</li>\n</ul>\n</li>\n<li>plain\n<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> delta</li>\n</ul>\n</li>\n</ul>\n","headings":[],"words":"alpha bravo charlie plain delta","wordsTitled":"alpha bravo charlie plain delta","wordsShort":"alpha bravo charlie plain…","mermaid":[]},
+    {"name":"the box in a second paragraph is not one","content":"- alpha\n\n  [ ] bravo","html":"<ul>\n<li>\n<p>alpha</p>\n<p>[ ] bravo</p>\n</li>\n</ul>\n","headings":[],"words":"alpha [ ] bravo","wordsTitled":"alpha [ ] bravo","wordsShort":"alpha [ ] bravo","mermaid":[]},
+    {"name":"the box after a heading in an item is not one","content":"- # [ ] alpha","html":"<ul>\n<li>\n<h1 id=\"alpha\">[ ] alpha</h1>\n</li>\n</ul>\n","headings":[{"level":1,"text":"[ ] alpha","id":"alpha"}],"words":"[ ] alpha","wordsTitled":"","wordsShort":"[ ] alpha","mermaid":[]},
+    {"name":"a quote in an item","content":"- > [ ] alpha","html":"<ul>\n<li>\n<blockquote>\n<p>[ ] alpha</p>\n</blockquote>\n</li>\n</ul>\n","headings":[],"words":"[ ] alpha","wordsTitled":"[ ] alpha","wordsShort":"[ ] alpha","mermaid":[]},
+    {"name":"outside a list","content":"[ ] alpha\n\n[x] bravo","html":"<p>[ ] alpha</p>\n<p>[x] bravo</p>\n","headings":[],"words":"[ ] alpha [x] bravo","wordsTitled":"[ ] alpha [x] bravo","wordsShort":"[ ] alpha [x] bravo","mermaid":[]},
+    {"name":"in a quote","content":"> - [ ] alpha\n> - [x] bravo","html":"<blockquote>\n<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> alpha</li>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> bravo</li>\n</ul>\n</blockquote>\n","headings":[],"words":"alpha bravo","wordsTitled":"alpha bravo","wordsShort":"alpha bravo","mermaid":[]},
+    {"name":"a link that looks like a box","content":"- [x] alpha\n\n[x]: /url","html":"<ul>\n<li><a href=\"/url\">x</a> alpha</li>\n</ul>\n","headings":[],"words":"x alpha","wordsTitled":"x alpha","wordsShort":"x alpha","mermaid":[]},
+    {"name":"a link that looks like an empty box","content":"- [ ] alpha\n\n[ ]: /url","html":"<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> alpha</li>\n</ul>\n<p>[ ]: /url</p>\n","headings":[],"words":"alpha [ ]: /url","wordsTitled":"alpha [ ]: /url","wordsShort":"alpha [ ]: /url","mermaid":[]},
+    {"name":"followed by a soft break","content":"- [ ] alpha\n  bravo\n- [x] charlie\\\n  delta","html":"<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> alpha\nbravo</li>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> charlie<br>\ndelta</li>\n</ul>\n","headings":[],"words":"alpha bravo charlie delta","wordsTitled":"alpha bravo charlie delta","wordsShort":"alpha bravo charlie delta","mermaid":[]},
+    {"name":"with a tab after the box","content":"- [ ]\talpha","html":"<ul>\n<li>[ ]\talpha</li>\n</ul>\n","headings":[],"words":"[ ] alpha","wordsTitled":"[ ] alpha","wordsShort":"[ ] alpha","mermaid":[]},
+    {"name":"mixed with plain items","content":"- plain\n- [ ] task\n- plain again","html":"<ul>\n<li>plain</li>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> task</li>\n<li>plain again</li>\n</ul>\n","headings":[],"words":"plain task plain again","wordsTitled":"plain task plain again","wordsShort":"plain task plain again","mermaid":[]},
+    {"name":"an item with a class from nothing else","content":"* [x] star\n+ [ ] plus","html":"<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled checked aria-label=\"Done\"> star</li>\n</ul>\n<ul>\n<li class=\"task\"><input type=\"checkbox\" disabled aria-label=\"To do\"> plus</li>\n</ul>\n","headings":[],"words":"star plus","wordsTitled":"star plus","wordsShort":"star plus","mermaid":[]}
+  ]
+}

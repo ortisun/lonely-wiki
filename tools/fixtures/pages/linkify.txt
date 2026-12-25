@@ -1,0 +1,105 @@
+=== an address in a sentence
+See https://example.com for more.
+=== an address at the start and at the end
+https://example.com is here and so is http://example.org/path
+=== a bare domain is not a link
+example.com and www.example.com and 192.168.0.1
+=== an email
+Write to someone@example.com today.
+=== mailto
+mailto:someone@example.com and MAILTO:someone@example.com
+=== ftp and two slashes
+ftp://files.example.com/a.txt and //example.com/path
+=== punctuation after
+https://example.com. https://example.com, https://example.com; https://example.com! https://example.com? https://example.com:
+=== in parentheses and brackets
+(https://example.com/a) [https://example.com/b] {https://example.com/c} <https://example.com/d>
+=== parentheses inside the address
+https://en.wikipedia.org/wiki/Rust_(programming_language) and (https://en.wikipedia.org/wiki/Rust_(programming_language))
+=== quotes around
+"https://example.com/a" 'https://example.com/b' “https://example.com/c”
+=== a query and a fragment
+https://example.com/search?q=a+b&lang=pt#top
+=== a port, a user and a password
+https://user:pass@example.com:8443/path
+=== accents in the path and the host
+https://example.com/olá/mundo and https://münchen.de/straße and https://例え.jp/パス
+=== percent signs
+https://example.com/a%20b%2Fc%ZZ%
+=== inside emphasis
+*https://example.com* **https://example.com** _https://example.com_ ~~https://example.com~~
+=== emphasis marks after the address
+**See https://example.com/a_b_c** and *https://example.com/x*y*
+=== inside a link is left alone
+[see https://example.com here](/url)
+=== inside code is left alone
+`https://example.com` and
+
+    https://example.com
+=== after an escaped character
+\https://example.com and \\https://example.com
+=== after an entity
+&amp;https://example.com &copy;https://example.com
+=== the same as its words gets the class bare
+https://example.com/ and [https://example.com](https://example.com/) and [example.com](https://example.com) and [HTTPS://EXAMPLE.COM](https://example.com)
+=== a written link to another site
+[words](https://example.com) [words](http://example.com "title") [words](HTTP://EXAMPLE.COM) [words](/inside) [words](ftp://example.com) [words](mailto:a@b.co)
+=== an autolink to another site
+<https://example.com> <http://example.com/> <https://example.com/a?b=c>
+=== a link with marks inside to another site
+[*words*](https://example.com) [`https://example.com`](https://example.com) [https://example.com **x**](https://example.com)
+=== a scheme glued to text
+xhttps://example.com _https://example.com ahttp://example.com 1https://example.com
+=== unknown schemes
+gopher://example.com javascript://example.com custom://example.com
+=== a scheme without anything
+http:// https:// mailto: // ://
+=== upper case
+HTTPS://EXAMPLE.COM/Path Http://Example.Com
+=== an address then a line break
+https://example.com
+https://example.org␠␠
+https://example.net\
+end
+=== many in a line
+http://a.co http://b.co http://c.co http://d.co http://e.co
+=== an address with a tilde, a star and a pipe
+https://example.com/~user/*/a|b
+=== an address with a dollar and a backtick
+https://example.com/$a$ and https://example.com/`code`
+=== an address with brackets
+https://example.com/[a]/b and https://[::1]:8080/path
+=== an address followed by a wikilink
+https://example.com[[Clearing]] and [[Clearing]]https://example.com
+=== emails of odd shapes
+a.b+c@example.co.uk a@b a@b.c @example.com user@ a..b@example.com "quoted"@example.com
+=== in a heading, a list, a quote and a table
+# https://example.com
+
+- https://example.com
+
+> https://example.com
+
+| a |
+|---|
+| https://example.com |
+=== localhost and an IP with a scheme
+http://localhost:3000/path http://127.0.0.1/ http://[::1]/
+=== a long address
+https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?b=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+=== an address in the description of an image
+![see https://example.com](/img.png)
+=== an address in a footnote
+Text[^1] and ^[inline https://example.com].
+
+[^1]: See https://example.com/note.
+=== a scheme at the end of pending text of each length
+a://b.co ab://b.co abcdefghij://b.co abcdefghijk://b.co
+=== text before made of a wide character
+😀http://example.com and éhttp://example.com and 😀://example.com
+=== an address ending with stars inside strong
+**https://example.com** and **https://example.com/** text
+=== nested link then address
+[a](/b) https://example.com [c](/d)
+=== an address with entities
+https://example.com/?a=1&amp;b=2&copy;
