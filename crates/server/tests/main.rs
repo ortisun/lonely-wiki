@@ -389,6 +389,99 @@ async fn fills_a_wiki_with_the_example_in_a_folder_apart_and_without_a_mirror() 
     assert_eq!(again.ended().await.code, Some(0));
 }
 
+/// What the database holds of the owner and of the wiki, to see that nothing changed.
+async fn held(kit: &Kit) -> Value {
+    kit.db()
+        .one(
+            "select json_build_object(
+                'owners', (select json_agg(json_build_array(id, name, token_hash, password_hash) order by id) from principals where role = 'owner'),
+                'principals', (select count(*) from principals),
+                'sessions', (select count(*) from sessions),
+                'changes', (select count(*) from changes),
+                'documents', (select count(*) from documents),
+                'settings', (select count(*) from settings))::text",
+            &[],
+        )
+        .await
+        .map(|row| serde_json::from_str(row.get::<_, &str>(0)).unwrap())
+        .unwrap()
+}
+
+#[tokio::test]
+async fn refuses_with_example_a_database_that_holds_another_wiki_and_changes_nothing_in_it() {
+    let scratch = Scratch::new();
+    // A wiki that is used: its owner signs in with a password, and a page is published.
+    let used = Kit::new().await;
+    let first = used.enter(json!({ "token": used.owner_token().await })).await;
+    let account = json!({ "email": "ana@wiki.test", "password": "a long password of the test" });
+    let chosen = used.ask("POST", "/api/account", &first.cookie(), Some(account)).await;
+    assert_eq!(chosen.status, 200, "{}", chosen.text());
+    let cookie = chosen.cookie();
+    let page = json!({ "message": "A page of a real wiki", "publish": true, "edits": [{ "action": "write", "path": "Home.md", "content": "# Ours\n" }] });
+    assert_eq!(used.ask("POST", "/api/changes", &cookie, Some(page)).await.status, 200);
+    // A wiki that nobody wrote in yet: an owner, and no document. It would have been filled.
+    let new = Kit::new().await;
+    new.owner_token().await;
+
+    for kit in [&used, &new] {
+        let url = database(kit).await;
+        let before = held(kit).await;
+        let program = Program::start(&scratch, &["--example", "--sign-in"], &[("DATABASE_URL", &url)]);
+        let port = program.port;
+        let ended = program.ended().await;
+        assert_eq!((ended.code, ended.out.len()), (Some(1), 0), "{}", ended.err);
+        assert!(ended.err.starts_with("The database of DATABASE_URL holds a wiki that is not the example"), "{}", ended.err);
+        assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_err());
+        // The owner, the password, the sessions and the documents are as they were.
+        assert_eq!(held(kit).await, before);
+        assert!(!scratch.at("data/example").exists(), "the refused example made its folder");
+    }
+    // The owner is still signed in, and still signs in with the password of before.
+    assert_eq!(used.session(&cookie).await, 200);
+    assert_eq!(used.enter(json!({ "email": "ana@wiki.test", "password": "a long password of the test" })).await.status, 200);
+    assert_eq!(paths(&used.ask("GET", "/api/documents", &cookie, None).await.json()), ["Home.md"]);
+}
+
+#[tokio::test]
+async fn knows_the_example_by_its_mark_and_an_example_of_before_the_mark_by_what_it_holds() {
+    let (kit, scratch) = (Kit::new().await, Scratch::new());
+    let url = database(&kit).await;
+    let named = [("DATABASE_URL", url.as_str())];
+    let marks = async || -> i64 {
+        kit.db().one("select count(*) from settings where key = 'example' and value = 'yes'", &[]).await.unwrap().get(0)
+    };
+    // A database that nobody used is marked, and filled.
+    assert_eq!(marks().await, 0);
+    let mut program = Program::start(&scratch, &["--example"], &named);
+    program.answers().await;
+    program.signal(Signal::SIGTERM);
+    assert_eq!(program.ended().await.code, Some(0));
+    assert_eq!(marks().await, 1);
+    // The change that the mark is found by, when it is absent, is the one that `fill` wrote.
+    let first: String = kit.db().one("select message from changes order by id limit 1", &[]).await.unwrap().get(0);
+    assert_eq!(first, "Add the example about card payments");
+
+    // An example that the Node server filled, or an earlier build of this one, has no mark.
+    // It is known by its first change and its agent, and marked.
+    kit.db().execute("delete from settings where key = 'example'", &[]).await.unwrap();
+    let mut program = Program::start(&scratch, &["--example", "--sign-in"], &named);
+    program.answers().await;
+    let token = program.token().unwrap();
+    assert_eq!(program.ask(&token, "/api/documents").await.1.as_array().unwrap().len(), 15);
+    program.signal(Signal::SIGTERM);
+    assert_eq!(program.ended().await.code, Some(0));
+    assert_eq!(marks().await, 1);
+
+    // With the mark it stays the example whatever people did to it afterward.
+    kit.db().execute("update principals set name = 'renamed' where name = 'example-agent'", &[]).await.unwrap();
+    let mut program = Program::start(&scratch, &["--example"], &named);
+    program.answers().await;
+    program.signal(Signal::SIGTERM);
+    assert_eq!(program.ended().await.code, Some(0));
+    // No address shows the mark: the settings of the owner are the name, the logo and the menu.
+    assert!(!kit.bearer(&token, "/api/settings", None).await.text().contains("example"));
+}
+
 /// The command line of lonely-chart, as `config.lonelyChart` of the TypeScript finds it.
 fn compiler() -> Option<PathBuf> {
     let named = std::env::var("LONELY_CHART_BIN").ok().map(PathBuf::from);

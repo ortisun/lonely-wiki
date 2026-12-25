@@ -14,7 +14,10 @@
 //! The database is always the PostgreSQL of `DATABASE_URL`. The Node server keeps the example
 //! in a database of its own, inside `data/example`, and does not read `DATABASE_URL` for it.
 //! This one has no database inside it, so whoever starts it with `--example` names in
-//! `DATABASE_URL` a database that is only the example's. `docs/server-in-rust.md` says how.
+//! `DATABASE_URL` a database that is only the example's. The program holds that rule itself:
+//! with `--example` it starts only on a database that holds nothing yet or that holds the
+//! example, and changes nothing of any other ([`the_example_may_use`]).
+//! `docs/server-in-rust.md` says how.
 //!
 //! What the program prints when it starts is what `main.ts` prints, in its order. The address
 //! of the owner holds a token: it goes to the standard output once and to no log.
@@ -29,7 +32,7 @@ use std::time::Duration;
 
 use lonely_wiki_server::app::app;
 use lonely_wiki_server::config::Config;
-use lonely_wiki_server::db::Db;
+use lonely_wiki_server::db::{Db, Queries as _};
 use lonely_wiki_server::errors::Result;
 use lonely_wiki_server::state::AppState;
 use lonely_wiki_server::{events, example, store, wiki};
@@ -83,6 +86,12 @@ async fn run() -> Result<ExitCode> {
             }
             Err(error) => Err(error),
         };
+    }
+    // Before the owner is made or given a new address: `--sign-in` forgets a password.
+    if example && !the_example_may_use(&db).await? {
+        eprintln!("{NOT_THE_EXAMPLE}");
+        db.close();
+        return Ok(ExitCode::FAILURE);
     }
     let app = app(state.clone())?;
     let token = state.principals().owner_token(asked("--sign-in")).await?;
@@ -138,6 +147,43 @@ async fn to_storage(state: &AppState) -> Result<String> {
     let moved = wiki::of(state).move_to_storage().await?;
     let name = files.store().map(store::Store::name).unwrap_or_default();
     Ok(format!("Moved {moved} versions of images and files to {name}."))
+}
+
+/// What `--example` says of a database that holds another wiki.
+const NOT_THE_EXAMPLE: &str = "The database of DATABASE_URL holds a wiki that is not the example, so --example changes nothing in it and does not start. Give the example a database of its own: `pnpm example:rust` starts one, and docs/server-in-rust.md says how to name another.";
+
+/// The message of the change that fills the example, as `example::fill` and `example.ts` write
+/// it. A test fails when the example is filled under another one.
+const FIRST_MESSAGE: &str = "Add the example about card payments";
+
+/// Whether `--example` may use this database: it holds no wiki yet, or it holds the example.
+///
+/// With `--example` the program fills the wiki, and `--sign-in`, which `pnpm example` passes,
+/// forgets the password, the second factor and the sessions of the owner. Neither may happen
+/// to the wiki of an installation whose `DATABASE_URL` was still in the shell. So the database
+/// of the example carries a mark, the row `example` of the table `settings`, which no address
+/// reads or writes. The mark is written here, and only in two cases: the database has no
+/// person and no agent, which is a database that nobody used, or its first change is the one
+/// that the example makes and its agent is there, which is an example that was filled before
+/// the mark existed or by the Node server and then copied to PostgreSQL. A wiki with an owner
+/// and no document yet is not the example: it is refused, where it would have been filled.
+async fn the_example_may_use(db: &Db) -> Result<bool> {
+    if db.first("select 1 from settings where key = 'example'", &[]).await?.is_some() {
+        return Ok(true);
+    }
+    let nobody = db.first("select 1 from principals limit 1", &[]).await?.is_none();
+    let filled = db
+        .first(
+            "select 1 from changes where id = (select min(id) from changes) and message = $1 \
+             and exists (select 1 from principals where name = 'example-agent' and kind = 'agent')",
+            &[&FIRST_MESSAGE],
+        )
+        .await?
+        .is_some();
+    if nobody || filled {
+        db.execute("insert into settings (key, value) values ('example', 'yes') on conflict (key) do nothing", &[]).await?;
+    }
+    Ok(nobody || filled)
 }
 
 /// Whether `PORT` names a port: a whole number from 0 to 65535, as `Number` of JavaScript reads
