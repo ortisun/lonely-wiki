@@ -2,8 +2,9 @@
 //! the highlights of `http.test.ts`, the cases of `fixtures/server/highlights.json`, and then
 //! what the TypeScript tests leave out.
 //!
-//! The tests of the TypeScript ask the module, and so do these. The tests of "a comment on a
-//! passage" and of "a mention" wait for `comments`.
+//! The tests of the TypeScript ask the module, and so do these, with a wiki that tells the
+//! notices as `wiki.onChange` and `comments.onAdded` of those tests do (`written/mod.rs`). Two
+//! tests of "a mention" are in `tests/mentions.rs`, where `mentions` was ported.
 //!
 //! After them, each rule that keeps a highlight private has a test that tries to break it
 //! through the addresses that a browser calls: another person, the owner among them, an agent,
@@ -24,11 +25,13 @@ use std::path::PathBuf;
 
 use kit::{Answer, Kit};
 use lonely_wiki_core::{Kind as DocumentKind, Passage};
+use lonely_wiki_server::comments::{Comments, NewComment};
 use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::engine::Engine;
 use lonely_wiki_server::errors::{Error, Result};
 use lonely_wiki_server::highlights::{self, Chosen, Highlighted, Highlights, New, passage_in, text_of};
 use lonely_wiki_server::markdown::{Target, render_page};
+use lonely_wiki_server::notices::{self, Only, What};
 use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
 use lonely_wiki_server::view::{self, View};
 use serde::Deserialize;
@@ -54,6 +57,7 @@ struct World {
     kit: Kit,
     wiki: Written,
     highlights: Highlights,
+    comments: Comments,
     ana: Principal,
     bia: Principal,
     caio: Principal,
@@ -83,7 +87,20 @@ async fn world() -> World {
     )
     .await;
     let highlights = Highlights::new(kit.db().clone(), 3);
-    World { kit, wiki, highlights, ana, bia, caio, davi, agent, tokens: [ana_token, bia_token, caio_token, davi_token, agent_token] }
+    // `comments.onAdded = (id) => notices.commented(id)`: the helper tells the notices.
+    let comments = Comments::new(kit.db().clone());
+    World {
+        kit,
+        wiki,
+        highlights,
+        comments,
+        ana,
+        bia,
+        caio,
+        davi,
+        agent,
+        tokens: [ana_token, bia_token, caio_token, davi_token, agent_token],
+    }
 }
 
 fn chosen(quote: &str) -> Chosen {
@@ -119,6 +136,22 @@ impl World {
         self.highlights.of(&self.view(person).await, "Retries.md").await.unwrap()
     }
 
+    /// `comments.add`, and then what `comments.onAdded` of the TypeScript test does.
+    async fn comment(&self, person: &Principal, input: NewComment) -> Result<i32> {
+        let id = self.comments.add(&self.view(person).await, &input).await?;
+        notices::commented(&self.kit.state, id).await.unwrap();
+        Ok(id)
+    }
+
+    /// `told` of `highlights.test.ts`.
+    async fn told(&self, person: &Principal) -> Vec<String> {
+        let hidden = self.kit.principals().hidden(person).await.unwrap();
+        let list = notices::of(&self.kit.state).of(person, &hidden, Only::All).await.unwrap();
+        list.iter()
+            .map(|one| format!("{} {} by {}", one.kind, one.path.as_deref().unwrap_or("null"), one.by.as_deref().unwrap_or("null")))
+            .collect()
+    }
+
     async fn close(&self, folder: &str, readers: &[i32]) {
         self.kit.principals().close(folder, readers, &[], Mode::Read).await.unwrap();
     }
@@ -127,6 +160,10 @@ impl World {
     async fn ask(&self, who: usize, method: &str, path: &str, body: Option<Value>) -> Answer {
         self.kit.bearer_as(method, &self.tokens[who], path, body).await
     }
+}
+
+fn comment(path: &str, text: &str) -> NewComment {
+    NewComment { path: path.to_owned(), text: text.to_owned(), reply_to: None, passage: None }
 }
 
 const ANA: usize = 0;
@@ -315,6 +352,58 @@ async fn is_not_shown_to_a_visitor() {
         world.mark(person, "issuer never retries", "").await;
     }
     assert_eq!(message(world.highlights.of(&world.visitor().await, "Retries.md").await), "Only a person who signed in highlights.");
+}
+
+// ---------------------------------------------------------------------------------------------
+// a comment on a passage
+
+#[tokio::test]
+async fn keeps_the_passage_for_the_first_comment_of_a_conversation() {
+    let world = world().await;
+    let asked = NewComment { passage: Some(chosen("issuer never retries")), ..comment("Retries.md", "Since when?") };
+    let first = world.comment(&world.bia, asked).await.unwrap();
+    world.comment(&world.ana, NewComment { reply_to: Some(i64::from(first)), ..comment("Retries.md", "Since 2024.") }).await.unwrap();
+    let list = world.comments.of(&world.view(&world.caio).await, "Retries.md").await.unwrap();
+    let said: Vec<(&str, Option<&Passage>)> = list.iter().map(|one| (one.text.as_str(), one.passage.as_ref())).collect();
+    let passage = Passage {
+        quote: "issuer never retries".to_owned(),
+        prefix: " The acquirer retries once. The ".to_owned(),
+        suffix: ". After a refusal, the acquirer ".to_owned(),
+    };
+    assert_eq!(said, [("Since when?", Some(&passage)), ("Since 2024.", None)]);
+}
+
+#[tokio::test]
+async fn refuses_words_that_are_not_in_the_page() {
+    let world = world().await;
+    let nothing = NewComment { passage: Some(chosen("nothing like this")), ..comment("Retries.md", "?") };
+    assert!(message(world.comment(&world.bia, nothing).await).contains("These words are not in the text of `Retries.md`"));
+    let diagram = NewComment { passage: Some(chosen("a --> b")), ..comment("flow.mmd", "?") };
+    assert!(message(world.comment(&world.bia, diagram).await).contains("Only the text of a page"));
+}
+
+// ---------------------------------------------------------------------------------------------
+// a mention. Its first two tests are in `tests/mentions.rs`.
+
+#[tokio::test]
+async fn tells_the_person_named_once_even_one_who_does_not_follow_the_page() {
+    let world = world().await;
+    let retries = world.wiki.read("Retries.md").await.id;
+    notices::of(&world.kit.state).follow(&world.caio, &What::Document(retries)).await.unwrap();
+    world.comment(&world.bia, comment("Retries.md", "@Davi and @caio sá, is this right? @Bia Reis @claude @Nobody")).await.unwrap();
+    assert_eq!(world.told(&world.davi).await, ["mention Retries.md by Bia Reis"]);
+    assert_eq!(world.told(&world.caio).await, ["mention Retries.md by Bia Reis"]);
+    // Ana created the page, so she follows it.
+    assert_eq!(world.told(&world.ana).await, ["comment Retries.md by Bia Reis"]);
+    assert!(world.told(&world.bia).await.is_empty());
+}
+
+#[tokio::test]
+async fn tells_nobody_about_a_folder_that_the_person_does_not_read() {
+    let world = world().await;
+    world.close("board", &[world.bia.id]).await;
+    world.comment(&world.bia, comment("board/Plan.md", "@Davi, look")).await.unwrap();
+    assert!(world.told(&world.davi).await.is_empty());
 }
 
 // ---------------------------------------------------------------------------------------------
