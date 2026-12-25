@@ -11,6 +11,10 @@
 mod kit;
 
 use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
 
 use axum::Router;
 use axum::body::Body;
@@ -20,6 +24,8 @@ use kit::{Answer, Kit};
 use lonely_wiki_core::js::encode_uri_component;
 use lonely_wiki_server::app::app;
 use lonely_wiki_server::db::{Db, Queries};
+use lonely_wiki_server::engine::{Engine, Limits};
+use lonely_wiki_server::markdown::{Still, Target, draw_page};
 use lonely_wiki_server::principals::{Kind, NewPrincipal, Role};
 use lonely_wiki_server::state::AppState;
 use lonely_wiki_server::wiki;
@@ -41,8 +47,18 @@ struct Other {
     state: AppState,
 }
 
+static FOLDERS: AtomicU32 = AtomicU32::new(0);
+
 async fn world() -> World {
-    let kit = Kit::new().await;
+    // The page of the screens, so that the wiki answers a visitor without scripts.
+    let web = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
+        "kept-web-{}-{}",
+        std::process::id(),
+        FOLDERS.fetch_add(1, Ordering::SeqCst)
+    ));
+    std::fs::create_dir_all(&web).unwrap();
+    std::fs::copy(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/web/index.html"), web.join("index.html")).unwrap();
+    let kit = Kit::with(move |config| config.web = web).await;
     let (mut token, mut id) = (HashMap::new(), HashMap::new());
     for (name, kind, role) in [
         ("Ana", Kind::Person, Role::Owner),
@@ -407,4 +423,224 @@ async fn a_change_that_no_server_made_is_seen_when_it_adds_a_version() {
     // The page is drawn with the document that the rows brought.
     let home = world.page("Rui", "Home.md").await;
     assert!(html(&home).contains(r#"<a href="/w/Later.md" data-kind="page">Later</a>"#), "{}", html(&home));
+}
+
+// The pages that were drawn.
+
+/// A document that a link finds, for a drawing that a test asks for itself.
+fn target(path: &str, title: &str, revision: i32) -> Option<Target> {
+    Some(Target { path: path.to_owned(), kind: lonely_wiki_core::Kind::Page, title: title.to_owned(), revision })
+}
+
+#[tokio::test]
+async fn a_drawing_is_given_again_only_while_every_link_finds_the_same_document() {
+    let engine = Engine::shared();
+    // A text of this test only: the store of the drawings is one for the whole program.
+    let text = "# Kept drawing 7f3a\n\nSee [[Notes]] and [[Later]], and ![[Chart]].\n";
+    let notes = |target_asked: &str| if target_asked == "Notes" { target("Notes.md", "Notes", 3) } else { None };
+    let first = draw_page(&engine, text, &notes, None, None).await;
+    assert!(first.page().html.contains(r#"<a href="/w/Notes.md" data-kind="page">Notes</a>"#), "{}", first.page().html);
+    // The same answers, from another closure: the same drawing, not one that is equal to it.
+    let again =
+        draw_page(&engine, text, &|asked: &str| if asked == "Notes" { target("Notes.md", "Notes", 3) } else { None }, None, None).await;
+    assert!(Arc::ptr_eq(&first, &again));
+    assert_eq!(first.text(), "Kept drawing 7f3a See Notes and Later, and Chart.");
+    // Each thing that a link finds, changed alone, is another drawing: where the document is,
+    // its title, its version, its kind, and whether it is there at all.
+    let moved =
+        draw_page(&engine, text, &|asked: &str| if asked == "Notes" { target("kept/Notes.md", "Notes", 3) } else { None }, None, None)
+            .await;
+    assert!(!Arc::ptr_eq(&first, &moved) && moved.page().html.contains(r#"href="/w/kept/Notes.md""#));
+    let renamed =
+        draw_page(&engine, text, &|asked: &str| if asked == "Notes" { target("Notes.md", "Minutes", 3) } else { None }, None, None).await;
+    assert!(renamed.page().html.contains(r#"data-kind="page">Minutes</a>"#) && renamed.text().contains("See Minutes and"));
+    let embedded = |asked: &str| match asked {
+        "Notes" => target("Notes.md", "Notes", 3),
+        "Chart" => target("Chart.md", "Chart", 8),
+        _ => None,
+    };
+    let with_chart = draw_page(&engine, text, &embedded, None, None).await;
+    assert!(with_chart.page().html.contains(r#"data-revision="8""#), "{}", with_chart.page().html);
+    let newer = |asked: &str| match asked {
+        "Notes" => target("Notes.md", "Notes", 3),
+        "Chart" => target("Chart.md", "Chart", 9),
+        _ => None,
+    };
+    let with_newer = draw_page(&engine, text, &newer, None, None).await;
+    assert!(with_newer.page().html.contains(r#"data-revision="9""#) && !Arc::ptr_eq(&with_chart, &with_newer));
+    let image = |asked: &str| match asked {
+        "Notes" => target("Notes.md", "Notes", 3),
+        "Chart" => {
+            Some(Target { path: "Chart.png".to_owned(), kind: lonely_wiki_core::Kind::Image, title: "Chart".to_owned(), revision: 9 })
+        }
+        _ => None,
+    };
+    assert!(draw_page(&engine, text, &image, None, None).await.page().html.contains(r#"data-kind="image""#));
+    let nothing = draw_page(&engine, text, &|_: &str| None, None, None).await;
+    assert!(!nothing.page().html.contains("/w/Notes.md") && nothing.page().html.contains(r#"href="/new?path=Notes""#));
+    // Four drawings of one text are kept, so the first ones left, and the last ones are there.
+    assert!(Arc::ptr_eq(&nothing, &draw_page(&engine, text, &|_: &str| None, None, None).await));
+    assert!(Arc::ptr_eq(&with_newer, &draw_page(&engine, text, &newer, None, None).await));
+    assert!(!Arc::ptr_eq(&first, &draw_page(&engine, text, &notes, None, None).await));
+
+    // The text, its name on the screen and the words of a page without scripts are each
+    // another drawing too.
+    let other_text = draw_page(&engine, &format!("{text}\nMore.\n"), &notes, None, None).await;
+    assert!(other_text.page().html.ends_with("<p>More.</p>\n"));
+    let noted = "# Kept note 7f3a\n\nA note[^1].\n\n[^1]: Here.\n";
+    let (plain, named) = (draw_page(&engine, noted, &notes, None, None).await, draw_page(&engine, noted, &notes, Some("c5"), None).await);
+    assert!(plain.page().html.contains(r##"href="#fn1""##) && named.page().html.contains(r##"href="#fn-c5-1""##), "{}", named.page().html);
+    assert!(draw_page(&engine, noted, &notes, Some("c6"), None).await.page().html.contains(r##"href="#fn-c6-1""##));
+    let english = |_: lonely_wiki_core::Kind| "Diagram".to_owned();
+    let portuguese = |_: lonely_wiki_core::Kind| "Diagrama".to_owned();
+    let chart = |asked: &str| {
+        (asked == "Chart").then(|| Target {
+            path: "Chart.mmd".to_owned(),
+            kind: lonely_wiki_core::Kind::Mermaid,
+            title: "Chart".to_owned(),
+            revision: 2,
+        })
+    };
+    let still = "# Kept still 7f3a\n\n![[Chart]]\n";
+    let one = draw_page(&engine, still, &chart, None, Some(Still { kind_name: &english, download: "Download" })).await;
+    let two = draw_page(&engine, still, &chart, None, Some(Still { kind_name: &portuguese, download: "Download" })).await;
+    let three = draw_page(&engine, still, &chart, None, Some(Still { kind_name: &english, download: "Baixar" })).await;
+    let four = draw_page(&engine, still, &chart, None, None).await;
+    assert!(one.page().html.contains("Diagram") && !one.page().html.contains("Diagrama"), "{}", one.page().html);
+    assert!(two.page().html.contains("Diagrama"), "{}", two.page().html);
+    assert!(!Arc::ptr_eq(&one, &three) && !Arc::ptr_eq(&one, &four) && four.page().html.contains(r#"data-path="Chart.mmd""#));
+    assert!(Arc::ptr_eq(&one, &draw_page(&engine, still, &chart, None, Some(Still { kind_name: &english, download: "Download" })).await));
+}
+
+#[tokio::test]
+async fn a_page_that_the_interpreter_did_not_finish_is_not_kept() {
+    // An engine whose libraries do not even load in the memory they are given: every block of
+    // code and every formula comes back as after a limit.
+    let mut limits = Limits { again: Duration::from_secs(60), ..Limits::default() };
+    limits.formulas.memory = 300 * 1024;
+    limits.code.memory = 300 * 1024;
+    let starved = Engine::with_limits(limits);
+    let whole = Engine::shared();
+    let none = |_: &str| None;
+    let formula = "# Kept formula 7f3a\n\nThe area is $a^2$.\n\n$$\nb^2\n$$\n";
+    let code = "# Kept code 7f3a\n\n```js\nlet a = 1;\n```\n";
+    let plain = "# Kept plain 7f3a\n\nWords, and a block that names no language:\n\n```\nlet a = 1;\n```\n";
+
+    let stopped = draw_page(&starved, formula, &none, None, None).await;
+    assert!(stopped.page().html.contains(r#"title="This formula is too large to draw.""#), "{}", stopped.page().html);
+    assert!(!Arc::ptr_eq(&stopped, &draw_page(&starved, formula, &none, None, None).await), "a formula that was not drawn is asked again");
+    let drawn = draw_page(&whole, formula, &none, None, None).await;
+    assert!(drawn.page().html.contains(r#"<span class="katex">"#) && !drawn.page().html.contains("too large"), "{}", drawn.page().html);
+    assert!(Arc::ptr_eq(&drawn, &draw_page(&whole, formula, &none, None, None).await));
+
+    let stopped = draw_page(&starved, code, &none, None, None).await;
+    assert!(!stopped.page().html.contains("hljs-keyword"), "{}", stopped.page().html);
+    assert!(
+        !Arc::ptr_eq(&stopped, &draw_page(&starved, code, &none, None, None).await),
+        "a block that came back without colors is asked again"
+    );
+    let drawn = draw_page(&whole, code, &none, None, None).await;
+    assert!(drawn.page().html.contains("hljs-keyword"), "{}", drawn.page().html);
+    assert!(Arc::ptr_eq(&drawn, &draw_page(&whole, code, &none, None, None).await));
+
+    // A page that asks the interpreter nothing is kept whatever the engine.
+    let kept = draw_page(&starved, plain, &none, None, None).await;
+    assert!(Arc::ptr_eq(&kept, &draw_page(&whole, plain, &none, None, None).await));
+}
+
+#[tokio::test]
+async fn the_same_text_in_two_folders_is_drawn_for_each() {
+    let world = world().await;
+    let index = "# Index\n\nSee [[Notes]].\n";
+    world
+        .publish(
+            "Ana",
+            json!([
+                write("a/Index.md", index),
+                write("b/Index.md", index),
+                write("a/Notes.md", "# Notes of A\n"),
+                write("b/Notes.md", "# Notes of B\n")
+            ]),
+        )
+        .await;
+    for _ in 0..3 {
+        for folder in ["a", "b"] {
+            let page = world.page("Rui", &format!("{folder}/Index.md")).await;
+            let expected = format!(r#"<a href="/w/{folder}/Notes.md" data-kind="page">Notes of {}</a>"#, folder.to_uppercase());
+            assert!(html(&page).contains(&expected), "{folder}: {}", html(&page));
+        }
+    }
+    // The page that is named gets a new title: the page that names it did not change, and is drawn again.
+    let base = world.revision("a/Notes.md").await;
+    world.publish("Ana", json!([{ "action": "write", "path": "a/Notes.md", "content": "# Minutes of A\n", "base_revision": base }])).await;
+    assert!(html(&world.page("Rui", "a/Index.md").await).contains(r#"data-kind="page">Minutes of A</a>"#));
+    assert!(html(&world.page("Rui", "b/Index.md").await).contains(r#"data-kind="page">Notes of B</a>"#));
+}
+
+#[tokio::test]
+async fn a_page_a_comment_and_a_text_drawn_for_one_reader_are_not_given_to_another() {
+    let world = world().await;
+    world
+        .publish(
+            "Ana",
+            json!([
+                write("Home.md", "# Home\n\nSee [[Pay]], [[Notes]] and [[Later]].\n"),
+                write("Notes.md", "# Notes\n"),
+                write("staff/Pay.md", "# Payroll SECRET\n\nBack to [[Home]].\n"),
+            ]),
+        )
+        .await;
+    world.close("staff", &["Eva"]).await;
+    world.post("Ana", "/api/visitors", json!({ "on": true })).await;
+    world.post("Eva", "/api/comments", json!({ "path": "Home.md", "text": "Compare with [[Pay]] and [[Notes]]." })).await;
+    let comments = "/api/comments?path=Home.md";
+    let secret = |text: &str| text.contains("SECRET") || text.contains("staff/");
+    for round in 0..3 {
+        // Who reads the folder first, then who does not, so that what was drawn for the first
+        // is kept when the second asks. Then the other way around.
+        let order: [&str; 6] =
+            if round % 2 == 0 { ["Ana", "Rui", "Eva", "spy", "", "Caio"] } else { ["", "spy", "Ana", "Caio", "Eva", "Rui"] };
+        for who in order {
+            let reads = matches!(who, "Ana" | "Eva");
+            let page = world.page(who, "Home.md").await;
+            assert_eq!(secret(&page.to_string()), reads, "{who}: {page}");
+            assert_eq!(html(&page).contains(r#"<a href="/w/staff/Pay.md" data-kind="page">Payroll SECRET</a>"#), reads, "{who}");
+            assert_eq!(html(&page).contains(r#"<a class="missing" href="/new?path=Pay""#), !reads, "{who}");
+            // The conversations are for who signed in.
+            let list = world.get(who, comments).await;
+            if who.is_empty() {
+                assert_eq!(list.status, 401);
+                continue;
+            }
+            assert_eq!(list.status, 200, "{who}");
+            assert_eq!(secret(&list.text()), reads, "{who}: {}", list.text());
+            assert!(list.text().contains(r#"data-kind=\"page\">Notes</a>"#), "{who}: {}", list.text());
+        }
+        // The page without scripts, which only a visitor is given.
+        let still = world.get("", "/w/Home.md").await;
+        assert_eq!(still.status, 200);
+        assert!(!secret(&still.text()) && still.text().contains(r#"<a class="missing">Pay</a>"#), "{}", still.text());
+        assert!(still.text().contains(r#"<a href="/w/Notes.md" data-kind="page">Notes</a>"#), "{}", still.text());
+    }
+    // The text of the page, where a highlight finds its words: each reader has their own, so
+    // words that only one of them reads are found only for that one.
+    let mark = |who: &'static str, quote: &'static str| {
+        let world = &world;
+        async move {
+            send(&world.kit.app, &world.token[who], "/api/highlights", Some(json!({ "path": "Home.md", "quote": quote })), "POST").await
+        }
+    };
+    for _ in 0..2 {
+        let (hers, his) = (mark("Eva", "See Payroll SECRET, Notes").await, mark("Rui", "See Payroll SECRET, Notes").await);
+        assert_eq!((hers.status, his.status), (200, 400), "{} {}", hers.text(), his.text());
+        assert!(!secret(&his.text()), "{}", his.text());
+        let (hers, his) = (mark("Eva", "See Pay, Notes").await, mark("Rui", "See Pay, Notes").await);
+        assert_eq!((hers.status, his.status), (400, 200), "{} {}", hers.text(), his.text());
+    }
+    // The folder opens to the reader: the next answer is the one of who reads it.
+    world.close("staff", &["Eva", "Rui"]).await;
+    assert!(html(&world.page("Rui", "Home.md").await).contains("Payroll SECRET"));
+    assert!(world.get("Rui", comments).await.text().contains("Payroll SECRET"));
+    assert_eq!(mark("Rui", "Payroll SECRET, Notes and").await.status, 200);
+    assert!(!secret(&world.page("spy", "Home.md").await.to_string()));
 }

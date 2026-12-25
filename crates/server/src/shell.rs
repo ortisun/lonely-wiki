@@ -38,7 +38,7 @@ use serde_json::{Map, Value, json};
 use crate::auth::{add_cookie, cookie, delete_cookie, query};
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
-use crate::markdown::{Target, render_page};
+use crate::markdown::{Target, draw_page};
 use crate::principals::{Role, at_least};
 use crate::state::AppState;
 use crate::view::View;
@@ -148,7 +148,7 @@ async fn document(State(state): State<AppState>, view: View, RawQuery(raw): RawQ
                 revision: found.current_revision_id,
             })
         };
-        Ok(Some(render_page(&state.part::<Engine>(), &content, &find, None, None).await))
+        Ok(Some(draw_page(&state.part::<Engine>(), &content, &find, None, None).await))
     };
     // How many times it was opened is for the people of the wiki.
     let views = async { if visitor { Ok(None) } else { reads.of(id).await.map(Some) } };
@@ -156,8 +156,8 @@ async fn document(State(state): State<AppState>, view: View, RawQuery(raw): RawQ
     let limits = async { if visitor { Ok(None) } else { state.principals().limits(&path).await.map(Some) } };
     let (links, backlinks, page, origin, follows, views, limits) =
         tokio::try_join!(view.outgoing(id), backlinks, page, view.origin(&whole), notices.follows(user, id, &path), views, limits)?;
-    if let Some(page) = page {
-        spread(&mut answer, page)?;
+    if let Some(drawn) = page {
+        spread(&mut answer, drawn.page())?;
     }
     spread(&mut answer, origin)?;
     answer.insert("links".to_owned(), json!(links));

@@ -49,7 +49,7 @@ use crate::db::{Db, Moment, Queries};
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
 use crate::input::{Input, object, string};
-use crate::markdown::{Target, render_page};
+use crate::markdown::{Target, draw_page};
 use crate::principals::{Kind, Principal};
 use crate::reply;
 use crate::state::AppState;
@@ -363,7 +363,7 @@ pub fn text_of(html: &str) -> String {
     trim(&squeeze(&plain)).to_owned()
 }
 
-/// The document that a `[[link]]` names, as [`render_page`] asks for it, among those that
+/// The document that a `[[link]]` names, as [`draw_page`] asks for it, among those that
 /// the reader of a finder may see.
 #[must_use]
 pub fn target_of(finder: &Finder, target: &str) -> Option<Target> {
@@ -392,9 +392,9 @@ pub async fn page_text(engine: &Engine, view: &View, path: &str) -> Result<(Valu
         return Err(Error::wiki(400, format!("Only the text of a page is highlighted, and `{at}` is not a page.")));
     }
     let finder = view.finder(at).await?;
-    let page =
-        render_page(engine, document["content"].as_str().unwrap_or_default(), &|target| target_of(&finder, target), None, None).await;
-    let text = text_of(&page.html);
+    // The page as it is drawn for this reader, and its text, both kept from the last time.
+    let drawn = draw_page(engine, document["content"].as_str().unwrap_or_default(), &|target| target_of(&finder, target), None, None).await;
+    let text = drawn.text().to_owned();
     Ok((document, text))
 }
 
@@ -551,7 +551,8 @@ impl Highlights {
         }
         let finder = view.finder(&at).await?;
         let content = document["content"].as_str().unwrap_or_default();
-        let text = text_of(&render_page(&self.engine, content, &|target| target_of(&finder, target), None, None).await.html);
+        let drawn = draw_page(&self.engine, content, &|target| target_of(&finder, target), None, None).await;
+        let text = drawn.text();
         let rows = self
             .db
             .query(
@@ -560,9 +561,9 @@ impl Highlights {
                 &[&id_of(&document)?],
             )
             .await?;
-        let passages = popular(&marks(&text, &rows)?, self.least)
+        let passages = popular(&marks(text, &rows)?, self.least)
             .into_iter()
-            .filter_map(|one| Some(SharedPassage { quote: passage_at(&text, one.start, one.end)?.passage.quote, readers: one.people }))
+            .filter_map(|one| Some(SharedPassage { quote: passage_at(text, one.start, one.end)?.passage.quote, readers: one.people }))
             .collect();
         Ok(Shared { path: at, at_least: self.least, passages })
     }
