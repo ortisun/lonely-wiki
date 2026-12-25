@@ -50,12 +50,12 @@ use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization as _;
 
 use crate::auth::User;
+use crate::db::json_answer;
 use crate::db::{Db, Queries};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::input::{Input, array, object, string};
 use crate::principals::{Principal, Role, require_role};
-use crate::reply;
 use crate::state::AppState;
 use crate::view::{self, View};
 
@@ -112,7 +112,7 @@ async fn logo(State(state): State<AppState>, headers: HeaderMap) -> Result<Respo
 async fn for_owner(State(state): State<AppState>, User(user): User) -> Result<Response> {
     require_role(&user, Role::Owner)?;
     let view = view::of(&state, user).await?;
-    Ok(reply::json(&of(&state).for_owner(&view, &open(&state).await?).await?))
+    Ok(json_answer(&of(&state).for_owner(&view, &open(&state).await?).await?))
 }
 
 async fn save(State(state): State<AppState>, User(user): User, input: Input) -> Result<Response> {
@@ -124,7 +124,7 @@ async fn save(State(state): State<AppState>, User(user): User, input: Input) -> 
     ]))?;
     let view = view::of(&state, user).await?;
     of(&state).save(&input, &view, &open(&state).await?).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// The name and the address of the logo, for every screen: the sign-in page too.

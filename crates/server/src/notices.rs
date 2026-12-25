@@ -29,13 +29,13 @@ use serde_json::json;
 use tokio_postgres::Row;
 
 use crate::auth::{User, person};
+use crate::db::json_answer;
 use crate::db::{Db, Moment, Queries, ints};
 use crate::errors::{Error, Result};
 use crate::events::Change;
 use crate::input::{Input, array, boolean, int, object, string};
 use crate::mentions::mentioned;
 use crate::principals::{Kind, Principal, covers};
-use crate::reply;
 use crate::state::AppState;
 
 /// Tell whoever follows the documents of a change, and its author when someone else decided
@@ -73,7 +73,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>, User(user): User) -> Result<Response> {
     let hidden = state.principals().hidden(&user).await?;
-    Ok(reply::json(&of(&state).of(&user, &hidden, Only::All).await?))
+    Ok(json_answer(&of(&state).of(&user, &hidden, Only::All).await?))
 }
 
 #[derive(Deserialize)]
@@ -85,12 +85,12 @@ async fn mark(State(state): State<AppState>, User(user): User, input: Input) -> 
     let Ids { ids } = input.read(&object([("ids", array(int()).max(100).optional())]))?;
     let ids = ids.map(|ids| ints(&ids)).transpose()?;
     of(&state).read(&user, ids.as_deref()).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn following(State(state): State<AppState>, User(user): User) -> Result<Response> {
     let hidden = state.principals().hidden(&user).await?;
-    Ok(reply::json(&of(&state).followed(&user, &hidden).await?))
+    Ok(json_answer(&of(&state).followed(&user, &hidden).await?))
 }
 
 #[derive(Deserialize)]
@@ -121,7 +121,7 @@ async fn set_follow(State(state): State<AppState>, User(user): User, input: Inpu
     } else {
         notices.unfollow(user, &what).await?
     }
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// What a person was told. As JSON its keys are in the order of the row that the TypeScript

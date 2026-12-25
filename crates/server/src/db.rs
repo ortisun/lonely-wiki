@@ -16,6 +16,8 @@
 //! touch the others. A transaction never shares: it has a connection of its own, and the
 //! statements leave it room ([`Db::of`]).
 //!
+//! [`json_answer`] writes a value as the JSON of an answer, straight from the value.
+//!
 //! [`Kept`] is where a module keeps what it read or drew, bounded in bytes. What is kept is
 //! named by what it depends on, and that is read from the database in the request that uses
 //! it, so a change made by another server on the same database is seen at once.
@@ -37,7 +39,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
+use axum::http::header::CONTENT_TYPE;
+use axum::http::{HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
 use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, PoolError, RecyclingMethod, TimeoutType, Timeouts};
+use lonely_wiki_core::js;
+use serde::Serialize;
 use serde_json::{Map, Value, json};
 use tokio_postgres::types::private::BytesMut;
 use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
@@ -585,6 +592,55 @@ pub fn int(number: i64) -> Result<i32> {
     i32::try_from(number).map_err(|_| Error::internal(format!("value \"{number}\" is out of range for type integer")))
 }
 
+/// Writes a number with a fraction as JavaScript does, and everything else as `serde_json`.
+struct AsJavaScript;
+
+impl serde_json::ser::Formatter for AsJavaScript {
+    fn write_f32<W: ?Sized + std::io::Write>(&mut self, writer: &mut W, value: f32) -> std::io::Result<()> {
+        writer.write_all(js::number(f64::from(value)).as_bytes())
+    }
+
+    fn write_f64<W: ?Sized + std::io::Write>(&mut self, writer: &mut W, value: f64) -> std::io::Result<()> {
+        writer.write_all(js::number(value).as_bytes())
+    }
+}
+
+/// A value as the text that `JSON.stringify` writes: what [`lonely_wiki_core::js::stringify`]
+/// writes for the value of JSON that `serde_json::to_value` makes of it, byte for byte, and
+/// written straight from the value. Nothing is copied into a value of JSON first, and a text
+/// is escaped into the answer and not into a text of its own, which is most of the work of a
+/// long list.
+///
+/// A program built for tests writes the text both ways and stops if they differ, so every
+/// test of an address, and the comparison with the Node server, checks that the two are one.
+///
+/// ```
+/// use lonely_wiki_server::db::json_text;
+/// let value = serde_json::json!({ "a": 1.0, "b": [null, 1e21, 0.5], "c": "q\"\n" });
+/// assert_eq!(json_text(&value).unwrap(), r#"{"a":1,"b":[null,1e+21,0.5],"c":"q\"\n"}"#);
+/// assert_eq!(json_text(&(3.0_f32, f64::NAN, Some("é"), None::<i32>)).unwrap(), r#"[3,null,"é",null]"#);
+/// ```
+///
+/// # Errors
+/// When the value cannot be written as JSON, as when a list of pairs has a key that is not a
+/// text or a number.
+pub fn json_text(value: &impl Serialize) -> Result<String> {
+    let mut out = Vec::with_capacity(512);
+    value.serialize(&mut serde_json::Serializer::with_formatter(&mut out, AsJavaScript))?;
+    let text = String::from_utf8(out).map_err(Error::internal)?;
+    debug_assert_eq!(text, js::stringify(&serde_json::to_value(value)?), "the two ways of writing an answer differ");
+    Ok(text)
+}
+
+/// A value as the JSON of an answer, with the status 200: what [`crate::reply::json`]
+/// answers, written by [`json_text`].
+pub fn json_answer(value: &impl Serialize) -> Response {
+    match json_text(value) {
+        Ok(text) => (StatusCode::OK, [(CONTENT_TYPE, HeaderValue::from_static("application/json"))], text).into_response(),
+        Err(error) => error.into_response(),
+    }
+}
+
 /// What one entry of [`Kept`] costs beyond what it holds: its fields and its place in the map.
 const ENTRY: usize = 128;
 
@@ -708,6 +764,93 @@ impl<K: Eq + Hash + Clone, V: Clone> Kept<K, V> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writes_an_answer_as_json_stringify_writes_the_value_of_it() {
+        #[derive(Serialize)]
+        struct Inner {
+            fraction: f64,
+            nothing: Option<String>,
+            small: f32,
+        }
+        #[derive(Serialize)]
+        struct Outer {
+            whole: i64,
+            #[serde(flatten)]
+            inner: Inner,
+            list: Vec<f32>,
+            by_number: std::collections::BTreeMap<i32, bool>,
+            text: String,
+            unit: (),
+            large: u64,
+            pair: (i8, Option<bool>),
+        }
+        let both = |value: &dyn erased::Written| {
+            let (straight, through) = value.both();
+            assert_eq!(straight, through);
+            straight
+        };
+        // Every number that JavaScript writes in its own way, in every place a number can be.
+        let numbers = [
+            0.0,
+            -0.0,
+            1.0,
+            -1.0,
+            1.5,
+            0.1,
+            1e21,
+            1e-7,
+            123_456_789_012_345_680_000.0,
+            5e-324,
+            f64::MAX,
+            f64::MIN,
+            f64::NAN,
+            f64::INFINITY,
+            4_503_599_627_370_497.0,
+        ];
+        let written =
+            both(&json!({ "numbers": numbers, "whole": [i64::MIN, -1, 0, 1], "large": u64::MAX, "nested": [[1.0], { "a": 2.0 }] }));
+        assert!(written.starts_with(r#"{"numbers":[0,0,1,-1,1.5,0.1,1e+21,1e-7,123456789012345680000,5e-324,"#), "{written}");
+        assert!(written.contains("null,null,4503599627370497]"), "{written}");
+        // Every text that needs an escape, as a value and as a key.
+        let texts =
+            ["", "plain", "q\"uote", "back\\slash", "line\nfeed\ttab\r", "\u{0}\u{1}\u{1f}", "\u{7f}é\u{2028}\u{2029}𝄞", "</script>"];
+        let keyed: Map<String, Value> = texts.iter().map(|text| ((*text).to_owned(), json!(text))).collect();
+        assert_eq!(both(&json!({ "texts": texts, "keyed": keyed })), js::stringify(&json!({ "texts": texts, "keyed": keyed })));
+        // A value that is not JSON yet: the fields in their order, the ones of an inner value in their place.
+        let outer = Outer {
+            whole: -7,
+            inner: Inner { fraction: 3.0, nothing: None, small: 0.5 },
+            list: vec![1.0, 2.5, f32::NAN],
+            by_number: [(2, true), (-1, false)].into(),
+            text: "é".to_owned(),
+            unit: (),
+            large: u64::MAX,
+            pair: (-3, None),
+        };
+        assert_eq!(
+            both(&outer),
+            r#"{"whole":-7,"fraction":3,"nothing":null,"small":0.5,"list":[1,2.5,null],"by_number":{"-1":false,"2":true},"text":"é","unit":null,"large":18446744073709551615,"pair":[-3,null]}"#
+        );
+        assert_eq!(both(&Vec::<Value>::new()), "[]");
+        assert_eq!(both(&json!({})), "{}");
+        assert_eq!(both(&Value::Null), "null");
+    }
+
+    /// A value written both ways, for values of different types in one list.
+    mod erased {
+        use super::*;
+
+        pub(super) trait Written {
+            fn both(&self) -> (String, String);
+        }
+
+        impl<T: Serialize> Written for T {
+            fn both(&self) -> (String, String) {
+                (json_text(self).unwrap(), js::stringify(&serde_json::to_value(self).unwrap()))
+            }
+        }
+    }
 
     #[test]
     fn keeps_within_its_bytes_and_drops_what_was_read_longest_ago() {

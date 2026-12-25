@@ -54,10 +54,10 @@ use sha2::{Digest as _, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::db::Kept;
+use crate::db::json_answer;
 use crate::engine::Engine;
 use crate::errors::Result;
 use crate::input::{Input, object, string};
-use crate::reply;
 use crate::state::AppState;
 use crate::view::View;
 use block::Env;
@@ -89,7 +89,7 @@ async fn preview(State(state): State<AppState>, view: View, input: Input) -> Res
             revision: found.current_revision_id,
         })
     };
-    Ok(reply::json(&render_page(&state.part::<Engine>(), &content, &find, None, None).await))
+    Ok(json_answer(&render_page(&state.part::<Engine>(), &content, &find, None, None).await))
 }
 
 /// The document that a `[[link]]` names.

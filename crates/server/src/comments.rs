@@ -36,6 +36,7 @@ use serde_json::json;
 
 use crate::auth::number;
 use crate::auth::query;
+use crate::db::json_answer;
 use crate::db::{self, Db, Moment, Queries};
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
@@ -45,7 +46,6 @@ use crate::input::{Input, boolean, int, object, string};
 use crate::markdown::render_page;
 use crate::mentions::mark_mentions;
 use crate::principals::{Kind, Principal, Role, at_least};
-use crate::reply;
 use crate::state::AppState;
 use crate::view::View;
 
@@ -88,7 +88,7 @@ async fn list(State(state): State<AppState>, view: View, RawQuery(raw): RawQuery
                 .await;
         drawn.push(Drawn { html: mark_mentions(&page.html, &names), comment });
     }
-    Ok(reply::json(&drawn))
+    Ok(json_answer(&drawn))
 }
 
 async fn add(State(state): State<AppState>, view: View, input: Input) -> Result<Response> {
@@ -100,7 +100,7 @@ async fn add(State(state): State<AppState>, view: View, input: Input) -> Result<
         ("reply_to", int().nullable().optional()),
         ("passage", passage.nullable().optional()),
     ]))?;
-    Ok(reply::json(&json!({ "id": of(&state).add(&view, &input).await? })))
+    Ok(json_answer(&json!({ "id": of(&state).add(&view, &input).await? })))
 }
 
 #[derive(Deserialize)]
@@ -111,12 +111,12 @@ struct Resolved {
 async fn resolve(State(state): State<AppState>, view: View, Path(id): Path<String>, input: Input) -> Result<Response> {
     let Resolved { resolved } = input.read(&object([("resolved", boolean())]))?;
     of(&state).resolve(&view, number(&id)?, resolved).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn remove(State(state): State<AppState>, view: View, Path(id): Path<String>) -> Result<Response> {
     of(&state).remove(&view, number(&id)?).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// A comment of a document, for whoever asks.

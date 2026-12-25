@@ -36,6 +36,7 @@ use axum::routing::get;
 use serde_json::{Map, Value, json};
 
 use crate::auth::{add_cookie, cookie, delete_cookie, query};
+use crate::db::json_answer;
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
 use crate::markdown::{Target, draw_page};
@@ -43,7 +44,7 @@ use crate::principals::{Role, at_least};
 use crate::state::AppState;
 use crate::view::View;
 use crate::wiki::may_publish;
-use crate::{comments, mail, meaning, mirror, notices, oidc, reads, reply, settings, sources};
+use crate::{comments, mail, meaning, mirror, notices, oidc, reads, settings, sources};
 
 /// The cookie that says why the last sign-in with the identity provider failed. `oidc` sets it
 /// for the path of `/api/sign-in` alone: `REFUSED` of `app.ts`.
@@ -79,7 +80,7 @@ async fn sign_in(State(state): State<AppState>, headers: HeaderMap) -> Result<Re
     answer.insert("mail".to_owned(), json!(mail::of(&state).is_some()));
     answer.insert("refused".to_owned(), json!(refused));
     spread(&mut answer, brand)?;
-    let mut response = reply::json(&answer);
+    let mut response = json_answer(&answer);
     if !refused.is_empty() {
         add_cookie(&mut response, delete_cookie(REFUSED, "/api/sign-in"));
     }
@@ -117,7 +118,7 @@ async fn me(State(state): State<AppState>, view: View) -> Result<Response> {
     // The name, the logo and the menu of the owner, so that the shell asks once.
     let shown = settings::of(&state).shown(&view, &settings::open(&state).await?).await?;
     answer.insert("wiki".to_owned(), serde_json::to_value(shown)?);
-    Ok(reply::json(&answer))
+    Ok(json_answer(&answer))
 }
 
 /// `GET /api/document`: a document as who asks may read it, with its page drawn, what it names
@@ -166,7 +167,7 @@ async fn document(State(state): State<AppState>, view: View, RawQuery(raw): RawQ
     answer.insert("views".to_owned(), json!(views));
     answer.insert("limits".to_owned(), serde_json::to_value(limits)?);
     answer.insert("may_publish".to_owned(), json!(may_publish(user, &[path.as_str()])));
-    Ok(reply::json(&answer))
+    Ok(json_answer(&answer))
 }
 
 /// `GET /api/upkeep`: what the wiki should have and does not, as who asks may know it, the
@@ -179,5 +180,5 @@ async fn upkeep(State(state): State<AppState>, view: View) -> Result<Response> {
     answer.insert("mirror".to_owned(), json!(mirror::problem(&state)));
     answer.insert("meaning".to_owned(), json!(meaning::of(&state).map(|meaning| meaning.problem()).unwrap_or_default()));
     answer.insert("mail".to_owned(), json!(mail::of(&state).map(|mail| mail.problem()).unwrap_or_default()));
-    Ok(reply::json(&answer))
+    Ok(json_answer(&answer))
 }

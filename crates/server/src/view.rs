@@ -51,11 +51,11 @@ use serde_json::{Value, json};
 
 use crate::auth::{User, number, query};
 use crate::db::Kept;
+use crate::db::json_answer;
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::input::{Input, Schema, array, boolean, int, object, one_of, string};
 use crate::principals::{Principal, Role, covers, require_role};
-use crate::reply;
 use crate::state::{AppState, Part};
 use crate::stories::StoryResult;
 use crate::wiki::{
@@ -533,36 +533,36 @@ fn edit_schema() -> Schema {
 }
 
 async fn documents(view: View) -> Result<Response> {
-    Ok(reply::json(&view.list().await?))
+    Ok(json_answer(&view.list().await?))
 }
 
 async fn history(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
-    Ok(reply::json(&view.history(&query(raw.as_deref(), "path").unwrap_or_default()).await?))
+    Ok(json_answer(&view.history(&query(raw.as_deref(), "path").unwrap_or_default()).await?))
 }
 
 async fn revision(view: View, Path(id): Path<String>) -> Result<Response> {
-    Ok(reply::json(&view.revision(number(&id)?).await?))
+    Ok(json_answer(&view.revision(number(&id)?).await?))
 }
 
 async fn restore(view: View, Path(id): Path<String>) -> Result<Response> {
-    Ok(reply::json(&view.restore(number(&id)?).await?))
+    Ok(json_answer(&view.restore(number(&id)?).await?))
 }
 
 async fn search(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
-    Ok(reply::json(&view.search(&query(raw.as_deref(), "q").unwrap_or_default(), None).await?))
+    Ok(json_answer(&view.search(&query(raw.as_deref(), "q").unwrap_or_default(), None).await?))
 }
 
 async fn graph(view: View) -> Result<Response> {
-    Ok(reply::json(&view.graph().await?))
+    Ok(json_answer(&view.graph().await?))
 }
 
 async fn changes(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
-    Ok(reply::json(&view.changes(query(raw.as_deref(), "status").as_deref()).await?))
+    Ok(json_answer(&view.changes(query(raw.as_deref(), "status").as_deref()).await?))
 }
 
 async fn submit(view: View, input: Input) -> Result<Response> {
     let input: Submit = input.read(&object([("message", string()), ("edits", array(edit_schema())), ("publish", boolean())]))?;
-    Ok(reply::json(&view.submit(input).await?))
+    Ok(json_answer(&view.submit(input).await?))
 }
 
 #[derive(Deserialize)]
@@ -573,11 +573,11 @@ struct Edits {
 async fn check(view: View, input: Input) -> Result<Response> {
     require_role(view.user(), Role::Proposer)?;
     let Edits { edits } = input.read(&object([("edits", array(edit_schema()))]))?;
-    Ok(reply::json(&view.check(edits).await?))
+    Ok(json_answer(&view.check(edits).await?))
 }
 
 async fn change(view: View, Path(id): Path<String>) -> Result<Response> {
-    Ok(reply::json(&view.change(number(&id)?).await?))
+    Ok(json_answer(&view.change(number(&id)?).await?))
 }
 
 #[derive(Deserialize)]
@@ -592,13 +592,13 @@ fn note_of(input: &Input) -> Result<String> {
 async fn approve(view: View, Path(id): Path<String>, input: Input) -> Result<Response> {
     let note = note_of(&input)?;
     view.approve(number(&id)?, &note).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn reject(view: View, Path(id): Path<String>, input: Input) -> Result<Response> {
     let note = note_of(&input)?;
     view.reject(number(&id)?, &note).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn raw(view: View, Path(revision): Path<String>) -> Result<Response> {

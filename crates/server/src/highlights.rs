@@ -45,13 +45,13 @@ use tokio_postgres::Row;
 
 use crate::auth::query;
 use crate::auth::{User, number};
+use crate::db::json_answer;
 use crate::db::{Db, Moment, Queries};
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
 use crate::input::{Input, object, string};
 use crate::markdown::{Target, draw_page};
 use crate::principals::{Kind, Principal};
-use crate::reply;
 use crate::state::AppState;
 use crate::view::{Finder, View};
 
@@ -74,8 +74,8 @@ pub fn of(state: &AppState) -> Highlights {
 async fn list(State(state): State<AppState>, view: View, RawQuery(raw): RawQuery) -> Result<Response> {
     let highlights = of(&state);
     Ok(match query(raw.as_deref(), "path") {
-        None => reply::json(&highlights.all(&view).await?),
-        Some(path) => reply::json(&highlights.of(&view, &path).await?),
+        None => json_answer(&highlights.all(&view).await?),
+        Some(path) => json_answer(&highlights.of(&view, &path).await?),
     })
 }
 
@@ -87,7 +87,7 @@ async fn add(State(state): State<AppState>, view: View, input: Input) -> Result<
         ("path", string()),
         ("note", string().optional()),
     ]))?;
-    Ok(reply::json(&json!({ "id": of(&state).add(&view, &input).await? })))
+    Ok(json_answer(&json!({ "id": of(&state).add(&view, &input).await? })))
 }
 
 #[derive(Deserialize)]
@@ -98,12 +98,12 @@ struct Note {
 async fn set_note(State(state): State<AppState>, User(user): User, Path(id): Path<String>, input: Input) -> Result<Response> {
     let Note { note } = input.read(&object([("note", string())]))?;
     of(&state).note(&user, number(&id)?, &note).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn remove(State(state): State<AppState>, User(user): User, Path(id): Path<String>) -> Result<Response> {
     of(&state).remove(&user, number(&id)?).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// A highlight of the person who asks.

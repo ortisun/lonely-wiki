@@ -66,6 +66,7 @@ async fn world() -> World {
         ("Caio", Kind::Person, Role::Proposer),
         ("Rui", Kind::Person, Role::Reader),
         ("spy", Kind::Agent, Role::Reader),
+        ("aid", Kind::Agent, Role::Reader),
     ] {
         let made = kit
             .principals()
@@ -90,7 +91,7 @@ fn at(path: &str) -> String {
 /// One request to an application, with a token: what `Kit::bearer` sends.
 async fn send(app: &Router, token: &str, path: &str, body: Option<Value>, method: &str) -> Answer {
     let mut request = Request::builder().method(method).uri(path).header("host", "wiki.test");
-    request = request.header("content-type", "application/json");
+    request = request.header("content-type", "application/json").header("accept", "application/json, text/event-stream");
     if !token.is_empty() {
         request = request.header("authorization", format!("Bearer {token}"));
     }
