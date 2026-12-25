@@ -5,6 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { XMLParser } from "fast-xml-parser";
 import { parse as parseYaml } from "yaml";
 
+import { diagramBlocks } from "./blocks.ts";
 import { FILE_TYPES, IMAGE_TYPES, type Kind, MAX_CONTENT, extensionOf, kindOf, nameOf } from "./kinds.ts";
 import { type Link, linksInText, uniqueLinks } from "./links.ts";
 import { FRONT_MATTER, isDay } from "./review.ts";
@@ -88,15 +89,27 @@ export function withoutCode(body: string): string {
     .replace(/(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g, "");
 }
 
-function fromPage(content: string, found: Extraction): void {
+function fromPage(content: string, found: Extraction, path: string): void {
   const { data, body, problem } = splitPage(content);
   if (problem) found.problems.push(problem);
   const prose = withoutCode(body);
   const heading = /^#[ \t]+(.+?)[ \t]*#*$/m.exec(prose)?.[1];
   if (typeof data.title === "string" && data.title.trim()) found.title = data.title;
   else if (heading) found.title = heading;
-  found.text = body;
   found.links.push(...linksInText(prose));
+  // A diagram written in the page links what its kind links, as a link of the page. The search
+  // reads the words of the diagram in the place of its JSON or XML. A Mermaid diagram is
+  // words and arrows already, and stays in the text as it is written.
+  const before = content.length - body.length;
+  let [text, at] = ["", 0];
+  for (const block of diagramBlocks(content)) {
+    const drawn = extract(block.kind, path, block.content);
+    found.links.push(...drawn.links);
+    if (block.kind === "mermaid") continue;
+    text += body.slice(at, block.start - before) + drawn.text;
+    at = block.end - before;
+  }
+  found.text = text + body.slice(at);
   const tags = Array.isArray(data.tags) ? data.tags : typeof data.tags === "string" ? data.tags.split(",") : [];
   found.tags = [...new Set(tags.map((tag) => String(tag).trim().replace(/^#/, "")).filter(Boolean))];
   if (data.review !== undefined && data.review !== null) {

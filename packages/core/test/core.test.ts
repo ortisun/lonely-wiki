@@ -1,7 +1,7 @@
 import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 
-import { Resolver, checkPath, extract, filesOfStory, kindOf, linksInText } from "../src/index.ts";
+import { BLOCK_KINDS, Resolver, blockKind, checkPath, diagramBlock, diagramBlocks, extract, filesOfStory, kindOf, linksInText } from "../src/index.ts";
 
 describe("paths", () => {
   it("keeps a path inside the wiki", () => {
@@ -139,5 +139,78 @@ describe("the files of a story", () => {
   it("knows the two extensions of a story, and Mermaid", () => {
     expect([kindOf("a/b.lcl.xml"), kindOf("b.lcl"), kindOf("b.xml"), kindOf("b.mmd")]).toEqual(["lonely-chart", "lonely-chart", null, "mermaid"]);
     expect(extract("mermaid", "a.mmd", "flowchart LR\n %% [[Page]]\n a[[Shape]] --> b\n").links).toEqual([{ target: "Page", relation: "links" }]);
+  });
+});
+
+describe("a diagram written in the text of a page", () => {
+  const drawing = JSON.stringify({ type: "excalidraw", elements: [{ type: "text", text: "Gateway" }, { type: "rectangle", link: "[[Fees]]" }] });
+
+  it("is a block named by its kind, with where it is in the text", () => {
+    const page = ["---", "title: Flow", "---", "# Flow", "", "```excalidraw", drawing, "```", "", "After."].join("\n");
+    const [block, ...others] = diagramBlocks(page);
+    expect(others).toEqual([]);
+    expect(block).toEqual({ kind: "excalidraw", content: `${drawing}\n`, start: page.indexOf("```excalidraw"), end: page.indexOf("\n\nAfter."), line: 5 });
+    expect(page.slice(block?.start, block?.end)).toBe(`\`\`\`excalidraw\n${drawing}\n\`\`\``);
+  });
+
+  it("names every kind of diagram, and no other word", () => {
+    expect(BLOCK_KINDS).toEqual(["mermaid", "excalidraw", "drawio", "bpmn", "lonely-chart"]);
+    expect(BLOCK_KINDS.map((kind) => blockKind(kind))).toEqual(BLOCK_KINDS);
+    expect([blockKind(" Excalidraw the flow "), blockKind("BPMN"), blockKind("lonely-chart\ttitle")]).toEqual(["excalidraw", "bpmn", "lonely-chart"]);
+    // `lcl` names the language, so a block named so shows a story as code.
+    expect(["lcl", "excalidraws", "draw.io", "page", "image", "", "js excalidraw"].map(blockKind)).toEqual([null, null, null, null, null, null, null]);
+  });
+
+  it("is a diagram only at the first column and outside other code", () => {
+    const none = [
+      " ```bpmn\n<x/>\n```\n", "- item\n\n  ```bpmn\n  <x/>\n  ```\n", "> ```bpmn\n> <x/>\n> ```\n", "    ```bpmn\n    <x/>\n",
+      "````md\n```bpmn\n<x/>\n```\n````\n", "~~~\n```bpmn\n<x/>\n```\n", "```bpmn `x`\n<x/>\n```\n", "---\na: |\n  ```bpmn\n---\ntext\n",
+    ];
+    for (const page of none) expect(diagramBlocks(page), page).toEqual([]);
+    expect(diagramBlocks("~~~bpmn\n<x/>\n~~~~\n").map((block) => block.content)).toEqual(["<x/>\n"]);
+    expect(diagramBlocks("```bpmn\n<x/>\n ``` \t\n```\n").map((block) => block.content)).toEqual(["<x/>\n"]);
+  });
+
+  it("goes to the end of the page when nothing closes it", () => {
+    expect(diagramBlocks("a\n```mermaid\ngraph TD\n``\n")).toEqual([{ kind: "mermaid", content: "graph TD\n``\n", start: 2, end: 25, line: 1 }]);
+    expect(diagramBlocks("```mermaid")).toEqual([{ kind: "mermaid", content: "", start: 0, end: 10, line: 0 }]);
+  });
+
+  it("is written with a fence longer than any fence inside it, and read back whole", () => {
+    expect(diagramBlock("mermaid", "graph TD\n  a --> b")).toBe("```mermaid\ngraph TD\n  a --> b\n```");
+    expect(diagramBlock("bpmn", "")).toBe("```bpmn\n```");
+    expect(diagramBlock("lonely-chart", "text: |\n  ```\n  code\n  ````\n")).toBe("`````lonely-chart\ntext: |\n  ```\n  code\n  ````\n`````");
+    // A run of backticks inside a line closes nothing.
+    expect(diagramBlock("mermaid", "a[\"x ```` y\"]\n")).toBe("```mermaid\na[\"x ```` y\"]\n```");
+    for (const content of ["", "x\n", "```\n", "a\n ````\nb\n", "\t`````\n", "~~~\n", "a\r\n```\r\nb\r\n", "{\"text\": \"```\"}\n"]) {
+      for (const kind of BLOCK_KINDS) {
+        const page = `Before.\n\n${diagramBlock(kind, content)}\n\nAfter.\n`;
+        expect(diagramBlocks(page).map((block) => [block.kind, block.content]), JSON.stringify(content)).toEqual([[kind, content]]);
+      }
+    }
+  });
+
+  it("gives the page the links and the words of its diagrams, and not their JSON or XML", () => {
+    const bpmn = '<bpmn:definitions xmlns:bpmn="x"><bpmn:process id="p"><bpmn:task id="t" name="Authorize the card"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>';
+    const page = ["# Flow", "", "Starts in [[Home]].", "", diagramBlock("excalidraw", drawing), "", diagramBlock("bpmn", bpmn), "", "```json", "[[not a link]]", "```", ""].join("\n");
+    const found = extract("page", "flows/Flow.md", page);
+    expect(found.problems).toEqual([]);
+    expect(found.links).toEqual([{ target: "Home", relation: "links" }, { target: "Fees", relation: "links" }, { target: "Authorization", relation: "links" }]);
+    expect(found.text).toBe("# Flow\n\nStarts in [[Home]].\n\nGateway\n\nAuthorize the card\nSee [[Authorization]]\n\n```json\n[[not a link]]\n```\n");
+  });
+
+  it("gives the page the files that a story of its text draws, and the links of a Mermaid diagram", () => {
+    const story = 'lcl: 1.0\ndocument:\n  title: "The flow"\n# about [[Theme]]\nviews:\n  - {id: v, source: pay.bpmn, title: "The payment"}\n';
+    const found = extract("page", "flows/Flow.md", `${diagramBlock("lonely-chart", story)}\n\n${diagramBlock("mermaid", "graph TD\n  %% [[Clearing]]\n  a --> b\n")}\n`);
+    expect(found.title).toBe("Flow");
+    expect(found.links).toEqual([{ target: "pay.bpmn", relation: "draws" }, { target: "Theme", relation: "links" }, { target: "Clearing", relation: "links" }]);
+    // The Mermaid diagram stays in the text as it is written, as before.
+    expect(found.text).toBe('"The flow"\nThe payment\n\n```mermaid\ngraph TD\n  %% [[Clearing]]\n  a --> b\n```\n'.replace('"The flow"', "The flow"));
+  });
+
+  it("keeps a page a page when a diagram of its text is not one", () => {
+    const found = extract("page", "a.md", "Text.\n\n```excalidraw\n{ not json\n```\n\n```drawio\n<mxfile><!DOCTYPE x>\n```\n");
+    expect(found.problems).toEqual([]);
+    expect(found.text).toBe("Text.\n\n\n\n\n");
   });
 });

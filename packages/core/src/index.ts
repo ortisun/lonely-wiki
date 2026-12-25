@@ -1,3 +1,4 @@
+export * from "./blocks.ts";
 export * from "./extract.ts";
 export * from "./kinds.ts";
 export * from "./links.ts";

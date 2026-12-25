@@ -1,12 +1,14 @@
 //! The tests of `packages/core/test/core.test.ts`, written again for the Rust of this crate:
-//! paths, pages, diagrams, the resolver, links and the files of a story.
+//! paths, pages, diagrams, the resolver, links, the files of a story, and a diagram written in
+//! the text of a page.
 
 use std::io::Write;
 
 use flate2::Compression;
 use flate2::write::DeflateEncoder;
 use lonely_wiki_core::{
-    Former, Kind, Link, MAX_CONTENT, Resolvable, Resolver, check_path, extract, files_of_story, kind_of, links_in_text,
+    BLOCK_KINDS, DiagramBlock, Former, Kind, Link, MAX_CONTENT, Resolvable, Resolver, block_kind, check_path, diagram_block,
+    diagram_blocks, extract, files_of_story, kind_of, links_in_text,
 };
 
 fn link(target: &str, relation: &str) -> Link {
@@ -243,4 +245,119 @@ fn knows_the_two_extensions_of_a_story_and_mermaid() {
         [Some(Kind::LonelyChart), Some(Kind::LonelyChart), None, Some(Kind::Mermaid)]
     );
     assert_eq!(extract(Kind::Mermaid, "a.mmd", "flowchart LR\n %% [[Page]]\n a[[Shape]] --> b\n").links, [link("Page", "links")]);
+}
+
+const DRAWING: &str = r#"{"type":"excalidraw","elements":[{"type":"text","text":"Gateway"},{"type":"rectangle","link":"[[Fees]]"}]}"#;
+
+#[test]
+fn a_diagram_of_a_page_is_a_block_named_by_its_kind_with_where_it_is_in_the_text() {
+    let page = ["---", "title: Flow", "---", "# Flow", "", "```excalidraw", DRAWING, "```", "", "After."].join("\n");
+    let blocks = diagram_blocks(&page);
+    let (start, end) = (page.find("```excalidraw").unwrap(), page.find("\n\nAfter.").unwrap());
+    assert_eq!(blocks, [DiagramBlock { kind: Kind::Excalidraw, content: format!("{DRAWING}\n"), start, end, line: 5 }]);
+    assert_eq!(&page[start..end], format!("```excalidraw\n{DRAWING}\n```"));
+}
+
+#[test]
+fn a_block_names_every_kind_of_diagram_and_no_other_word() {
+    assert_eq!(BLOCK_KINDS.map(Kind::as_str), ["mermaid", "excalidraw", "drawio", "bpmn", "lonely-chart"]);
+    assert_eq!(BLOCK_KINDS.map(|kind| block_kind(kind.as_str())), BLOCK_KINDS.map(Some));
+    assert_eq!(block_kind(" Excalidraw the flow "), Some(Kind::Excalidraw));
+    assert_eq!(block_kind("lonely-chart\ttitle"), Some(Kind::LonelyChart));
+    // `lcl` names the language, so a block named so shows a story as code.
+    for other in ["lcl", "excalidraws", "draw.io", "page", "image", "", "js excalidraw"] {
+        assert_eq!(block_kind(other), None, "{other}");
+    }
+}
+
+#[test]
+fn a_block_is_a_diagram_only_at_the_first_column_and_outside_other_code() {
+    let none = [
+        " ```bpmn\n<x/>\n```\n",
+        "- item\n\n  ```bpmn\n  <x/>\n  ```\n",
+        "> ```bpmn\n> <x/>\n> ```\n",
+        "    ```bpmn\n    <x/>\n",
+        "````md\n```bpmn\n<x/>\n```\n````\n",
+        "~~~\n```bpmn\n<x/>\n```\n",
+        "```bpmn `x`\n<x/>\n```\n",
+        "---\na: |\n  ```bpmn\n---\ntext\n",
+    ];
+    for page in none {
+        assert_eq!(diagram_blocks(page), [], "{page}");
+    }
+    assert_eq!(diagram_blocks("~~~bpmn\n<x/>\n~~~~\n")[0].content, "<x/>\n");
+    assert_eq!(diagram_blocks("```bpmn\n<x/>\n ``` \t\n```\n")[0].content, "<x/>\n");
+}
+
+#[test]
+fn a_block_goes_to_the_end_of_the_page_when_nothing_closes_it() {
+    let block = |content: &str, start, end, line| DiagramBlock { kind: Kind::Mermaid, content: content.to_owned(), start, end, line };
+    assert_eq!(diagram_blocks("a\n```mermaid\ngraph TD\n``\n"), [block("graph TD\n``\n", 2, 25, 1)]);
+    assert_eq!(diagram_blocks("```mermaid"), [block("", 0, 10, 0)]);
+}
+
+#[test]
+fn a_block_is_written_with_a_fence_longer_than_any_fence_inside_it_and_read_back_whole() {
+    assert_eq!(diagram_block(Kind::Mermaid, "graph TD\n  a --> b"), "```mermaid\ngraph TD\n  a --> b\n```");
+    assert_eq!(diagram_block(Kind::Bpmn, ""), "```bpmn\n```");
+    assert_eq!(
+        diagram_block(Kind::LonelyChart, "text: |\n  ```\n  code\n  ````\n"),
+        "`````lonely-chart\ntext: |\n  ```\n  code\n  ````\n`````"
+    );
+    // A run of backticks inside a line closes nothing.
+    assert_eq!(diagram_block(Kind::Mermaid, "a[\"x ```` y\"]\n"), "```mermaid\na[\"x ```` y\"]\n```");
+    for content in ["", "x\n", "```\n", "a\n ````\nb\n", "\t`````\n", "~~~\n", "a\r\n```\r\nb\r\n", "{\"text\": \"```\"}\n"] {
+        for kind in BLOCK_KINDS {
+            let page = format!("Before.\n\n{}\n\nAfter.\n", diagram_block(kind, content));
+            let read: Vec<(Kind, String)> = diagram_blocks(&page).into_iter().map(|block| (block.kind, block.content)).collect();
+            assert_eq!(read, [(kind, content.to_owned())], "{content:?}");
+        }
+    }
+}
+
+#[test]
+fn a_page_has_the_links_and_the_words_of_its_diagrams_and_not_their_json_or_xml() {
+    let bpmn = r#"<bpmn:definitions xmlns:bpmn="x"><bpmn:process id="p"><bpmn:task id="t" name="Authorize the card"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>"#;
+    let page = [
+        "# Flow",
+        "",
+        "Starts in [[Home]].",
+        "",
+        &diagram_block(Kind::Excalidraw, DRAWING),
+        "",
+        &diagram_block(Kind::Bpmn, bpmn),
+        "",
+        "```json",
+        "[[not a link]]",
+        "```",
+        "",
+    ]
+    .join("\n");
+    let found = extract(Kind::Page, "flows/Flow.md", &page);
+    assert!(found.problems.is_empty());
+    assert_eq!(found.links, [link("Home", "links"), link("Fees", "links"), link("Authorization", "links")]);
+    assert_eq!(
+        found.text,
+        "# Flow\n\nStarts in [[Home]].\n\nGateway\n\nAuthorize the card\nSee [[Authorization]]\n\n```json\n[[not a link]]\n```\n"
+    );
+}
+
+#[test]
+fn a_page_has_the_files_that_a_story_of_its_text_draws_and_the_links_of_a_mermaid_diagram() {
+    let story =
+        "lcl: 1.0\ndocument:\n  title: \"The flow\"\n# about [[Theme]]\nviews:\n  - {id: v, source: pay.bpmn, title: \"The payment\"}\n";
+    let mermaid = "graph TD\n  %% [[Clearing]]\n  a --> b\n";
+    let page = format!("{}\n\n{}\n", diagram_block(Kind::LonelyChart, story), diagram_block(Kind::Mermaid, mermaid));
+    let found = extract(Kind::Page, "flows/Flow.md", &page);
+    assert_eq!(found.title, "Flow");
+    assert_eq!(found.links, [link("pay.bpmn", "draws"), link("Theme", "links"), link("Clearing", "links")]);
+    // The Mermaid diagram stays in the text as it is written, as before.
+    assert_eq!(found.text, format!("The flow\nThe payment\n\n```mermaid\n{mermaid}```\n"));
+}
+
+#[test]
+fn a_page_stays_a_page_when_a_diagram_of_its_text_is_not_one() {
+    let found = extract(Kind::Page, "a.md", "Text.\n\n```excalidraw\n{ not json\n```\n\n```drawio\n<mxfile><!DOCTYPE x>\n```\n");
+    assert!(found.problems.is_empty());
+    assert_eq!(found.text, "Text.\n\n\n\n\n");
 }

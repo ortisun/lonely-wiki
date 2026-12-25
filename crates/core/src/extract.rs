@@ -8,7 +8,8 @@ use std::sync::LazyLock;
 use flate2::{Decompress, FlushDecompress, Status};
 use serde::Serialize;
 
-use crate::js::{Pattern, decode_uri_component, slice16, trim};
+use crate::blocks::diagram_blocks;
+use crate::js::{Pattern, byte_at, decode_uri_component, slice16, trim};
 use crate::kinds::{Kind, MAX_CONTENT, extension_of, file_type, image_type, kind_of, name_of};
 use crate::links::{Link, links_in_text, unique_links};
 use crate::review::{FRONT_MATTER, is_day};
@@ -67,7 +68,7 @@ pub fn extract(kind: Kind, path: &str, content: &str) -> Extraction {
     }
     let read = match kind {
         Kind::Page => {
-            from_page(content, &mut found);
+            from_page(content, &mut found, path);
             Ok(())
         }
         Kind::LonelyChart => from_story(content, &mut found),
@@ -163,7 +164,7 @@ pub fn without_code(body: &str) -> String {
     INLINE_CODE.replace_all(&without, |_| String::new()).into_owned()
 }
 
-fn from_page(content: &str, found: &mut Extraction) {
+fn from_page(content: &str, found: &mut Extraction, path: &str) {
     let page = split_page(content);
     if let Some(problem) = &page.problem {
         found.problems.push(problem.clone());
@@ -178,6 +179,25 @@ fn from_page(content: &str, found: &mut Extraction) {
         }
     }
     found.links.extend(links_in_text(&prose, "links"));
+    // A diagram written in the page links what its kind links, as a link of the page. The
+    // search reads the words of the diagram in the place of its JSON or XML. A Mermaid diagram
+    // is words and arrows already, and stays in the text as it is written.
+    let before = content.len() - page.body.len();
+    let mut text = String::new();
+    let mut at = 0;
+    for block in diagram_blocks(content) {
+        let drawn = extract(block.kind, path, &block.content);
+        found.links.extend(drawn.links);
+        if block.kind == Kind::Mermaid {
+            continue;
+        }
+        // The places of a block are counted as the screens count them, and the body is cut in bytes.
+        let (start, end) = (byte_at(content, block.start) - before, byte_at(content, block.end) - before);
+        text.push_str(&page.body[at..start]);
+        text.push_str(&drawn.text);
+        at = end;
+    }
+    text.push_str(&page.body[at..]);
     let tags: Vec<String> = match page.get("tags") {
         Some(Value::List(tags)) => tags.iter().map(Value::to_text).collect(),
         Some(Value::Text(tags)) => tags.split(',').map(str::to_owned).collect(),
@@ -212,7 +232,7 @@ fn from_page(content: &str, found: &mut Extraction) {
             }
         }
     }
-    found.text = page.body;
+    found.text = text;
 }
 
 /// The items of a list, with the lists inside it opened, down to a depth: `flat` of JavaScript.
