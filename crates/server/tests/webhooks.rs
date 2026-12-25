@@ -1,9 +1,8 @@
 //! The webhooks: the six tests of `apps/server/test/webhooks.test.ts`, and the test of
 //! `accounts.test.ts` that asks their addresses.
 //!
-//! A change is written with `wiki.submit`, as in the TypeScript. A comment is written with
-//! `comments.add` there: `comments` is not ported yet, so here `network::comment` writes the row
-//! that it leaves, and `docs/server-in-rust.md` lists the two tests that wait for it. The
+//! A change is written with `wiki.submit` and a comment with `comments.add`, as in the
+//! TypeScript. The
 //! messages that are compared whole are the ones that the Node server sent for the same changes
 //! on 2026-12-24, printed by a script that gave `Webhooks` a `send` of its own.
 
@@ -17,14 +16,15 @@ use std::sync::{Arc, Mutex};
 
 use hmac::{Hmac, KeyInit as _, Mac as _};
 use kit::Kit;
+use lonely_wiki_server::comments::{Comments, NewComment};
 use lonely_wiki_server::events::Change;
 use lonely_wiki_server::fetch::{Answer, Failure, Keep, Redirect, Request, sender_of};
 use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
 use lonely_wiki_server::store::Files;
 use lonely_wiki_server::stories::Stories;
+use lonely_wiki_server::view::View;
 use lonely_wiki_server::webhooks::Webhooks;
 use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
-use network::comment;
 use serde_json::{Value, json};
 use sha2::Sha256;
 
@@ -123,6 +123,12 @@ async fn submit(wiki: &Wiki, author: &Principal, message: &str, publish: bool, e
     wiki.submit(author, Submit { message: message.to_owned(), publish, edits }, &everything).await.unwrap().id
 }
 
+/// `comments.add(new View(wiki, author, []), { path, text })`. Gives the number of the comment.
+async fn comment(kit: &Kit, wiki: &Wiki, author: &Principal, path: &str, text: &str) -> i32 {
+    let input = NewComment { path: path.to_owned(), text: text.to_owned(), reply_to: None, passage: None };
+    Comments::new(kit.db().clone()).add(&View::new(wiki.clone(), author.clone(), Vec::new()), &input).await.unwrap()
+}
+
 fn page(path: &str, content: &str) -> EditInput {
     EditInput::write(path, content, None)
 }
@@ -219,7 +225,7 @@ async fn sends_only_the_events_that_the_address_asked_for() {
         r#"{"event":"rejected","at":"<time>","wiki":"https://wiki.test","change":{"id":2,"message":"A new page","author":"claude","url":"https://wiki.test/changes/2","decided_by":"Ana Lima","note":"Not now"},"documents":[{"path":"New.md","action":"write","url":"https://wiki.test/w/New.md"}]}"#
     );
 
-    let id = comment(kit.db(), "Home.md", ana.id, "Is this right?").await;
+    let id = comment(&kit, &wiki, &ana, "Home.md", "Is this right?").await;
     hooks.commented(id).await.unwrap();
     assert_eq!(
         other.said(2),
@@ -239,7 +245,7 @@ async fn says_nothing_of_a_closed_folder() {
     kit.principals().close("board", &[ana.id], &[], Mode::Read).await.unwrap();
     let secret = submit(&wiki, &ana, "The plan of the board", true, vec![page("board/Plan.md", "text")]).await;
     hooks.changed(secret, Change::Published).await.unwrap();
-    let id = comment(kit.db(), "board/Plan.md", ana.id, "Only for us").await;
+    let id = comment(&kit, &wiki, &ana, "board/Plan.md", "Only for us").await;
     hooks.commented(id).await.unwrap();
     assert_eq!(other.calls(), 0);
 

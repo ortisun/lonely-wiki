@@ -12,8 +12,8 @@
 //! and words that are missing, empty or full of what an address escapes, and both languages.
 //! `apps/server/test/fixtures.test.ts` writes it and says how.
 //!
-//! `written/mod.rs` sends a change to `wiki` and writes the row of a comment by hand, since
-//! `comments` is not ported, as in `tests/notices.rs`. What `/api/sign-in` and `/api/me` say of the email waits for `shell`.
+//! `written/mod.rs` sends a change to `wiki` and a comment to `comments`, as in
+//! `tests/notices.rs`. What `/api/sign-in` and `/api/me` say of the email waits for `shell`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
