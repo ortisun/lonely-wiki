@@ -6,7 +6,7 @@ import { diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
 import { describe, expect, it } from "vitest";
 
 import { blocks, blocksOf, held, heldBlock, hold } from "../src/visual/blocks-field.ts";
-import { blockAgain, isLong, mermaidPlaces, removalOf, replaceBlock, sizeOf, withoutBlock } from "../src/diagrams/blocks.ts";
+import { blockAgain, changedDiagrams, isLong, mermaidPlaces, removalOf, replaceBlock, sizeOf, withoutBlock, withoutDrawings } from "../src/diagrams/blocks.ts";
 
 const page = (...parts: string[]): string => `${parts.join("\n\n")}\n`;
 const sketch = (label: string): string => `{\n  "type": "excalidraw",\n  "elements": [{"type": "text", "text": "${label}"}]\n}\n`;
@@ -88,6 +88,52 @@ describe("a long diagram in the Markdown of a page", () => {
     expect(sizeOf("a\nb\n")).toEqual({ lines: 2, bytes: 4 });
     expect(sizeOf("a\nb")).toEqual({ lines: 2, bytes: 3 });
     expect(sizeOf("é\n")).toEqual({ lines: 1, bytes: 3 });
+  });
+});
+
+describe("two versions of a page with diagrams", () => {
+  const before = page("# Flow", diagramBlock("excalidraw", sketch("one")), "Words.", diagramBlock("mermaid", "graph TD\n"), diagramBlock("bpmn", "<x/>\n"));
+  const after = page("# Flow", diagramBlock("excalidraw", sketch("two")), "Other words.", diagramBlock("mermaid", "graph LR\n"), diagramBlock("bpmn", "<x/>\n"), diagramBlock("drawio", "<mxfile/>\n"));
+
+  it("names each changed diagram with its two drawings", () => {
+    expect(changedDiagrams(before, after)).toEqual([
+      { kind: "excalidraw", before: sketch("one"), after: sketch("two") },
+      { kind: "mermaid", before: "graph TD\n", after: "graph LR\n" },
+      { kind: "drawio", before: null, after: "<mxfile/>\n" },
+    ]);
+    expect(changedDiagrams(after, before)).toEqual([
+      { kind: "excalidraw", before: sketch("two"), after: sketch("one") },
+      { kind: "mermaid", before: "graph LR\n", after: "graph TD\n" },
+      { kind: "drawio", before: "<mxfile/>\n", after: null },
+    ]);
+    expect(changedDiagrams(before, before)).toEqual([]);
+    // A diagram that only moved in the page did not change.
+    const moved = page("# Flow", diagramBlock("bpmn", "<x/>\n"), diagramBlock("excalidraw", sketch("one")), "Words.", diagramBlock("mermaid", "graph TD\n"));
+    expect(changedDiagrams(before, moved)).toEqual([]);
+  });
+
+  it("puts one line in the place of a drawing, so that the lines of the page are read", () => {
+    const lines = withoutDrawings(before, after);
+    const [was, now] = [lines.before.split("\n"), lines.after.split("\n")];
+    // The JSON and the XML are gone, and the text of Mermaid stays, as the text that it is.
+    expect(lines.before).not.toContain("elements");
+    expect(lines.after).not.toContain("mxfile");
+    expect(lines.before).toContain("```mermaid\ngraph TD\n```");
+    // The six lines of the sketch and the three of the process are one line each.
+    expect(was).toHaveLength(before.split("\n").length - 5 - 2);
+    // The line of a drawing that changed differs, and the one of a drawing that stayed is the same.
+    expect(was[2]).not.toBe(now[2]);
+    expect(lines.drawing(was[2]!)).toEqual({ kind: "excalidraw", lines: 4 });
+    expect(lines.drawing(now[2]!)).toEqual({ kind: "excalidraw", lines: 4 });
+    expect(was.filter((line) => lines.drawing(line)?.kind === "bpmn")).toEqual(now.filter((line) => lines.drawing(line)?.kind === "bpmn"));
+    expect(lines.drawing(now.at(-2)!)).toEqual({ kind: "drawio", lines: 1 });
+    expect(lines.drawing("Words.")).toBeNull();
+    expect(lines.drawing("")).toBeNull();
+  });
+
+  it("leaves a page without drawings as it is", () => {
+    const text = page("# Flow", "```js\nlet a;\n```", diagramBlock("mermaid", "graph TD\n"));
+    expect(withoutDrawings(text, `${text}More.\n`)).toMatchObject({ before: text, after: `${text}More.\n` });
   });
 });
 

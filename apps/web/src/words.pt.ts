@@ -550,6 +550,10 @@ export const PT: Readonly<Record<string, string>> = {
     "<strong>Alguém mudou este diagrama na página enquanto você desenhava.</strong> Nada foi escrito ainda.",
   "Replace their diagram with mine": "Trocar o diagrama da outra pessoa pelo meu",
   "Keep theirs, and put mine after it": "Manter o da outra pessoa, e pôr o meu depois",
+  "{kind}, before": "{kind}, antes",
+  "{kind}, after": "{kind}, depois",
+  "{kind}, new": "{kind}, novo",
+  "{kind}, removed": "{kind}, removido",
 
   // The editor that opens over a page
   "The change to {name} waits for a review, so the page still shows the version of before.": "A mudança em {name} aguarda revisão, então a página ainda mostra a versão de antes.",
