@@ -31,7 +31,7 @@ use lonely_wiki_server::together::awareness::{Awareness, entries};
 use lonely_wiki_server::together::json::{parse, stringify};
 use lonely_wiki_server::together::text::{apply, clocks, diff, doc, rewrite, seeded, settle, state, string, text, vector, waits};
 use lonely_wiki_server::together::wire::{Reader, awareness_frame, put_buffer, put_uint, sync_frame};
-use lonely_wiki_server::together::{self, CLOSED, COLORS, MOST_BYTES, MOST_PEOPLE, Options, Session, Together};
+use lonely_wiki_server::together::{self, CLOSED, COLORS, MOST_BYTES, MOST_PEOPLE, MOST_WAITING, Options, Session, Together};
 use lonely_wiki_server::wiki;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -959,6 +959,45 @@ async fn takes_a_message_of_two_mebibytes_and_closes_for_one_byte_more() {
     bia.words(&"x".repeat(MOST_BYTES + 1));
     assert_eq!(bia.gone().await, 1009);
     until("the session ended", || world.together().sessions().is_empty()).await;
+}
+
+#[tokio::test]
+async fn drops_a_connection_that_does_not_read_what_waits_for_it() {
+    let world = World::new().await;
+    let eva = world.ready("Eva", "Clearing.md").await;
+    // A connection that asks for the session, and then reads nothing of what it is sent.
+    let mut deaf = TcpStream::connect(&world.host).await.unwrap();
+    let asked = handshake(
+        "/api/together?path=Clearing.md",
+        &format!("Origin: http://{}\r\nAuthorization: Bearer {}\r\n", world.host, world.token("Bia")),
+    );
+    deaf.write_all(asked.replace("{host}", &world.host).as_bytes()).await.unwrap();
+    until("the connection is in the session", || world.together().sessions() == [Session { document: 1, people: 2 }]).await;
+    // Eva shows a cursor as large as a message may be, again and again. Each is sent to both.
+    let shown = format!(r#"{{"user":{{"name":"Eva"}},"pad":"{}"}}"#, "x".repeat(MOST_BYTES - 64));
+    // She reads each one back before she sends the next, as a browser reads while it writes.
+    for clock in 1..=u32::try_from(MOST_WAITING / MOST_BYTES + 8).unwrap() {
+        if world.together().sessions() == [Session { document: 1, people: 1 }] {
+            break;
+        }
+        eva.cursor(&[(eva.client(), f64::from(clock), &shown)]);
+        until("the cursor comes back to who shows it", || {
+            eva.cursors().get(&number(eva.client())).is_some_and(|(at, _)| *at == clock.to_string())
+        })
+        .await;
+    }
+    assert_eq!(world.together().sessions(), [Session { document: 1, people: 1 }], "the connection that reads nothing is dropped");
+    // Who reads is still served, and so is who arrives.
+    assert_eq!(eva.ended(), None);
+    until("the others are told who is here", || eva.names() == ["Eva"]).await;
+    eva.append("Eva goes on.\n");
+    let caio = world.ready("Caio", "Clearing.md").await;
+    until("who arrives gets the text", || caio.string() == format!("{PAGE}Eva goes on.\n")).await;
+    // The connection was dropped, not closed with words: what it never read ends.
+    let mut rest = Vec::new();
+    let ended = tokio::time::timeout(Duration::from_secs(20), deaf.read_to_end(&mut rest)).await;
+    assert!(ended.is_ok(), "the connection ends");
+    assert!(rest.len() < MOST_WAITING, "{} bytes were still sent", rest.len());
 }
 
 #[tokio::test]
