@@ -1,6 +1,6 @@
 # The server in Rust
 
-The server of the wiki is being written again in Rust ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). This page says what is built, how to build, run and test it, which crates it uses, and how the rest is ported. It is the page to read for the state of the work.
+The server of the wiki is being written again in Rust ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). This page says what is built, how to build, run and test it, which crates it uses, and how the rest is ported. It is the page to read for the state of the work. What a change reads and writes in the Rust server, which is less than in the Node server for the same rows, is in [What a publication writes](#what-a-publication-writes).
 
 **The Node server still runs the wiki.** `pnpm start`, `pnpm example`, the installation of [Put the wiki online](online.md) and every other page of `docs/` describe the Node server in `apps/server`. Nothing of it changes until the Rust server passes the same tests. What is ready for the day the Rust server takes its place is in [On Linux](#on-linux), and the steps of that day are in [The switch](#the-switch).
 
@@ -551,7 +551,7 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | What the five ask other servers with | `fetch.rs` | Beside the code |
 | `notices.ts` | `notices.rs` | `tests/notices.rs`: the six of "following" in `notices.test.ts` and the following of `accounts.test.ts`, 225 paths, and twelve stories that the Node code lived |
 | `mail.ts` | `mail.rs` | `tests/mail.rs`, and beside the code: the five of "mail" in `notices.test.ts`, the email of `accounts.test.ts` and of `second-factor.test.ts`, 369 messages written by the Node code, and messages that leave to a server of email inside the test |
-| `wiki.ts` | `wiki/mod.rs`, `wiki/changes.rs` | `tests/wiki.rs`: `wiki.test.ts`, the example and the guides of `http.test.ts`, and a test for each refusal and each statement that the TypeScript tests leave out |
+| `wiki.ts` | `wiki/mod.rs`, `wiki/changes.rs`, `wiki/changes/near.rs` | `tests/wiki.rs`: `wiki.test.ts`, the example and the guides of `http.test.ts`, and a test for each refusal and each statement that the TypeScript tests leave out. `tests/writes.rs`: the rows that a publication leaves, alone and beside another ([what a publication writes](#what-a-publication-writes)) |
 | `view.ts`, and the addresses that need only `wiki` and a view | `view.rs` | `tests/view.rs`: `view.test.ts`, and each address. `tests/groups.rs`: the rules of folders of `groups.test.ts` with the documents. `tests/accounts.rs`: what a visitor reads |
 | `markdown.ts` | `markdown/` | `tests/markdown.rs`, and beside the code of the four files that read an address |
 | `mermaid.ts` | `mermaid.rs`, `engine/` | `tests/mermaid.rs`, also through `wiki.check` and a change that is saved, and `tests/engine.rs` |
@@ -733,7 +733,7 @@ A `ping` is one question to the database. A tool is mostly its questions to the 
 *   **`about`, `writing_guide` and `list_documents` read the whole list of documents,** to count it or to keep a folder or a kind. A count and a filter in SQL would read less.
 *   **`recent_changes` with `since`** reads the last 100 changes and then keeps the newer ones. The moment could go into the statement.
 *   **`neighbors`** reads every link of the wiki to walk up to three steps. A recursive statement would read only the links around the document.
-*   **Every call waits for the row that keeps it.** The row could be written after the answer, if an answer may leave before the call is kept.
+*   **Every call waits for the row that keeps it,** and it stays so: the list of calls is what the owner reads to know what an agent did, and a row written after the answer would be missing when the server stops between the two ([what follows a publication](#what-follows-a-publication)).
 *   **A batch runs up to 100 tools at once,** each with a connection of the pool.
 *   **A message is checked more than once** on its way: whether it is a message, which kind, and then its parameters. One pass would do.
 
@@ -829,6 +829,138 @@ These are ported as they are, and each has a faster form:
 *   **The notices not read are read as rows and then counted.** The count could be asked of the database.
 *   **`/api/sign-in` reads the closed folders** to know whether the logo is in one.
 *   **Who follows a document is asked for a visitor,** who follows nothing.
+
+## What a publication writes
+
+The port kept every slow place of `wiki.ts` where a change is written, so that the two servers could be compared. On 2026-12-25 the path of a change in the Rust server was made to read and write less, one commit for each step, each with its measurement in its message. The Node server writes as before. **The rows are the same:** after any sequence of changes the tables `documents`, `revisions`, `edits`, `changes`, `links` and `notices` hold what the Node server leaves, with the same numbers. This section says what a publication reads and writes now, why the rows are the same, what follows a publication, what was measured, and what is still slow.
+
+### What a publication does now
+
+`POST /api/changes` with one edit that is published, on a wiki of 2,001 documents, makes 23 statements where it made 43, and reads 4 kB from the database where it read 1.4 MB. A change of 50 edits makes the same 23, where it made 378.
+
+1.  **It examines the change before it takes the lock,** in three statements. One reads the last revision of the wiki and, with their content, the documents at the paths that the edits name. Two read the documents that the links of the change and the files of its stories can find: by a path, by a title, by the name of a file, and by a path that a document had before. The Node server reads the path and the title of every document, and every path that any document ever had. The version that an author read is read only when it is not the current one, since only then is it compared, to join the two versions or to say that they are in conflict.
+2.  **It opens a transaction and takes the lock of the wiki,** `pg_advisory_xact_lock(727002)`, which both servers take. Everything of one change is one transaction, as before.
+3.  **It keeps the change and its edits in one statement,** which also answers the last revision of the wiki. A change that is published at once is kept as it ends: published, by its author, its edits without content, which goes to the revisions alone. The Node server keeps it as a proposal, each edit with its content, and then publishes it and takes the content out: the same rows, with a large content sent to the database twice.
+4.  **It examines again only when the wiki moved** while it waited: when the last revision is not the one that step 1 read. Every publication of either server writes a revision under the lock, so the same last revision means that no document, no path and no title changed, and the first examination still holds. The second examination, when there is one, is inside the transaction, as before.
+5.  **It writes each table once.** The new documents, the revisions, what each document becomes and the edits go in one statement for each table, over arrays, with `unnest ... with ordinality ... order by`: PostgreSQL gives the numbers in the order of the edits, which is the order in which the Node server writes them one by one. One statement carries at most 1 MiB of contents, and a larger content goes alone, so the server does not hold a second copy of a large change.
+6.  **It writes the links of the documents of the change with what each one finds, and finds again only the links of other documents that the change can move.** A link finds a document by a path, by a path that the document had, or by a name or a title that only one document has. So the other links that can change are those whose target is a path that a document of the change took or left, a path that one of them ever had when it moved, was deleted or came back, or a name or a title that one of them took or left. They are asked by an index and written in one statement. The Node server writes each link with nothing found, then reads every document and every link of the wiki, finds each one again, and writes each link that changed with a statement of its own.
+7.  **It commits and tells the others,** as before ([below](#what-follows-a-publication)).
+
+An approval is the same from step 2 on, with the decision in the place of step 3: 30 statements where it made 44. It examines the proposal twice, once for `view` to know that who approves reads every document of it, and once under the lock. A restore reads the version and where its document is in one statement, and then is a publication: 25 statements where it made 46. `view` reads the version once before, to refuse who may not see it.
+
+One kind of change is still written one edit after the other, with the statements of the Node server: a change that deletes a document and writes another at the same path. There the order of the edits decides what is written. With the deletion first, the new page continues the document that was deleted. With the deletion last, the database refuses two documents at one path, and both servers answer 500.
+
+### Why the rows are the same
+
+*   **A link is asked by the key of its target.** The key of a text is what is left of its folded form when everything but the letters `a` to `z` and the digits is taken out. PostgreSQL computes it with `normalize`, `regexp_replace` and `translate`, and migration 14, which both servers have, adds five indexes on it: the targets of the links, the titles and the names of the files of the documents, the paths of the revisions, and the deleted documents by path. The key only chooses which rows are read. Whether a link names a document is still decided in Rust, by the rule of `crates/core` that the Node server has in `packages/core`. A test computes the key of every one of the 1,112,063 characters of Unicode in PostgreSQL 17 and in Rust, and they agree.
+*   **What is not read would find the same document.** `tests/writes.rs` publishes 450 changes that a seed chooses (writes, moves, swaps, deletions, restores, proposals approved late, changes that are refused) and after each one reads the whole wiki and finds every link again, as the Node server does: the rows of `links` must be the same.
+*   **`pnpm compare links`** sends both servers 404 requests and reads the rows of `documents`, `revisions`, `edits`, `changes` and `links` of each after every sequence: a link to a page that is written later, names and titles that two documents share, moves and the way back, a new page at a path that another left, a move that changes only the case or an accent, a swap and a ring of three, a page deleted and restored, changes that are refused and still take numbers, a proposal approved after the wiki moved on, a conflict, a closed folder, a change of 100 edits, a move of a page that many link to.
+*   **Two changes at once.** The lock is the same and is taken at the same place. `tests/writes.rs` publishes with eight authors at once and compares the links with a reading of the whole wiki; publishes two changes of the same lines at once, of which one is refused, and two of different lines, which are joined; publishes at once two changes that each write the page that the other links to, and finds both links; and writes a revision beside a change that waits for the lock, as the Node server would, to see the change examined again.
+
+### What follows a publication
+
+`events.rs` tells the same modules at the same moments. None but the notices delays the answer.
+
+| What | Does the answer wait | When the other side is slow | In a burst of changes |
+|---|---|---|---|
+| The notices | Yes, as in the Node server: who follows a document must be told before the answer | The database only | Six statements for each change, and one more that writes every notice of the change, where each notice had its own |
+| The mirror in git | No | A command of git is ended after 60 seconds | One copy runs and at most one waits. The one that waits reads everything that was published before its turn. Before, each change left a task in line, and each asked git twice even with nothing to copy |
+| The search by meaning | No | The model is given 120 seconds for each question, and three documents in a row that fail end the reading | The same as the mirror: one reading runs and at most one waits, and a page that changed many times meanwhile is sent to the model once |
+| The webhooks | No | Ten seconds for each try, three tries | At most eight messages are with one address at once. The others wait as tasks, one for each change and address, which is not bounded |
+| The email | No | The limits of the transport | One turn at a time, and one more asked: it was so already |
+| The sessions of writing together | No | Nothing outside the server | One statement for each change while a session is open, none otherwise |
+| The call of a tool at `/mcp`, kept for the audit | Yes | The database only | One statement for each call |
+
+**The call of a tool still waits for its row.** Written after the answer, a call that was answered could be missing from the list of calls when the server stops between the two, and the list is what the owner reads to know what an agent did. The Node server waits too. The cost is one statement of about half a millisecond, so the row stays where it is.
+
+### What it costs
+
+Measured on 2026-12-25 on an Apple M3 Max (16 cores, macOS), with the release build and Node 26.13.1, against PostgreSQL 17 in a container on the same machine. Each run starts the server on a new copy of the same database. Three runs: the table has the lowest and the highest median of a request, in milliseconds. "Before" is the Rust server of `develop` at `2d060d8`, and the Node server is the one of this branch, which has migration 14 too. A program of Node on the same machine sends the requests, one after the other, but for the last row.
+
+The example, 15 documents and 49 links:
+
+| What | Rust before | Rust now | Node |
+|---|---|---|---|
+| A change of one edit | 13.6 to 14.1 | 9.5 to 10.0 | 17.0 to 17.6 |
+| A change of 50 edits | 120 to 124 | 21.5 to 22.5 | 148 to 159 |
+| A move of a page | 14.0 to 14.2 | 11.8 to 12.9 | 18.4 to 20.4 |
+| A proposal | 5.5 to 5.8 | 6.3 to 7.2 | 7.5 to 8.5 |
+| An approval | 11.8 to 12.7 | 12.7 to 14.3 | 15.0 to 18.8 |
+| A restore | 13.4 to 14.8 | 10.1 to 12.1 | 18.1 to 20.3 |
+| 500 new documents in five changes of 100, all five | 2,009 to 2,070 | 312 to 486 | 2,251 to 2,485 |
+| Eight writers at once, 160 changes: changes a second | 82 to 84 | 262 to 280 | 66 to 70 |
+| Memory of the process after the run | 70 to 74 MiB | 66 to 74 MiB | 240 to 250 MiB |
+
+A wiki of 2,001 documents and 19,984 links, written by a program:
+
+| What | Rust before | Rust now | Node |
+|---|---|---|---|
+| A change of one edit | 50.2 to 51.4 | 10.1 to 11.8 | 62.7 to 64.6 |
+| A change of 50 edits | 158 to 161 | 20.7 to 22.0 | 186 to 196 |
+| A move of a page that 380 pages link to | 44.0 to 46.8 | 10.3 to 12.2 | 55.5 to 60.1 |
+| A proposal | 11.3 to 11.5 | 5.6 to 6.3 | 13.7 to 14.8 |
+| An approval | 50.3 to 52.7 | 14.1 to 15.3 | 62.5 to 65.6 |
+| A restore | 49.6 to 50.6 | 10.9 to 13.5 | 61.9 to 69.0 |
+| 500 new documents in five changes of 100, all five | 2,271 to 2,332 | 246 to 343 | 2,496 to 2,546 |
+| Eight writers at once, 160 changes: changes a second | 20.6 to 21.0 | 115 to 123 | 16.7 to 16.8 |
+| Memory of the process after the run | 42 to 47 MiB | 23 to 28 MiB | 299 to 334 MiB |
+
+**The statements of one request,** counted by a program that stands between the server and PostgreSQL, after the same request was sent once to prepare them. The Node server makes those of the column "before".
+
+| The request | 15 documents, before | Now | 2,001 documents, before | Now |
+|---|---|---|---|---|
+| A change of one edit | 38 | 24 | 43 | 23 |
+| A change of 50 edits | 378 | 23 | 378 | 23 |
+| A move of a page | 40 | 27 | 32 | 23 |
+| A proposal | 18 | 16 | 17 | 15 |
+| An approval | 36 | 30 | 44 | 30 |
+| A restore | 40 | 26 | 46 | 25 |
+| A change of 100 new pages with five links each | 1,227 | 26 | 1,227 | 26 |
+| A story that names eight drawings, published again | 59 | 25 | 59 | 25 |
+
+For one edit on the larger wiki PostgreSQL sent 1,470,479 bytes before and sends 3,913.
+
+**Memory while one change of 20 MiB is published,** on the wiki of 15 documents: the most that the process held, as `/usr/bin/time -l` reports it, and the time of the request.
+
+| The change | Rust before | Rust now | Node |
+|---|---|---|---|
+| Four pages of 5 MiB, published | 364 MiB, 2.6 s | 106 MiB, 1.2 s | 373 MiB, 1.2 s |
+| The same, proposed | 291 MiB | 111 MiB | not measured |
+| The same, checked at `POST /api/check` | 293 MiB | 96 MiB | not measured |
+| Four files of 5 MiB, published | 138 MiB, 0.47 s | 109 MiB, 0.26 s | 323 MiB, 0.50 s |
+
+At rest the Rust server holds 14 MiB and the Node server 156 MiB. Most of what the pages took was the reading of each page as Markdown to look for a Mermaid diagram: a page with no block of code that names `mermaid` is not read that way now. What is left is the body of the request, its JSON, and the contents as they go to the database, which `input.rs` and the handler hold and this work did not touch.
+
+**A burst with what follows it,** on the wiki of 15 documents: 160 changes by eight writers in less than a second.
+
+| What | Rust before | Rust now | Node |
+|---|---|---|---|
+| With a mirror folder: processes of git that were started | 648 | 330 | 648 |
+| The same: git at rest after the last answer | 11.5 s | 6.5 to 6.8 s | 9.9 s |
+| With a model that answers at once: questions of which documents have no vectors | 162 | 144 to 145 | 162 |
+| With an address that takes every message and never answers: connections that it holds | 162 | 8 | 162 |
+| One edit of a page that 40 people follow, median of 32 | 22.3 to 22.7 ms | 9.2 to 9.3 ms | not measured |
+
+What the figures say, and what keeps them from saying more:
+
+*   **The larger the wiki, the more it gains.** Before, a publication read every document and every link. Now a change of one edit costs the same on 15 documents and on 2,001.
+*   **A proposal and an approval are a little slower on the wiki of 15 documents,** by about half a millisecond for each examination. Three statements that ask for what the edits name cost more there than two that read 15 rows. On 2,001 documents the proposal takes half the time it took.
+*   **The machine was not idle.** Other agents built and tested on it, with a load of 5 to 7 on 16 cores. Runs that a build disturbed were made again.
+*   **The database is in a container on macOS,** reached through a virtual machine, so each statement costs a trip there. A server beside its database on Linux pays less for a statement, and gains less from making fewer.
+*   **The program that sends the requests is one process of Node on the same machine.** With eight writers it is part of what is measured.
+*   **Not measured on Linux,** and not with the PostgreSQL 18 of the installation. The test of the key runs on the PostgreSQL 17 of the tests.
+*   **The model answered at once,** so the reading was seldom behind and few questions were saved. A model that takes a second for each page would show more. That was not run.
+*   **There is no `POST /api/import`.** The row of the 500 documents sends them as five changes of 100 edits, which is the most that a change holds.
+
+### What is still slow
+
+*   **An approval examines its proposal twice, and a restore reads its version twice.** The first of each is asked by `view`, to know what the person may see, before `wiki` starts. One reading could serve both.
+*   **The answer waits for six statements of the notices** after the transaction ended: who made the change, its documents, the ones that are new, the ones that the author now follows, who follows, and what is closed. They could be fewer.
+*   **The documents near a change are read twice,** two statements each time: when it is examined, and when its links are written, since the change itself moved them. The two statements of each reading could travel together.
+*   **A wiki whose paths and titles have no letter from `a` to `z` and no digit** has the same empty key for all of them, so the index chooses nothing and the statements read every such document, as before this work.
+*   **A change of 20 MiB of pages takes 1.2 seconds,** as in the Node server. Where the time goes was not looked into.
+*   **The messages to an address that does not answer wait as tasks,** one for each change, each with its body. Eight are sent at once, and the line behind them has no limit.
+*   **The save of a session of writing together** reads its document, publishes through the same path, and then reads the revision that it wrote in two statements. It was read, not measured.
 
 ## On Linux
 
@@ -1299,6 +1431,8 @@ The modules that speak to other servers add these. None changes an answer of the
 *   **The words of some failures in the log,** which never leave the server: a body that is not JSON (the reader of each language says why in its own words, and an end that comes too soon has the words of Node in both), a connection that fails for another reason than refused, not found or too slow, and a token that `jose` refuses with a part of the token in the message, which the Rust server leaves out.
 *   **A key of an identity provider.** Both refuse an RSA key under 2048 bits. The Rust server also refuses one over 8192 bits. It refuses a key that has a member `d` or `priv` whatever its value, where `jose` first looks at whether the value is empty: this was read in `jose`, not compared.
 *   **A passage of the search by meaning that is cut inside a character of two units** (an emoji, at the cut) goes to the model with a lone half in Node and with U+FFFD in Rust. The database holds U+FFFD in both.
+*   **How many messages go to one address at once.** The Node server sends a message for each change as soon as the change is published, however many are on their way. The Rust server keeps at most eight with one address and lets the others wait, so an address that does not answer holds eight connections and not one for each change. The messages and their tries are the same. The test that the owner asks for does not wait.
+*   **A burst of changes and the search by meaning.** The Node server looks for documents without vectors once for each publication. The Rust server lets one reading wait behind the one that runs, and a page that changed many times meanwhile goes to the model once. The passages that are kept in the end are the same.
 *   **Not compared:** `store` has no file in `tools/compare/requests/`. Its tests compare it with the Node code through `tests/node/`. `pnpm compare meaning` asks `GET /api/close` with a model that the file starts on this machine. The file of `oidc` runs with `OIDC_ROLE=reader` only, and the one of `sources` without `SOURCES`, so that nothing asks Crossref.
 
 The email and the notices add these. The first is about a secret.
@@ -1318,6 +1452,7 @@ The mirror in git adds these. The commits are the same, and so is every command 
 *   **The words of a failure of the disk.** When a folder cannot be made or a file cannot be written or removed, the problem of the mirror has the words of Node in one server, such as `EEXIST: file already exists, mkdir '...'`, and `The mirror in ... could not make the folder ...: File exists (os error 17)` in the other. What git says is the same in both, and so are the sentences of the mirror itself. Found by `node tools/compare/mirror.mjs`.
 *   **A command of git that does not end when asked.** Both ask a command that passed 60 seconds to end with SIGTERM. The Node server then waits for it without a limit, and every copy after it waits too. The Rust server kills it after 5 seconds. On Windows, where there is no SIGTERM, the Rust server kills at once, which is what Node does there. The first was run, the second was not.
 *   **The limit of what git says** is 64 MiB of bytes in Rust. Node counts the units of the text as JavaScript holds it, so the two limits are the same for ASCII and not for a text outside it. Not compared: git says a few lines.
+*   **A burst of changes.** The Node server starts a copy for each publication, and each one asks git where the folder is and which revision has a commit, also when the copy before it wrote everything. The Rust server lets one copy wait behind the one that runs. The commits are the same. The commands of git are the same when a change comes after the copy of the one before it, which is how `node tools/compare/mirror.mjs` compares them; in a burst the Rust server runs fewer.
 *   **`WIKI_MIRROR` that is set and empty** is no mirror in both. The Rust configuration keeps the empty path, and `mirror.rs` leaves it aside.
 *   **A program that cannot be started for another reason than absent or forbidden** is named with the words of Rust after `spawn git`, where Node writes a code such as `EMFILE`. Not run.
 *   **The same in both, and ported as it is.** The mirror trusts what the database holds. Three things that the wiki accepts stop it, and then no change is copied until someone repairs the folder by hand: a message of a change that holds the cut line of git, `# ------------------------ >8 ------------------------`, after which git reads no `Wiki-Revision:` in that commit; an approval by a person whose name has a new line followed by `Wiki-Revision:`; and a document whose path is under the path of another, such as `a.md/b.md` beside `a.md`, which a disk cannot hold. Each was run with `mirror.ts` first, and `tests/mirror.rs` and `node tools/compare/mirror.mjs` hold the three.
@@ -1345,6 +1480,15 @@ The documents add these.
 *   **A list of changes with a change that has no edit.** `wiki.ts` would fail on it, and the Rust server shows no path for it. No address writes such a change, so neither was run.
 *   **When the rules of folders are read.** The Node server reads what is closed to a person on every request to `/api`, `/render` and `/raw`. The Rust server reads it when a handler asks for the view. An address that needs no view asks the database once less, and answers the same.
 *   **Not compared:** `store` has no file in `tools/compare/requests/`, since it needs a bucket: `tests/store.rs` runs the five tests of `store.test.ts` against a bucket on the machine of the test. An export is compared by what it holds, each entry with the fingerprint of its bytes, and not byte for byte ([above](#where-the-two-servers-differ-today)).
+
+The writing of a change adds these. The rows that a change leaves are the same in both ([what a publication writes](#what-a-publication-writes)).
+
+*   **The statements.** The Rust server reads what a change names and writes each table once. The Node server reads every document and every link, and writes row by row. `pnpm compare links` and `tests/writes.rs` compare the rows.
+*   **Migration 14** adds five indexes that only the Rust server asks for. Both servers have it in their list, so either one adds them, and the Node server pays to keep them.
+*   **Links that a hand wrote in the database.** The Node server finds every link of the wiki again at each publication, so a link whose row was changed outside the servers is set right by the next change. The Rust server finds again only the links that the change can move. While both write one database, a publication of the Node server still sets every link right. Read in the code, not run.
+*   **A change that is examined once.** When no revision was written while a change waited for the lock, the Rust server does not examine it a second time, so its stories are built once and its diagrams checked once. A story that builds within its limit of time the first time and not the second is published by the Rust server and refused by the Node server. Not run.
+*   **A change that is refused because two of its documents end at one path.** Which of the two a link or a file of a story of that same change finds is decided by the numbers of the documents in the Rust server, with the documents of the change last, and by the order in which PostgreSQL reads them in the Node server. The change is refused in both and nothing is written. Read in the code: no request file shows it.
+*   **The notices of one change** are one statement in the Rust server. If the database refuses one, none is written, where the Node server keeps the ones before it. The change is saved in both.
 
 The highlights, the comments and the public pages add these.
 
