@@ -1,67 +1,67 @@
-//! The tables of the Rust server are the tables of the Node server: the same statements, in
-//! the same order, kept in the same table `migrations`. This test lives while the Node server
-//! exists, and fails when one list changes without the other.
+//! The tables of the wiki: that a published migration is never edited, that a database is
+//! migrated once, and how the database is spoken to.
+//!
+//! `fixtures/server/migrations.json` holds every published version, statement by statement. It
+//! was written from the list of the Node server on its last day, when the two servers had the
+//! same 14 versions. A version that is in the file ran in the databases that exist, so
+//! `migrations.rs` must still say it letter for letter.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
 mod kit;
 
+use std::path::PathBuf;
+
 use kit::Kit;
 use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::migrations::MIGRATIONS;
+use serde::{Deserialize, Serialize};
 
-/// The statements of `const MIGRATIONS` in `apps/server/src/db.ts`, group by group: each is a
-/// text between backticks, with nothing put into it.
-fn of_the_typescript() -> Vec<Vec<String>> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/server/src/db.ts");
-    let source = std::fs::read_to_string(path).expect("apps/server/src/db.ts is read");
-    let start = source.find("const MIGRATIONS").expect("db.ts has the list MIGRATIONS");
-    let list = &source[start + source[start..].find("= [").expect("the list starts with `= [`") + 2..];
-    let (mut groups, mut depth) = (Vec::<Vec<String>>::new(), 0);
-    let mut rest = list.char_indices().peekable();
-    while let Some((place, character)) = rest.next() {
-        match character {
-            '/' if list[place..].starts_with("//") => {
-                // A comment runs to the end of its line.
-                while rest.next_if(|(_, next)| *next != '\n').is_some() {}
-            }
-            '[' => {
-                depth += 1;
-                if depth == 2 {
-                    groups.push(Vec::new());
-                }
-            }
-            ']' => {
-                depth -= 1;
-                if depth == 0 {
-                    return groups;
-                }
-            }
-            '`' => {
-                let end = place + 1 + list[place + 1..].find('`').expect("a statement ends with a backtick");
-                let statement = &list[place + 1..end];
-                assert!(
-                    !statement.contains("${") && !statement.contains('\\'),
-                    "a migration is plain text, and this one is not: {statement}"
-                );
-                groups.last_mut().expect("a statement is inside a group").push(statement.to_owned());
-                while rest.next_if(|(next, _)| *next <= end).is_some() {}
-            }
-            _ => {}
-        }
-    }
-    panic!("the list MIGRATIONS of db.ts does not end");
+/// `fixtures/server/migrations.json`: what the file is, and the statements of each version.
+#[derive(Deserialize, Serialize)]
+struct Published {
+    about: String,
+    versions: Vec<Vec<String>>,
+}
+
+fn file() -> PathBuf {
+    std::env::var("SERVER_FIXTURES")
+        .map_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/server"), PathBuf::from)
+        .join("migrations.json")
 }
 
 #[test]
-fn the_migrations_are_the_ones_of_the_node_server() {
-    let node = of_the_typescript();
-    assert!(node.len() >= 13, "db.ts has {} groups of migrations", node.len());
-    let rust: Vec<Vec<String>> = MIGRATIONS.iter().map(|group| group.iter().map(|statement| (*statement).to_owned()).collect()).collect();
-    assert_eq!(rust.len(), node.len(), "the Rust server has {} versions and apps/server/src/db.ts has {}", rust.len(), node.len());
-    for (version, (ours, theirs)) in rust.iter().zip(&node).enumerate() {
-        assert_eq!(ours, theirs, "version {} differs from apps/server/src/db.ts", version + 1);
+fn the_published_migrations_are_never_edited() {
+    let mut published: Published = serde_json::from_str(&std::fs::read_to_string(file()).unwrap()).unwrap();
+    assert!(published.versions.len() >= 14, "fixtures/server/migrations.json has {} versions", published.versions.len());
+    let ours: Vec<Vec<String>> = MIGRATIONS.iter().map(|group| group.iter().map(|statement| (*statement).to_owned()).collect()).collect();
+    assert!(
+        ours.len() >= published.versions.len(),
+        "{} versions are published and migrations.rs has {}: a published version is never taken away",
+        published.versions.len(),
+        ours.len()
+    );
+    for (version, (mine, theirs)) in ours.iter().zip(&published.versions).enumerate() {
+        assert_eq!(
+            mine,
+            theirs,
+            "version {} is published and migrations.rs says it differently. Leave it as it is in fixtures/server/migrations.json, and write the change as a new version",
+            version + 1
+        );
     }
+    if ours.len() == published.versions.len() {
+        return;
+    }
+    // A new version is published by the person who adds it, once: the file never changes a
+    // version that it already holds.
+    assert!(
+        std::env::var("UPDATE_FIXTURES").as_deref() == Ok("1"),
+        "migrations.rs has {} versions and fixtures/server/migrations.json has {}. Add the new ones to the file: UPDATE_FIXTURES=1 cargo test -p lonely-wiki-server --test migrations the_published",
+        ours.len(),
+        published.versions.len()
+    );
+    published.versions.extend_from_slice(&ours[published.versions.len()..]);
+    std::fs::write(file(), serde_json::to_string_pretty(&published).unwrap() + "\n").unwrap();
 }
 
 #[tokio::test]
