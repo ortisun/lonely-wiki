@@ -5,6 +5,9 @@
 //! numbers that PostgreSQL gives come in the order of the edits; that two changes published at
 //! the same moment refuse or join as two changes published one after the other; and that a
 //! change that waited for another one is examined against the wiki as that one left it.
+//!
+//! The first test is of the key that a publication asks the database by: PostgreSQL gives,
+//! for every character, the key that `fold` and `key` give here.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -22,7 +25,7 @@ use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::principals::{Kind, NewPrincipal, Principal, Role};
 use lonely_wiki_server::store::Files;
 use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{EditInput, Saved, Submit, Wiki, everything};
+use lonely_wiki_server::wiki::{EditInput, Saved, Submit, Wiki, everything, key, key_in_sql};
 
 type Answer<T> = lonely_wiki_server::errors::Result<T>;
 
@@ -177,6 +180,56 @@ impl World {
             .unwrap();
         assert_eq!(loose, 0, "an edit of a published change keeps no content and names its revision");
     }
+}
+
+#[tokio::test]
+async fn postgresql_gives_every_text_the_key_of_its_folded_form() {
+    let kit = Kit::new().await;
+    // Every character that a text of PostgreSQL holds: all of Unicode but NUL and the halves of a pair.
+    let rows = kit
+        .db()
+        .query(
+            &format!(
+                "select point, {} as key from (select point, chr(point) as letter from generate_series(1, 1114111) as point
+           where point not between 55296 and 57343) as letters",
+                key_in_sql("letter")
+            ),
+            &[],
+        )
+        .await
+        .unwrap();
+    assert_eq!(rows.len(), 0x0010_FFFF - 0x800);
+    let mut with_a_key = 0;
+    for row in &rows {
+        let (point, in_sql): (i32, &str) = (row.try_get("point").unwrap(), row.try_get("key").unwrap());
+        let letter = char::from_u32(u32::try_from(point).unwrap()).unwrap();
+        assert_eq!(in_sql, key(&fold(&letter.to_string())), "U+{point:04X}");
+        with_a_key += usize::from(!in_sql.is_empty());
+    }
+    assert!(with_a_key > 500, "{with_a_key} characters have a key");
+    // A text is folded letter by letter where its key is concerned: marks that follow a letter, a sigma at the end of a
+    // word, letters that fold to two, and the spaces and slashes that a link leaves out.
+    let texts: Vec<String> = [
+        "Liquidação İK K/x.md",
+        "  /ΟΔΟΣ ΟΔΌΣ οδος/ǅemal ǆ Ǆ.MD  ",
+        "e\u{301}\u{323}E\u{323}\u{301} ﬁn ﬀ ẞ ß ŉ ǰ 한글 かな Ａ１ ⅷ ㎏ ½ ª º",
+        "a\u{300}/b\u{327}.md/C\u{30a}\u{301}",
+        "",
+        "///",
+        "日本語 2 ページ",
+        "Ꙃ Ⓐ ⒜ 🄰 ℌ ℝ ℻ № ™",
+    ]
+    .iter()
+    .map(ToString::to_string)
+    .collect();
+    let rows =
+        kit.db().query(&format!("select text, {} as key from unnest($1::text[]) as text", key_in_sql("text")), &[&texts]).await.unwrap();
+    assert_eq!(rows.len(), texts.len());
+    for row in &rows {
+        let (text, in_sql): (&str, &str) = (row.try_get("text").unwrap(), row.try_get("key").unwrap());
+        assert_eq!(in_sql, key(&fold(text)), "{text:?}");
+    }
+    assert_eq!(key(&fold(&texts[0])), "liquidacaoikkxmd");
 }
 
 fn status<T: std::fmt::Debug>(result: &Answer<T>) -> u16 {

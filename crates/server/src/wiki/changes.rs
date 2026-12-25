@@ -26,6 +26,10 @@ use crate::principals::{self, Principal, Role, at_least, covers, require_role};
 use crate::state::AppState;
 use crate::stories::StoryResult;
 
+mod near;
+
+pub use near::{key, key_in_sql};
+
 /// The lock that one publication holds while it reads the wiki and writes to it.
 const LOCK: i64 = 727_002;
 const MOST_EDITS: usize = 100;

@@ -323,6 +323,18 @@ const MIGRATIONS: readonly (readonly string[])[] = [
       primary key (folder_id, group_id)
     )`,
   ],
+  [
+    // What a publication of the Rust server asks by, so that it reads the links and the documents
+    // that a change touches and not all of them (crates/server/src/wiki/changes/near.rs). The key of a
+    // text is its letters of ASCII and its digits, without accents, in small letters: two texts that
+    // `fold` makes equal have the same key. The last index finds the deleted document whose history a
+    // new page at its path continues.
+    `create index links_target_key on links ((translate(regexp_replace(normalize(target, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')))`,
+    `create index documents_title_key on documents ((translate(regexp_replace(normalize(title, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))) where not deleted`,
+    `create index documents_name_key on documents ((translate(regexp_replace(normalize(regexp_replace(path, '^.*/', ''), NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))) where not deleted`,
+    `create index revisions_path_key on revisions ((translate(regexp_replace(normalize(path, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')))`,
+    `create index documents_gone on documents (path_key, id) where deleted`,
+  ],
 ];
 
 async function migrate(db: Db): Promise<void> {

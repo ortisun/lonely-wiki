@@ -108,6 +108,27 @@ pub struct Resolvable {
     pub title: String,
 }
 
+impl Resolvable {
+    /// The names that a link finds the document by when no path answers it, folded: the name
+    /// of its file, that name without `.md`, and its title.
+    ///
+    /// ```
+    /// use lonely_wiki_core::Resolvable;
+    /// let document = Resolvable { id: 1, path: "trade/Ação.md".into(), title: "The cycle".into() };
+    /// assert_eq!(document.names(), ["acao.md", "acao", "the cycle"]);
+    /// ```
+    #[must_use]
+    pub fn names(&self) -> Vec<String> {
+        let name = self.path.rfind('/').map_or(self.path.as_str(), |slash| &self.path[slash + 1..]);
+        let mut names = vec![fold(name)];
+        if let Some(without) = name.strip_suffix(".md") {
+            names.push(fold(without));
+        }
+        names.push(fold(&self.title));
+        names
+    }
+}
+
 /// A path that a document had before it moved.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Former {
@@ -126,6 +147,41 @@ pub struct Former {
 #[must_use]
 pub fn fold(text: &str) -> String {
     text.nfd().filter(|character| !is_combining_mark(*character)).collect::<String>().to_lowercase()
+}
+
+/// Where a link looks for its document: the paths it tries, in their order, and the name it
+/// is compared with when no document is at any of them. [`Resolver::resolve`] reads the
+/// documents with it, and whoever reads only some documents of a wiki asks for these.
+///
+/// ```
+/// use lonely_wiki_core::Sought;
+/// let sought = Sought::of(" /Ação ", "trade/x.md").unwrap();
+/// assert_eq!(sought.wanted, "acao");
+/// assert_eq!(sought.candidates, ["trade/acao", "trade/acao.md", "acao", "acao.md"]);
+/// assert!(Sought::of(" // ", "x.md").is_none());
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sought {
+    /// The target as it is compared: without the spaces around it and the slashes before
+    /// it, folded. A document is found by it when only one has it as its name or its title.
+    pub wanted: String,
+    /// The folded paths that are tried: beside the source, there with `.md`, from the root,
+    /// and from the root with `.md`.
+    pub candidates: [String; 4],
+}
+
+impl Sought {
+    /// What a link written in `source_path` looks for, or nothing when its target is empty.
+    #[must_use]
+    pub fn of(target: &str, source_path: &str) -> Option<Self> {
+        let wanted = fold(&LEADING_SLASHES.replace_first(trim(target), |_| String::new()));
+        if wanted.is_empty() {
+            return None;
+        }
+        let folder = source_path.rfind('/').map_or_else(String::new, |slash| fold(&source_path[..=slash]));
+        let candidates = [format!("{folder}{wanted}"), format!("{folder}{wanted}.md"), wanted.clone(), format!("{wanted}.md")];
+        Some(Self { wanted, candidates })
+    }
 }
 
 /// Finds the document a target names. In order: the path beside the source, the path from the
@@ -155,14 +211,14 @@ impl Resolver {
     #[must_use]
     pub fn new(documents: &[Resolvable], former: &[Former]) -> Self {
         let mut resolver = Self::default();
-        for Resolvable { id, path, title } in documents {
-            resolver.paths.insert(fold(path), *id);
-            let name = path.rfind('/').map_or(path.as_str(), |slash| &path[slash + 1..]);
-            resolver.name(name, *id);
-            if let Some(without) = name.strip_suffix(".md") {
-                resolver.name(without, *id);
+        for document in documents {
+            resolver.paths.insert(fold(&document.path), document.id);
+            for name in document.names() {
+                let ids = resolver.names.entry(name).or_default();
+                if !ids.contains(&document.id) {
+                    ids.push(document.id);
+                }
             }
-            resolver.name(title, *id);
         }
         for Former { path, id } in former {
             resolver.former.insert(fold(path), *id);
@@ -170,22 +226,10 @@ impl Resolver {
         resolver
     }
 
-    fn name(&mut self, name: &str, id: i32) {
-        let ids = self.names.entry(fold(name)).or_default();
-        if !ids.contains(&id) {
-            ids.push(id);
-        }
-    }
-
     /// The number of the document that `target` names for a link written in `source_path`.
     #[must_use]
     pub fn resolve(&self, target: &str, source_path: &str) -> Option<i32> {
-        let wanted = fold(&LEADING_SLASHES.replace_first(trim(target), |_| String::new()));
-        if wanted.is_empty() {
-            return None;
-        }
-        let folder = source_path.rfind('/').map_or_else(String::new, |slash| fold(&source_path[..=slash]));
-        let candidates = [format!("{folder}{wanted}"), format!("{folder}{wanted}.md"), wanted.clone(), format!("{wanted}.md")];
+        let Sought { wanted, candidates } = Sought::of(target, source_path)?;
         for places in [&self.paths, &self.former] {
             for candidate in &candidates {
                 if let Some(id) = places.get(candidate) {

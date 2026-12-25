@@ -44,7 +44,8 @@ use crate::stories::{self, Stories, StoryResult};
 mod changes;
 
 pub use changes::{
-    Action, ChangeView, Does, EditInput, EditReport, EditView, News, NewsDocument, Saved, Submit, may_publish, protected_among,
+    Action, ChangeView, Does, EditInput, EditReport, EditView, News, NewsDocument, Saved, Submit, key, key_in_sql, may_publish,
+    protected_among,
 };
 
 /// Whether whoever asks may see a path.
