@@ -65,13 +65,22 @@ static TAG: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"(?:^|\s)tag:(\S+
 /// the page, and the JSON or the XML of a drawing is not words that a reader wrote. The search
 /// itself finds the page by the labels of the drawing, which the index holds.
 ///
-/// The pattern follows the rule of `lonely_wiki_core::diagram_blocks` for the three kinds: a
+/// The patterns follow the rule of `lonely_wiki_core::diagram_blocks` for the three kinds: a
 /// fence at the first column, the kind as its first word, and the block up to a closing fence
-/// or the end of the text. It is a pattern of PostgreSQL and not that rule, so what it decides
-/// is only what a passage shows. `{1,1}?` makes the whole pattern take the shortest text.
+/// or the end of the text. They are patterns of PostgreSQL and not that rule, so what they
+/// decide is only what a passage shows. `{1,1}?` makes a whole pattern take the shortest text.
+///
+/// A block ends at the first line of the same mark, three or more, and not at one as long as
+/// the fence that opened it. Asking for the same length takes a reference back to the opening
+/// fence, and PostgreSQL then tries the lines of a page again and again: a page of 100,000
+/// characters, written by any author to be slow, kept a search for more than 40 seconds. So
+/// each mark has a pattern of its own and none looks back, and a search reads such a page in
+/// a tenth of a second. A drawing whose longer fence holds a line of three of its marks shows
+/// its end in a passage, which is the whole cost.
 fn without_drawings(text: &str) -> String {
-    const DRAWING: &str = r"(?:^(`{3,}|~{3,})[ \t]*(?:excalidraw|drawio|bpmn)(?:[ \t][^\n]*)?\n.*?(?:^\1[`~]*[ \t]*$|\Z)){1,1}?";
-    format!("regexp_replace({text}, '{DRAWING}', '', 'giw')")
+    const NAMED: &str = r"[ \t]*(?:excalidraw|drawio|bpmn)(?:[ \t][^\n]*)?\n.*?";
+    let block = |mark: &str| format!(r"(?:^{mark}{{3,}}{NAMED}(?:^{mark}{{3,}}[ \t]*$|\Z)){{1,1}}?");
+    format!("regexp_replace(regexp_replace({text}, '{}', '', 'giw'), '{}', '', 'giw')", block("`"), block("~"))
 }
 
 /// The addresses of this module: none. The documents are read and written through `view`.

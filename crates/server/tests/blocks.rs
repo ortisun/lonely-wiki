@@ -262,6 +262,38 @@ async fn a_page_links_to_what_its_diagrams_link_to_and_is_found_by_their_words()
     assert!(!html.contains("<pre>"), "{html}");
 }
 
+/// Any author writes the text of a page, and a search reads that text to show a passage. A
+/// page made to be slow to read, a block that nothing closes over thousands of lines that
+/// almost close it, costs a search what any other page costs.
+#[tokio::test]
+async fn a_page_written_to_be_slow_does_not_slow_a_search() {
+    let kit = Kit::new().await;
+    let cookie = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
+    let never_closed = format!("# Tildes\n\nA needle here.\n\n{}", "~~~bpmn\n```\n".repeat(8000));
+    let almost_closed = format!("# Fences\n\nA needle here.\n\n{}", format!("````````bpmn\n{}", "```````\n".repeat(20)).repeat(500));
+    let edits = json!([
+        { "action": "write", "path": "slow/Tildes.md", "content": never_closed },
+        { "action": "write", "path": "slow/Fences.md", "content": almost_closed },
+        { "action": "write", "path": "slow/Other.md", "content": "Nothing here.\n" },
+    ]);
+    let saved = save(&kit, &cookie, edits).await;
+    assert_eq!(saved.status, 200, "{}", saved.text());
+
+    let asked = async {
+        let found = kit.ask("GET", "/api/search?q=needle", &cookie, None).await.json();
+        let close = json!({ "path": "slow/Other.md", "text": "A needle is here, and a needle is there." });
+        (found, kit.ask("POST", "/api/related", &cookie, Some(close)).await.json())
+    };
+    let (found, related) = tokio::time::timeout(std::time::Duration::from_secs(10), asked).await.expect("the search took more than 10 s");
+    let mut both = paths(&found);
+    both.sort_unstable();
+    assert_eq!(both, ["slow/Fences.md", "slow/Tildes.md"], "{found}");
+    assert_eq!(paths(&related).len(), 2, "{related}");
+    for one in found.as_array().unwrap().iter().chain(related.as_array().unwrap()) {
+        assert!(one["snippet"].as_str().unwrap().contains("\u{1}needle\u{2}"), "{one}");
+    }
+}
+
 #[tokio::test]
 async fn joins_two_edits_of_a_page_and_never_two_halves_of_one_drawing() {
     let (kit, cookie) = kit_with_stories().await;
