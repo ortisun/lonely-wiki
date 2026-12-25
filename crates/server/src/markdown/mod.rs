@@ -322,9 +322,17 @@ fn diagrams(content: &str, body: &str, tokens: &mut [Token]) {
     // The parser reads the page after its properties, so its first line is not the first of the text.
     let before = &content.as_bytes()[..content.len() - body.len()];
     let above = (0..before.len()).filter(|at| before[*at] == b'\n' || (before[*at] == b'\r' && before.get(at + 1) != Some(&b'\n'))).count();
+    // The tokens and the blocks are both in the order of the text, so one pass reads both: a
+    // page holds as many blocks as its size allows, and looking each one up from the start
+    // would cost the square of that number.
+    let mut block = 0;
     for token in tokens.iter_mut().filter(|token| token.kind == "fence" && token.level == 0) {
         let Some(kind) = block_kind(&token.info).filter(|kind| *kind != Kind::Mermaid) else { continue };
-        if let Some(block) = blocks.iter().position(|block| block.line == token.line + above && block.kind == kind) {
+        let line = token.line + above;
+        while blocks.get(block).is_some_and(|before| before.line < line) {
+            block += 1;
+        }
+        if blocks.get(block).is_some_and(|found| found.line == line && found.kind == kind) {
             token.meta = Meta::Diagram { kind, block };
         }
     }

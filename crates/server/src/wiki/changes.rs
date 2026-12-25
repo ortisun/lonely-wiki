@@ -1669,8 +1669,9 @@ fn whole_drawings(joined: &str, current: &str, proposed: &str) -> bool {
         return true;
     }
     let (current, proposed) = (drawings(current), drawings(proposed));
-    let known = |block: &DiagramBlock| current.iter().chain(&proposed).any(|one| one.kind == block.kind && one.content == block.content);
-    joined.iter().all(known)
+    // A set, since a page holds as many drawings as its size allows.
+    let known: HashSet<(Kind, &str)> = current.iter().chain(&proposed).map(|one| (one.kind, one.content.as_str())).collect();
+    joined.iter().all(|block| known.contains(&(block.kind, block.content.as_str())))
 }
 
 /// The index of PostgreSQL holds at most 1 MB of words for a document.

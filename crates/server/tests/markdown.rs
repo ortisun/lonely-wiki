@@ -543,6 +543,20 @@ async fn draws_the_place_of_a_diagram_of_any_kind_written_in_a_page() {
     assert_eq!(returns, html);
 }
 
+// A page holds as many diagrams as its size allows, and any author writes it. The server finds
+// the place of each in one pass over the page: looked up one by one from the start, the 60,000
+// of this page took the square of that number, which is minutes for a page of the largest size.
+#[tokio::test]
+async fn finds_the_places_of_a_page_of_many_diagrams_in_one_pass() {
+    let text = "```bpmn\n```\n".repeat(60_000);
+    let started = std::time::Instant::now();
+    let html = draw(&text, None).await;
+    let took = started.elapsed();
+    assert_eq!(times(&html, "diagram-block"), 60_000);
+    assert!(html.ends_with("<div class=\"diagram-block\" data-kind=\"bpmn\" data-block=\"59999\" data-source=\"\"></div>\n"));
+    assert!(took < std::time::Duration::from_secs(3), "the page took {took:?}");
+}
+
 // What the shared rule does not call a diagram stays code, as it was before: a block inside a
 // list or a quotation, one with spaces before its fence, and a block named `lcl`.
 #[tokio::test]
