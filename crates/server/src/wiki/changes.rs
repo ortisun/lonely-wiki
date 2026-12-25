@@ -367,7 +367,10 @@ impl Wiki {
         if message.is_empty() || len16(message) > 2000 {
             return Err(Error::wiki(400, "A change needs a message of 1 to 2,000 characters."));
         }
-        let results = self.examine(self.db(), normalize(input.edits)?, sees).await?;
+        // The wiki as it is before the examination: no publication after it means that the
+        // examination is still right when this change has the lock.
+        let before = stamp(self.db()).await?;
+        let mut results = self.examine(self.db(), normalize(input.edits)?, sees).await?;
         let edits: Vec<&Edit> = results.iter().filter(|result| result.report.does != Does::Nothing).map(|result| &result.edit).collect();
         if edits.is_empty() {
             return Err(Error::wiki(409, "Nothing changes: the wiki already has this content."));
@@ -377,21 +380,34 @@ impl Wiki {
         }
         refuse(results.iter().map(|result| &result.report))?;
         let merged = results.iter().filter(|result| result.report.merged).map(|result| result.report.path.clone()).collect();
+        // An edit that does nothing is not of the change.
+        results.retain(|result| result.report.does != Does::Nothing);
         let tx = self.db().begin().await?;
         tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
         let id: i32 = tx
             .one("insert into changes (status, author_id, message) values ('proposed', $1, $2) returning id", &[&author.id, &message])
             .await?
             .try_get("id")?;
-        for edit in edits {
-            tx.execute(
-                "insert into edits (change_id, action, path, new_path, content, base_revision_id) values ($1, $2, $3, $4, $5, $6)",
-                &[&id, &edit.action.as_str(), &edit.path, &edit.new_path, &edit.content, &edit.base_revision_id],
-            )
-            .await?;
+        for result in &mut results {
+            let edit = &mut result.edit;
+            let row = tx
+                .one(
+                    "insert into edits (change_id, action, path, new_path, content, base_revision_id) values ($1, $2, $3, $4, $5, $6) returning id",
+                    &[&id, &edit.action.as_str(), &edit.path, &edit.new_path, &edit.content, &edit.base_revision_id],
+                )
+                .await?;
+            edit.id = Some(row.try_get("id")?);
         }
         if input.publish {
-            self.apply(&tx, id, author, "", sees).await?;
+            decide(&tx, id, author, "").await?;
+            // Every publication writes a revision, under the lock that this one holds now. So
+            // the same last revision as before the examination says that the wiki is as the
+            // examination read it, and the edits are examined again only when it is not.
+            if stamp(&tx).await? != before {
+                let edits = results.into_iter().map(|result| result.edit).collect();
+                results = self.examine(&tx, edits, sees).await?;
+            }
+            self.apply(&tx, id, author, &results).await?;
         }
         tx.commit().await?;
         if input.publish {
@@ -411,7 +427,24 @@ impl Wiki {
         require_reviewer(person)?;
         let tx = self.db().begin().await?;
         tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
-        self.apply(&tx, id, person, note, sees).await?;
+        decide(&tx, id, person, note).await?;
+        let edits = tx
+            .query("select * from edits where change_id = $1 order by id", &[&id])
+            .await?
+            .iter()
+            .map(|row| {
+                Ok(Edit {
+                    id: Some(row.try_get("id")?),
+                    action: Action::named(row.try_get("action")?)?,
+                    path: row.try_get("path")?,
+                    new_path: row.try_get("new_path")?,
+                    content: row.try_get("content")?,
+                    base_revision_id: row.try_get("base_revision_id")?,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let results = self.examine(&tx, edits, sees).await?;
+        self.apply(&tx, id, person, &results).await?;
         tx.commit().await?;
         self.published();
         self.tell(id, What::Published).await;
@@ -951,33 +984,9 @@ impl Wiki {
         Ok(bases)
     }
 
-    async fn apply(&self, tx: &impl Queries, id: i32, decider: &Principal, note: &str, sees: Sees<'_>) -> Result<()> {
-        let change = tx
-            .first(
-                "update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3
-       where id = $1 and status = 'proposed' returning id",
-                &[&id, &decider.id, &trim(note)],
-            )
-            .await?;
-        if change.is_none() {
-            return Err(Error::wiki(409, format!("The change {id} is not waiting for a decision.")));
-        }
-        let edits = tx
-            .query("select * from edits where change_id = $1 order by id", &[&id])
-            .await?
-            .iter()
-            .map(|row| {
-                Ok(Edit {
-                    id: Some(row.try_get("id")?),
-                    action: Action::named(row.try_get("action")?)?,
-                    path: row.try_get("path")?,
-                    new_path: row.try_get("new_path")?,
-                    content: row.try_get("content")?,
-                    base_revision_id: row.try_get("base_revision_id")?,
-                })
-            })
-            .collect::<Result<Vec<_>>>()?;
-        let results = self.examine(tx, edits, sees).await?;
+    /// Write what the edits of a change do, as they were examined in the transaction that holds
+    /// the lock, or before it when the wiki did not change since.
+    async fn apply(&self, tx: &impl Queries, id: i32, decider: &Principal, results: &[Examined]) -> Result<()> {
         // Whoever publishes or approves is one of those who change every document of it, where it is now too.
         let touched = results.iter().flat_map(|result| {
             let edit = &result.edit;
@@ -998,7 +1007,7 @@ impl Wiki {
             .filter_map(|result| result.document.as_ref().map(|document| document.id))
             .collect();
         tx.execute("update documents set path_key = chr(1) || id where id = any($1)", &[&moving]).await?;
-        for result in &results {
+        for result in results {
             let Examined { edit, document, extraction, kind, report, .. } = result;
             let (path, kind) = (report.path.as_str(), kind.as_str());
             if report.does == Does::Nothing {
@@ -1115,6 +1124,26 @@ impl Wiki {
         }
         Ok(())
     }
+}
+
+/// The last revision that the wiki has: what a publication always moves.
+async fn stamp(db: &impl Queries) -> Result<i32> {
+    Ok(db.one("select coalesce(max(id), 0) as last from revisions", &[]).await?.try_get("last")?)
+}
+
+/// Say that a proposal is published, by whom and with which note.
+async fn decide(tx: &impl Queries, id: i32, decider: &Principal, note: &str) -> Result<()> {
+    let change = tx
+        .first(
+            "update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3
+       where id = $1 and status = 'proposed' returning id",
+            &[&id, &decider.id, &trim(note)],
+        )
+        .await?;
+    if change.is_none() {
+        return Err(Error::wiki(409, format!("The change {id} is not waiting for a decision.")));
+    }
+    Ok(())
 }
 
 /// The number that stands for a new document while the links of a change are read.
