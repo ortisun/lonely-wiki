@@ -9,19 +9,20 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { openDb } from "../src/db.ts";
 import { exampleEdits } from "../src/example.ts";
 import { zipOf } from "../src/files.ts";
-import { Mirror } from "../src/mirror.ts";
+import { Mirror, kept } from "../src/mirror.ts";
 import { type Principal, Principals } from "../src/principals.ts";
 import { Stories } from "../src/stories.ts";
 import { type EditInput, Wiki } from "../src/wiki.ts";
 
 const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+let db: Awaited<ReturnType<typeof openDb>>;
 let wiki: Wiki;
 let owner: Principal;
 let agent: Principal;
 let folder: string;
 
 beforeEach(async () => {
-  const db = await openDb({});
+  db = await openDb({});
   wiki = new Wiki(db, new Stories({ cache: mkdtempSync(join(tmpdir(), "lw-test-")) }));
   const principals = new Principals(db);
   owner = (await principals.create({ name: "Ana Lima", kind: "person", role: "owner" })).principal;
@@ -138,5 +139,25 @@ describe("the mirror in git", () => {
     await mirror.sync();
     expect(mirror.problem).toMatch(/other commits/);
     expect(files()).toEqual([]);
+  });
+
+  it.each(["../escaped.md", ".git/hooks/post-commit"])("writes nothing outside its folder and nothing inside its repository: %s", async (path) => {
+    // The wiki refuses such a path. A row that came another way is refused here.
+    await publish("One", { action: "write", path: "a.md", content: "a" });
+    const mirror = new Mirror(wiki, { folder });
+    await mirror.sync();
+    expect(mirror.problem).toBe("");
+    await publish("Two", { action: "write", path: "b.md", content: "b" });
+    await db.query("update revisions set path = $1 where path = 'b.md'", [path]);
+    await mirror.sync();
+    expect(mirror.problem).toBe(`The mirror does not write \`${path}\`: it is outside the folder of the mirror, or inside its .git.`);
+    expect(existsSync(join(folder, path))).toBe(false);
+    expect(files()).toEqual(["a.md"]);
+    expect(git("log", "--format=%s")).toBe("One");
+  });
+
+  it("gives git no secret of the wiki and no other repository", () => {
+    const got = kept({ PATH: "/usr/bin", GIT_SSH_COMMAND: "ssh", DATABASE_URL: "postgres://wiki:secret@db/wiki", SMTP_URL: "smtps://wiki:secret@mail", FILES_SECRET: "s", OIDC_CLIENT_SECRET: "s", EMBEDDINGS_KEY: "s", GIT_DIR: "/another/.git", GIT_WORK_TREE: "/another" });
+    expect(Object.keys(got)).toEqual(["PATH", "GIT_SSH_COMMAND"]);
   });
 });

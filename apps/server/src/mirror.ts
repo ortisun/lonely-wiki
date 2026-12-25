@@ -11,6 +11,17 @@ import { contentOf } from "./files.ts";
 import type { Wiki } from "./wiki.ts";
 
 const TRAILER = "Wiki-Revision";
+/** What git does not get of the environment of the server: the secrets of the wiki, and the variables that would send git to another repository. */
+const WITHHELD = [
+  "DATABASE_URL", "SMTP_URL", "FILES_SECRET", "OIDC_CLIENT_SECRET", "EMBEDDINGS_KEY",
+  "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_NAMESPACE",
+];
+
+/** Whether a path stays in the folder of the mirror and out of its `.git`. */
+export const inside = (path: string) => path.split("/").every((part) => part !== ".." && part.toLowerCase() !== ".git");
+
+/** The environment that git gets, from the one of the server. */
+export const kept = (all: NodeJS.ProcessEnv) => Object.fromEntries(Object.entries(all).filter(([name]) => !WITHHELD.includes(name)));
 
 export class Mirror {
   /** Why the last copy failed, or an empty text. */
@@ -68,6 +79,12 @@ export class Mirror {
       if (before && before !== path) gone.add(before);
       if (action === "delete") gone.add(path);
     }
+    // Before anything is written: the wiki refuses such a path, and a row that came another way is not followed.
+    for (const { path, before } of revisions) {
+      for (const one of [path, before]) {
+        if (typeof one === "string" && !inside(one)) throw new Error(`The mirror does not write \`${one}\`: it is outside the folder of the mirror, or inside its .git.`);
+      }
+    }
     // Remove first: in one change a document can take the path another one had.
     for (const path of gone) {
       await rm(join(this.folder, path), { force: true });
@@ -113,7 +130,7 @@ export class Mirror {
     return new Promise((resolve, reject) => {
       const child = execFile("git", ["-c", "core.quotePath=false", "-c", "commit.gpgSign=false", "-c", "core.autocrlf=false", "-c", "core.ignoreCase=false", ...args], {
         cwd: this.folder, timeout: 60_000, maxBuffer: 64 * 1024 * 1024,
-        env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...options.env },
+        env: { ...kept(process.env), GIT_TERMINAL_PROMPT: "0", ...options.env },
       }, (error, stdout, stderr) => (error ? reject(new Error(`git ${args[0]}: ${stderr.trim() || error.message}`)) : resolve(stdout)));
       child.stdin?.on("error", () => undefined);
       child.stdin?.end(options.input ?? "");

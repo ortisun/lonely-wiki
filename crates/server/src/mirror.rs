@@ -31,13 +31,15 @@
 //!
 //! Every command starts with `-c core.quotePath=false -c commit.gpgSign=false
 //! -c core.autocrlf=false -c core.ignoreCase=false`, gets the environment of the server with
-//! `GIT_TERMINAL_PROMPT=0`, may take 60 seconds and may say 64 MiB on each of its outputs.
+//! `GIT_TERMINAL_PROMPT=0` and without the secrets of the wiki and the variables that name
+//! another repository, may take 60 seconds and may say 64 MiB on each of its outputs.
 //! Past a limit it is asked to end with SIGTERM, as Node asks, so that git removes its lock,
 //! and it is killed when it has not ended 5 seconds later, where Node waits for ever.
 //!
 //! The paths and the contents are those of the database, as `wiki` checked them when they were
-//! written: a path never starts with a dot, never climbs and never names `.git`. This file
-//! checks nothing again, as `mirror.ts` does not.
+//! written: a path never starts with a dot, never climbs and never names `.git`. A row that
+//! came another way, with a part `..` or `.git`, is refused before anything is written, in
+//! both servers, and the copy stops there with its reason.
 //!
 //! It has no address of its own. `GET /api/upkeep`, which belongs to `shell`, shows
 //! [`problem`].
@@ -74,6 +76,24 @@ const GRACE: Duration = Duration::from_secs(5);
 /// path, sign a commit, rewrite the end of a line or take `A.md` for `a.md`.
 const ALWAYS: [&str; 8] =
     ["-c", "core.quotePath=false", "-c", "commit.gpgSign=false", "-c", "core.autocrlf=false", "-c", "core.ignoreCase=false"];
+
+/// What git does not get of the environment of the server: the secrets of the wiki, which a
+/// hook or a helper of git has no use for, and the variables that would send git to another
+/// repository than the folder of the mirror.
+const WITHHELD: [&str; 12] = [
+    "DATABASE_URL",
+    "SMTP_URL",
+    "FILES_SECRET",
+    "OIDC_CLIENT_SECRET",
+    "EMBEDDINGS_KEY",
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_NAMESPACE",
+];
 
 /// The addresses of this module: none.
 pub fn routes() -> Router<AppState> {
@@ -269,6 +289,17 @@ impl Mirror {
                 add(&mut gone, &revision.path);
             }
         }
+        // Before anything is written: the wiki refuses such a path, and a row that came another
+        // way is not followed out of the folder or into the repository itself.
+        for revision in revisions {
+            for path in [Some(revision.path.as_str()), revision.before.as_deref()].into_iter().flatten() {
+                if !inside(path) {
+                    return Err(Error::internal(format!(
+                        "The mirror does not write `{path}`: it is outside the folder of the mirror, or inside its .git."
+                    )));
+                }
+            }
+        }
         // Remove first: in one change a document can take the path another one had.
         for path in &gone {
             let file = self.at(path);
@@ -351,7 +382,8 @@ impl Mirror {
     }
 
     /// Runs git in the folder, as `execFile` of Node runs it for the TypeScript: with the
-    /// environment of the server, with what a person wrote on its input, with a limit of time
+    /// environment of the server without what [`kept`] leaves out, with what a person wrote on
+    /// its input, with a limit of time
     /// and a limit on each output. What it answers is its output.
     async fn git(&self, args: &[&str], input: &str, env: &[(&str, &str)]) -> Result<String> {
         let failed = |why: &str| Error::internal(format!("git {}: {why}", args.first().copied().unwrap_or_default()));
@@ -359,6 +391,8 @@ impl Mirror {
             .args(ALWAYS)
             .args(args)
             .current_dir(&self.folder)
+            .env_clear()
+            .envs(kept(std::env::vars_os()))
             .env("GIT_TERMINAL_PROMPT", "0")
             .envs(env.iter().copied())
             .stdin(Stdio::piped())
@@ -438,6 +472,17 @@ fn dirname(path: &str) -> &str {
     }
 }
 
+/// Whether a path stays in the folder of the mirror and out of its `.git`: no part of it is
+/// `..`, and none is `.git` in any case, since a disk may ignore case.
+fn inside(path: &str) -> bool {
+    path.split('/').all(|part| part != ".." && !part.eq_ignore_ascii_case(".git"))
+}
+
+/// The environment that git gets, from the one of the server: all of it but [`WITHHELD`].
+fn kept(all: impl Iterator<Item = (OsString, OsString)>) -> impl Iterator<Item = (OsString, OsString)> {
+    all.filter(|(name, _)| !WITHHELD.iter().any(|withheld| name.as_os_str() == *withheld))
+}
+
 /// Adds a path to the paths of a commit, once.
 fn add<'p>(paths: &mut Vec<&'p str>, path: &'p str) {
     if !paths.contains(&path) {
@@ -513,5 +558,37 @@ mod tests {
         for (path, folder) in [("a.md", "."), ("x/a.md", "x"), ("deep/er/a.md", "deep/er"), ("x", "."), ("", "."), ("/a.md", "/")] {
             assert_eq!(dirname(path), folder, "{path}");
         }
+    }
+
+    #[test]
+    fn keeps_a_path_in_the_folder_and_out_of_the_repository() {
+        for path in ["a.md", "deep/er/a.md", "/a.md", "a..b.md", "git/a.md", ".gitignore", "x/.github/a.md", "-rf.md"] {
+            assert!(inside(path), "{path}");
+        }
+        for path in ["../a.md", "x/../../a.md", "..", "x/..", ".git/hooks/post-commit", ".GIT/config", "x/.git/a.md", ".git"] {
+            assert!(!inside(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn gives_git_no_secret_of_the_wiki_and_no_other_repository() {
+        let server = [
+            ("PATH", "/usr/bin"),
+            ("HOME", "/home/wiki"),
+            ("SSH_AUTH_SOCK", "/run/agent"),
+            ("GIT_SSH_COMMAND", "ssh -i key"),
+            ("DATABASE_URL", "postgres://wiki:secret@db/wiki"),
+            ("SMTP_URL", "smtps://wiki:secret@mail"),
+            ("FILES_SECRET", "secret"),
+            ("OIDC_CLIENT_SECRET", "secret"),
+            ("EMBEDDINGS_KEY", "secret"),
+            ("GIT_DIR", "/another/.git"),
+            ("GIT_WORK_TREE", "/another"),
+            ("GIT_INDEX_FILE", "/another/index"),
+        ];
+        let got: Vec<String> = kept(server.iter().map(|(name, value)| (OsString::from(name), OsString::from(value))))
+            .map(|(name, _)| name.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(got, ["PATH", "HOME", "SSH_AUTH_SOCK", "GIT_SSH_COMMAND"]);
     }
 }

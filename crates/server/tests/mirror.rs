@@ -915,3 +915,27 @@ async fn stops_at_a_document_under_the_path_of_another_as_the_node_server_does()
     mirror.sync().await;
     assert_eq!(mirror.problem(), problem);
 }
+
+#[tokio::test]
+async fn writes_nothing_outside_its_folder_and_nothing_inside_its_repository() {
+    // The wiki refuses such a path. A row that came another way is refused here.
+    for (path, escaped) in [("../escaped.md", "escaped.md"), (".git/hooks/post-commit", "wiki/.git/hooks/post-commit")] {
+        let (kit, wiki, owner, _agent) = filled().await;
+        let scratch = Scratch::new();
+        let folder = scratch.wiki();
+        let mirror = Mirror::new(wiki.clone(), &folder, false);
+        publish(&wiki, &owner, "One", vec![write("a.md", "a")]).await;
+        mirror.sync().await;
+        assert_eq!(mirror.problem(), "");
+        publish(&wiki, &owner, "Two", vec![write("b.md", "b")]).await;
+        kit.db().execute("update revisions set path = $1 where path = 'b.md'", &[&path]).await.unwrap();
+        mirror.sync().await;
+        assert_eq!(
+            mirror.problem(),
+            format!("The mirror does not write `{path}`: it is outside the folder of the mirror, or inside its .git.")
+        );
+        assert!(!scratch.at(escaped).exists(), "{escaped}");
+        assert_eq!(files(&folder), ["a.md"]);
+        assert_eq!(git(&folder, &["log", "--format=%s"]), "One");
+    }
+}
