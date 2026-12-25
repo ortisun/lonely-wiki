@@ -511,6 +511,50 @@ export const PT: Readonly<Record<string, string>> = {
   "`{path}` exists already. Choose another name, or embed it with ![[{path}]].": "`{path}` já existe. Escolha outro nome, ou embuta com ![[{path}]].",
   "Saved in {folder}, and embedded where the cursor is, or at the end of the page.": "Salvo em {folder}, e embutido onde está o cursor, ou no fim da página.",
   "Saved in the top folder, and embedded where the cursor is, or at the end of the page.": "Salvo na pasta principal, e embutido onde está o cursor, ou no fim da página.",
+  // A diagram written in the text of a page
+  "Where it lives": "Onde ele fica",
+  "In this page": "Nesta página",
+  "As a document of its own": "Como um documento próprio",
+  "Written in the text of this page, where the cursor is or at the end, and published with the page.":
+    "Escrito no texto desta página, onde está o cursor ou no fim, e publicado com a página.",
+  "draw.io is not connected to this wiki, so nothing here draws a draw.io diagram. One written as XML in the Markdown of the page is kept and found by the search, and it is drawn when draw.io is connected.":
+    "O draw.io não está conectado a esta wiki, então nada aqui desenha um diagrama do draw.io. Um diagrama escrito como XML no Markdown da página é guardado e encontrado pela busca, e é desenhado quando o draw.io for conectado.",
+  "Edit this diagram: {kind}": "Editar este diagrama: {kind}",
+  "Remove this diagram: {kind}": "Remover este diagrama: {kind}",
+  "Show the text": "Mostrar o texto",
+  "Hide the text": "Esconder o texto",
+  "Show the text of this diagram: {kind}": "Mostrar o texto deste diagrama: {kind}",
+  "Hide the text of this diagram: {kind}": "Esconder o texto deste diagrama: {kind}",
+  "{count} line": "{count} linha",
+  "{count} lines": "{count} linhas",
+  "The text of the diagram": "O texto do diagrama",
+  "The editor of this kind cannot open the diagram, so its text is here to be corrected. {error}":
+    "O editor deste tipo não consegue abrir o diagrama, então o texto dele está aqui para ser corrigido. {error}",
+  "Edit a diagram of {name}": "Editar um diagrama de {name}",
+  "Edit a diagram of {path}": "Editar um diagrama de {path}",
+  "Draw a diagram in {name}": "Desenhar um diagrama em {name}",
+  "{kind} of {page}": "{kind} de {page}",
+  "This diagram is no longer in the page. Open the page again.": "Este diagrama não está mais na página. Abra a página de novo.",
+  "<strong>{author} changed the page while you drew,</strong> close to this diagram. Nothing was saved. The diagram itself is as you found it.":
+    "<strong>{author} mudou a página enquanto você desenhava,</strong> perto deste diagrama. Nada foi salvo. O diagrama em si está como você o encontrou.",
+  "Put my diagram in the page as it is now: let me save": "Pôr meu diagrama na página como ela está agora: quero salvar",
+  "<strong>{author} changed this diagram while you drew.</strong> Nothing was saved. This is what changed:":
+    "<strong>{author} mudou este diagrama enquanto você desenhava.</strong> Nada foi salvo. Isto é o que mudou:",
+  "Replace their diagram with mine: let me save": "Trocar o diagrama da outra pessoa pelo meu: quero salvar",
+  "<strong>{author} changed the page while you drew,</strong> and this diagram is no longer where it was. Nothing was saved.":
+    "<strong>{author} mudou a página enquanto você desenhava,</strong> e este diagrama não está mais onde estava. Nada foi salvo.",
+  "Copy my diagram, to put it in the page": "Copiar meu diagrama, para pôr na página",
+  "It is written in the text of the page, and published with the page.": "Ele é escrito no texto da página, e publicado com a página.",
+  "Done|with the diagram": "Pronto",
+  "<strong>Someone changed this diagram in the page while you drew.</strong> Nothing was written yet.":
+    "<strong>Alguém mudou este diagrama na página enquanto você desenhava.</strong> Nada foi escrito ainda.",
+  "Replace their diagram with mine": "Trocar o diagrama da outra pessoa pelo meu",
+  "Keep theirs, and put mine after it": "Manter o da outra pessoa, e pôr o meu depois",
+  "This diagram has {size}, and a diagram written in the text of a page has 1 MiB at most. Draw it as a document of its own, and embed it in the page.": "Este diagrama tem {size}, e um diagrama escrito no texto de uma página tem no máximo 1 MiB. Desenhe-o como um documento próprio, e incorpore-o na página.",
+  "{kind}, before": "{kind}, antes",
+  "{kind}, after": "{kind}, depois",
+  "{kind}, new": "{kind}, novo",
+  "{kind}, removed": "{kind}, removido",
 
   // The editor that opens over a page
   "The change to {name} waits for a review, so the page still shows the version of before.": "A mudança em {name} aguarda revisão, então a página ainda mostra a versão de antes.",

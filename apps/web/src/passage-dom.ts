@@ -4,7 +4,7 @@
 import type { Stretch } from "@lonely-wiki/core/passages";
 
 /** Where the screens draw what the server did not write. */
-const ADDED = ".embed, .mermaid-block, .waiting";
+const ADDED = ".embed, .mermaid-block, .diagram-block, .waiting";
 
 interface Place {
   node: Text;

@@ -211,7 +211,7 @@ The rules, each with its reason:
 *   **What a visitor does not read is the plain shell,** the same bytes as before, with `X-Robots-Tag: noindex`: a private wiki, a closed folder, a deleted or missing document, a proposal, and every screen that is not a document. The status stays 200, since the screens then show the sign-in or "Nothing is published here". The header keeps a search engine from listing an empty page.
 *   **The page says whose wiki it is.** The name that the owner gave the wiki is in the title of the tab, in `og:site_name`, beside the logo at the top, and in the title of the feed. `public.ts` gets both from `Settings.brand`, read as a visitor reads, so a logo in a closed folder is the mark again. Without a name the wiki is "lonely-wiki".
 *   **The text is drawn by `renderPage`,** the function that draws it for the screens, so HTML in a page is text here too. The server adds no script and the security policy does not change: `test/public.test.ts` counts the `<script` of the answer and compares the policy.
-*   **A figure that needs a script is a link.** An embedded diagram or story is a line with its title, which leads to its document, and its kind. A block of code named `mermaid` is its source. An image is an `<img>` that loads, and a file is its name with a link to download it. The screens draw the real figure when they start.
+*   **A figure that needs a script is a link.** An embedded diagram or story is a line with its title, which leads to its document, and its kind. A block of code named `mermaid` is its source. A diagram of another kind [written in the text of the page](#a-diagram-in-the-text-of-a-page) is one quiet line that names its kind, and not its JSON or XML, in the Rust server. An image is an `<img>` that loads, and a file is its name with a link to download it. The screens draw the real figure when they start.
 *   **A document that is not a page** has its title and the words that the search knows about it: the labels of a diagram, the text of a CSV. An image has its picture, which is also the `og:image` of the page.
 *   **The home page has one address.** `/` and `/w/Home.md` send the same text, and both name `/` as the canonical one, so a search engine does not list it twice.
 *   **The few words around the text** (the kind, "Created by", "Last edited by") follow the `Accept-Language` of the request, Portuguese or English, and the answer says `Vary: Accept-Language`. They are the sentences of the screens, and a test holds each one equal to its entry in `words.pt.ts`.
@@ -422,7 +422,7 @@ Every edit carries the revision its author read. When the document is at another
 
 *   Changes in different places both stay. The joined text is examined as any other, so a story whose halves do not fit is still refused by the compiler.
 *   Changes of the same lines, or of lines side by side, are refused, unless they are identical. The editor shows what the other person changed and keeps the text being written.
-*   A drawing is never joined. It is one structure, and half of each version would be neither. A move goes with any content.
+*   A drawing is never joined. It is one structure, and half of each version would be neither. A move goes with any content. In the Rust server the same holds for a drawing written in the text of a page: two edits of the page are joined, and the join is refused when it holds a drawing of Excalidraw, draw.io or BPMN that neither version has.
 
 A joined edit says so in the change, for a person and for an agent.
 
@@ -437,6 +437,7 @@ A page is Markdown, and the server draws it as HTML (`markdown.ts`), so a page a
 | `text[^why]` and `[^why]: the note` | A number that leads to the note at the foot, and back | `markdown-it-footnote` 4.1.0, MIT |
 | `- [ ] to do`, `- [x] done` | A list of tasks with boxes | A rule of the wiki |
 | ` ```mermaid ` | A diagram | Mermaid, in the browser |
+| ` ```excalidraw `, ` ```drawio `, ` ```bpmn `, ` ```lonely-chart ` | [A diagram of that kind](#a-diagram-in-the-text-of-a-page) | The viewer of the kind, in the browser. The Rust server only |
 
 *   **Code** is colored only when the block names a language that highlight.js knows. A block with no name or an unknown one stays plain: a guess would color text wrongly. The colors are four tokens of the wiki, light and dark.
 *   **A formula** is drawn by the server with the same KaTeX whose styles and fonts the screens load, and a test keeps the two versions equal: another version names its classes differently and the indexes fall out of place. `$5 and $10` is not a formula, since a formula does not close before a digit. A wrong formula is shown in the color of an error. KaTeX trusts no input, so a command that would write a link or HTML is refused.
@@ -466,6 +467,7 @@ flowchart LR
 | `marks.ts` | What the wiki adds to Markdown: `[[links]]`, `![[embeds]]`, formulas and the properties at the top, each found by a small function, and `pageGrammar`, which gives them to the parser |
 | `pieces.ts` | For a text and a caret, the list of what the visual mode hides, dresses and draws. It touches no screen |
 | `live.ts` | The pieces as decorations of CodeMirror, the widgets (a box, a rule, a formula, a table, a figure), the look of a page, the keys, and the compartment of the mode |
+| `blocks-field.ts`, `diagrams.ts` | The diagrams written in the text, read once for each text by the rule of `packages/core`; the figure of a block in the visual mode, the line over a block and its fold in the Markdown; and the block that someone draws, followed while others write |
 | `commands.ts` | What the toolbar does, each command a function from the state of the editor to a change |
 | `toolbar.tsx`, `link-panel.tsx`, `keys.ts` | The toolbar, the panel of a link and the shortcuts |
 | `mode.tsx`, `figures.ts`, `handle.ts` | The choice of the mode, kept by the browser; what an embed shows; and what the editor gives to the toolbar |
@@ -490,6 +492,7 @@ A story of lonely-chart can show a BPMN process, an Excalidraw sketch, a draw.io
 *   The build is kept under a hash of the story and of its files. A new version of the drawing is drawn at the next reading.
 *   A change to a drawing builds the stories that show it, and warns when one would stop playing. It warns and does not refuse: the drawing is right by itself, and whoever edits it may not be who tells the story.
 *   lonely-chart tells a flowchart or a sequence diagram of Mermaid. The diagram alone, of any kind, is drawn by Mermaid itself.
+*   A story written in the text of a page is built the same way, from the folder of the page, and a change to a drawing warns for it too. A drawing written in a page has no name, so no story tells it.
 
 ## Mermaid
 
@@ -505,10 +508,39 @@ flowchart LR
 
 *   **The server reads, the browser draws.** At each change the server asks Mermaid whether the text is a diagram. A wrong document is refused with the line and the column, for a person and for an agent. A wrong block in a page is a warning, since the page is still a page. The library is loaded at the first diagram.
 *   **The Rust server asks the same Mermaid,** the version that the screens draw with, in the interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)), and gives the same words. A check that takes more than 3 s or 128 MiB is stopped, and answers that the diagram is too large to check.
-*   **A block in a page** becomes an empty place in the HTML that carries the text, and the screens draw it there. It has no versions of its own and no page of its own: it changes with the page. A diagram that several pages show is a document, embedded with `![[name.mmd]]`.
+*   **A block in a page** becomes an empty place in the HTML that carries the text, and the screens draw it there. It has no versions of its own and no page of its own: it changes with the page. A diagram that several pages show is a document, embedded with `![[name.mmd]]`. The other kinds are written in a page the same way ([a diagram in the text of a page](#a-diagram-in-the-text-of-a-page)).
 *   **What is drawn carries no script.** Mermaid writes a label as text, so HTML in it is shown as written. A link of a diagram goes to a web address or to a path, and any other is left out. The text of a diagram cannot loosen this: only the wiki sets the level of trust. The policy of the wiki, which runs no script written in a page, stands behind it.
 *   **The room decides the layout.** The screens tell Mermaid the width of the place, and a flowchart or a state diagram is laid out for it. A sequence diagram or a gantt chart keeps its form and is made smaller.
-*   **Links.** `[[ ]]` is a shape in Mermaid, so a link to a page goes in a comment: `%% [[Page]]`.
+*   **Links.** `[[ ]]` is a shape in Mermaid, so a link to a page goes in a comment: `%% [[Page]]`. In a block of a page it is a link of the page.
+
+## A diagram in the text of a page
+
+A diagram of any kind is a document, or a block in the text of a page named by its kind: ` ```mermaid `, ` ```excalidraw `, ` ```drawio `, ` ```bpmn ` or ` ```lonely-chart ` ([decision 14](decisions/0014-a-diagram-of-any-kind-is-written-in-the-text-of-a-page.md)). The block holds the diagram in its own format, as text: JSON, XML or LCL. It has no name, no versions and no page of its own: it is text of the page, and changes with it. This is built in the Rust server. In the Node server, which the Rust server replaces, a block of a kind other than Mermaid is code.
+
+```mermaid
+flowchart TD
+  page[Text of the page] --> rule[One rule finds the blocks]
+  rule --> links[Links and words of the page]
+  rule --> check[Check of each kind: a warning]
+  rule --> place[HTML: an empty place with the kind and the text]
+  place --> screens[Screens: the viewer of the kind draws it]
+  screens --> edit[Edit: the editor of the kind, over the page]
+  edit -->|the block replaced| change[A change of the page]
+  change --> page
+```
+
+*   **One rule finds a block and writes one.** `packages/core/src/blocks.ts` and `crates/core/src/blocks.rs` hold it: `diagramBlocks` answers the kind, the content, the place and the line of each block of a page, and `diagramBlock` writes a block from a kind and a content. A block is a fenced block of code whose opening fence starts at the first column of a line, outside every other block, and whose first word is a kind, in any case. The fence is backticks or tildes, and a block that is not closed runs to the end of the page. A fence inside a list or a quotation, or with spaces before it, stays code, and so does a block named `lcl`. The writer makes the fence longer than any run of backticks that starts a line of the content. Both sides read the 401 cases of `fixtures/core/blocks.json`, so the browser and the server never disagree about where a block is.
+*   **What a diagram links and says is the page's.** `extract` reads each block as it reads a document of that kind. Its links are links of the page: a `[[link]]` in a label, the files that a story names (with the relation `draws`), a `%% [[Page]]` of Mermaid. They are listed in the links back, drawn in the graph and rewritten when their target moves. The search reads the words of the diagram in the place of its JSON or XML. The text of a Mermaid block stays as written. The passage under a result of the search, and under a document close to what is written, is read from the text of the page without its drawings of Excalidraw, draw.io and BPMN, so a page found by a label of a drawing shows its own words, and not the JSON around the label.
+*   **A wrong block is a warning.** At each change the server checks each block as it checks a document of that kind, and a problem is a warning of the change that names the kind and the line: "The BPMN process at line 12 of this page cannot be drawn." The page is saved, since it is still a page. A story is compiled with the files it names, found from the folder of the page, and a change to a drawing that a story of a page shows warns that the story would stop playing. A change builds the first 20 stories of a page and says, in a warning, that the others are not checked, so that one request cannot start builds without an end.
+*   **The server draws a place, and the screens draw the diagram.** A block becomes `<div class="diagram-block" data-kind="…" data-block="…" data-source="…">`, empty, with the text escaped in the attribute and the number of the block among the blocks of the page. A Mermaid block is the same bytes as before. `body.tsx` gives each place to the viewer of its kind, the component that draws a document of that kind, and puts under it the line of an embedded figure: the kind, and **Edit** for whoever may propose. A comment under a page draws only Mermaid.
+*   **Editing where the page is read is a change of the page.** **Edit** opens the editor of the kind over the page (`diagrams/block-edit.tsx`): the canvas, or the text beside its drawing for Mermaid and a story. Saving sends the text of the page with that block replaced, through `POST /api/changes`, with the revision that the person read. When the page changed meanwhile, the wiki joins the two as it joins any two edits. When it cannot, the dialog looks for the block in the page as it is now and says which of three things happened: the page changed elsewhere, someone changed this diagram, or the diagram is gone.
+*   **In the editor of a page a block is drawn, not read.** The visual mode shows a block as its figure with **Edit** and **Remove**, and never as its source. The Markdown shows a line over each block, with its kind, its lines and its size, **Edit**, and **Show the text** or **Hide the text**, and folds a block of more than 20 lines or 2,000 characters. **Done** in the editor of a kind writes the block as one change of the text.
+*   **One change for the people who write together.** A block replaced is one edit of the Yjs text, so nobody sees half a drawing. The editor follows the block that is being drawn through what the others write (`blocks-field.ts`). When someone else changed that block meanwhile, **Done** asks which drawing stays. When they removed it, the drawing goes where the block stood. A block is removed by its exact place, and not as the difference of two texts, so that a block beside one that begins with the same words is not taken for it.
+*   **A story of a page for a visitor.** A person who is signed in sends the text of the story to `POST /api/story`, as for a story document. A visitor of a public wiki asks `GET /api/story?path=<page>&block=<number>`, and the server takes the text from the published page, so a visitor never gives the wiki a text to compile. The rights are those of the page.
+*   **Sizes.** A page has 8 MiB at most, with its diagrams. The screens refuse to write in a page a diagram of more than 1 MiB, because a session of writing together takes one change in a message of 2 MiB at most, and they say to draw it as a document of its own.
+*   **Without draw.io** a draw.io block is kept and searched and not drawn, as a draw.io document is, and the form that inserts a diagram says so.
+
+`crates/core/tests/` and `packages/core/test/` hold the rule, `crates/server/tests/blocks.rs` and `markdown.rs` what the server does with a block, and `apps/web/test/blocks.test.ts` and `visual.test.ts` what the screens do, without a browser.
 
 ## What the wiki suggests while a page is written
 
@@ -583,6 +615,7 @@ Only `wiki.ts` knows that a name stands for bytes. It calls `keep` where a versi
 |---|---|
 | The answer of Crossref | Read as data and never shown as HTML. A title loses its tags and the marks that mean something in a page, an identifier must have the form of a DOI, and each field has a most length. A redirect is refused, and the wiki waits eight seconds at most |
 | HTML in a page | Shown as text. The security policy of the screens also refuses inline scripts |
+| The text of a diagram written in a page, which any author of the page writes | The server writes it into an attribute, escaped, and the screens read it as a string and never as HTML. It is drawn by the viewer of its kind, as a document of that kind is: Mermaid writes labels as text, the SVG of Excalidraw loses every link that is not a page or a web address, bpmn-js draws shapes and text, draw.io draws in its own frame on its own address, and a story plays in an isolated frame. The security policy allows scripts only from the wiki |
 | A file that says it is a PDF and is HTML, or a script | Its first bytes must be those of its format, and it is only ever given as a download, with a type the browser may not guess again |
 | A story, which runs its own script | An isolated frame with an origin of its own: no cookie, no access to the wiki |
 | XML with entities, and compressed draw.io pages that grow without end | Refused before parsing; 16 MiB at most |

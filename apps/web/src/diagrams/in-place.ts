@@ -10,10 +10,25 @@ export interface InPlaceRequest {
   onSaved?: () => void;
 }
 
+/** A diagram written in the text of a page, in a block named by its kind. */
+export interface BlockRequest {
+  /** The page that holds the diagram. */
+  page: string;
+  /** The version of the page that the reader has, and its text. */
+  revision: number;
+  text: string;
+  /** Which diagram of the page it is, as `diagramBlocks` counts them. */
+  index: number;
+  /** Whether the reader publishes the page, or only proposes a change of it. */
+  mayPublish: boolean;
+}
+
 export interface InPlace {
   /** Grows each time a diagram is saved, so that what shows it draws it again. */
   turn: number;
   open: (request: InPlaceRequest) => void;
+  /** Open the editor of a diagram of a page over the page. Saving it changes the page. */
+  openBlock: (request: BlockRequest) => void;
 }
 
 export const DiagramsInPlace = createContext<InPlace | null>(null);

@@ -661,6 +661,7 @@ impl<'a> Block<'a> {
         token.info = params.to_owned();
         token.content = content;
         token.markup = markup.to_owned();
+        token.line = start_line;
         true
     }
 

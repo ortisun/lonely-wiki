@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./blocks": "./src/blocks.ts",
     "./kinds": "./src/kinds.ts",
     "./links": "./src/links.ts",
     "./passages": "./src/passages.ts",

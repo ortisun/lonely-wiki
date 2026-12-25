@@ -9,11 +9,12 @@ use std::fs;
 use std::path::PathBuf;
 
 use lonely_wiki_core::{
-    FILE_TYPES, Former, IMAGE_TYPES, KINDS, Kind, Link, MAX_BYTES, MAX_CONTENT, MOST_PARAGRAPH, MOST_QUOTE, MOST_SENTENCE, Marked, Named,
-    Passage, Resolvable, Resolver, advice, check_path, extension_of, extract, files_of_story, fold, folder_of, is_bytes, is_day, kind_of,
-    links_in_text, locate, mentions, name_of, paragraph_at, parse_wiki_link, passage_at, popular, split_page, squeeze, unique_links,
-    with_review, without_code,
+    BLOCK_KINDS, FILE_TYPES, Former, IMAGE_TYPES, KINDS, Kind, Link, MAX_BYTES, MAX_CONTENT, MOST_PARAGRAPH, MOST_QUOTE, MOST_SENTENCE,
+    Marked, Named, Passage, Resolvable, Resolver, advice, check_path, extension_of, extract, files_of_story, fold, folder_of, is_bytes,
+    is_day, kind_of, links_in_text, locate, mentions, name_of, paragraph_at, parse_wiki_link, passage_at, popular, split_page, squeeze,
+    unique_links, with_review, without_code,
 };
+use lonely_wiki_core::{block_kind, diagram_block, diagram_blocks};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
@@ -57,6 +58,7 @@ fn call(name: &str, args: &[Value]) -> Value {
             "MAX_BYTES": MAX_BYTES,
             "IMAGE_TYPES": table(&IMAGE_TYPES),
             "FILE_TYPES": table(&FILE_TYPES),
+            "BLOCK_KINDS": BLOCK_KINDS,
             "MOST_QUOTE": MOST_QUOTE,
             "MOST_SENTENCE": MOST_SENTENCE,
             "MOST_PARAGRAPH": MOST_PARAGRAPH,
@@ -92,6 +94,9 @@ fn call(name: &str, args: &[Value]) -> Value {
         "mentions" => to_json(mentions(&text(args, 0), &argument::<Vec<Named>>(args, 1), &text(args, 2))),
         "advice" => to_json(advice(&text(args, 0), &argument::<Vec<Named>>(args, 1), &text(args, 2))),
         "paragraphAt" => json!(paragraph_at(&text(args, 0), place(args, 1))),
+        "blockKind" => to_json(block_kind(&text(args, 0))),
+        "diagramBlocks" => to_json(diagram_blocks(&text(args, 0))),
+        "diagramBlock" => json!(diagram_block(argument::<Kind>(args, 0), &text(args, 1))),
         other => panic!("no call named {other}"),
     }
 }
@@ -137,7 +142,7 @@ fn answers_every_case_as_the_typescript_does() {
         fs::read_dir(folder()).expect("fixtures/core is there").filter_map(|entry| entry.ok().map(|entry| entry.path())).collect();
     files.retain(|path| path.extension().is_some_and(|extension| extension == "json"));
     files.sort();
-    assert!(files.len() >= 7, "fixtures/core holds a file for each module");
+    assert!(files.len() >= 8, "fixtures/core holds a file for each module");
     let mut wrong: Vec<String> = Vec::new();
     let mut cases = 0;
     for file in files {

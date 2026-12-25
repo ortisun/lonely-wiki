@@ -46,6 +46,8 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   }
   if (!shown) return <main className="screen"><p className="quiet">{t("Loading {path}…", { path })}</p></main>;
   const writable = me.can.propose && !shown.deleted;
+  // What a diagram written in the page is edited over: the version and the text that the reader has.
+  const read = { revision: shown.revision, content: shown.content, mayPublish: shown.may_publish };
   return (
     <main className={`screen document ${shown.kind === "page" ? "" : "wide"}`}>
       <article>
@@ -85,8 +87,10 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
           {shown.deleted && <p className="notice">{rich("This document was deleted. Its <link>history</link> can restore it.", { link: (words) => <a href={historyUrl(shown.path)}>{words}</a> })}</p>}
         </header>
         {shown.kind !== "page" ? <div className="sheet"><DiagramView {...shown} /></div>
-          : me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} />
-            : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}><PageBody html={withoutTitle(shown)} /></PassageLayer>}
+          : me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} />
+            : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}>
+              <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} read={writable ? read : undefined} />
+            </PassageLayer>}
         {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} said={said} lost={lost} />}
       </article>
       <aside className="margin" aria-label={t("About this document")}>

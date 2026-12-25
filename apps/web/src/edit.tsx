@@ -6,9 +6,11 @@ import { ApiError, type DocumentEntry, type EditReport, type FullRevision, type 
 import { PageBody, type Pending } from "./body.tsx";
 import { base64 } from "./bytes.ts";
 import { Compare } from "./compare.tsx";
+import { BlockDraw } from "./diagrams/block-edit.tsx";
+import { DrawioAddress } from "./diagrams/drawio.tsx";
 import { DiagramEdit, hasCanvas } from "./diagrams/edit.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
-import { FileCard, MermaidPreview, StoryView, fileSize } from "./diagrams/view.tsx";
+import { FileCard, TextPreview, fileSize } from "./diagrams/view.tsx";
 import { useAction, useDebounced, useTitle } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { kindName } from "./kind-names.ts";
@@ -17,6 +19,7 @@ import { Suggestions, useFound } from "./suggestions.tsx";
 import { blank, fill, isTemplate } from "./templates.ts";
 import { TogetherLine } from "./together-line.tsx";
 import { others, useTogether } from "./together-state.ts";
+import { type Drew, blocksOf, holdDiagram, putDiagram } from "./visual/diagrams.ts";
 import { useFigures } from "./visual/figures.ts";
 import { type PageHandle, watched } from "./visual/handle.ts";
 import { ModeSwitch, useEditorMode } from "./visual/mode.tsx";
@@ -156,6 +159,22 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   // What the text shows by itself is counted on the button even while the suggestions are closed.
   const found = useFound(path, content, documents, kind === "page");
   const figures = useFigures(path, documents, attached);
+  // The diagram that is drawn over the page: a new one, or the one of a block of the text.
+  const [drawing, setDrawing] = useState<Drew | null>(null);
+  /** Open the editor of the diagram whose block starts at this place of the text, which is followed while others write. */
+  const editDiagram = (from: number) => {
+    const view = text.current?.view;
+    const block = view && blocksOf(view.state).find((one) => one.start === from);
+    if (!view || !block) return;
+    holdDiagram(view, block.start);
+    setDrawing({ kind: block.kind, content: block.content, was: block.content });
+  };
+  // When the editor of the diagram closes, the keys go back to the text of the page.
+  const drew = useRef(false);
+  useEffect(() => {
+    if (!drawing && drew.current) text.current?.view.focus();
+    drew.current = drawing !== null;
+  }, [drawing, text]);
   const attach = async (files: readonly File[]) => {
     setRefusedFile("");
     const taken = new Set([...documents.map((one) => one.path.toLowerCase()), ...Object.keys(attached).map((one) => one.toLowerCase())]);
@@ -251,7 +270,8 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
       )}
       {kind === "page" && !within && (
         <div className="editor-tools">
-          {inPlace && <InsertDiagram page={path} documents={documents} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)} />}
+          {inPlace && <InsertDiagram page={path} documents={documents} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)}
+            onDraw={(drawn) => setDrawing({ kind: drawn, content: blank(`${nameOf(path)}${KINDS.find((info) => info.kind === drawn)?.extensions[0] ?? ""}`), was: null })} />}
           <label className="button attach">
             <Icon name="attach" />{t("Attach a file")}
             <input type="file" multiple accept={ATTACHABLE} onChange={(event) => { void attach([...(event.target.files ?? [])]); event.target.value = ""; }} />
@@ -269,7 +289,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
                 {/* The text of a session arrives first, so that the editor opens with what the others wrote. */}
                 {shared.stage === "opening" ? <p className="quiet">{t("Loading the editor…")}</p> : (
                   <TextEditor key={session ? "together" : "alone"} content={draft ?? opened.content} label={t("The text of {path}", { path })} plain={kind !== "page"} documents={documents} handle={text}
-                    visual={kind === "page" && mode.visual} figures={figures}
+                    visual={kind === "page" && mode.visual} figures={figures} page={path} onDiagram={kind === "page" ? editDiagram : undefined}
                     together={session?.binding} onChange={setContent} onFiles={kind === "page" ? (files) => void attach(files) : undefined} />
                 )}
               </Suspense>
@@ -279,22 +299,51 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
               {kind === "page" && mode.suggestions && <Suggestions path={path} content={found.settled} links={found.links} places={found.places} documents={documents} text={text} sources={papers} />}
             </div>
           )}
+      {drawing && (
+        <BlockDraw kind={drawing.kind} page={path} content={drawing.content} existing={drawing.was !== null} documents={documents}
+          onClose={() => { if (text.current) holdDiagram(text.current.view, null); setDrawing(null); }}
+          onDone={(drawn, how) => {
+            const view = text.current?.view;
+            if (view && putDiagram(view, { ...drawing, content: drawn }, how) === "changed") return "changed";
+            setDrawing(null);
+            return "done";
+          }} />
+      )}
     </Root>
   );
 }
 
 const DRAWN = KINDS.filter((info) => editsInPlace(info.kind));
 
-/** Draw a new diagram without leaving the page: it is saved beside the page, and the page gets its embed. */
-function InsertDiagram({ page, documents, onDrawn }: { page: string; documents: readonly DocumentEntry[]; onDrawn: (path: string) => void }) {
+/**
+ * Draw a new diagram without leaving the page. It lives in the page, written in its text and
+ * published with it, or it is a document of its own, saved beside the page and embedded in it:
+ * the form for a diagram that several pages show, or that needs versions of its own.
+ */
+function InsertDiagram({ page, documents, onDrawn, onDraw }: {
+  page: string; documents: readonly DocumentEntry[];
+  /** A document was saved at this path: the page gets its embed. */
+  onDrawn: (path: string) => void;
+  /** Draw a diagram of this kind in the page itself. */
+  onDraw: (kind: Kind) => void;
+}) {
   const inPlace = useContext(DiagramsInPlace);
+  const drawio = useContext(DrawioAddress);
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<Kind>("lonely-chart");
+  const [where, setWhere] = useState<"page" | "document">("page");
   const [name, setName] = useState("");
   const [problem, setProblem] = useState("");
   const folder = folderOf(page);
+  // Without draw.io nothing draws a diagram of its kind, in a page or in a document.
+  const undrawn = kind === "drawio" && !drawio;
   const draw = (event: FormEvent) => {
     event.preventDefault();
+    if (where === "page") {
+      setOpen(false);
+      setProblem("");
+      return onDraw(kind);
+    }
     const extension = DRAWN.find((info) => info.kind === kind)?.extensions[0] ?? "";
     const checked = checkPath(`${folder ? `${folder}/` : ""}${name.trim()}${extension}`);
     if ("problem" in checked) return setProblem(checked.problem);
@@ -306,13 +355,19 @@ function InsertDiagram({ page, documents, onDrawn }: { page: string; documents: 
     <>
       {!open ? <button type="button" onClick={() => setOpen(true)}><Icon name="plus" />{t("Insert a diagram")}</button> : (
         <form onSubmit={draw}>
-          <label>{t("Kind")} <select value={kind} onChange={(event) => setKind(event.target.value as Kind)}>{DRAWN.map((info) => <option key={info.kind} value={info.kind}>{kindName(info.kind)}</option>)}</select></label>
-          <label>{t("Name")} <input value={name} onChange={(event) => { setName(event.target.value); setProblem(""); }} required autoFocus spellCheck={false} placeholder={t("How a payment is authorized")} /></label>
-          <button className="primary">{t("Draw it")}</button>
+          <label>{t("Kind")} <select value={kind} autoFocus onChange={(event) => setKind(event.target.value as Kind)}>{DRAWN.map((info) => <option key={info.kind} value={info.kind}>{kindName(info.kind)}</option>)}</select></label>
+          <fieldset className="choice">
+            <legend>{t("Where it lives")}</legend>
+            <label><input type="radio" name="diagram-place" checked={where === "page"} onChange={() => { setWhere("page"); setProblem(""); }} />{t("In this page")}</label>
+            <label><input type="radio" name="diagram-place" checked={where === "document"} onChange={() => setWhere("document")} />{t("As a document of its own")}</label>
+          </fieldset>
+          {where === "document" && <label>{t("Name")} <input value={name} onChange={(event) => { setName(event.target.value); setProblem(""); }} required spellCheck={false} placeholder={t("How a payment is authorized")} /></label>}
+          <button className="primary" disabled={undrawn && where === "page"}>{t("Draw it")}</button>
           <button type="button" className="quiet-button" onClick={() => { setOpen(false); setProblem(""); }}>{t("Cancel")}</button>
-          <span className="quiet">{folder
-            ? rich("Saved in {folder}, and embedded where the cursor is, or at the end of the page.", { folder: <code>{folder}/</code> })
-            : t("Saved in the top folder, and embedded where the cursor is, or at the end of the page.")}</span>
+          <span className="quiet">{where === "page" ? t("Written in the text of this page, where the cursor is or at the end, and published with the page.")
+            : folder ? rich("Saved in {folder}, and embedded where the cursor is, or at the end of the page.", { folder: <code>{folder}/</code> })
+              : t("Saved in the top folder, and embedded where the cursor is, or at the end of the page.")}</span>
+          {undrawn && <p className="notice">{t("draw.io is not connected to this wiki, so nothing here draws a draw.io diagram. One written as XML in the Markdown of the page is kept and found by the search, and it is drawn when draw.io is connected.")}</p>}
         </form>
       )}
       {problem && <p className="problem" role="alert">{problem}</p>}
@@ -342,13 +397,7 @@ function PagePreview({ path, content, turn, pending }: { path: string; content: 
     return () => { current = false; };
     // A diagram of the page was saved in its editor, so the page draws it again.
   }, [path, settled, turn]);
-  return error ? <p className="problem" role="alert">{t("The preview stopped: {error}", { error })}</p> : <PageBody html={html} pending={pending} />;
-}
-
-/** A story is built by the server, so it waits longer for the typing to stop than a diagram drawn here. */
-function TextPreview({ kind, path, title, content }: { kind: Kind; path: string; title: string; content: string }) {
-  const settled = useDebounced(content, kind === "mermaid" ? 200 : 500);
-  return kind === "mermaid" ? <MermaidPreview title={title} content={settled} /> : <StoryView path={path} title={title} content={settled} />;
+  return error ? <p className="problem" role="alert">{t("The preview stopped: {error}", { error })}</p> : <PageBody html={html} pending={pending} path={path} />;
 }
 
 /** The extensions of the files that a page can carry: images and the other files the wiki keeps. */

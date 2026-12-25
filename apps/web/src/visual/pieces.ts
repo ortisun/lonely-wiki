@@ -11,6 +11,7 @@ import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
 import type { Kind } from "@lonely-wiki/core/kinds";
 
+import { blocksOf } from "./blocks-field.ts";
 import { frontMatterEnd, wikiLinkAt } from "./marks.ts";
 
 /** What an embed shows: the document it found, and the address of its picture when it is an image. */
@@ -33,7 +34,9 @@ export type Drawn =
   | { type: "rule" }
   | { type: "formula"; source: string; display: boolean }
   | { type: "table"; table: TableModel }
-  | { type: "figure"; target: string; figure: Figure | null };
+  | { type: "figure"; target: string; figure: Figure | null }
+  /** A diagram written in the page, in a block named by its kind. */
+  | { type: "diagram"; kind: Kind; content: string };
 
 export type Piece =
   /** Characters that are in the text and not on the screen. */
@@ -150,6 +153,9 @@ export function pieces(state: EditorState, figures: Figures): Piece[] {
   const properties = frontMatterEnd(doc);
   if (properties) dressAll(0, properties, "front", true);
 
+  // A block named by a kind of diagram is a diagram of the page, by the rule that the server uses too.
+  const diagrams = new Map(blocksOf(state).map((block) => [block.start, block]));
+
   // Inside what is kept as its source, only the marks of a quotation and the fences of code are still read.
   let source = 0;
   const tree = ensureSyntaxTree(state, doc.length, 25) ?? syntaxTree(state);
@@ -237,6 +243,13 @@ export function pieces(state: EditorState, figures: Figures): Piece[] {
       } else if (name === "HorizontalRule") {
         if (!onLine(from)) found.push({ kind: "widget", from, to, block: false, widget: { type: "rule" } });
       } else if (name === "FencedCode" || name === "CodeBlock") {
+        // A diagram is its figure wherever the caret is: its source is edited in the editor of its kind.
+        const diagram = name === "FencedCode" ? diagrams.get(from) : undefined;
+        if (diagram && diagram.end > from) {
+          found.push({ kind: "widget", from, to: diagram.end, block: true, widget: { type: "diagram", kind: diagram.kind, content: diagram.content } });
+          source = Math.max(to, diagram.end);
+          return false;
+        }
         dressAll(from, to, "code", true);
         source = to;
       }

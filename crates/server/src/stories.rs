@@ -18,8 +18,12 @@
 //!     origin of its own.
 //! *   `GET /api/story?path=`, for whoever reads, a visitor included: the story of a document as
 //!     it is published, built with the documents that it names and that who asks may read.
+//!     With `&block=`, the story written in a page, named by the number of its block among
+//!     the diagrams of the page: the server takes its text from the published page.
 //! *   `POST /api/story`, for whoever signed in: the same for a text that is being written, of
 //!     at most 1 MiB. It is a POST because the content of a story does not fit in an address.
+//!     The path says where the files of the story are looked for, so the story of a page is
+//!     sent with the path of the page.
 
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -404,7 +408,15 @@ async fn run(command: &Path, source: &Path, limit: Duration) -> Ran {
 /// `GET /api/story?path=`: the story as it is published, for whoever may not ask to build
 /// another text.
 async fn published(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
-    Ok(reply::json(&view.published(&query(raw.as_deref(), "path").unwrap_or_default()).await?))
+    // `block` names a story written in a page, by its number among the diagrams of the page.
+    let block = match query(raw.as_deref(), "block") {
+        None => None,
+        Some(written) if !written.is_empty() && written.bytes().all(|digit| digit.is_ascii_digit()) && written.len() <= 6 => {
+            written.parse::<usize>().ok()
+        }
+        Some(_) => return Err(Error::wiki(400, "`block` is the number of a diagram of the page, counted from zero.")),
+    };
+    Ok(reply::json(&view.published(&query(raw.as_deref(), "path").unwrap_or_default(), block).await?))
 }
 
 #[derive(Deserialize)]

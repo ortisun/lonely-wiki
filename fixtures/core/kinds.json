@@ -99,6 +99,13 @@
           ".txt": "text/plain",
           ".zip": "application/zip"
         },
+        "BLOCK_KINDS": [
+          "mermaid",
+          "excalidraw",
+          "drawio",
+          "bpmn",
+          "lonely-chart"
+        ],
         "MOST_QUOTE": 2000,
         "MOST_SENTENCE": 40,
         "MOST_PARAGRAPH": 150

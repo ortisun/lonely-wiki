@@ -8,6 +8,7 @@ import type { Kind } from "@lonely-wiki/core/kinds";
 
 import { kindName } from "../kind-names.ts";
 import { t } from "../words.ts";
+import { DiagramBox, diagramFigures, diagramHeld, diagramLines, diagramsOfPage } from "./diagrams.ts";
 import { type Level, formatsAt, setHeading, toggleBlock, toggleCode, toggleInline, toggleTask, toggleTaskAt } from "./commands.ts";
 import { KEYS, shownKeys } from "./keys.ts";
 import { type Drawn, type Figure, type Figures, type Run, type TableModel, pieces } from "./pieces.ts";
@@ -201,6 +202,7 @@ function widgetOf(drawn: Drawn, block: boolean): WidgetType {
   if (drawn.type === "rule") return new Rule();
   if (drawn.type === "formula") return new Formula(drawn.source, drawn.display, block);
   if (drawn.type === "table") return new TableBox(drawn.table);
+  if (drawn.type === "diagram") return new DiagramBox(drawn.kind, drawn.content);
   return new FigureBox(drawn.target, drawn.figure);
 }
 
@@ -307,17 +309,22 @@ const pageLook = EditorView.theme({
     borderRadius: "8px", backgroundColor: "var(--side)", fontSize: "13.5px", lineHeight: "1.4", overflowWrap: "anywhere",
   },
   ".cm-v-card-title": { fontWeight: "500" },
+  // A diagram of the page is its figure, with a line under it, as in the page that is read.
+  ".cm-v-diagram": { margin: "8px 0", textIndent: "0", cursor: "default" },
+  ".cm-v-diagram-figure": { minHeight: "48px" },
+  ".cm-v-diagram .figure-line": { display: "flex", alignItems: "center", flexWrap: "wrap", gap: "4px 12px", fontSize: "13.5px", lineHeight: "1.4" },
   "@media (max-width: 760px)": { ".cm-content": { padding: "20px 20px 96px" } },
 });
 
 /** What makes the editor of a page visual: its look, no colors of syntax, and what is drawn over the text. */
 const visualParts = (figures: Figures): Extension => [
-  Prec.highest(pageLook), syntaxHighlighting(HighlightStyle.define([])), drawing(figures),
+  Prec.highest(pageLook), syntaxHighlighting(HighlightStyle.define([])), drawing(figures), diagramFigures,
   EditorView.editorAttributes.of({ class: "cm-visual" }), placeholder(t("Write the page here. The buttons above give the words their form.")),
 ];
 
 const mode = new Compartment();
-const source: Extension = [];
+// The Markdown shows the text as it is saved, with one line over each diagram, and a long diagram folded.
+const source: Extension = [diagramLines];
 const parts = Facet.define<Extension, Extension>({ combine: (values) => values[0] ?? source });
 
 // What listens to an editor from outside it: the toolbar, which shows the format at the caret.
@@ -383,7 +390,7 @@ const keys = Prec.high(keymap.of([
  */
 export function pageEditing(visual: boolean, figures: Figures): Extension {
   const visualMode = visualParts(figures);
-  return [keys, told, parts.of(visualMode), mode.of(visual ? visualMode : source)];
+  return [keys, told, diagramsOfPage, diagramHeld, parts.of(visualMode), mode.of(visual ? visualMode : source)];
 }
 
 /**

@@ -1,31 +1,42 @@
 import { kindOf, nameOf } from "@lonely-wiki/core/kinds";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { type ReactNode, useMemo, useState } from "react";
 
 import type { DocumentEntry, Me } from "../api.ts";
 import { Editor, type Saved, useOpened } from "../edit.tsx";
 import { Icon } from "../icons.tsx";
 import { rich, t } from "../words.ts";
-import { DiagramsInPlace, type InPlace, type InPlaceRequest } from "./in-place.ts";
+import { BlockSave } from "./block-edit.tsx";
+import { type BlockRequest, DiagramsInPlace, type InPlace, type InPlaceRequest } from "./in-place.ts";
+import { Dialog } from "./shell.tsx";
 
 /** Gives the screens inside it the editor that opens over the page, and says what a save did. */
 export function InPlaceDiagrams({ me, documents, onChanged, children }: { me: Me; documents: readonly DocumentEntry[]; onChanged: () => void; children: ReactNode }) {
   const [request, setRequest] = useState<InPlaceRequest | null>(null);
+  // A diagram written in the text of a page: saving it is a change of the page.
+  const [block, setBlock] = useState<BlockRequest | null>(null);
   const [turn, setTurn] = useState(0);
   const [waits, setWaits] = useState<{ path: string; saved: Saved } | null>(null);
-  const value = useMemo<InPlace | null>(() => (me.can.propose ? { turn, open: (next) => { setWaits(null); setRequest(next); } } : null), [me.can.propose, turn]);
+  const value = useMemo<InPlace | null>(() => (me.can.propose ? {
+    turn,
+    open: (next) => { setWaits(null); setBlock(null); setRequest(next); },
+    openBlock: (next) => { setWaits(null); setRequest(null); setBlock(next); },
+  } : null), [me.can.propose, turn]);
   const saved = (result: Saved) => {
-    if (!request) return;
+    const path = request?.path ?? block?.page;
+    if (path === undefined) return;
+    if (block) focusBlock(block.index);
     setRequest(null);
+    setBlock(null);
     setTurn((before) => before + 1);
     onChanged();
-    request.onSaved?.();
-    if (result.status === "proposed" || result.merged.length) setWaits({ path: request.path, saved: result });
+    request?.onSaved?.();
+    if (result.status === "proposed" || result.merged.length) setWaits({ path, saved: result });
   };
   return (
     <DiagramsInPlace value={value}>
       {children}
       {request && <Overlay key={request.path} path={request.path} me={me} documents={documents} onClose={() => setRequest(null)} onSaved={saved} />}
+      {block && <BlockSave key={`${block.page}:${block.revision}:${block.index}`} request={block} documents={documents} onClose={() => setBlock(null)} onSaved={saved} />}
       {waits && (
         <p className="toast" role="status">
           <span>{waits.saved.status === "proposed"
@@ -39,38 +50,39 @@ export function InPlaceDiagrams({ me, documents, onChanged, children }: { me: Me
   );
 }
 
+/**
+ * After a save the page is drawn again, and with it the button that opened the dialog, so the
+ * focus that the dialog gives back lands on a button that is gone. For three seconds the focus
+ * goes to the Edit of the same diagram whenever it is lost, or taken by a frame that finished
+ * loading, and is left alone as soon as the person moves it.
+ */
+function focusBlock(index: number): void {
+  const until = Date.now() + 3000;
+  const mine = `[data-edit-block="${index}"]`;
+  const look = () => {
+    const now = document.activeElement;
+    if (!now || now === document.body || !now.isConnected || now.tagName === "IFRAME") document.querySelector<HTMLElement>(mine)?.focus();
+    else if (!now.matches(mine)) return;
+    if (Date.now() < until) setTimeout(look, 150);
+  };
+  setTimeout(look);
+}
+
 function Overlay({ path, me, documents, onClose, onSaved }: { path: string; me: Me; documents: readonly DocumentEntry[]; onClose: () => void; onSaved: (saved: Saved) => void }) {
   const { opened, problem, open } = useOpened(path, me.can.publish);
-  const box = useRef<HTMLDivElement>(null);
   const kind = kindOf(path);
-  // The page under the editor answers nothing while the editor is open, and gets the focus back after.
-  useEffect(() => {
-    const page = document.getElementById("app");
-    const before = document.activeElement as HTMLElement | null;
-    page?.setAttribute("inert", "");
-    document.body.style.overflow = "hidden";
-    if (!box.current?.contains(document.activeElement)) box.current?.focus();
-    return () => {
-      page?.removeAttribute("inert");
-      document.body.style.overflow = "";
-      before?.focus?.();
-    };
-  }, []);
   const waiting = (content: ReactNode) => (
     <div className="dialog-wait" onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
       {content}
       <div className="actions"><button onClick={onClose}>{t("Close")}</button></div>
     </div>
   );
-  return createPortal(
-    <div className="overlay">
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={t("Edit {name}", { name: nameOf(path) })} ref={box} tabIndex={-1}>
-        {!kind ? waiting(<p className="problem" role="alert">{rich("The wiki does not know the kind of {path}.", { path: <code>{path}</code> })}</p>)
-          : problem ? waiting(<><p className="problem" role="alert">{t("The diagram could not be opened: {problem}", { problem })}</p><button onClick={open}>{t("Try again")}</button></>)
-          : !opened ? waiting(<p className="quiet" role="status">{t("Opening {path}…", { path })}</p>)
-          : <Editor key={`${path}:${opened.revision}`} within path={path} kind={kind} opened={opened} documents={documents} onSaved={onSaved} onClose={onClose} />}
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Dialog label={t("Edit {name}", { name: nameOf(path) })}>
+      {!kind ? waiting(<p className="problem" role="alert">{rich("The wiki does not know the kind of {path}.", { path: <code>{path}</code> })}</p>)
+        : problem ? waiting(<><p className="problem" role="alert">{t("The diagram could not be opened: {problem}", { problem })}</p><button onClick={open}>{t("Try again")}</button></>)
+        : !opened ? waiting(<p className="quiet" role="status">{t("Opening {path}…", { path })}</p>)
+        : <Editor key={`${path}:${opened.revision}`} within path={path} kind={kind} opened={opened} documents={documents} onSaved={onSaved} onClose={onClose} />}
+    </Dialog>
   );
 }

@@ -16,6 +16,9 @@ pub(crate) enum Meta {
     Task { done: bool },
     /// A `[[link]]`: what it names, the heading after `#`, the words, and whether it embeds.
     Wikilink { target: String, heading: String, label: String, embed: bool },
+    /// A block of code that is a diagram of the page: its kind, and which diagram of the page
+    /// it is, counted from zero as `diagram_blocks` of the core counts them.
+    Diagram { kind: lonely_wiki_core::Kind, block: usize },
 }
 
 /// One token. The fields have the names and the meaning of the JavaScript ones.
@@ -45,6 +48,9 @@ pub(crate) struct Token {
     pub block: bool,
     /// Whether the renderer skips it: the paragraph of an item of a tight list.
     pub hidden: bool,
+    /// The line of the text where a block of code starts, counted from zero. The other tokens
+    /// keep none: only a block of code is looked for in the text again.
+    pub line: usize,
     /// What the interpreter drew for the token, a formula or a block of code, before the
     /// renderer runs. The renderer of JavaScript calls the library where this is read.
     pub drawn: Option<String>,

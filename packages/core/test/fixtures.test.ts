@@ -28,7 +28,7 @@ const resolve = (documents: core.Resolvable[], former: { path: string; id: numbe
 /** The values that the other language must hold equal, under the names that the cases use. */
 const constants = (): Record<string, unknown> => ({
   KINDS: core.KINDS, MAX_CONTENT: core.MAX_CONTENT, MAX_BYTES: core.MAX_BYTES, IMAGE_TYPES: core.IMAGE_TYPES, FILE_TYPES: core.FILE_TYPES,
-  MOST_QUOTE: core.MOST_QUOTE, MOST_SENTENCE: core.MOST_SENTENCE, MOST_PARAGRAPH: core.MOST_PARAGRAPH,
+  BLOCK_KINDS: core.BLOCK_KINDS, MOST_QUOTE: core.MOST_QUOTE, MOST_SENTENCE: core.MOST_SENTENCE, MOST_PARAGRAPH: core.MOST_PARAGRAPH,
 });
 
 const CALLS: Readonly<Record<string, (...args: any[]) => unknown>> = {
@@ -40,6 +40,7 @@ const CALLS: Readonly<Record<string, (...args: any[]) => unknown>> = {
   squeeze: core.squeeze, passageAt: core.passageAt, locate: core.locate, popular: core.popular,
   extract: core.extract, splitPage: core.splitPage, withoutCode: core.withoutCode, filesOfStory: core.filesOfStory,
   mentions: core.mentions, advice: core.advice, paragraphAt: core.paragraphAt,
+  blockKind: core.blockKind, diagramBlocks: core.diagramBlocks, diagramBlock: core.diagramBlock,
 };
 
 /**

@@ -3601,6 +3601,326 @@
         },
         "body": "body\n"
       }
+    },
+    {
+      "name": "a page with a drawing in its text: its words and its links, and not its JSON",
+      "call": "extract",
+      "args": [
+        "page",
+        "flows/Flow.md",
+        "# Flow\n\nStarts in [[Home]].\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n\nAfter.\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "# Flow\n\nStarts in [[Home]].\n\nGateway\n\nAfter.\n",
+        "links": [
+          {
+            "target": "Home",
+            "relation": "links"
+          },
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a BPMN process in its text",
+      "call": "extract",
+      "args": [
+        "page",
+        "flows/Flow.md",
+        "---\ntitle: The flow\n---\n```bpmn\n<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\"><bpmn:task id=\"t\" name=\"Authorize the card\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>\n```\n"
+      ],
+      "expected": {
+        "title": "The flow",
+        "text": "Pay\nAuthorize the card\nSee [[Authorization]]\n",
+        "links": [
+          {
+            "target": "Authorization",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a draw.io diagram in its text",
+      "call": "extract",
+      "args": [
+        "page",
+        "Flow.md",
+        "Before.\n\n```drawio\n<mxfile><diagram name=\"Page 1\"><mxGraphModel><root><UserObject label=\"&lt;b&gt;Core&lt;/b&gt; bank\" link=\"[[Core]]\" id=\"1\"><mxCell/></UserObject></root></mxGraphModel></diagram></mxfile>\n```\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "Before.\n\nPage 1\nCore bank\n",
+        "links": [
+          {
+            "target": "Core",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a story in its text: the files that it draws",
+      "call": "extract",
+      "args": [
+        "page",
+        "flows/Flow.md",
+        "```lonely-chart\nlcl: 1.0\ndocument:\n  id: flow\n  title: \"The flow\"\n# about [[Theme]]\nviews:\n  - {id: v, source: pay.bpmn, title: \"The payment\"}\n```\n\nAfter [[Home]].\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "The flow\nThe payment\n\nAfter [[Home]].\n",
+        "links": [
+          {
+            "target": "Home",
+            "relation": "links"
+          },
+          {
+            "target": "pay.bpmn",
+            "relation": "draws"
+          },
+          {
+            "target": "Theme",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a Mermaid diagram in its text: its links, and its text as it is written",
+      "call": "extract",
+      "args": [
+        "page",
+        "Flow.md",
+        "Before.\n\n```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "Before.\n\n```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n",
+        "links": [
+          {
+            "target": "Clearing",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with the five kinds, and code between them",
+      "call": "extract",
+      "args": [
+        "page",
+        "Flow.md",
+        "```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n\n```json\n[[not a link]]\n```\n\n```drawio\n<mxfile><diagram name=\"Page 1\"><mxGraphModel><root><UserObject label=\"&lt;b&gt;Core&lt;/b&gt; bank\" link=\"[[Core]]\" id=\"1\"><mxCell/></UserObject></root></mxGraphModel></diagram></mxfile>\n```\n\n```bpmn\n<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\"><bpmn:task id=\"t\" name=\"Authorize the card\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>\n```\n\n```lonely-chart\nlcl: 1.0\ndocument:\n  id: flow\n  title: \"The flow\"\n# about [[Theme]]\nviews:\n  - {id: v, source: pay.bpmn, title: \"The payment\"}\n```\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n\nGateway\n\n```json\n[[not a link]]\n```\n\nPage 1\nCore bank\n\nPay\nAuthorize the card\nSee [[Authorization]]\n\nThe flow\nThe payment\n",
+        "links": [
+          {
+            "target": "Clearing",
+            "relation": "links"
+          },
+          {
+            "target": "Fees",
+            "relation": "links"
+          },
+          {
+            "target": "Core",
+            "relation": "links"
+          },
+          {
+            "target": "Authorization",
+            "relation": "links"
+          },
+          {
+            "target": "pay.bpmn",
+            "relation": "draws"
+          },
+          {
+            "target": "Theme",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a drawing that is not JSON stays a page",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "Text.\n\n```excalidraw\n{ not json\n```\n\nAfter.\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text.\n\n\n\nAfter.\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with XML that declares an entity in a block stays a page",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "```bpmn\n<!DOCTYPE x [<!ENTITY a \"b\">]><definitions/>\n```\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with an empty Mermaid block",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "```mermaid\n```\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "```mermaid\n```\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a block that nothing closes",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "Text.\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text.\n\nGateway",
+        "links": [
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page whose block is indented is a page with code",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "- item\n\n  ```excalidraw\n  {\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n  ```\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "- item\n\n  ```excalidraw\n  {\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n  ```\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with the same link in its text and in its drawing",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "[[Fees]]\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "[[Fees]]\n\nGateway\n",
+        "links": [
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with characters of two units before a drawing",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "😀 é 𝒜\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n\n😀\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "😀 é 𝒜\n\nGateway\n\n😀\n",
+        "links": [
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with properties, returns and a drawing",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\r\ntitle: T\r\n---\r\nText\r\n```excalidraw\r\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\r\n```\r\nAfter\r\n"
+      ],
+      "expected": {
+        "title": "T",
+        "text": "Text\r\nGateway\r\nAfter\r\n",
+        "links": [
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
     }
   ]
 }

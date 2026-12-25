@@ -3,12 +3,16 @@ import { markdown } from "@codemirror/lang-markdown";
 import { Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
-import { useEffect, useRef } from "react";
+import type { Kind } from "@lonely-wiki/core/kinds";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
 
 import type { DocumentEntry } from "./api.ts";
+import { DiagramView } from "./diagrams/view.tsx";
 import { kindName } from "./kind-names.ts";
 import type { Binding } from "./together.ts";
+import { type DiagramPlace, hostDiagrams, putOnOwnLines } from "./visual/diagrams.ts";
 import { type Figures, type PageHandle, pageEditing, pageGrammar, showVisual } from "./visual/live.ts";
 
 const look = EditorView.theme({
@@ -23,8 +27,12 @@ const look = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--on-accent)" },
 });
 
-export default function TextEditor({ content, label, plain, documents, handle, together, visual = false, figures, onChange, onFiles }: {
+export default function TextEditor({ content, label, plain, documents, handle, together, visual = false, figures, page = "", onChange, onFiles, onDiagram }: {
   content: string; label: string; plain: boolean; documents: readonly DocumentEntry[];
+  /** The path of the page that is written, where a story of its text looks for its files. */
+  page?: string;
+  /** Called to open the editor of the diagram whose block starts at this place of the text. */
+  onDiagram?: ((from: number) => void) | undefined;
   /** The text that several people write. With it the editor shows that text and not `content`, with the cursor of each person, and undoes only one's own words. */
   together?: Binding | undefined;
   /** A page reads as it will be drawn, over the same text. Otherwise the text is shown as it is written. */
@@ -47,6 +55,10 @@ export default function TextEditor({ content, label, plain, documents, handle, t
   known.current = documents;
   const files = useRef(onFiles);
   files.current = onFiles;
+  const diagram = useRef(onDiagram);
+  diagram.current = onDiagram;
+  // The places of the visual mode where a diagram of the page is drawn, by the components that draw it in a page.
+  const [drawn, setDrawn] = useState<readonly DiagramPlace[]>([]);
   useEffect(() => {
     // After `[[`, offer every document; an embed and a diagram keep the whole path.
     const complete = (context: CompletionContext) => {
@@ -99,27 +111,11 @@ export default function TextEditor({ content, label, plain, documents, handle, t
     });
     view.focus();
     editor.current = view;
-    if (handle) {
-      handle.current = {
-        view,
-        insert: (text) => {
-          const all = view.state.doc.toString();
-          // A cursor that never left the start says nothing about where: the end of the page is the safe place.
-          let at = view.state.selection.main.from || all.length;
-          // The properties at the top of a page are not text, and an embed inside them would break them.
-          const properties = /^---\n[\s\S]*?\n---[ \t]*(?:\n|$)/.exec(all);
-          if (properties && at < properties[0].length) at = properties[0].length;
-          // On lines of its own, so that it is a figure and not a word of the paragraph around it.
-          const [before, after] = [all.slice(0, at), all.slice(at)];
-          const lead = before === "" || before.endsWith("\n\n") ? "" : before.endsWith("\n") ? "\n" : "\n\n";
-          const trail = after === "" || after.startsWith("\n") ? "\n" : "\n\n";
-          view.dispatch({ changes: { from: at, insert: lead + text + trail }, selection: { anchor: at + lead.length + text.length + 1 }, scrollIntoView: true });
-          view.focus();
-        },
-      };
-    }
+    const stop = plain ? undefined : hostDiagrams(view, { edit: (from) => diagram.current?.(from), drawn: setDrawn });
+    if (handle) handle.current = { view, insert: (text) => putOnOwnLines(view, text) };
     return () => {
       if (handle) handle.current = null;
+      stop?.();
       view.destroy();
     };
   }, []);
@@ -127,5 +123,15 @@ export default function TextEditor({ content, label, plain, documents, handle, t
   useEffect(() => {
     if (editor.current && !plain) showVisual(editor.current, visual);
   }, [visual, figures, plain]);
-  return <div className="text-editor" ref={place} />;
+  return (
+    <>
+      <div className="text-editor" ref={place} />
+      {drawn.map(({ id, holder, kind, content: source }) => createPortal(<Figure kind={kind} page={page} content={source} />, holder, String(id)))}
+    </>
+  );
+}
+
+/** A diagram of the page in the visual mode, drawn as the page draws it. */
+function Figure({ kind, page, content }: { kind: Kind; page: string; content: string }) {
+  return <div className="figure"><DiagramView kind={kind} path={page} title={kindName(kind)} content={content} links={[]} /></div>;
 }

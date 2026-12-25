@@ -1,6 +1,7 @@
 //! From the tokens of a page to its HTML: `src/renderer.ts` of markdown-it 15.1.0, the rules of
 //! markdown-it-footnote 4.1.0, and the rules that `markdown.ts` adds or replaces: the box of
-//! a task, the `[[link]]`, the block of code named `mermaid`, and the link to another site.
+//! a task, the `[[link]]`, the block of code named `mermaid`, the block that is a diagram of
+//! another kind, and the link to another site.
 
 use lonely_wiki_core::{extension_of, js};
 
@@ -203,6 +204,22 @@ impl Renderer<'_> {
                 out.push_str("<div class=\"mermaid-block\" data-source=\"");
                 push_escaped(out, &token.content);
                 out.push_str("\"></div>\n");
+            }
+            return;
+        }
+        if let Meta::Diagram { kind, block } = &token.meta {
+            // A diagram of another kind, which the screens draw too. Without a script the
+            // page says which kind is drawn there, and never shows its JSON or its XML.
+            match self.still {
+                Some(still) => out.push_str(&format!(
+                    "<div class=\"diagram-block\"><span class=\"figure\"><span class=\"figure-line\"><span class=\"quiet\">{}</span></span></span></div>\n",
+                    escape_html(&(still.kind_name)(*kind))
+                )),
+                None => {
+                    out.push_str(&format!("<div class=\"diagram-block\" data-kind=\"{kind}\" data-block=\"{block}\" data-source=\""));
+                    push_escaped(out, &token.content);
+                    out.push_str("\"></div>\n");
+                }
             }
             return;
         }

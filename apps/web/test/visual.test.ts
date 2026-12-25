@@ -609,6 +609,24 @@ describe("what the visual mode shows", () => {
     expect(shown("▮text\n\n![[nothing.png]]", figures)).toBe("text\n\n{figure}");
   });
 
+  it("draws a diagram written in the page as its figure, and never as its source", () => {
+    const sketch = "```excalidraw\n{\"elements\": []}\n```";
+    expect(shown(`▮text\n\n${sketch}\n\nmore`)).toBe("text\n\n{diagram}\n\nmore");
+    // The caret inside the block, or a selection over it, shows no source either.
+    expect(shown(`text\n\n\`\`\`excalidraw\n{"ele▮ments": []}\n\`\`\`\n\nmore`)).toBe("text\n\n{diagram}\n\nmore");
+    expect(shown(`«text\n\n${sketch}\n\nmore»`)).toBe("text\n\n{diagram}\n\nmore");
+    // Every kind of diagram, with a fence of tildes, a longer fence, and at the end of the page without its last fence.
+    expect(shown("▮```mermaid\ngraph TD\n```\n\n~~~bpmn\n<x/>\n~~~\n\n````lonely-chart\ntext: |\n  ```\n````\n\n```drawio\n<mxfile/>")).toBe("{diagram}\n\n{diagram}\n\n{diagram}\n\n{diagram}");
+    // The properties, a list, a quotation and a block named otherwise keep their code.
+    for (const code of ["- item\n\n  ```bpmn\n  <x/>\n  ```", "> ```bpmn\n> <x/>\n> ```", "```lcl\nlcl: 1.0\n```", "```js\nlet a;\n```", " ```bpmn\n<x/>\n```"]) {
+      expect(shown(`▮text\n\n${code}`)).not.toContain("{diagram}");
+    }
+    const drawn = pieces(stateOf(`▮text\n\n${sketch}\n`), () => null).filter((piece) => piece.kind === "widget");
+    expect(drawn).toEqual([{ kind: "widget", from: 6, to: 6 + sketch.length, block: true, widget: { type: "diagram", kind: "excalidraw", content: "{\"elements\": []}\n" } }]);
+    // No line of a diagram is dressed as code.
+    expect(classes(`▮text\n\n${sketch}`, "line")).toEqual([]);
+  });
+
   it("leaves the properties at the top as they are written, as a quiet block", () => {
     const text = "---\ntitle: **Clearing**\npart-of: \"[[Home]]\"\n---\n# Title";
     expect(shown(`${text}▮`)).toBe(text);

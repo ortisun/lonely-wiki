@@ -1,0 +1,4361 @@
+{
+  "about": "A diagram written in the text of a page, as a block of code named by its kind: packages/core/src/blocks.ts and crates/core/src/blocks.rs. A place in a text is counted in UTF-16 code units, as JavaScript counts it.",
+  "cases": [
+    {
+      "name": "the words `mermaid` after a fence",
+      "call": "blockKind",
+      "args": [
+        "mermaid"
+      ],
+      "expected": "mermaid"
+    },
+    {
+      "name": "the words `excalidraw` after a fence",
+      "call": "blockKind",
+      "args": [
+        "excalidraw"
+      ],
+      "expected": "excalidraw"
+    },
+    {
+      "name": "the words `drawio` after a fence",
+      "call": "blockKind",
+      "args": [
+        "drawio"
+      ],
+      "expected": "drawio"
+    },
+    {
+      "name": "the words `bpmn` after a fence",
+      "call": "blockKind",
+      "args": [
+        "bpmn"
+      ],
+      "expected": "bpmn"
+    },
+    {
+      "name": "the words `lonely-chart` after a fence",
+      "call": "blockKind",
+      "args": [
+        "lonely-chart"
+      ],
+      "expected": "lonely-chart"
+    },
+    {
+      "name": "the words `Mermaid` after a fence",
+      "call": "blockKind",
+      "args": [
+        "Mermaid"
+      ],
+      "expected": "mermaid"
+    },
+    {
+      "name": "the words `EXCALIDRAW` after a fence",
+      "call": "blockKind",
+      "args": [
+        "EXCALIDRAW"
+      ],
+      "expected": "excalidraw"
+    },
+    {
+      "name": "the words `DrawIO` after a fence",
+      "call": "blockKind",
+      "args": [
+        "DrawIO"
+      ],
+      "expected": "drawio"
+    },
+    {
+      "name": "the words `Bpmn` after a fence",
+      "call": "blockKind",
+      "args": [
+        "Bpmn"
+      ],
+      "expected": "bpmn"
+    },
+    {
+      "name": "the words `Lonely-Chart` after a fence",
+      "call": "blockKind",
+      "args": [
+        "Lonely-Chart"
+      ],
+      "expected": "lonely-chart"
+    },
+    {
+      "name": "the words ` excalidraw ` after a fence",
+      "call": "blockKind",
+      "args": [
+        " excalidraw "
+      ],
+      "expected": "excalidraw"
+    },
+    {
+      "name": "the words `\texcalidraw ` after a fence",
+      "call": "blockKind",
+      "args": [
+        "\texcalidraw "
+      ],
+      "expected": "excalidraw"
+    },
+    {
+      "name": "the words `excalidraw the flow` after a fence",
+      "call": "blockKind",
+      "args": [
+        "excalidraw the flow"
+      ],
+      "expected": "excalidraw"
+    },
+    {
+      "name": "the words `bpmn\ttitle` after a fence",
+      "call": "blockKind",
+      "args": [
+        "bpmn\ttitle"
+      ],
+      "expected": "bpmn"
+    },
+    {
+      "name": "the words `mermaid x` after a fence",
+      "call": "blockKind",
+      "args": [
+        "mermaid x"
+      ],
+      "expected": "mermaid"
+    },
+    {
+      "name": "the words `excalidraw﻿` after a fence",
+      "call": "blockKind",
+      "args": [
+        "excalidraw﻿"
+      ],
+      "expected": "excalidraw"
+    },
+    {
+      "name": "the words `lcl` after a fence",
+      "call": "blockKind",
+      "args": [
+        "lcl"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `lonely` after a fence",
+      "call": "blockKind",
+      "args": [
+        "lonely"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `lonelychart` after a fence",
+      "call": "blockKind",
+      "args": [
+        "lonelychart"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `lonely-charts` after a fence",
+      "call": "blockKind",
+      "args": [
+        "lonely-charts"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `excalidraws` after a fence",
+      "call": "blockKind",
+      "args": [
+        "excalidraws"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `mermaidx` after a fence",
+      "call": "blockKind",
+      "args": [
+        "mermaidx"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `draw.io` after a fence",
+      "call": "blockKind",
+      "args": [
+        "draw.io"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `page` after a fence",
+      "call": "blockKind",
+      "args": [
+        "page"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `image` after a fence",
+      "call": "blockKind",
+      "args": [
+        "image"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `file` after a fence",
+      "call": "blockKind",
+      "args": [
+        "file"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `` after a fence",
+      "call": "blockKind",
+      "args": [
+        ""
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `   ` after a fence",
+      "call": "blockKind",
+      "args": [
+        "   "
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `js excalidraw` after a fence",
+      "call": "blockKind",
+      "args": [
+        "js excalidraw"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `excalidraw-x` after a fence",
+      "call": "blockKind",
+      "args": [
+        "excalidraw-x"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `bpmn2` after a fence",
+      "call": "blockKind",
+      "args": [
+        "bpmn2"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `mermaıd` after a fence",
+      "call": "blockKind",
+      "args": [
+        "mermaıd"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `Kpmn` after a fence",
+      "call": "blockKind",
+      "args": [
+        "Kpmn"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `éxcalidraw` after a fence",
+      "call": "blockKind",
+      "args": [
+        "éxcalidraw"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the words `mermaid`` after a fence",
+      "call": "blockKind",
+      "args": [
+        "mermaid`"
+      ],
+      "expected": null
+    },
+    {
+      "name": "a page with no block",
+      "call": "diagramBlocks",
+      "args": [
+        "# Title\n\nText with `code` and [[a link]].\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "an empty page",
+      "call": "diagramBlocks",
+      "args": [
+        ""
+      ],
+      "expected": []
+    },
+    {
+      "name": "one drawing",
+      "call": "diagramBlocks",
+      "args": [
+        "# Flow\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n\nAfter.\n"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n",
+          "start": 8,
+          "end": 142,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "the five kinds, in their order",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n\n```drawio\n<mxfile><diagram name=\"Page 1\"><mxGraphModel><root><UserObject label=\"&lt;b&gt;Core&lt;/b&gt; bank\" link=\"[[Core]]\" id=\"1\"><mxCell/></UserObject></root></mxGraphModel></diagram></mxfile>\n```\n\n```bpmn\n<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\"><bpmn:task id=\"t\" name=\"Authorize the card\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>\n```\n\n```lonely-chart\nlcl: 1.0\ndocument:\n  id: flow\n  title: \"The flow\"\n# about [[Theme]]\nviews:\n  - {id: v, source: pay.bpmn, title: \"The payment\"}\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "flowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n",
+          "start": 0,
+          "end": 67,
+          "line": 0
+        },
+        {
+          "kind": "excalidraw",
+          "content": "{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n",
+          "start": 69,
+          "end": 203,
+          "line": 6
+        },
+        {
+          "kind": "drawio",
+          "content": "<mxfile><diagram name=\"Page 1\"><mxGraphModel><root><UserObject label=\"&lt;b&gt;Core&lt;/b&gt; bank\" link=\"[[Core]]\" id=\"1\"><mxCell/></UserObject></root></mxGraphModel></diagram></mxfile>\n",
+          "start": 205,
+          "end": 405,
+          "line": 10
+        },
+        {
+          "kind": "bpmn",
+          "content": "<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\"><bpmn:task id=\"t\" name=\"Authorize the card\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>\n",
+          "start": 407,
+          "end": 636,
+          "line": 14
+        },
+        {
+          "kind": "lonely-chart",
+          "content": "lcl: 1.0\ndocument:\n  id: flow\n  title: \"The flow\"\n# about [[Theme]]\nviews:\n  - {id: v, source: pay.bpmn, title: \"The payment\"}\n",
+          "start": 638,
+          "end": 784,
+          "line": 18
+        }
+      ]
+    },
+    {
+      "name": "after the properties at the top",
+      "call": "diagramBlocks",
+      "args": [
+        "---\ntitle: Flow\ntags: [a]\n---\n# Flow\n\n```bpmn\n<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\"><bpmn:task id=\"t\" name=\"Authorize the card\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\"><bpmn:task id=\"t\" name=\"Authorize the card\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>\n",
+          "start": 38,
+          "end": 267,
+          "line": 6
+        }
+      ]
+    },
+    {
+      "name": "after properties that open with a mark of byte order",
+      "call": "diagramBlocks",
+      "args": [
+        "﻿---\ntitle: Flow\n---\n```bpmn\n<x/>\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 21,
+          "end": 37,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a fence inside the properties is not a block",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: |\n  ```bpmn\nb: 1\n---\ntext\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "only the first properties are skipped",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n---\n```bpmn\n<x/>\n```\n---\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 17,
+          "end": 33,
+          "line": 4
+        }
+      ]
+    },
+    {
+      "name": "properties that nothing closes are text",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n\n```bpmn\n<x/>\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 10,
+          "end": 26,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "one space before the fence",
+      "call": "diagramBlocks",
+      "args": [
+        " ```bpmn\n<x/>\n```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "three spaces before the fence",
+      "call": "diagramBlocks",
+      "args": [
+        "   ```bpmn\n<x/>\n   ```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "four spaces: code by its indentation",
+      "call": "diagramBlocks",
+      "args": [
+        "    ```bpmn\n    <x/>\n    ```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a tab before the fence",
+      "call": "diagramBlocks",
+      "args": [
+        "\t```bpmn\n<x/>\n```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "inside an item of a list",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\n\n  ```bpmn\n  <x/>\n  ```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "at the first column after an item of a list",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\n```bpmn\n<x/>\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 7,
+          "end": 23,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "inside a quotation",
+      "call": "diagramBlocks",
+      "args": [
+        "> ```bpmn\n> <x/>\n> ```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "at the first column after a quotation",
+      "call": "diagramBlocks",
+      "args": [
+        "> quoted\n```bpmn\n<x/>\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 9,
+          "end": 25,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "right after a paragraph",
+      "call": "diagramBlocks",
+      "args": [
+        "Words\n```mermaid\ngraph TD\n```\nmore words\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n",
+          "start": 6,
+          "end": 29,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "inside a longer block of code",
+      "call": "diagramBlocks",
+      "args": [
+        "````md\n```bpmn\n<x/>\n```\n````\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "inside a block of code with the other mark",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~\n```bpmn\n<x/>\n```\n~~~\n```mermaid\ngraph TD\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n",
+          "start": 25,
+          "end": 48,
+          "line": 5
+        }
+      ]
+    },
+    {
+      "name": "after a block of code that names no kind",
+      "call": "diagramBlocks",
+      "args": [
+        "```js\nlet a = 1;\n```\n```mermaid\ngraph TD\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n",
+          "start": 21,
+          "end": 44,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "after a block of code that nothing closes",
+      "call": "diagramBlocks",
+      "args": [
+        "```js\nlet a = 1;\n\n```mermaid\ngraph TD\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "after an indented block of code that nothing closes",
+      "call": "diagramBlocks",
+      "args": [
+        "  ```js\nlet a = 1;\n```mermaid\ngraph TD\n```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a fence of tildes",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~bpmn\n<x/>\n~~~\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 0,
+          "end": 16,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a fence of tildes closed by a longer one",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~bpmn\n<x/>\n~~~~~   \n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 0,
+          "end": 21,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a fence of tildes whose words hold a backtick and a tilde",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~bpmn `a` ~b~\n<x/>\n~~~\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 0,
+          "end": 24,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "backticks in the words after a fence of backticks",
+      "call": "diagramBlocks",
+      "args": [
+        "```bpmn `x`\n<x/>\n```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a fence of four with a fence of three inside",
+      "call": "diagramBlocks",
+      "args": [
+        "````lonely-chart\ntext: |\n  ```\n```\n```js\n````\nAfter\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "text: |\n  ```\n```\n```js\n",
+          "start": 0,
+          "end": 45,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a fence that a shorter one does not close",
+      "call": "diagramBlocks",
+      "args": [
+        "`````mermaid\ngraph TD\n````\n`````\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n````\n",
+          "start": 0,
+          "end": 32,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a closing fence after spaces, and before spaces and a tab",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\ngraph TD\n  ``` \t\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n",
+          "start": 0,
+          "end": 27,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a closing fence after four spaces closes nothing",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\ngraph TD\n    ```\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n    ```\n",
+          "start": 0,
+          "end": 31,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a closing fence after a tab closes nothing",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\ngraph TD\n\t```\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n\t```\n",
+          "start": 0,
+          "end": 28,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a closing fence with words after it closes nothing",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\ngraph TD\n``` x\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n``` x\n",
+          "start": 0,
+          "end": 29,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a closing fence of the other mark closes nothing",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\ngraph TD\n~~~\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n~~~\n",
+          "start": 0,
+          "end": 27,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "nothing closes the block",
+      "call": "diagramBlocks",
+      "args": [
+        "a\n```mermaid\ngraph TD\n``\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n``\n",
+          "start": 2,
+          "end": 25,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "the fence is the last line",
+      "call": "diagramBlocks",
+      "args": [
+        "a\n```mermaid"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "",
+          "start": 2,
+          "end": 12,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "the fence is the last line, with its line break",
+      "call": "diagramBlocks",
+      "args": [
+        "a\n```mermaid\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "",
+          "start": 2,
+          "end": 13,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "an empty block",
+      "call": "diagramBlocks",
+      "args": [
+        "```excalidraw\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 0,
+          "end": 17,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "an empty block at the end, without a line break",
+      "call": "diagramBlocks",
+      "args": [
+        "```excalidraw\n```"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 0,
+          "end": 17,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "two blocks with nothing between them",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\ngraph TD\n```\n```bpmn\n<x/>\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n",
+          "start": 0,
+          "end": 23,
+          "line": 0
+        },
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 24,
+          "end": 40,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "lines that end with a return and a line feed",
+      "call": "diagramBlocks",
+      "args": [
+        "a\r\n```bpmn\r\n<x/>\r\n```\r\nb\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\r\n",
+          "start": 3,
+          "end": 21,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "lines that end with a return alone",
+      "call": "diagramBlocks",
+      "args": [
+        "a\r```bpmn\r<x/>\r```\rb\r"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\r",
+          "start": 2,
+          "end": 18,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "properties with returns, then a block",
+      "call": "diagramBlocks",
+      "args": [
+        "---\r\ntitle: a\r\n---\r\n\r\n```bpmn\r\n<x/>\r\n```\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "<x/>\r\n",
+          "start": 22,
+          "end": 40,
+          "line": 4
+        }
+      ]
+    },
+    {
+      "name": "characters of two units before and inside the block",
+      "call": "diagramBlocks",
+      "args": [
+        "é😀 text 𝒜\n```mermaid\ngraph TD\n  a[\"😀 ok\"]\n```\n𝒜\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n  a[\"😀 ok\"]\n",
+          "start": 12,
+          "end": 48,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "the name in capitals, and words after it",
+      "call": "diagramBlocks",
+      "args": [
+        "```Mermaid the flow\ngraph TD\n```\n``` BPMN\n<x/>\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n",
+          "start": 0,
+          "end": 32,
+          "line": 0
+        },
+        {
+          "kind": "bpmn",
+          "content": "<x/>\n",
+          "start": 33,
+          "end": 50,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "names that are not kinds",
+      "call": "diagramBlocks",
+      "args": [
+        "```lcl\nlcl: 1.0\n```\n```excalidraws\n{}\n```\n```page\n# x\n```\n```image\nx\n```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a separator of lines of Unicode in the words after the fence",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid x\ngraph TD\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n",
+          "start": 0,
+          "end": 25,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a separator of lines of Unicode is not the end of a line",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\ngraph TD ```\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD ```\n",
+          "start": 0,
+          "end": 27,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a fence of two is a span of code",
+      "call": "diagramBlocks",
+      "args": [
+        "``mermaid\ngraph TD\n``\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a block inside a formula of a block is still found here",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\n```mermaid\ngraph TD\n```\n$$\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\n",
+          "start": 3,
+          "end": 26,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a NUL character in the page",
+      "call": "diagramBlocks",
+      "args": [
+        "a\u0000\n```mermaid\ngraph TD\u0000\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "graph TD\u0000\n",
+          "start": 3,
+          "end": 27,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a diagram of one line, without its line break",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "graph TD"
+      ],
+      "expected": "```mermaid\ngraph TD\n```"
+    },
+    {
+      "name": "a diagram that ends with a line break",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "graph TD\n  a --> b\n"
+      ],
+      "expected": "```mermaid\ngraph TD\n  a --> b\n```"
+    },
+    {
+      "name": "an empty diagram",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        ""
+      ],
+      "expected": "```bpmn\n```"
+    },
+    {
+      "name": "a drawing",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n"
+      ],
+      "expected": "```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```"
+    },
+    {
+      "name": "a fence of three inside",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        "text: |\n  ```\n  code\n  ```\n"
+      ],
+      "expected": "````lonely-chart\ntext: |\n  ```\n  code\n  ```\n````"
+    },
+    {
+      "name": "a fence of five at the first column",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "`````\n"
+      ],
+      "expected": "``````mermaid\n`````\n``````"
+    },
+    {
+      "name": "a fence of four after a tab and spaces",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "\t  ````\nx"
+      ],
+      "expected": "`````mermaid\n\t  ````\nx\n`````"
+    },
+    {
+      "name": "backticks inside a line",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "a[\"x ```` y\"]\n"
+      ],
+      "expected": "```mermaid\na[\"x ```` y\"]\n```"
+    },
+    {
+      "name": "backticks, a space, and more backticks",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "``` ``````\n"
+      ],
+      "expected": "````mermaid\n``` ``````\n````"
+    },
+    {
+      "name": "tildes are not counted",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "~~~~~~\n"
+      ],
+      "expected": "```bpmn\n~~~~~~\n```"
+    },
+    {
+      "name": "lines that end with a return and a line feed",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "a\r\n````\r\nb\r\n"
+      ],
+      "expected": "`````bpmn\na\r\n````\r\nb\r\n`````"
+    },
+    {
+      "name": "lines that end with a return alone",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "a\r````\rb\r"
+      ],
+      "expected": "`````bpmn\na\r````\rb\r\n`````"
+    },
+    {
+      "name": "a return at the end is a line break",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "a\r"
+      ],
+      "expected": "```bpmn\na\r\n```"
+    },
+    {
+      "name": "a separator of lines of Unicode starts no line",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "a ````\n"
+      ],
+      "expected": "```bpmn\na ````\n```"
+    },
+    {
+      "name": "characters of two units",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "a[\"😀\"]\n"
+      ],
+      "expected": "```mermaid\na[\"😀\"]\n```"
+    },
+    {
+      "name": "a page made of lines taken at random, 1",
+      "call": "diagramBlocks",
+      "args": [
+        "a: 1\n`````\n~~~\n\t```\n~~~ ~\n ```bpmn\ntext\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 2",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\n```BPMN \n  ```\n```lonely-chart\n  ```\n\t```\n> quote\n```BPMN \n- item\n~~~~bpmn\n  ```\n~~~~bpmn\n~~~ ~\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 3",
+      "call": "diagramBlocks",
+      "args": [
+        "\r\n`````\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 4",
+      "call": "diagramBlocks",
+      "args": [
+        "  graph TD\n~~~ ~\n  graph TD\n\t```\n ```bpmn\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 5",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\n```lcl\r~~~ ~\r- item\r  ```\r```js\n\t```\r\n`````\r\n  ```\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 6",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```drawio`\r\n`````\r\n> quote\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 7",
+      "call": "diagramBlocks",
+      "args": [
+        "```BPMN \n```mermaid\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```mermaid\n",
+          "start": 0,
+          "end": 20,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 8",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\r\na: 1\r\né😀 𝒜\r\n````\r\n   ~~~\r\n\r\n\r\n\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "a: 1\r\né😀 𝒜\r\n",
+          "start": 0,
+          "end": 30,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 9",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\r{\"a\": 1}\r\n  graph TD\r```BPMN \r\n```js\r  ```\n```lonely-chart\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 10",
+      "call": "diagramBlocks",
+      "args": [
+        "  ```\r\n~~~\n~~~\n`````\n`````\n`````\r````\n> quote\r- item\n```lcl\r$$\r`````\r\n~~~~bpmn\r\n```\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```\n",
+          "start": 70,
+          "end": 84,
+          "line": 12
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 11",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n``` \n\t```\n\n  graph TD\r\n---\r```drawio`\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 12",
+      "call": "diagramBlocks",
+      "args": [
+        "```BPMN \r  graph TD\r> quote\na: 1\n    ```\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "  graph TD\r> quote\na: 1\n    ```\r\n",
+          "start": 0,
+          "end": 42,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 13",
+      "call": "diagramBlocks",
+      "args": [
+        "`````\n```mermaid\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 14",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\n   ~~~\n```lonely-chart\n`````\n> quote\n``` \n  graph TD"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 15",
+      "call": "diagramBlocks",
+      "args": [
+        " ```bpmn\r```lonely-chart\r~~~\r```lonely-chart\r```js\r```lcl\r> quote\r```excalidraw x\rtext\r```excalidraw x\r  graph TD\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 16",
+      "call": "diagramBlocks",
+      "args": [
+        "---\r\n\r~~~\r  graph TD\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 17",
+      "call": "diagramBlocks",
+      "args": [
+        "\t```\na: 1\n\t```\n\t```\n```drawio`\né😀 𝒜\n`````\ntext\n{\"a\": 1}\n```drawio`\na: 1\n~~~~bpmn\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 18",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\r\n````\r\n```BPMN \r\na: 1\r\n~~~\r\n```drawio`\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 19",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~~bpmn\r\n> quote\na: 1\r\n```excalidraw x\r$$\r\n`````\r$$\r\n---\n- item\r~~~\r    ```\r   ~~~"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "> quote\na: 1\r\n```excalidraw x\r$$\r\n`````\r$$\r\n---\n- item\r~~~\r    ```\r   ~~~",
+          "start": 0,
+          "end": 83,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 20",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n- item\n````\n````\ntext\n\n```lonely-chart\n\n~~~ ~\n~~~\n  graph TD\n``` \n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "\n~~~ ~\n~~~\n  graph TD\n",
+          "start": 36,
+          "end": 78,
+          "line": 8
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 21",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```lonely-chart\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 13,
+          "end": 29,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 22",
+      "call": "diagramBlocks",
+      "args": [
+        "   ~~~\r```drawio`\r~~~~bpmn\r  graph TD\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 23",
+      "call": "diagramBlocks",
+      "args": [
+        "```lonely-chart\n~~~\n~~~~bpmn\n> quote\n```\n```\n```excalidraw x\n- item\n```\n    ```\n\n```BPMN \n```mermaid\n~~~"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "~~~\n~~~~bpmn\n> quote\n",
+          "start": 0,
+          "end": 40,
+          "line": 0
+        },
+        {
+          "kind": "bpmn",
+          "content": "```mermaid\n~~~",
+          "start": 81,
+          "end": 104,
+          "line": 11
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 24",
+      "call": "diagramBlocks",
+      "args": [
+        "``` \n\t```\n~~~~bpmn\n```js\n```lcl\n```drawio`\n```lcl\n````\n```\ntext\n    ```\n- item\né😀 𝒜\n---\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 25",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n   ~~~\n> quote\n~~~\n   ~~~\n``` \n> quote\n> quote\n`````\n~~~~bpmn\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 26",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n`````\r\n  ```\r\n```excalidraw x\r\n```BPMN \r\n---\r\n```drawio`\r\n```lonely-chart\r\n```lonely-chart"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 27",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\r\n```\r\n{\"a\": 1}\n{\"a\": 1}\n    ```\r\t```\r\n  graph TD\r- item\n```js\r\n~~~\r\t```\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 28",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n``` \n  graph TD\n```drawio`\ntext\n{\"a\": 1}\n```mermaid\n- item\ntext\n- item\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 29",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\r\n~~~\r\n---\r\n\r\n```lonely-chart\r\n~~~ ~\r\n ```bpmn\r\n  graph TD\r\n```excalidraw x\r\n   ~~~\r\n`````\r\n````\r\n```mermaid\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "~~~ ~\r\n ```bpmn\r\n  graph TD\r\n```excalidraw x\r\n   ~~~\r\n",
+          "start": 19,
+          "end": 95,
+          "line": 4
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 30",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 31",
+      "call": "diagramBlocks",
+      "args": [
+        "  graph TD\r\n```js\n\t```\r\n ```bpmn\r```BPMN \n```\r\n```drawio`\r  ```\r\né😀 𝒜\r\n  graph TD\r---\r\n```drawio`\n  ```\n$$"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 32",
+      "call": "diagramBlocks",
+      "args": [
+        "a: 1\n~~~ ~\n$$\n```mermaid\n```lcl\n   ~~~\na: 1\n- item\na: 1\n```lcl\na: 1\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 33",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```drawio`\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 34",
+      "call": "diagramBlocks",
+      "args": [
+        "`````\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 35",
+      "call": "diagramBlocks",
+      "args": [
+        "a: 1\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 36",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n{\"a\": 1}\n ```bpmn\n```excalidraw x\n    ```\né😀 𝒜\n```mermaid\n> quote\n- item\n````\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 37",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n---\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 38",
+      "call": "diagramBlocks",
+      "args": [
+        "```excalidraw x\n```BPMN \n$$\n~~~\n> quote\n   ~~~\n``` \n~~~ ~\n```lcl\n````\n```lonely-chart\n   ~~~\n> quote"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "```BPMN \n$$\n~~~\n> quote\n   ~~~\n",
+          "start": 0,
+          "end": 51,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 39",
+      "call": "diagramBlocks",
+      "args": [
+        "```lcl\n ```bpmn\n````\n    ```\n> quote\n---\n~~~\n```lcl\n ```bpmn\n  ```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 40",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\n~~~ ~\n```lcl\n  graph TD\n```BPMN \n ```bpmn\n```mermaid\n~~~~bpmn\n---\n    ```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 41",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n> quote\r\n  graph TD\r\ntext\r\n```lcl\r\n```\r\na: 1\r\n- item\r\n``` \r\n```BPMN \r\n```lcl\r\n> quote\r\n{\"a\": 1}\r\n    ```\r\ntext"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 42",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 43",
+      "call": "diagramBlocks",
+      "args": [
+        "\n~~~~bpmn\r\n```BPMN \r\t```\n$$\r\n    ```\n  graph TD\n`````\r\n   ~~~\r\n    ```\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```BPMN \r\t```\n$$\r\n    ```\n  graph TD\n`````\r\n   ~~~\r\n    ```\n",
+          "start": 1,
+          "end": 71,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 44",
+      "call": "diagramBlocks",
+      "args": [
+        "    ```\ré😀 𝒜\r\r{\"a\": 1}\r```lonely-chart\r~~~\r    ```"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "~~~\r    ```",
+          "start": 25,
+          "end": 52,
+          "line": 4
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 45",
+      "call": "diagramBlocks",
+      "args": [
+        "    ```\r\n```drawio`\r\n````\r\n```drawio`\r\n> quote\r\n`````\r\n```excalidraw x\r\n````\r\né😀 𝒜\r\n```drawio`\r\n ```bpmn\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 55,
+          "end": 76,
+          "line": 6
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 46",
+      "call": "diagramBlocks",
+      "args": [
+        "```\r\n~~~\r\n```\r\n ```bpmn\r\n$$\r\n~~~~bpmn\r\n```js\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 47",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\r~~~ ~\r   ~~~\r`````\r\r```\r\t```\r  ```\r  graph TD\r```mermaid\r```lcl\r~~~\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 48",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\ntext\r```lonely-chart\rtext\r{\"a\": 1}\r   ~~~\r$$\r```drawio`\r ```bpmn\r~~~ ~"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "text\r{\"a\": 1}\r   ~~~\r$$\r```drawio`\r ```bpmn\r~~~ ~",
+          "start": 18,
+          "end": 83,
+          "line": 4
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 49",
+      "call": "diagramBlocks",
+      "args": [
+        "```lcl\r ```bpmn\r`````\ra: 1\r```drawio`\r````\r~~~\r`````\r```lcl\r---\r~~~\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 50",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~\r$$\n ```bpmn\r\n```js\ra: 1\n```drawio`\r\n ```bpmn\r  ```\r\né😀 𝒜\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 51",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n{\"a\": 1}\n``` \n~~~~bpmn"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 52",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\ré😀 𝒜\r\n ```bpmn\r\n~~~~bpmn\na: 1\r  ```\n   ~~~\n\n~~~ ~\n  ```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 53",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n  graph TD\n```BPMN \n- item\n```drawio`\n> quote\n~~~\n~~~\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "- item\n```drawio`\n> quote\n~~~\n~~~\n",
+          "start": 24,
+          "end": 67,
+          "line": 4
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 54",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\na: 1\r---\r{\"a\": 1}\r  ```\r~~~\r   ~~~\r~~~~bpmn\r`````\r```excalidraw x\r```\r```excalidraw x"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 63,
+          "end": 82,
+          "line": 11
+        },
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 83,
+          "end": 98,
+          "line": 13
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 55",
+      "call": "diagramBlocks",
+      "args": [
+        "``` \r~~~\rtext\r~~~ ~\r   ~~~\r~~~ ~\r```lcl\r```BPMN \r``` \r```lcl\r\r ```bpmn\ra: 1\r    ```\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 56",
+      "call": "diagramBlocks",
+      "args": [
+        "  ```\r  graph TD\r  ```\n```\r\n```drawio`\r```BPMN \r\n```BPMN \r\n> quote\r\n> quote"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 57",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\r\n{\"a\": 1}\r\n```\r\n```BPMN \r\n```lonely-chart\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 58",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\n\t```\n- item\n```mermaid\na: 1\né😀 𝒜\n```\n\t```\n``` \n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "\t```\n- item\n```mermaid\na: 1\né😀 𝒜\n",
+          "start": 0,
+          "end": 49,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 59",
+      "call": "diagramBlocks",
+      "args": [
+        "---\r```BPMN \r{\"a\": 1}\r"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "{\"a\": 1}\r",
+          "start": 4,
+          "end": 22,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 60",
+      "call": "diagramBlocks",
+      "args": [
+        "````\n\t```\n```\n```lonely-chart\n\n```lcl\n   ~~~\n  ```\n```mermaid\n`````\na: 1\n\t```\n---"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 61",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\r~~~\r~~~ ~\r~~~\r  graph TD\r\r```BPMN \r`````\r```lcl"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "",
+          "start": 35,
+          "end": 49,
+          "line": 6
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 62",
+      "call": "diagramBlocks",
+      "args": [
+        "```\n```lonely-chart\n```lcl\n```js\n\n    ```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 63",
+      "call": "diagramBlocks",
+      "args": [
+        "text\n````\né😀 𝒜\n> quote\n  ```\n```lcl\n~~~~bpmn\n---\n`````\n~~~\n```mermaid\n  ```\n```js\n```js\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 64",
+      "call": "diagramBlocks",
+      "args": [
+        "```lcl\r\r{\"a\": 1}\r   ~~~\r```lcl\r```BPMN \r  graph TD\r```lonely-chart\r   ~~~\r```mermaid\r~~~ ~\r```excalidraw x\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 65",
+      "call": "diagramBlocks",
+      "args": [
+        "```\r{\"a\": 1}\r````\r ```bpmn\r> quote\r```mermaid"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 66",
+      "call": "diagramBlocks",
+      "args": [
+        "é😀 𝒜\r\n```drawio`\r~~~~bpmn\r ```bpmn\n    ```\r\n\r\n```drawio`\n   ~~~\r$$\r\n{\"a\": 1}\r  graph TD"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": " ```bpmn\n    ```\r\n\r\n```drawio`\n   ~~~\r$$\r\n{\"a\": 1}\r  graph TD",
+          "start": 19,
+          "end": 89,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 67",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\n- item\r\na: 1\r\n```js\r\n```BPMN \n\t```\r\n---\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 68",
+      "call": "diagramBlocks",
+      "args": [
+        "    ```\rtext\r\n$$\r\n```js\r   ~~~\r```excalidraw x\n~~~ ~\n\t```\n```excalidraw x\n$$\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 69",
+      "call": "diagramBlocks",
+      "args": [
+        " ```bpmn\r\n\r\t```\n```js\r```js\r\n$$\r\n- item\r```lonely-chart\n```lcl\n$$\r> quote\r``` \r\n```excalidraw x\n\t```\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "\t```\r\n",
+          "start": 80,
+          "end": 102,
+          "line": 12
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 70",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\r```lonely-chart\r  ```\r```lonely-chart\r"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 9,
+          "end": 30,
+          "line": 1
+        },
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 31,
+          "end": 47,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 71",
+      "call": "diagramBlocks",
+      "args": [
+        "\r\n~~~\r\n```drawio`\r\n~~~~bpmn\r\n  ```\r\n$$\r\n$$\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 72",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\n````\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 73",
+      "call": "diagramBlocks",
+      "args": [
+        "   ~~~\ntext\n$$\n```drawio`\n---\n---\n  ```\n```excalidraw x\n    ```\n ```bpmn\n~~~~bpmn\n```lonely-chart\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 74",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```drawio`\r\n> quote\r\n```excalidraw x\n  ```"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 34,
+          "end": 55,
+          "line": 5
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 75",
+      "call": "diagramBlocks",
+      "args": [
+        "````\r\n```\r\n  graph TD\r\n{\"a\": 1}\r\n~~~~bpmn\r\n---\r\n  graph TD\r\n```excalidraw x\r\n$$\r\n ```bpmn\r\n  graph TD\r\n`````"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 76",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\r\t```\r---\ré😀 𝒜\r   ~~~\r```lonely-chart\r"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "\t```\r---\ré😀 𝒜\r   ~~~\r```lonely-chart\r",
+          "start": 0,
+          "end": 50,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 77",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\r```mermaid\ra: 1\r"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "a: 1\r",
+          "start": 3,
+          "end": 19,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 78",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 79",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n---\r\n{\"a\": 1}\r\n> quote\r```\r```lcl\r```js\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 80",
+      "call": "diagramBlocks",
+      "args": [
+        "    ```\r\n$$\r> quote"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 81",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n   ~~~\r\t```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 82",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\r"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "",
+          "start": 0,
+          "end": 11,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 83",
+      "call": "diagramBlocks",
+      "args": [
+        "a: 1\r\n```lonely-chart\r\n`````"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 6,
+          "end": 28,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 84",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\n   ~~~\n  ```\n```drawio`\n    ```\n~~~~bpmn\n  ```\n\t```\n\t```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 85",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 86",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n\t```\r\ntext\r\n~~~ ~"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 87",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\ntext\r`````\r```lcl\r```\r~~~~bpmn\r```lonely-chart\r```mermaid\r```mermaid\r```\r```BPMN \r ```bpmn\r```BPMN \r```excalidraw x\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 88",
+      "call": "diagramBlocks",
+      "args": [
+        "````\né😀 𝒜\n---\n\t```\n---"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 89",
+      "call": "diagramBlocks",
+      "args": [
+        " ```bpmn\r\n    ```\r\n\r\n  ```\r\n- item\r\n``` \r\n~~~\r\n\r\n```BPMN \r\n~~~ ~\r\n  graph TD\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 90",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n$$\r\n~~~~bpmn\r\n~~~\r\n````\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "~~~\r\n````\r\n",
+          "start": 17,
+          "end": 38,
+          "line": 4
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 91",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 92",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\n  graph TD\n ```bpmn\n\n ```bpmn\n````\na: 1\n   ~~~\né😀 𝒜\n```mermaid\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "",
+          "start": 60,
+          "end": 71,
+          "line": 9
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 93",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\n``` \n\n```drawio`\n\t```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 94",
+      "call": "diagramBlocks",
+      "args": [
+        "    ```\n```BPMN "
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "",
+          "start": 8,
+          "end": 16,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 95",
+      "call": "diagramBlocks",
+      "args": [
+        "```js\n\t```\n```drawio`\ntext\na: 1\n``` \n```lonely-chart\n```mermaid\n{\"a\": 1}\n{\"a\": 1}\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "```mermaid\n{\"a\": 1}\n{\"a\": 1}\n",
+          "start": 37,
+          "end": 82,
+          "line": 6
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 96",
+      "call": "diagramBlocks",
+      "args": [
+        "```lonely-chart\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 0,
+          "end": 17,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 97",
+      "call": "diagramBlocks",
+      "args": [
+        "```\r\n~~~\r\n~~~~bpmn\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 98",
+      "call": "diagramBlocks",
+      "args": [
+        "  ```\n    ```\n ```bpmn\n$$\n{\"a\": 1}\ntext\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 99",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```lcl\n```drawio`\n~~~\n````\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 100",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\r{\"a\": 1}\r```js\r\t```\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 101",
+      "call": "diagramBlocks",
+      "args": [
+        "```lcl\r```\ré😀 𝒜\r~~~~bpmn\r```\r```excalidraw x\r```BPMN \r"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```\r```excalidraw x\r```BPMN \r",
+          "start": 18,
+          "end": 56,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 102",
+      "call": "diagramBlocks",
+      "args": [
+        "é😀 𝒜\n`````\n```js\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 103",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\na: 1\n```js\n```lcl\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "a: 1\n```js\n```lcl\n",
+          "start": 0,
+          "end": 29,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 104",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n   ~~~\n```drawio`\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 105",
+      "call": "diagramBlocks",
+      "args": [
+        "---\r\n````\r\n ```bpmn\r\n  ```\r\n```BPMN \r\n\r\n$$\r\n```excalidraw x\r\ntext\r\n```mermaid\r\n ```bpmn"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 106",
+      "call": "diagramBlocks",
+      "args": [
+        "``` \r\n```excalidraw x\r\n`````\r\n```mermaid\r\n```lonely-chart\r\n```\r\na: 1\r\n```\r\n```js\r\n~~~~bpmn\r\n> quote"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "```lonely-chart\r\n",
+          "start": 30,
+          "end": 62,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 107",
+      "call": "diagramBlocks",
+      "args": [
+        "> quote\r\n$$\r\n  ```\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 108",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\r\n```drawio`\r\n~~~~bpmn"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 109",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n$$\r\n$$\r\n\r\n`````\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 110",
+      "call": "diagramBlocks",
+      "args": [
+        "\na: 1\n ```bpmn\n ```bpmn\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 111",
+      "call": "diagramBlocks",
+      "args": [
+        "text\r\n$$\r\né😀 𝒜\r\t```\n  ```\r\n~~~\n{\"a\": 1}\r{\"a\": 1}\r\n  graph TD\r``` \n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 112",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\r\n- item\r\n```BPMN \r\n---\r\n```js\r\n``` \r\n$$\r\n  graph TD\r\n````\r\n{\"a\": 1}\r\n$$\r\n> quote\r\n ```bpmn\r\n```BPMN "
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "---\r\n```js\r\n",
+          "start": 18,
+          "end": 44,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 113",
+      "call": "diagramBlocks",
+      "args": [
+        " ```bpmn\n- item\n```js\n~~~\n{\"a\": 1}\n```lonely-chart\n{\"a\": 1}\n```excalidraw x\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 114",
+      "call": "diagramBlocks",
+      "args": [
+        "a: 1\r`````\r```BPMN \rtext\r---\r$$\r``` \r``` \r~~~ ~\r{\"a\": 1}\r    ```\r- item\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 115",
+      "call": "diagramBlocks",
+      "args": [
+        "> quote\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 116",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~~bpmn\n```\n   ~~~\n  ```"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```\n   ~~~\n  ```",
+          "start": 0,
+          "end": 25,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 117",
+      "call": "diagramBlocks",
+      "args": [
+        "````\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 118",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 119",
+      "call": "diagramBlocks",
+      "args": [
+        "```lonely-chart\r\n```lonely-chart\r\n``` "
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "```lonely-chart\r\n",
+          "start": 0,
+          "end": 38,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 120",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\r~~~\r```drawio`\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 121",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~\n```mermaid\n\n{\"a\": 1}\n  ```\n```drawio`\n\n> quote\n$$\n~~~~bpmn\n~~~ ~\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 122",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\r\n  ```\r\n  ```\r\n~~~\r\n\r\n> quote\r\n~~~\r\n  graph TD\r\n```mermaid\r\n   ~~~\r\n~~~\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 123",
+      "call": "diagramBlocks",
+      "args": [
+        "  graph TD\r~~~~bpmn\r~~~ ~\r```\r```\r\r\r  graph TD\r ```bpmn\r```js\r"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "~~~ ~\r```\r```\r\r\r  graph TD\r ```bpmn\r```js\r",
+          "start": 11,
+          "end": 62,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 124",
+      "call": "diagramBlocks",
+      "args": [
+        "```excalidraw x\r\n```BPMN \r\n- item\r\n$$\r\n~~~ ~\r\n~~~ ~\r\n   ~~~\r\n\t```\r\né😀 𝒜\r\n---\r\n$$\r\n````\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "```BPMN \r\n- item\r\n$$\r\n~~~ ~\r\n~~~ ~\r\n   ~~~\r\n\t```\r\né😀 𝒜\r\n---\r\n$$\r\n",
+          "start": 0,
+          "end": 88,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 125",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n$$\n\t```\n`````\n  graph TD\n``` \n```mermaid\n~~~\n```BPMN \n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 126",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\né😀 𝒜\n   ~~~\n- item\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "é😀 𝒜\n   ~~~\n- item\n",
+          "start": 0,
+          "end": 32,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 127",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\ntext\n  graph TD\n``` \n```mermaid\n$$\n   ~~~\n~~~ ~\n```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 128",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\r\n\r\n```lonely-chart\r\n```drawio`\r\n```drawio`\r\ntext\r\n~~~~bpmn\r\n~~~~bpmn"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "```drawio`\r\n```drawio`\r\ntext\r\n~~~~bpmn\r\n~~~~bpmn",
+          "start": 10,
+          "end": 75,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 129",
+      "call": "diagramBlocks",
+      "args": [
+        "```lonely-chart\r---\r\t```\r    ```\ré😀 𝒜\r    ```\r`````\r$$\r> quote\r~~~~bpmn\r```mermaid\r```mermaid\r$$\r\r"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "---\r\t```\r    ```\ré😀 𝒜\r    ```\r",
+          "start": 0,
+          "end": 53,
+          "line": 0
+        },
+        {
+          "kind": "bpmn",
+          "content": "```mermaid\r```mermaid\r$$\r\r",
+          "start": 65,
+          "end": 100,
+          "line": 9
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 130",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\r\n- item\r\n```BPMN \r\n```\r\n    ```\r\n- item\r\n   ~~~\r\n\t```\r\n~~~ ~\r\né😀 𝒜\r\n```drawio`\r\n```"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "",
+          "start": 12,
+          "end": 25,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 131",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\n- item\n\t```\n```excalidraw x\n---\n~~~~bpmn\n  graph TD\n"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "---\n~~~~bpmn\n  graph TD\n",
+          "start": 23,
+          "end": 63,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 132",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n---\r\n\t```\r\n\t```\r\n~~~~bpmn\r\n- item\r\n$$\r\n\r\n\r\n   ~~~\r\né😀 𝒜\r\n`````\r\n```\r\n$$\r\ntext"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "- item\r\n$$\r\n\r\n\r\n   ~~~\r\né😀 𝒜\r\n`````\r\n```\r\n$$\r\ntext",
+          "start": 30,
+          "end": 92,
+          "line": 6
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 133",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\n$$\n  graph TD\n~~~~bpmn\n  ```\n~~~\n$$\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "  ```\n~~~\n$$\n",
+          "start": 21,
+          "end": 43,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 134",
+      "call": "diagramBlocks",
+      "args": [
+        "\r\t```\n```js\r\n   ~~~\na: 1\r  ```\r$$\n  graph TD\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 135",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\r\n  graph TD\r\n~~~\r\n```drawio`\r\ntext\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 136",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~\r```BPMN \ré😀 𝒜\ra: 1\r ```bpmn\r```lonely-chart\r\t```\r  ```\r``` \r`````\r`````\r  ```\r~~~ ~\r```mermaid\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 137",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\n```\n```\n```lonely-chart"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 17,
+          "end": 32,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 138",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n~~~~bpmn\n```\n ```bpmn\ntext\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```\n ```bpmn\ntext\n",
+          "start": 13,
+          "end": 40,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 139",
+      "call": "diagramBlocks",
+      "args": [
+        " ```bpmn\r\n   ~~~\r\n$$\r\n\t```\r\ntext\r\n  graph TD\r\ntext\r\n```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 140",
+      "call": "diagramBlocks",
+      "args": [
+        "\t```\r\n~~~~bpmn\n```\n```\r```BPMN \r\n````\ra: 1\r\n~~~~bpmn\r```js\r\n   ~~~\r\n   ~~~\r\r\n```BPMN \r~~~\r"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```\n```\r```BPMN \r\n````\ra: 1\r\n~~~~bpmn\r```js\r\n   ~~~\r\n   ~~~\r\r\n```BPMN \r~~~\r",
+          "start": 6,
+          "end": 90,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 141",
+      "call": "diagramBlocks",
+      "args": [
+        "```lcl\r```excalidraw x\r```BPMN \r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 142",
+      "call": "diagramBlocks",
+      "args": [
+        "```BPMN \r\n```drawio`\r\n```BPMN \r\n$$\r\n   ~~~\r\n\r\n```mermaid\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```drawio`\r\n```BPMN \r\n$$\r\n   ~~~\r\n\r\n```mermaid\r\n",
+          "start": 0,
+          "end": 58,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 143",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```mermaid\ntext\n~~~\n```excalidraw x\n``` \n```lonely-chart\n    ```\n```lonely-chart\n`````\n   ~~~\n````\n``` "
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "text\n~~~\n```excalidraw x\n",
+          "start": 13,
+          "end": 53,
+          "line": 3
+        },
+        {
+          "kind": "lonely-chart",
+          "content": "    ```\n```lonely-chart\n",
+          "start": 54,
+          "end": 99,
+          "line": 8
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 144",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n    ```\r\n\t```\r\n```lcl\r\n```lcl\r\n```drawio`\r\n```js\r\n`````\r\n   ~~~\r\n  ```\r\n$$"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 145",
+      "call": "diagramBlocks",
+      "args": [
+        "```excalidraw x"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 0,
+          "end": 15,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 146",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\r\né😀 𝒜\r\n```lcl\r\n~~~~bpmn"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 147",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\r\né😀 𝒜\r\n    ```\r\n\t```\r\n```\r\n`````\r\n~~~~bpmn\r\n```lcl\r\n```excalidraw x\r\n```lcl\r\n   ~~~\r\n{\"a\": 1}\r\n```lonely-chart\r\n```drawio`\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```lcl\r\n```excalidraw x\r\n```lcl\r\n   ~~~\r\n{\"a\": 1}\r\n```lonely-chart\r\n```drawio`\r\n",
+          "start": 47,
+          "end": 137,
+          "line": 6
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 148",
+      "call": "diagramBlocks",
+      "args": [
+        "   ~~~\r\n```lcl\r\n```lcl\r\n```lonely-chart\r\n~~~ ~"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 149",
+      "call": "diagramBlocks",
+      "args": [
+        "```lonely-chart\r\n``` \r\n```mermaid\r\n```excalidraw x\r\né😀 𝒜\r\n  graph TD\r\n``` \r\n~~~\r\n\t```\r\n   ~~~\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 0,
+          "end": 21,
+          "line": 0
+        },
+        {
+          "kind": "mermaid",
+          "content": "```excalidraw x\r\né😀 𝒜\r\n  graph TD\r\n",
+          "start": 23,
+          "end": 76,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 150",
+      "call": "diagramBlocks",
+      "args": [
+        "é😀 𝒜"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 151",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 152",
+      "call": "diagramBlocks",
+      "args": [
+        "`````\n  ```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 153",
+      "call": "diagramBlocks",
+      "args": [
+        "é😀 𝒜\n```excalidraw x\n ```bpmn\n~~~ ~\n```BPMN \n> quote\n$$\n$$\n```BPMN \n````\n- item\n  graph TD\né😀 𝒜"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": " ```bpmn\n~~~ ~\n```BPMN \n> quote\n$$\n$$\n```BPMN \n",
+          "start": 7,
+          "end": 74,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 154",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\r\n```js\r\n``` \r\n````\r\n    ```\r\n\t```\r\n``` \r\n  graph TD"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "```js\r\n",
+          "start": 0,
+          "end": 23,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 155",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\n```excalidraw x\n- item\n> quote\n ```bpmn\n---\n ```bpmn\n~~~\n~~~\na: 1\n``` \n  ```\n> quote\n"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "- item\n> quote\n ```bpmn\n---\n ```bpmn\n~~~\n~~~\na: 1\n",
+          "start": 9,
+          "end": 79,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 156",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\n  ```\n```\n> quote\n```js\n~~~ ~\n```excalidraw x"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 157",
+      "call": "diagramBlocks",
+      "args": [
+        "  graph TD"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 158",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n  ```\n```\n$$\n~~~~bpmn\n```excalidraw x\n``` \n``` \n`````\n`````\n\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```excalidraw x\n``` \n``` \n`````\n`````\n\n",
+          "start": 26,
+          "end": 74,
+          "line": 6
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 159",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\n```mermaid\n```drawio`\n  graph TD\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "```drawio`\n  graph TD\n",
+          "start": 7,
+          "end": 40,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 160",
+      "call": "diagramBlocks",
+      "args": [
+        "---\r\n---\r\n   ~~~\r\n~~~\r\n```\r\n~~~\r\n> quote\r\n```js\r\n```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 161",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n``` \n\n---\n```mermaid\n```mermaid\n~~~\n```\n~~~\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 162",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\r\r  graph TD\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 163",
+      "call": "diagramBlocks",
+      "args": [
+        "é😀 𝒜\r\n---\n```BPMN \r\n```drawio`\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```drawio`\n",
+          "start": 12,
+          "end": 33,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 164",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~ ~\n  graph TD\n- item\né😀 𝒜\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 165",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~~bpmn\n{\"a\": 1}\n``` \n- item\n```BPMN \n ```bpmn\n   ~~~\n  graph TD\n{\"a\": 1}\né😀 𝒜\n~~~~bpmn\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "{\"a\": 1}\n``` \n- item\n```BPMN \n ```bpmn\n   ~~~\n  graph TD\n{\"a\": 1}\né😀 𝒜\n~~~~bpmn\n",
+          "start": 0,
+          "end": 91,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 166",
+      "call": "diagramBlocks",
+      "args": [
+        "> quote\r\n  graph TD\n```lonely-chart\ré😀 𝒜\r\n```lcl\r{\"a\": 1}\r\r    ```\r~~~~bpmn\r````\r```mermaid\n~~~\n{\"a\": 1}\n> quote"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "é😀 𝒜\r\n```lcl\r{\"a\": 1}\r\r    ```\r~~~~bpmn\r",
+          "start": 20,
+          "end": 82,
+          "line": 2
+        },
+        {
+          "kind": "mermaid",
+          "content": "~~~\n{\"a\": 1}\n> quote",
+          "start": 83,
+          "end": 114,
+          "line": 10
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 167",
+      "call": "diagramBlocks",
+      "args": [
+        "\t```\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 168",
+      "call": "diagramBlocks",
+      "args": [
+        "```lonely-chart\n{\"a\": 1}\n  ```\n~~~\n```lonely-chart\n    ```\n```BPMN \n  ```\n- item\n   ~~~\n```mermaid\n> quote\n```BPMN "
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "{\"a\": 1}\n",
+          "start": 0,
+          "end": 30,
+          "line": 0
+        },
+        {
+          "kind": "mermaid",
+          "content": "> quote\n```BPMN ",
+          "start": 88,
+          "end": 115,
+          "line": 10
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 169",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\r\ntext\r\n```lonely-chart\r\n  ```\r\n ```bpmn\r\n~~~~bpmn\r\n\r\n```lonely-chart\r\n```excalidraw x\r\n````\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 18,
+          "end": 40,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 170",
+      "call": "diagramBlocks",
+      "args": [
+        "- item\r   ~~~\ra: 1\rtext\r{\"a\": 1}\r\r---\r`````\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 171",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\r\n```\r\n```\r\n---\r\n> quote\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 172",
+      "call": "diagramBlocks",
+      "args": [
+        "```\n- item\n``` \n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 173",
+      "call": "diagramBlocks",
+      "args": [
+        "```\r\n    ```\r\na: 1\r\n````\r\n```drawio`\r\n```mermaid\r\n~~~\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "~~~\r\n",
+          "start": 38,
+          "end": 55,
+          "line": 5
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 174",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n~~~ ~\na: 1\n```excalidraw x\n  ```\na: 1\n ```bpmn\n```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 175",
+      "call": "diagramBlocks",
+      "args": [
+        "```excalidraw x\r"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 0,
+          "end": 16,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 176",
+      "call": "diagramBlocks",
+      "args": [
+        "  ```\rtext\r```lcl\r{\"a\": 1}\r```BPMN \r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 177",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\ra: 1\r{\"a\": 1}\r\ré😀 𝒜\r---\r\r~~~~bpmn\ré😀 𝒜\r~~~ ~\r```lonely-chart\rtext\r```js\r---\r"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "a: 1\r{\"a\": 1}\r\ré😀 𝒜\r---\r\r~~~~bpmn\ré😀 𝒜\r~~~ ~\r```lonely-chart\rtext\r```js\r---\r",
+          "start": 0,
+          "end": 91,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 178",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```\r\na: 1\r\n\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 179",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```lonely-chart\r\n  ```\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "",
+          "start": 13,
+          "end": 35,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 180",
+      "call": "diagramBlocks",
+      "args": [
+        "`````\n```drawio`\né😀 𝒜\n```lonely-chart\n    ```\n~~~ ~"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 181",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```mermaid\r  ```\r\r``` \r  ```\r"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "",
+          "start": 13,
+          "end": 29,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 182",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~\r\ra: 1\r- item\r```mermaid\n```BPMN \r~~~\r\ntext\r\n```drawio`"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 183",
+      "call": "diagramBlocks",
+      "args": [
+        "\t```\n  ```\n$$\n{\"a\": 1}\n~~~ ~\n~~~ ~\n```BPMN \ntext\n   ~~~\n```js"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 184",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n- item\r\n\t```\r\n```excalidraw x\r\n`````\r\na: 1\r\n~~~~bpmn\r\n```BPMN \r\n> quote"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "",
+          "start": 27,
+          "end": 49,
+          "line": 5
+        },
+        {
+          "kind": "bpmn",
+          "content": "```BPMN \r\n> quote",
+          "start": 57,
+          "end": 84,
+          "line": 8
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 185",
+      "call": "diagramBlocks",
+      "args": [
+        "`````\r~~~\r  ```\r$$\r~~~\r~~~\r---\r~~~ ~\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 186",
+      "call": "diagramBlocks",
+      "args": [
+        "    ```\n  graph TD"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 187",
+      "call": "diagramBlocks",
+      "args": [
+        "a: 1\r\n\t```\r\na: 1\r\n> quote\r\n   ~~~\r\n~~~\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 188",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```drawio`\r\n- item\r\n~~~ ~\r\n```excalidraw x\r\n````\r\n```drawio`\r\n```lonely-chart\r\n> quote\r\ntext\r\n  ```\r\n```excalidraw x"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 189",
+      "call": "diagramBlocks",
+      "args": [
+        "```js\n   ~~~\na: 1\n```excalidraw x\n   ~~~\n$$\n$$\n\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 190",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\r---\n\r\n`````\ra: 1\n~~~\rtext\n    ```\r\n```mermaid\n~~~\r\n\t```\r- item\r\n- item\n  graph TD"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 191",
+      "call": "diagramBlocks",
+      "args": [
+        "---\n```drawio`\n  ```\n$$\n`````"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 192",
+      "call": "diagramBlocks",
+      "args": [
+        "```lonely-chart\n---\n  ```\r\n```\rtext\r```BPMN \r\né😀 𝒜\r\n```mermaid\r\n- item\n```mermaid\r\n```mermaid\r\n```mermaid\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "---\n",
+          "start": 0,
+          "end": 25,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 193",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n    ```\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 194",
+      "call": "diagramBlocks",
+      "args": [
+        "```lcl\n````\n- item\né😀 𝒜\n  graph TD\n  ```\n   ~~~\n    ```\n```drawio`\n```mermaid\n~~~ ~\ntext"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 195",
+      "call": "diagramBlocks",
+      "args": [
+        "text\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 196",
+      "call": "diagramBlocks",
+      "args": [
+        "```drawio`\r\n    ```\r\n```mermaid\r\n- item\r\n$$\r\n$$\r\n"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "- item\r\n$$\r\n$$\r\n",
+          "start": 21,
+          "end": 49,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 197",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n\t```\r\t```\r\n~~~\r\n```lonely-chart\r\n$$\n```js\r\n```js\r\né😀 𝒜\r\n\r- item\n```js\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 198",
+      "call": "diagramBlocks",
+      "args": [
+        "\t```\r\r~~~\r````\r````\r~~~\r  graph TD\r  ```\ré😀 𝒜\r~~~ ~\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 199",
+      "call": "diagramBlocks",
+      "args": [
+        "> quote\n$$\n~~~~bpmn\n```drawio`\n~~~~bpmn\n```mermaid\n```\n~~~\n    ```\n```lcl\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```drawio`\n~~~~bpmn\n```mermaid\n```\n~~~\n    ```\n```lcl\n",
+          "start": 11,
+          "end": 74,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 200",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~~bpmn\r```lonely-chart\r> quote\r- item\r"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```lonely-chart\r> quote\r- item\r",
+          "start": 0,
+          "end": 40,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 201",
+      "call": "diagramBlocks",
+      "args": [
+        "```BPMN "
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "",
+          "start": 0,
+          "end": 8,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 202",
+      "call": "diagramBlocks",
+      "args": [
+        "  ```\r\n$$\r\n{\"a\": 1}\r\n\t```\r\n{\"a\": 1}\r\n`````\r\n``` \r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 203",
+      "call": "diagramBlocks",
+      "args": [
+        "  ```\r\n{\"a\": 1}\r\n$$\r\na: 1\r\n~~~ ~\r\n```\r\n```\r\n\t```\r\n~~~\r\n\r\n```lonely-chart\r\n  ```\r\n````\r\na: 1"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 204",
+      "call": "diagramBlocks",
+      "args": [
+        "```js\r```js\r~~~ ~\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 205",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\né😀 𝒜\n~~~~bpmn\n```drawio`\n---\n ```bpmn\n> quote\né😀 𝒜\n```excalidraw x\na: 1\n```lcl\n- item"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```drawio`\n---\n ```bpmn\n> quote\né😀 𝒜\n```excalidraw x\na: 1\n```lcl\n- item",
+          "start": 10,
+          "end": 92,
+          "line": 2
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 206",
+      "call": "diagramBlocks",
+      "args": [
+        "> quote\r\n\r```lcl\r\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 207",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```\r``` \r``` \r~~~ ~\ra: 1\r`````\r> quote\r``` \r  ```\r```lcl\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 208",
+      "call": "diagramBlocks",
+      "args": [
+        "---\r   ~~~\ra: 1\r```lcl\r---\r\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 209",
+      "call": "diagramBlocks",
+      "args": [
+        "``` \r~~~\r````\r~~~\r```\r~~~ ~\r```drawio`\r- item\r   ~~~\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 210",
+      "call": "diagramBlocks",
+      "args": [
+        "```\r---\r   ~~~\r`````\r    ```\r   ~~~\r~~~~bpmn\r`````\r```lcl\r{\"a\": 1}\r```lonely-chart\r> quote\ré😀 𝒜\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 211",
+      "call": "diagramBlocks",
+      "args": [
+        "``` \r\n```excalidraw x\r\n{\"a\": 1}\r\n```BPMN \r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 212",
+      "call": "diagramBlocks",
+      "args": [
+        "````\n  graph TD\n  ```\ntext\n\n   ~~~\n    ```\n~~~\ntext\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 213",
+      "call": "diagramBlocks",
+      "args": [
+        "\t```\r\n```drawio`\r~~~\r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 214",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\r~~~ ~\r{\"a\": 1}\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 215",
+      "call": "diagramBlocks",
+      "args": [
+        "   ~~~\n- item\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 216",
+      "call": "diagramBlocks",
+      "args": [
+        "```excalidraw x\n```js\n`````\n```js\n"
+      ],
+      "expected": [
+        {
+          "kind": "excalidraw",
+          "content": "```js\n",
+          "start": 0,
+          "end": 27,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 217",
+      "call": "diagramBlocks",
+      "args": [
+        "   ~~~\r\ntext\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 218",
+      "call": "diagramBlocks",
+      "args": [
+        "`````\r~~~ ~\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 219",
+      "call": "diagramBlocks",
+      "args": [
+        "~~~\n```js\n  ```\n```lcl\n``` \n$$\n    ```\n\t```\n```lcl\n> quote\n    ```\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 220",
+      "call": "diagramBlocks",
+      "args": [
+        "{\"a\": 1}\r---\r\n  graph TD\r`````\na: 1\r\n    ```\n$$\r\n    ```\r\n```drawio`\r\n```lonely-chart\n{\"a\": 1}\r\n```excalidraw x\n\t```\r{\"a\": 1}"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 221",
+      "call": "diagramBlocks",
+      "args": [
+        "```mermaid\r\n{\"a\": 1}\r\n- item\r\n`````\r\n- item\r\n``` \r\n    ```"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "{\"a\": 1}\r\n- item\r\n",
+          "start": 0,
+          "end": 35,
+          "line": 0
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 222",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n\n```lonely-chart\n```js\n ```bpmn\r\n---\r\n~~~~bpmn\ra: 1\r```lcl\n````\rtext\n```lcl"
+      ],
+      "expected": [
+        {
+          "kind": "lonely-chart",
+          "content": "```js\n ```bpmn\r\n---\r\n~~~~bpmn\ra: 1\r```lcl\n",
+          "start": 14,
+          "end": 76,
+          "line": 4
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 223",
+      "call": "diagramBlocks",
+      "args": [
+        "  graph TD\n```lcl\n\t```\n\n`````\n ```bpmn\n---\n{\"a\": 1}\n`````\n``` \n  graph TD\n\t```\n ```bpmn"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 224",
+      "call": "diagramBlocks",
+      "args": [
+        "text\r- item\r---\r  graph TD\r```drawio`\rtext\r{\"a\": 1}\r    ```\r~~~ ~\r  ```\r\r- item\r---\r```mermaid"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 225",
+      "call": "diagramBlocks",
+      "args": [
+        "  ```\r```"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 226",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n```js\n   ~~~\r\n````\n---\n``` \r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 227",
+      "call": "diagramBlocks",
+      "args": [
+        "```\ra: 1\r`````\r\t```\ra: 1\ré😀 𝒜\r\r   ~~~\r~~~~bpmn\ra: 1\rtext\r```excalidraw x"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 228",
+      "call": "diagramBlocks",
+      "args": [
+        "``` "
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 229",
+      "call": "diagramBlocks",
+      "args": [
+        "text\n~~~~bpmn\ra: 1\n```\n\t```\r```BPMN \n```lonely-chart\r\n```excalidraw x\r```BPMN \n```drawio`\n"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "a: 1\n```\n\t```\r```BPMN \n```lonely-chart\r\n```excalidraw x\r```BPMN \n```drawio`\n",
+          "start": 5,
+          "end": 90,
+          "line": 1
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 230",
+      "call": "diagramBlocks",
+      "args": [
+        "  graph TD\n````\n```js\n~~~\n---\n```js\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 231",
+      "call": "diagramBlocks",
+      "args": [
+        "$$\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 232",
+      "call": "diagramBlocks",
+      "args": [
+        "`````\r\r---\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 233",
+      "call": "diagramBlocks",
+      "args": [
+        "  graph TD\n``` \na: 1\n  ```\n> quote\n```lcl\n ```bpmn\n```\n~~~~bpmn\n```lcl"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "```lcl",
+          "start": 55,
+          "end": 70,
+          "line": 8
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 234",
+      "call": "diagramBlocks",
+      "args": [
+        "    ```\r````\r$$\r ```bpmn\r```js\r~~~\r$$\r$$\r````\r```mermaid\r~~~"
+      ],
+      "expected": [
+        {
+          "kind": "mermaid",
+          "content": "~~~",
+          "start": 46,
+          "end": 60,
+          "line": 9
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 235",
+      "call": "diagramBlocks",
+      "args": [
+        "````\r~~~ ~\r~~~\r```js\r ```bpmn\r```js\rtext\r```lcl"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 236",
+      "call": "diagramBlocks",
+      "args": [
+        "---\na: 1\n---\n~~~~bpmn\ntext\na: 1\n$$\n```lcl\n```excalidraw x\ntext"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "text\na: 1\n$$\n```lcl\n```excalidraw x\ntext",
+          "start": 13,
+          "end": 62,
+          "line": 3
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 237",
+      "call": "diagramBlocks",
+      "args": [
+        "``` \r$$\r``` \r> quote\r\r```BPMN \r  graph TD\r   ~~~\r`````\r> quote"
+      ],
+      "expected": [
+        {
+          "kind": "bpmn",
+          "content": "  graph TD\r   ~~~\r",
+          "start": 22,
+          "end": 54,
+          "line": 5
+        }
+      ]
+    },
+    {
+      "name": "a page made of lines taken at random, 238",
+      "call": "diagramBlocks",
+      "args": [
+        " ```bpmn\r~~~~bpmn\r~~~~bpmn\r"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 239",
+      "call": "diagramBlocks",
+      "args": [
+        "`````\r\n```drawio`\r\ntext\r\n~~~~bpmn\r\na: 1\r\n```lonely-chart\r\ntext\r\n```lcl\r\n```mermaid\r\n---\r\n ```bpmn\r\n````\r\n``` \r\n"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a page made of lines taken at random, 240",
+      "call": "diagramBlocks",
+      "args": [
+        "```lcl\n```drawio`\n> quote\n ```bpmn\n```lcl"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a diagram made of lines taken at random, 1",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "é😀 𝒜\r\n```BPMN \n"
+      ],
+      "expected": "````mermaid\né😀 𝒜\r\n```BPMN \n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 2",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "```\r```BPMN \na: 1\r    ```\r{\"a\": 1}\r"
+      ],
+      "expected": "````excalidraw\n```\r```BPMN \na: 1\r    ```\r{\"a\": 1}\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 3",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "```js\n~~~ ~\r\ntext\ra: 1\r```\r```BPMN \n"
+      ],
+      "expected": "````bpmn\n```js\n~~~ ~\r\ntext\ra: 1\r```\r```BPMN \n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 4",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "- item\n"
+      ],
+      "expected": "```excalidraw\n- item\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 5",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        " ```bpmn\n> quote\r\n"
+      ],
+      "expected": "````lonely-chart\n ```bpmn\n> quote\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 6",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "```\n```drawio`\r  graph TD\r\né😀 𝒜"
+      ],
+      "expected": "````mermaid\n```\n```drawio`\r  graph TD\r\né😀 𝒜\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 7",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "```lcl\n- item\r"
+      ],
+      "expected": "````bpmn\n```lcl\n- item\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 8",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "```\r{\"a\": 1}\n``` \n  graph TD\r\n"
+      ],
+      "expected": "````mermaid\n```\r{\"a\": 1}\n``` \n  graph TD\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 9",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        ""
+      ],
+      "expected": "```lonely-chart\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 10",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "```mermaid\n```mermaid\r\n~~~ ~\n  graph TD\n"
+      ],
+      "expected": "````excalidraw\n```mermaid\n```mermaid\r\n~~~ ~\n  graph TD\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 11",
+      "call": "diagramBlock",
+      "args": [
+        "drawio",
+        "```lcl"
+      ],
+      "expected": "````drawio\n```lcl\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 12",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "é😀 𝒜\r```\r```lcl\r\n> quote\n"
+      ],
+      "expected": "````bpmn\né😀 𝒜\r```\r```lcl\r\n> quote\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 13",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "---\ra: 1"
+      ],
+      "expected": "```bpmn\n---\ra: 1\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 14",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        "$$\na: 1\rtext\n- item\r"
+      ],
+      "expected": "```lonely-chart\n$$\na: 1\rtext\n- item\r\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 15",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "```js\n\t```\r"
+      ],
+      "expected": "````excalidraw\n```js\n\t```\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 16",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "`````\r`````\r\n> quote\r    ```\r\né😀 𝒜\n"
+      ],
+      "expected": "``````bpmn\n`````\r`````\r\n> quote\r    ```\r\né😀 𝒜\n``````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 17",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        "  ```\r\n```lonely-chart\n ```bpmn\r\n```BPMN \na: 1\n"
+      ],
+      "expected": "````lonely-chart\n  ```\r\n```lonely-chart\n ```bpmn\r\n```BPMN \na: 1\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 18",
+      "call": "diagramBlock",
+      "args": [
+        "drawio",
+        "é😀 𝒜\r\n\n\r\n"
+      ],
+      "expected": "```drawio\né😀 𝒜\r\n\n\r\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 19",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        ""
+      ],
+      "expected": "```excalidraw\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 20",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "  ```\ra: 1\n- item\r\n~~~~bpmn\r"
+      ],
+      "expected": "````bpmn\n  ```\ra: 1\n- item\r\n~~~~bpmn\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 21",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        ""
+      ],
+      "expected": "```bpmn\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 22",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "```mermaid\n    ```\r\n> quote\r\n"
+      ],
+      "expected": "````bpmn\n```mermaid\n    ```\r\n> quote\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 23",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "```\r```BPMN \r~~~ ~\r"
+      ],
+      "expected": "````excalidraw\n```\r```BPMN \r~~~ ~\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 24",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "---\n```mermaid\n- item\n$$\né😀 𝒜\r```js\r\n"
+      ],
+      "expected": "````excalidraw\n---\n```mermaid\n- item\n$$\né😀 𝒜\r```js\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 25",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        ""
+      ],
+      "expected": "```bpmn\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 26",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "a: 1\n~~~~bpmn\n ```bpmn\n```js\n> quote"
+      ],
+      "expected": "````mermaid\na: 1\n~~~~bpmn\n ```bpmn\n```js\n> quote\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 27",
+      "call": "diagramBlock",
+      "args": [
+        "drawio",
+        "``` \r\n```excalidraw x\n\n"
+      ],
+      "expected": "````drawio\n``` \r\n```excalidraw x\n\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 28",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "`````"
+      ],
+      "expected": "``````mermaid\n`````\n``````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 29",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "`````\n```\r\n``` \r\n   ~~~\r"
+      ],
+      "expected": "``````mermaid\n`````\n```\r\n``` \r\n   ~~~\r\n``````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 30",
+      "call": "diagramBlock",
+      "args": [
+        "drawio",
+        "```mermaid\r\n```js\n---\n```mermaid\r"
+      ],
+      "expected": "````drawio\n```mermaid\r\n```js\n---\n```mermaid\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 31",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "  ```\n"
+      ],
+      "expected": "````bpmn\n  ```\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 32",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        ""
+      ],
+      "expected": "```excalidraw\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 33",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "  ```\r ```bpmn"
+      ],
+      "expected": "````bpmn\n  ```\r ```bpmn\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 34",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "``` \r\r\n~~~~bpmn\r"
+      ],
+      "expected": "````bpmn\n``` \r\r\n~~~~bpmn\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 35",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "`````"
+      ],
+      "expected": "``````mermaid\n`````\n``````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 36",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "> quote\r~~~"
+      ],
+      "expected": "```excalidraw\n> quote\r~~~\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 37",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        ""
+      ],
+      "expected": "```excalidraw\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 38",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        ""
+      ],
+      "expected": "```lonely-chart\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 39",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        "```drawio`\r\n"
+      ],
+      "expected": "````lonely-chart\n```drawio`\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 40",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "```excalidraw x\né😀 𝒜\n```js\r```drawio`\n"
+      ],
+      "expected": "````bpmn\n```excalidraw x\né😀 𝒜\n```js\r```drawio`\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 41",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "````\r\n```mermaid\r\n  ```\n```drawio`\n```mermaid\n  graph TD\n"
+      ],
+      "expected": "`````excalidraw\n````\r\n```mermaid\r\n  ```\n```drawio`\n```mermaid\n  graph TD\n`````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 42",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "```BPMN \né😀 𝒜\r  graph TD\n\r\t```"
+      ],
+      "expected": "````mermaid\n```BPMN \né😀 𝒜\r  graph TD\n\r\t```\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 43",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "    ```\r    ```\r---\r\na: 1\r\n```excalidraw x\n"
+      ],
+      "expected": "````mermaid\n    ```\r    ```\r---\r\na: 1\r\n```excalidraw x\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 44",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "é😀 𝒜\n`````\n~~~ ~\r```\r> quote\r"
+      ],
+      "expected": "``````bpmn\né😀 𝒜\n`````\n~~~ ~\r```\r> quote\r\n``````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 45",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "```mermaid\r    ```\r```drawio`"
+      ],
+      "expected": "````bpmn\n```mermaid\r    ```\r```drawio`\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 46",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "```lonely-chart\r\t```\r   ~~~\r\n"
+      ],
+      "expected": "````bpmn\n```lonely-chart\r\t```\r   ~~~\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 47",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        "text\n```"
+      ],
+      "expected": "````lonely-chart\ntext\n```\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 48",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "````\r\n~~~\r```lonely-chart\r"
+      ],
+      "expected": "`````excalidraw\n````\r\n~~~\r```lonely-chart\r\n`````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 49",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "```"
+      ],
+      "expected": "````excalidraw\n```\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 50",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "   ~~~\n\n$$\r\n```\n"
+      ],
+      "expected": "````mermaid\n   ~~~\n\n$$\r\n```\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 51",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "~~~\r~~~~bpmn\r~~~ ~\n"
+      ],
+      "expected": "```excalidraw\n~~~\r~~~~bpmn\r~~~ ~\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 52",
+      "call": "diagramBlock",
+      "args": [
+        "lonely-chart",
+        "```js\r\n``` \n\r\n```BPMN \n```BPMN \r\r\n"
+      ],
+      "expected": "````lonely-chart\n```js\r\n``` \n\r\n```BPMN \n```BPMN \r\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 53",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "    ```\r\n```\n```lonely-chart\n ```bpmn\r``` \n~~~"
+      ],
+      "expected": "````mermaid\n    ```\r\n```\n```lonely-chart\n ```bpmn\r``` \n~~~\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 54",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "$$\r```mermaid\r```lonely-chart\n~~~~bpmn"
+      ],
+      "expected": "````bpmn\n$$\r```mermaid\r```lonely-chart\n~~~~bpmn\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 55",
+      "call": "diagramBlock",
+      "args": [
+        "excalidraw",
+        "- item\n```\r\n"
+      ],
+      "expected": "````excalidraw\n- item\n```\r\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 56",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        "> quote\r\r\n\t```\n```lcl\r\n   ~~~\r\n```lcl\n"
+      ],
+      "expected": "````bpmn\n> quote\r\r\n\t```\n```lcl\r\n   ~~~\r\n```lcl\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 57",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "   ~~~\r\né😀 𝒜\n\t```\n"
+      ],
+      "expected": "````mermaid\n   ~~~\r\né😀 𝒜\n\t```\n````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 58",
+      "call": "diagramBlock",
+      "args": [
+        "bpmn",
+        ""
+      ],
+      "expected": "```bpmn\n```"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 59",
+      "call": "diagramBlock",
+      "args": [
+        "mermaid",
+        "---\r\n~~~~bpmn\r\n`````"
+      ],
+      "expected": "``````mermaid\n---\r\n~~~~bpmn\r\n`````\n``````"
+    },
+    {
+      "name": "a diagram made of lines taken at random, 60",
+      "call": "diagramBlock",
+      "args": [
+        "drawio",
+        "\t```\r````\n"
+      ],
+      "expected": "`````drawio\n\t```\r````\n`````"
+    }
+  ]
+}
