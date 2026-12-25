@@ -128,6 +128,12 @@ pub struct Finder {
 }
 
 impl Finder {
+    /// The path of the page whose links this finds.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
     /// The document that a target names, as the page at the path of this finder writes it.
     #[must_use]
     pub fn find(&self, target: &str) -> Option<&LiveDocument> {
@@ -221,6 +227,26 @@ impl View {
             rows = seen;
         }
         Ok(rows)
+    }
+
+    /// What finds the documents that the links of a page name ([`View::finder`]), for the live
+    /// document that this reader may see and that `is` says yes to: the document is found in
+    /// what the wiki keeps for its links, without reading the list, and the state of the
+    /// documents is asked once for both. When several documents are, which one is not said.
+    /// The document is still to be read through the view.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn finder_where(&self, is: impl Fn(&str) -> bool) -> Result<Option<Finder>> {
+        let sight = self.sight().await?;
+        let documents = sight.catalog.documents();
+        let path = sight
+            .places
+            .values()
+            .filter_map(|place| documents.get(*place))
+            .find(|document| is(&document.path))
+            .map(|document| document.path.clone());
+        Ok(path.map(|path| Finder { sight, path }))
     }
 
     /// How many live documents this reader may see: the length of [`View::list`], counted in

@@ -309,10 +309,10 @@ impl Public {
 
     /// The wiki as a visitor reads it, or nothing while the owner did not open it.
     async fn visitor(&self) -> Result<Option<View>> {
-        if !self.state.principals().is_public().await? {
-            return Ok(None);
-        }
-        Ok(Some(view::of(&self.state, Principal::visitor()).await?))
+        // Whether the wiki is public and what is closed to a visitor are asked together.
+        let principals = self.state.principals();
+        let (public, view) = tokio::try_join!(principals.is_public(), view::of(&self.state, Principal::visitor()))?;
+        Ok(public.then_some(view))
     }
 
     /// The first page is at the address of the wiki itself, so that it has one address and not two.
@@ -328,22 +328,19 @@ impl Public {
     /// When the database does not answer.
     pub async fn page(&self, index: &str, path: Option<&str>, language: Language) -> Result<Option<String>> {
         let Some(view) = self.visitor().await? else { return Ok(None) };
+        // The first page is found among the documents that the wiki keeps for its links: the
+        // list of the documents is not read for it, and what finds it finds its links too.
+        let mut found = None;
         let at = match path {
             Some(path) => path.to_owned(),
-            None => {
-                let mut home = None;
-                for one in &view.listed().await? {
-                    let path: &str = one.try_get("path")?;
-                    if is_home(path) {
-                        home = Some(path.to_owned());
-                        break;
-                    }
+            None => match view.finder_where(is_home).await? {
+                Some(finder) => {
+                    let home = finder.path().to_owned();
+                    found = Some(finder);
+                    home
                 }
-                match home {
-                    Some(home) => home,
-                    None => return Ok(None),
-                }
-            }
+                None => return Ok(None),
+            },
         };
         if at.is_empty() {
             return Ok(None);
@@ -358,9 +355,18 @@ impl Public {
             said(&document, "kind").parse().map_err(|_| Error::internal(format!("`{path}` has a kind that the wiki does not know.")))?;
         let name_of = move |one: Kind| kind_name(one, language).to_owned();
         let still = Still { kind_name: &name_of, download: say("Download", language) };
-        let origin = view.origin(&document).await?;
-        let (body, described) = if kind == Kind::Page {
-            let finder = view.finder(path).await?;
+        // Who made the document, what its links find, and the name and the logo that the
+        // owner chose, which the sidebar of the screens shows too: asked together.
+        let settings = settings::of(&self.state);
+        let finder = async {
+            match found.filter(|finder| finder.path() == path) {
+                _ if kind != Kind::Page => Ok(None),
+                Some(finder) => Ok(Some(finder)),
+                None => view.finder(path).await.map(Some),
+            }
+        };
+        let (origin, finder, brand) = tokio::try_join!(view.origin(&document), finder, settings.brand(&view))?;
+        let (body, described) = if let Some(finder) = finder {
             let find = |target: &str| target_of(&finder, target);
             let drawn = render_page(&self.state.part::<Engine>(), content, &find, None, Some(still)).await;
             let mut described = words_of(content, &find, title, MOST_WORDS);
@@ -377,8 +383,6 @@ impl Public {
         };
         let described = if described.is_empty() { format!("{}, {path}", kind_name(kind, language)) } else { described };
         let url = self.url_of(path);
-        // The name and the logo that the owner chose, which the sidebar of the screens shows too.
-        let brand = settings::of(&self.state).brand(&view).await?;
         let site = if brand.name.is_empty() { PRODUCT } else { &brand.name };
         let picture = if kind == Kind::Image {
             Some(format!("/raw/{}", revision_of(&document)))
@@ -517,8 +521,8 @@ impl Public {
     /// When the database does not answer.
     pub async fn feed(&self) -> Result<Option<String>> {
         let Some(view) = self.visitor().await? else { return Ok(None) };
-        let news = view.news(Some(50)).await?;
-        let brand = settings::of(&self.state).brand(&view).await?;
+        let settings = settings::of(&self.state);
+        let (news, brand) = tokio::try_join!(view.news(Some(50)), settings.brand(&view))?;
         let site = if brand.name.is_empty() { PRODUCT } else { &brand.name };
         let address = text(self.address());
         let mut lines = vec![

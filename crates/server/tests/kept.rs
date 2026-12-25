@@ -130,6 +130,19 @@ impl World {
         assert_eq!(answer.status, 200, "{}", answer.text());
     }
 
+    /// Takes away the rule that closes one document.
+    async fn open_page(&self, path: &str) {
+        let rule: i32 = self
+            .kit
+            .db()
+            .one("select f.id from closed_folders f join documents d on d.id = f.document_id where d.path = $1", &[&path])
+            .await
+            .unwrap()
+            .get("id");
+        let answer = send(&self.kit.app, &self.token["Ana"], &format!("/api/closed/{rule}"), None, "DELETE").await;
+        assert_eq!(answer.status, 200, "{}", answer.text());
+    }
+
     /// The page of a document as someone reads it.
     async fn page(&self, who: &str, path: &str) -> Value {
         let answer = self.get(who, &at(path)).await;
@@ -829,4 +842,50 @@ async fn the_list_and_the_count_of_the_documents_are_the_ones_of_each_reader_aft
         assert_eq!(about["documents"], 3);
         assert!(!names_the_secret(&send(app, &world.token["aid"], "/api/documents", None, "GET").await.text()));
     }
+}
+
+// The pages of a public wiki.
+
+#[tokio::test]
+async fn the_first_page_of_a_public_wiki_is_the_one_a_visitor_may_read_after_each_change() {
+    // The first page is found in the documents that the wiki keeps for its links.
+    let world = world().await.with_pages().await;
+    let other = world.other().await;
+    world.close("staff", &["Eva"]).await;
+    world.post("Ana", "/api/visitors", json!({ "on": true })).await;
+    let first = async |what: &str, title: Option<&str>| {
+        for _ in 0..2 {
+            for (server, app) in [("first", &world.kit.app), ("second", &other.app)] {
+                let page = send(app, "", "/", None, "GET").await;
+                assert_eq!(page.status, 200, "{what}");
+                let text = page.text();
+                let drawn = text.split("<h1>").nth(1).map(|rest| rest.split("</h1>").next().unwrap().to_owned());
+                assert_eq!(drawn.as_deref(), title, "{what}, on the {server} server: {text}");
+                assert!(!names_the_secret(&text), "{what}: {text}");
+            }
+        }
+    };
+    first("at the start", Some("Home")).await;
+    // It is renamed by the second server, and read at once on the first.
+    let base = world.revision("Home.md").await;
+    other
+        .post(&world.token["Eva"], "/api/changes", json!({ "message": "x", "publish": true, "edits": [{ "action": "write", "path": "Home.md", "content": "# Welcome\n\nSee [[Pay]].\n", "base_revision": base }] }))
+        .await;
+    first("another title", Some("Welcome")).await;
+    // It moves away: no first page, and the screens are sent as they are.
+    let base = world.revision("Home.md").await;
+    world.publish("Eva", json!([{ "action": "write", "path": "Home.md", "new_path": "Old home.md", "base_revision": base }])).await;
+    first("moved away", None).await;
+    // Another document takes the place, with the name in other letters.
+    world.publish("Eva", json!([write("HOME.md", "# Again\n")])).await;
+    first("another document", Some("Again")).await;
+    // The page closes to all but one person: a visitor has no first page.
+    world.close("HOME.md", &["Eva"]).await;
+    first("closed", None).await;
+    assert_eq!(world.page("Eva", "HOME.md").await["title"], "Again");
+    // The wiki closes to visitors.
+    world.open_page("HOME.md").await;
+    first("open again", Some("Again")).await;
+    world.post("Ana", "/api/visitors", json!({ "on": false })).await;
+    first("not public", None).await;
 }
