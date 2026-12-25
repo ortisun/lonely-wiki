@@ -562,3 +562,11 @@ async fn who_has_the_second_factor_is_said_to_the_owner_and_never_the_secret() {
     assert_eq!(kit.me(&leo).await["second_factor"], json!(false));
     assert_eq!(listed(&kit, &owner).await[2], ("Leo".to_owned(), false));
 }
+
+#[tokio::test]
+async fn who_has_the_second_factor_is_false_for_a_visitor() {
+    let kit = Kit::new().await;
+    kit.principals().set_public(true).await.unwrap();
+    let me = kit.me("").await;
+    assert_eq!((&me["visitor"], &me["second_factor"], &me["recovery_codes"]), (&json!(true), &json!(false), &json!(0)));
+}
