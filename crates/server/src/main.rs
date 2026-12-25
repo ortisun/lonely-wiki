@@ -3,7 +3,26 @@
 //! *   `--sign-in` also prints a new address for the owner to sign in, and forgets the
 //!     password, the second factor and the sessions of before.
 //! *   `--new-owner-address` does only that and ends, beside a wiki that runs.
-//! *   `--example` and `--files-to-storage` wait for the modules that they need, and say so.
+//! *   `--files-to-storage` moves to the bucket of `FILES_URL` the images and files that the
+//!     database still holds, says how many, and ends.
+//! *   `--example` runs a wiki apart, filled with the documents of `examples/`: its data are
+//!     in the folder `example` of the data, and it has no mirror.
+//!
+//! The flags are read in that order, as in the TypeScript: with `--new-owner-address` the
+//! program does only that, whatever else it is given.
+//!
+//! The database is always the PostgreSQL of `DATABASE_URL`. The Node server keeps the example
+//! in a database of its own, inside `data/example`, and does not read `DATABASE_URL` for it.
+//! This one has no database inside it, so whoever starts it with `--example` names in
+//! `DATABASE_URL` a database that is only the example's. `docs/server-in-rust.md` says how.
+//!
+//! What the program prints when it starts is what `main.ts` prints, in its order. The address
+//! of the owner holds a token: it goes to the standard output once and to no log.
+//!
+//! It ends with 0 when it is asked to stop, by SIGINT or SIGTERM, and after a flag that does
+//! one thing. It stops listening at once, lets the requests that it is answering end, and
+//! ends after two seconds whatever is still open. It ends with 1, and says why in the standard
+//! error, when it cannot start: no database, a port that is taken, a storage that is missing.
 
 use std::process::ExitCode;
 use std::time::Duration;
@@ -12,14 +31,8 @@ use lonely_wiki_server::app::app;
 use lonely_wiki_server::config::Config;
 use lonely_wiki_server::db::Db;
 use lonely_wiki_server::errors::Result;
-use lonely_wiki_server::events;
 use lonely_wiki_server::state::AppState;
-
-/// The flags of `main.ts` that need a module that is not ported yet, and the module.
-const LATER: [(&str, &str); 2] = [
-    ("--example", "the documents (`wiki`) and the example"),
-    ("--files-to-storage", "the documents (`wiki`) and the storage of files (`store`)"),
-];
+use lonely_wiki_server::{events, example, store, wiki};
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -35,13 +48,17 @@ async fn main() -> ExitCode {
 async fn run() -> Result<ExitCode> {
     let flags: Vec<String> = std::env::args().skip(1).collect();
     let asked = |flag: &str| flags.iter().any(|one| one == flag);
-    for (flag, needs) in LATER {
-        if asked(flag) {
-            eprintln!("{flag} is not built in the Rust server yet: it needs {needs}. Use the Node server for it: `pnpm start`.");
-            return Ok(ExitCode::FAILURE);
-        }
+    let example = asked("--example");
+    if let Some(port) = std::env::var("PORT").ok().filter(|port| !is_port(port)) {
+        eprintln!("PORT is `{port}`, which is not a port. Choose a number from 1 to 65535, such as PORT=4790.");
+        return Ok(ExitCode::FAILURE);
     }
-    let config = Config::from_env();
+    let mut config = Config::from_env();
+    if example {
+        // A wiki apart: its own folder, and nothing of it in the mirror of the installation.
+        config.data = config.data.join("example");
+        config.mirror = None;
+    }
     let Some(url) = config.database_url.clone().filter(|url| !url.is_empty()) else {
         eprintln!(
             "DATABASE_URL is not set. The Rust server keeps the wiki in PostgreSQL: set it to an address such as postgres://wiki:password@localhost:5432/wiki."
@@ -56,8 +73,22 @@ async fn run() -> Result<ExitCode> {
         db.close();
         return Ok(ExitCode::SUCCESS);
     }
+    if asked("--files-to-storage") {
+        let moved = to_storage(&state).await;
+        db.close();
+        return match moved {
+            Ok(line) => {
+                println!("{line}");
+                Ok(ExitCode::SUCCESS)
+            }
+            Err(error) => Err(error),
+        };
+    }
     let app = app(state.clone())?;
     let token = state.principals().owner_token(asked("--sign-in")).await?;
+    if example {
+        example::fill(&wiki::of(&state), state.principals()).await?;
+    }
     let listener = match tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await {
         Ok(listener) => listener,
         Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
@@ -92,6 +123,31 @@ async fn run() -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// `--files-to-storage`: moves the images and files that the database still holds to the
+/// bucket, and answers the line that says how many.
+///
+/// The Node server does not start with a `FILES_URL` that is not an address. This one says so
+/// here, before it moves anything, in the words that every reading and writing of a file says.
+async fn to_storage(state: &AppState) -> Result<String> {
+    let files = store::of(state);
+    if let Some(named) = &state.config().files
+        && url::Url::parse(named.url.trim_end_matches('/')).is_err()
+    {
+        return Err(lonely_wiki_server::errors::Error::internal("FILES_URL is not an address: the storage of files cannot be asked."));
+    }
+    let moved = wiki::of(state).move_to_storage().await?;
+    let name = files.store().map(store::Store::name).unwrap_or_default();
+    Ok(format!("Moved {moved} versions of images and files to {name}."))
+}
+
+/// Whether `PORT` names a port: a whole number from 0 to 65535, as `Number` of JavaScript reads
+/// it. The Node server does not start with another one. With 0, and with an empty `PORT`,
+/// both servers listen on a port that the system chooses.
+fn is_port(text: &str) -> bool {
+    let text = text.trim();
+    text.is_empty() || text.parse::<f64>().is_ok_and(|port| port.fract() == 0.0 && (0.0..=65535.0).contains(&port))
+}
+
 /// Waits for SIGINT or SIGTERM.
 async fn asked_to_stop() {
     let interrupted = tokio::signal::ctrl_c();
@@ -112,5 +168,20 @@ async fn asked_to_stop() {
     #[cfg(not(unix))]
     {
         let _ = interrupted.await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_port;
+
+    #[test]
+    fn takes_as_a_port_what_the_node_server_listens_on() {
+        for port in ["4780", " 4790 ", "0", "", "65535", "1e3", "80.0"] {
+            assert!(is_port(port), "{port}");
+        }
+        for port in ["abc", "65536", "-1", "80.5", "inf", "NaN", "4780 4781", "0x12ac"] {
+            assert!(!is_port(port), "{port}");
+        }
     }
 }
