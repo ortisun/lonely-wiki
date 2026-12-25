@@ -49,6 +49,7 @@ const KNOWN = {
   "a connection of nobody, from the screens of the wiki": "The guard of the Rust server answers before the session does, as for every address of the API: the status is the same, with words.",
   "a connection of nobody, from another site": "The guard of the Rust server answers 401 before the origin is looked at. The Node server looks at the origin first and answers 403.",
   "a cookie that is not written as an address writes it": "The Node server answers 500, since `decodeURIComponent` throws. The guard of the Rust server reads it as no session.",
+  "a WebSocket asked of another address": "The Node server cuts the connection: only the sessions take a WebSocket. The Rust server answers it as any request to that address, here with 404.",
   "a cursor nested 5,000 deep": "The Rust server reads a cursor no deeper than 128, and closes the connection. The Node server sends it on.",
   "what is written after the wiki closed the connection": "The Node server goes on taking what a connection writes after it told it to leave, until the connection answers or 30 seconds pass. The Rust server takes nothing more.",
   "what a browser that joins is given while an update waits": "The Node server gives a browser that joins the update that waits, inside the whole document. The Rust server gives the document without it, and the browser gets those words when they go in: `yrs` panics when it writes back some updates that wait. Both browsers end with the same text.",
@@ -617,6 +618,16 @@ async function probed(server, { slow, hang }) {
   await refusal("a connection of nobody, from the screens of the wiki", "nobody", "Clearing.md");
   await refusal("a connection of nobody, from another site", "nobody", "Clearing.md", { origin: "https://evil.example" });
   await refusal("a cookie that is not written as an address writes it", "nobody", "Clearing.md", { origin: base, cookie: "lonely_wiki=%E0%A4%A" });
+  await probe("a WebSocket asked of another address", () =>
+    new Promise((done) => {
+      const socket = new WebSocket(`${socketBase}/api/other`, { headers: { origin: base, cookie: cookie.Eva } });
+      socket.on("unexpected-response", (_request, response) => {
+        response.resume();
+        done({ answered: response.statusCode });
+      });
+      socket.on("error", () => done({ answered: "nothing: the connection is cut" }));
+      socket.on("open", () => done({ answered: "a WebSocket" }));
+    }));
   await probe("an address of the sessions asked without a WebSocket", async () => api("Eva", "/api/together?path=Clearing.md"));
   await probe("an address of the sessions asked without a WebSocket, by nobody", async () => api("nobody", "/api/together?path=Clearing.md"));
 
