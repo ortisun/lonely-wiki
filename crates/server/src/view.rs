@@ -571,7 +571,11 @@ impl View {
     /// # Errors
     /// What [`View::revision`] and [`Wiki::restore`] refuse.
     pub async fn restore(&self, id: i32) -> Result<Saved> {
-        self.revision(id).await?;
+        // Whether this reader reads the version is asked without its content, which
+        // `Wiki::restore` reads: the text, or the bytes of a file in its storage, came twice.
+        if !self.reads_revision(id).await? {
+            return Err(Error::wiki(404, format!("There is no revision {id}.")));
+        }
         self.wiki.restore(&self.user, id, &|path| self.sees(path)).await
     }
 
