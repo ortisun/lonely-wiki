@@ -42,12 +42,13 @@ use tokio::io::{AsyncRead, AsyncReadExt as _};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 
+use crate::auth::query;
 use crate::errors::{Error, Result};
 use crate::input::{Input, object, string};
 use crate::principals::{Role, require_role};
 use crate::reply;
 use crate::state::{AppState, Part};
-use crate::view::{View, query};
+use crate::view::View;
 
 /// How long the command line may take to build one story.
 const TIMEOUT: Duration = Duration::from_secs(15);

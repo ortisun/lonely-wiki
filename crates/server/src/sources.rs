@@ -21,11 +21,11 @@ use axum::Router;
 use axum::extract::{RawQuery, State};
 use axum::response::Response;
 use axum::routing::get;
-use lonely_wiki_core::js::{Pattern, decode_uri_component, start16, trim};
+use lonely_wiki_core::js::{Pattern, start16, trim};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::auth::User;
+use crate::auth::{User, query};
 use crate::errors::{Error, Result};
 use crate::fetch::{self, Keep, Redirect, Request, Sender};
 use crate::principals::{Role, require_role};
@@ -218,48 +218,6 @@ pub fn of(state: &AppState) -> Option<Arc<Sources>> {
     Some(state.part::<Sources>()).filter(|sources| sources.on)
 }
 
-/// What an escape of an address says, with a `+` as a space: `_decodeURI` of Hono. An escape
-/// that is not one stays as it is written, and what is around it is still read.
-fn unescaped(text: &str) -> String {
-    let text = text.replace('+', " ");
-    if !text.contains('%') {
-        return text;
-    }
-    if let Some(whole) = decode_uri_component(&text) {
-        return whole;
-    }
-    // Each run of escapes apart: `(?:%[0-9A-Fa-f]{2})+`.
-    let bytes = text.as_bytes();
-    let escape =
-        |at: usize| bytes.get(at) == Some(&b'%') && bytes.get(at + 1..at + 3).is_some_and(|hex| hex.iter().all(u8::is_ascii_hexdigit));
-    let (mut out, mut at, mut last) = (String::with_capacity(text.len()), 0, 0);
-    while at < bytes.len() {
-        if !escape(at) {
-            at += 1;
-            continue;
-        }
-        let start = at;
-        while escape(at) {
-            at += 3;
-        }
-        out.push_str(&text[last..start]);
-        let run = &text[start..at];
-        out.push_str(&decode_uri_component(run).unwrap_or_else(|| run.to_owned()));
-        last = at;
-    }
-    out.push_str(&text[last..]);
-    out
-}
-
-/// A value of the question of an address, as `c.req.query(name)` of Hono reads it: the first
-/// that has the name. Nothing when no value has it.
-fn query(raw: Option<&str>, name: &str) -> Option<String> {
-    raw?.split('&').find_map(|pair| {
-        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-        (!key.is_empty() && unescaped(key) == name).then(|| unescaped(value))
-    })
-}
-
 /// The addresses of this module. Papers to cite, from Crossref: only when the installation
 /// turned it on, and only at the press of a button.
 pub fn routes() -> Router<AppState> {
@@ -277,35 +235,6 @@ async fn search(State(state): State<AppState>, User(user): User, RawQuery(raw): 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn reads_the_question_of_an_address_as_hono_does() {
-        // What `getQueryParam(url, "q")` of Hono 4.13.27 gives for the same addresses.
-        for (raw, read) in [
-            ("q=a+b&q=c", Some("a b")),
-            ("x=1&q=%C3%A7%ZZ", Some("ç%ZZ")),
-            ("%71=by+its+escape", Some("by its escape")),
-            ("Q=x", None),
-            ("q", Some("")),
-            ("", None),
-            ("q=", Some("")),
-            ("a=1&q", Some("")),
-            ("q=%E0%A4%A&x", Some("%E0%A4%A")),
-            ("qq=1&q=2", Some("2")),
-            ("x=%&q=3", Some("3")),
-            ("q=a%2Bb+c%26d", Some("a+b c&d")),
-            ("=x&q=4", Some("4")),
-            ("q=%F0%9F%98%80", Some("😀")),
-            ("q=a&%71=b", Some("a")),
-            ("x+y=1&q=5", Some("5")),
-            ("q=%C3%28", Some("%C3%28")),
-            ("q==x=y", Some("=x=y")),
-            ("&&q=6&", Some("6")),
-        ] {
-            assert_eq!(query(Some(raw), "q").as_deref(), read, "{raw}");
-        }
-        assert_eq!(query(None, "q"), None);
-    }
 
     #[test]
     fn escapes_an_identifier_as_encode_uri_does() {

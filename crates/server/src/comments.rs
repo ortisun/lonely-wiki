@@ -35,6 +35,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::auth::number;
+use crate::auth::query;
 use crate::db::{self, Db, Moment, Queries};
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
@@ -46,7 +47,7 @@ use crate::mentions::mark_mentions;
 use crate::principals::{Kind, Principal, Role, at_least};
 use crate::reply;
 use crate::state::AppState;
-use crate::view::{View, query};
+use crate::view::View;
 
 /// The most UTF-16 units of the text of a comment.
 pub const MOST_TEXT: usize = 10_000;

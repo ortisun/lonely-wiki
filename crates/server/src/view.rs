@@ -36,12 +36,12 @@ use axum::http::request::Parts;
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use lonely_wiki_core::js::{decode_uri_component, encode_uri_component, trim};
+use lonely_wiki_core::js::{encode_uri_component, trim};
 use lonely_wiki_core::{Resolver, extension_of, file_type, fold, image_type};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::auth::{User, number};
+use crate::auth::{User, number, query};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::input::{Input, Schema, array, boolean, int, object, one_of, string};
@@ -459,60 +459,6 @@ impl View {
     }
 }
 
-/// What an escape of an address says, with a `+` as a space: `_decodeURI` of Hono. An escape
-/// that is not one stays as it is written, and what is around it is still read.
-fn unescaped(text: &str) -> String {
-    let text = text.replace('+', " ");
-    if !text.contains('%') {
-        return text;
-    }
-    if let Some(whole) = decode_uri_component(&text) {
-        return whole;
-    }
-    // Each run of escapes apart: `(?:%[0-9A-Fa-f]{2})+`.
-    let bytes = text.as_bytes();
-    let escape =
-        |at: usize| bytes.get(at) == Some(&b'%') && bytes.get(at + 1..at + 3).is_some_and(|hex| hex.iter().all(u8::is_ascii_hexdigit));
-    let (mut out, mut at, mut last) = (String::with_capacity(text.len()), 0, 0);
-    while at < bytes.len() {
-        if !escape(at) {
-            at += 1;
-            continue;
-        }
-        let start = at;
-        while escape(at) {
-            at += 3;
-        }
-        out.push_str(&text[last..start]);
-        let run = &text[start..at];
-        out.push_str(&decode_uri_component(run).unwrap_or_else(|| run.to_owned()));
-        last = at;
-    }
-    out.push_str(&text[last..]);
-    out
-}
-
-/// A value of the question of an address, as `c.req.query(name)` of Hono reads it: the first
-/// that has the name. Nothing when no value has it.
-///
-/// `sources.rs` reads the question of its address the same way, with a function of its own that
-/// no other module can call. This one is for the addresses that read through a view.
-///
-/// ```
-/// use lonely_wiki_server::view::query;
-/// assert_eq!(query(Some("path=a+b.md&path=c.md"), "path").as_deref(), Some("a b.md"));
-/// assert_eq!(query(Some("q=%C3%A7%ZZ"), "q").as_deref(), Some("ç%ZZ"));
-/// assert_eq!(query(Some("status"), "status").as_deref(), Some(""));
-/// assert_eq!(query(None, "q"), None);
-/// ```
-#[must_use]
-pub fn query(raw: Option<&str>, name: &str) -> Option<String> {
-    raw?.split('&').find_map(|pair| {
-        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-        (!key.is_empty() && unescaped(key) == name).then(|| unescaped(value))
-    })
-}
-
 fn edit_schema() -> Schema {
     object([
         ("action", one_of(["write", "delete"])),
@@ -618,38 +564,4 @@ async fn raw(view: View, Path(revision): Path<String>) -> Result<Response> {
         headers.insert(CONTENT_DISPOSITION, HeaderValue::from_str(&saved).map_err(Error::internal)?);
     }
     Ok(response)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_the_question_of_an_address_as_hono_does() {
-        // What `getQueryParam(url, "q")` of Hono 4.13.27 gives for the same addresses.
-        for (raw, read) in [
-            ("q=a+b&q=c", Some("a b")),
-            ("x=1&q=%C3%A7%ZZ", Some("ç%ZZ")),
-            ("%71=by+its+escape", Some("by its escape")),
-            ("Q=x", None),
-            ("q", Some("")),
-            ("", None),
-            ("q=", Some("")),
-            ("a=1&q", Some("")),
-            ("q=%E0%A4%A&x", Some("%E0%A4%A")),
-            ("qq=1&q=2", Some("2")),
-            ("x=%&q=3", Some("3")),
-            ("q=a%2Bb+c%26d", Some("a+b c&d")),
-            ("=x&q=4", Some("4")),
-            ("q=%F0%9F%98%80", Some("😀")),
-            ("q=a&%71=b", Some("a")),
-            ("x+y=1&q=5", Some("5")),
-            ("q=%C3%28", Some("%C3%28")),
-            ("q==x=y", Some("=x=y")),
-            ("&&q=6&", Some("6")),
-        ] {
-            assert_eq!(query(Some(raw), "q").as_deref(), read, "{raw}");
-        }
-        assert_eq!(query(None, "q"), None);
-    }
 }

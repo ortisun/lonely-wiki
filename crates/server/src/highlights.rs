@@ -43,6 +43,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Value, json};
 use tokio_postgres::Row;
 
+use crate::auth::query;
 use crate::auth::{User, number};
 use crate::db::{Db, Moment, Queries};
 use crate::engine::Engine;
@@ -52,7 +53,7 @@ use crate::markdown::{Target, render_page};
 use crate::principals::{Kind, Principal};
 use crate::reply;
 use crate::state::AppState;
-use crate::view::{Finder, View, query};
+use crate::view::{Finder, View};
 
 /// The most UTF-16 units of the note of a highlight.
 pub const MOST_NOTE: usize = 2000;

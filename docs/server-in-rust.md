@@ -395,6 +395,7 @@ async fn set_visitors(State(state): State<AppState>, User(user): User, input: In
 *   **Who asks.** Everything under `/api`, `/render` and `/raw` asks for a sign-in before the handler runs, except the addresses in `auth::OPEN`. `User(user)` is who asks, a visitor included. `require_role` and `at_least` are those of `principals.ts`, and `auth::person` refuses a visitor and an agent.
 *   **The body.** `Input` holds the bytes. `input.read(&schema)` checks them when the handler asks, so the role is refused before the body, as in the TypeScript. A schema is built with `object`, `string`, `int`, `boolean`, `one_of`, `array`, `union` and `.max()`, `.min()`, `.optional()`, `.nullable()`, `.default()`, and says what `zod` 4 says when the body is wrong. `read_or_empty` is for the address that takes no body or any.
 *   **A number in the address.** `auth::number` reads it as `Number()` of JavaScript does and refuses what is not a whole number.
+*   **A value of the question of the address.** `auth::query(raw, "path")` reads it as `c.req.query("path")` of Hono does: the first value that has the name, a `+` as a space, and an escape that is not one left as it is written. The handler takes `RawQuery(raw)`. Every module calls this one function.
 *   **The answer.** `reply::json`, `reply::text` and `reply::html`. JSON is written as `JSON.stringify` writes it, so `1.0` is `1`.
 
 ### SQL

@@ -29,13 +29,14 @@ use lonely_wiki_core::{Kind, extract, is_bytes};
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::auth::query;
 use crate::config::Embeddings;
 use crate::db::{Db, Queries as _};
 use crate::errors::{Error, Result};
 use crate::fetch::{self, Keep, Redirect, Request, Sender};
 use crate::reply;
 use crate::state::{AppState, Part};
-use crate::view::{View, query};
+use crate::view::View;
 
 /// Characters of a passage, in the units of JavaScript: some paragraphs, under what the
 /// smaller models read.
