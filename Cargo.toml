@@ -81,6 +81,12 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
+# The documents of writing together are read from bytes that any writer may send. A number
+# of yrs that passes its type stops that one call, which the server catches, and never goes
+# on as another number.
+[profile.release.package.yrs]
+overflow-checks = true
+
 # The fingerprint of a password is real work for a processor. The tests make many, so what the
 # workspace depends on is compiled fast even when the workspace itself is not.
 [profile.dev.package."*"]
