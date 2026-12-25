@@ -12,6 +12,8 @@
 // is approved after the wiki moved on, one that is joined and one that is in conflict; changes
 // that are refused between changes that are not, so that the numbers that PostgreSQL gives
 // are the same after them; and a deletion and a page written at the same path in one change.
+// After each sequence a page with a link of every form is checked, by someone who sees all the
+// wiki and by someone who does not: what it is told of its links is what the wiki finds then.
 import { kept } from "../kept.mjs";
 
 const query = (path) => encodeURIComponent(path);
@@ -33,9 +35,10 @@ export default async function links({ ask, ownerToken }) {
   const remove = (path, base_revision) => ({ action: "delete", path, base_revision });
   const publish = (who, message, ...edits) => ask("POST", "/api/changes", { ...who, body: { message, publish: true, edits } });
   const propose = (who, message, ...edits) => ask("POST", "/api/changes", { ...who, body: { message, publish: false, edits } });
-  const check = (who, ...edits) => ask("POST", "/api/check", { ...who, body: { edits } });
   /** The revision that a document has now, as its history says. */
   const at = async (path) => (await ask("GET", `/api/history?path=${query(path)}`, owner)).json?.[0]?.id;
+
+  const check = (who, ...edits) => ask("POST", "/api/check", { ...who, body: { edits } });
 
   /** The rows that the publications wrote, in the order of their numbers. */
   const rows = async (after) => {
@@ -53,6 +56,10 @@ export default async function links({ ask, ownerToken }) {
     }
     // One request for each table: a line of the comparison shows at most 2,000 characters of an answer, and a note is whole.
     for (const line of said) await ask("GET", "/health", { note: `after ${after}: ${line}` });
+    // What a new page would be told of its links now, at the root and in a folder, by who sees all and by who does not.
+    const probe = "[[b]] [[B.md]] [[c]] [[sub/c]] [[Bee]] [[Título Único]] [[Wasp]] [[b2]] [[moved/b2]] [[far/away/B3]] [[x]] [[y]] [[z]] [[acao]] [[Ação.md]] [[plan]] [[secret/plan]] [[Hub]] [[ring/hub]] [[Ring 3]] [[Page 001]] [[later 2]] [[a]] [[over/b]] [[n]] [[join]] [[new page]] [[ghost]] ![[dot.png]] [[index]]\n";
+    await check(owner, write("probe.md", probe), write("sub/probe.md", probe));
+    await check(lia, write("probe.md", probe), write("ring/probe.md", probe));
   };
 
   // A link to a page that is written later: by its path, its name, its title, beside the page and from the root.

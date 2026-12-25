@@ -96,6 +96,8 @@ pub(super) struct Near {
     /// The paths that live documents had, among the ones that are asked and some more, the
     /// oldest first.
     pub(super) former: Vec<Former>,
+    /// The live documents that had those paths, as they are now.
+    pub(super) moved: Vec<LiveDocument>,
 }
 
 impl Near {
@@ -133,20 +135,32 @@ impl Near {
             })
             .collect::<Result<Vec<_>>>()?;
         // The last version at a path decides whose former path it is, as in `former_paths`.
-        let former = db
+        let rows = db
             .query(
                 concat!(
-                    "select r.path, r.document_id as id, max(r.id) as last from revisions r join documents d on d.id = r.document_id where ",
+                    "select r.path as was_at, max(r.id) as last, d.id, d.path, d.title, d.kind, d.current_revision_id
+           from revisions r join documents d on d.id = r.document_id where ",
                     key_of!("r.path"),
-                    " = any($1) and not d.deleted and r.path <> d.path group by r.path, r.document_id order by last"
+                    " = any($1) and not d.deleted and r.path <> d.path group by r.path, d.id order by last"
                 ),
                 &[&places],
             )
-            .await?
-            .iter()
-            .map(|row| Ok(Former { path: row.try_get("path")?, id: row.try_get("id")? }))
-            .collect::<Result<Vec<_>>>()?;
-        Ok(Self { documents, former })
+            .await?;
+        let (mut former, mut moved): (Vec<Former>, Vec<LiveDocument>) = (Vec::with_capacity(rows.len()), Vec::new());
+        for row in &rows {
+            let id: i32 = row.try_get("id")?;
+            former.push(Former { path: row.try_get("was_at")?, id });
+            if moved.iter().all(|document| document.id != id) {
+                moved.push(LiveDocument {
+                    id,
+                    path: row.try_get("path")?,
+                    title: row.try_get("title")?,
+                    kind: row.try_get("kind")?,
+                    current_revision_id: row.try_get("current_revision_id")?,
+                });
+            }
+        }
+        Ok(Self { documents, former, moved })
     }
 
     /// What finds a document for the links that were asked: it answers them as the one that
