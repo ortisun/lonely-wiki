@@ -183,6 +183,10 @@ impl View {
     /// Whether this reader may see a path.
     #[must_use]
     pub fn sees(&self, path: &str) -> bool {
+        // Nothing is closed to this reader, so no path has to be folded to know it.
+        if self.hidden.is_empty() {
+            return true;
+        }
         let key = fold(path);
         !self.hidden.iter().any(|rule| covers(rule, &key))
     }
@@ -335,11 +339,20 @@ impl View {
     /// # Errors
     /// When the database does not answer.
     pub async fn graph(&self) -> Result<Graph> {
-        let Graph { mut nodes, mut edges } = self.wiki.graph().await?;
-        nodes.retain(|node| self.sees(&node.path));
+        Ok(Graph::clone(&*self.seen_graph().await?))
+    }
+
+    /// [`View::graph`], shared: the graph that the wiki keeps when nothing is closed to this
+    /// reader, and otherwise what the reader may see of it, made for this request.
+    async fn seen_graph(&self) -> Result<Arc<Graph>> {
+        let whole = self.wiki.live_graph().await?;
+        if self.hidden.is_empty() {
+            return Ok(whole);
+        }
+        let nodes: Vec<_> = whole.nodes.iter().filter(|node| self.sees(&node.path)).cloned().collect();
         let ids: HashSet<i32> = nodes.iter().map(|node| node.id).collect();
-        edges.retain(|edge| ids.contains(&edge.from) && ids.contains(&edge.to));
-        Ok(Graph { nodes, edges })
+        let edges = whole.edges.iter().filter(|edge| ids.contains(&edge.from) && ids.contains(&edge.to)).cloned().collect();
+        Ok(Arc::new(Graph { nodes, edges }))
     }
 
     /// The documents within some steps of one, with the links between them.
@@ -347,7 +360,7 @@ impl View {
     /// # Errors
     /// What [`View::read`] refuses.
     pub async fn neighbors(&self, path: &str, steps: u32) -> Result<Neighbors> {
-        let (center, graph) = tokio::join!(self.read(path), self.graph());
+        let (center, graph) = tokio::join!(self.read(path), self.seen_graph());
         let (center, graph) = (center?, graph?);
         let id = center["id"].as_i64().and_then(|id| i32::try_from(id).ok()).unwrap_or_default();
         Ok(walk(&graph, id, steps))
@@ -553,7 +566,7 @@ async fn search(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
 }
 
 async fn graph(view: View) -> Result<Response> {
-    Ok(json_answer(&view.graph().await?))
+    Ok(json_answer(&*view.seen_graph().await?))
 }
 
 async fn changes(view: View, RawQuery(raw): RawQuery) -> Result<Response> {

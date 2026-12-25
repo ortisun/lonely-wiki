@@ -181,6 +181,10 @@ struct Shelf {
     /// Held by the one request that reads the documents again after a change: the others wait
     /// for what it read.
     reading: tokio::sync::Mutex<()>,
+    /// The graph of the live documents, and the state of the documents that it was read at.
+    graph: Mutex<Option<(Stamp, Arc<Graph>)>>,
+    /// Held by the one request that reads the graph again after a change.
+    drawing: tokio::sync::Mutex<()>,
 }
 
 impl Part for Shelf {
@@ -193,6 +197,22 @@ impl Shelf {
     fn catalog(&self, stamp: Stamp) -> Option<Arc<Catalog>> {
         self.catalog.lock().unwrap_or_else(PoisonError::into_inner).clone().filter(|kept| kept.stamp == stamp)
     }
+
+    fn graph(&self, stamp: Stamp) -> Option<Arc<Graph>> {
+        self.graph
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .filter(|(at, _)| *at == stamp)
+            .map(|(_, graph)| Arc::clone(graph))
+    }
+}
+
+/// A graph without the links that start or end at a document that is not among its nodes.
+fn live(mut graph: Graph) -> Graph {
+    let ids: std::collections::HashSet<i32> = graph.nodes.iter().map(|node| node.id).collect();
+    graph.edges.retain(|edge| ids.contains(&edge.from) && ids.contains(&edge.to));
+    graph
 }
 
 /// A live document with its content, to leave as a file.
@@ -662,6 +682,33 @@ impl Wiki {
                 .map(|row| Ok(Edge { from: row.try_get("from")?, to: row.try_get("to")?, relation: row.try_get("relation")? }))
                 .collect::<Result<_>>()?,
         })
+    }
+
+    /// The live documents and the links from one of them to another: [`Wiki::graph`] without
+    /// the links that lead to a deleted document, which no reader is shown. The wiki of a
+    /// server keeps it for as long as no document changes, as it keeps the [`Catalog`]: the
+    /// nodes in the order of their numbers and the links in the order that the database gave
+    /// them in. A graph of more than 32 MiB is not kept.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn live_graph(&self) -> Result<Arc<Graph>> {
+        let Some(state) = self.state() else { return Ok(Arc::new(live(self.graph().await?))) };
+        let shelf = state.part::<Shelf>();
+        if let Some(kept) = shelf.graph(self.stamp().await?) {
+            return Ok(kept);
+        }
+        let _one = shelf.drawing.lock().await;
+        // The stamp before the graph, as for the catalog.
+        let stamp = self.stamp().await?;
+        if let Some(kept) = shelf.graph(stamp) {
+            return Ok(kept);
+        }
+        let graph = Arc::new(live(self.graph().await?));
+        let bytes = graph.nodes.iter().map(|node| node.path.len() + node.title.len() + node.kind.len() + 80).sum::<usize>()
+            + graph.edges.iter().map(|edge| edge.relation.len() + 32).sum::<usize>();
+        *shelf.graph.lock().unwrap_or_else(PoisonError::into_inner) = (bytes <= MOST_CATALOG).then(|| (stamp, Arc::clone(&graph)));
+        Ok(graph)
     }
 
     /// What the wiki should have and does not: targets nobody wrote, pages nobody links.

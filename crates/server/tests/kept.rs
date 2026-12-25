@@ -192,6 +192,31 @@ impl Drop for Other {
     }
 }
 
+/// What a tool answers an agent over `/mcp`: the text of its result.
+async fn tool(app: &Router, token: &str, name: &str, arguments: Value) -> String {
+    let body = json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": name, "arguments": arguments } });
+    let answer = send(app, token, "/mcp", Some(body), "POST").await;
+    assert_eq!(answer.status, 200, "{name}: {}", answer.text());
+    let result = &answer.json()["result"];
+    assert_ne!(result["isError"], true, "{name}: {result}");
+    result["content"][0]["text"].as_str().unwrap().to_owned()
+}
+
+/// The paths of the nodes of a graph, and its links as paths, each in the order of the answer.
+fn graph_of(graph: &Value) -> (Vec<String>, Vec<(String, String)>) {
+    let nodes = graph["nodes"].as_array().unwrap();
+    let path = |id: &Value| {
+        nodes
+            .iter()
+            .find(|node| node["id"] == *id)
+            .map_or_else(|| format!("no node {id}"), |node| node["path"].as_str().unwrap().to_owned())
+    };
+    (
+        nodes.iter().map(|node| node["path"].as_str().unwrap().to_owned()).collect(),
+        graph["edges"].as_array().unwrap().iter().map(|edge| (path(&edge["from"]), path(&edge["to"]))).collect(),
+    )
+}
+
 /// The link of a page to a target, as its list of links says it: the path, or nothing.
 fn link<'v>(page: &'v Value, target: &str) -> &'v Value {
     page["links"].as_array().unwrap().iter().find(|one| one["target"] == target).map_or(&Value::Null, |one| &one["path"])
@@ -644,4 +669,108 @@ async fn a_page_a_comment_and_a_text_drawn_for_one_reader_are_not_given_to_anoth
     assert!(world.get("Rui", comments).await.text().contains("Payroll SECRET"));
     assert_eq!(mark("Rui", "Payroll SECRET, Notes and").await.status, 200);
     assert!(!secret(&world.page("spy", "Home.md").await.to_string()));
+}
+
+// The graph.
+
+#[tokio::test]
+async fn the_graph_is_the_one_of_the_database_for_each_reader_after_each_change() {
+    let world = world().await.with_pages().await;
+    let other = world.other().await;
+    world.close("staff", &["Eva", "aid"]).await;
+    // What the graph is without anything kept: the statements of the wiki, and what the view
+    // took out of them before the graph was kept.
+    let expected = async |who: &str| {
+        let whole = serde_json::to_value(wiki::of(&world.kit.state).graph().await.unwrap()).unwrap();
+        let reads = matches!(who, "Ana" | "Eva" | "aid");
+        let seen = |path: &str| reads || !path.starts_with("staff/");
+        let nodes: Vec<Value> =
+            whole["nodes"].as_array().unwrap().iter().filter(|node| seen(node["path"].as_str().unwrap())).cloned().collect();
+        let has = |id: &Value| nodes.iter().any(|node| node["id"] == *id);
+        let edges: Vec<Value> =
+            whole["edges"].as_array().unwrap().iter().filter(|edge| has(&edge["from"]) && has(&edge["to"])).cloned().collect();
+        json!({ "nodes": nodes, "edges": edges })
+    };
+    let check = async |what: &str| {
+        // Each reader after the other, on both servers, twice: the second time from what was kept.
+        for _ in 0..2 {
+            for who in ["Ana", "Rui", "Eva", "spy", "Caio"] {
+                let wanted = expected(who).await;
+                for (server, answer) in
+                    [("first", world.get(who, "/api/graph").await), ("second", other.get(&world.token[who], "/api/graph").await)]
+                {
+                    assert_eq!(answer.status, 200);
+                    assert_eq!(answer.json(), wanted, "{what}: {who} on the {server} server");
+                    // The same bytes, so the links are in the order of the database.
+                    assert_eq!(answer.text(), wanted.to_string(), "{what}: {who} on the {server} server");
+                    assert_eq!(names_the_secret(&answer.text()), matches!(who, "Ana" | "Eva"), "{what}: {who}");
+                }
+            }
+        }
+    };
+    check("at the start").await;
+    let (nodes, edges) = graph_of(&world.get("Rui", "/api/graph").await.json());
+    assert_eq!(nodes, ["Home.md", "Notes.md"]);
+    assert_eq!(edges.len(), 2);
+    assert!(
+        edges.contains(&("Home.md".to_owned(), "Notes.md".to_owned())) && edges.contains(&("Notes.md".to_owned(), "Home.md".to_owned()))
+    );
+    assert_eq!(graph_of(&world.get("Ana", "/api/graph").await.json()).1.len(), 4);
+
+    world.publish("Eva", json!([write("Later.md", "# Later\n\nAfter [[Notes]] and [[Pay]].\n")])).await;
+    check("a new document with links").await;
+    assert!(
+        graph_of(&other.get(&world.token["Rui"], "/api/graph").await.json()).1.contains(&("Later.md".to_owned(), "Notes.md".to_owned()))
+    );
+
+    let base = other.page(&world.token["Eva"], "Notes.md").await["revision"].clone();
+    other
+        .post(
+            &world.token["Eva"],
+            "/api/changes",
+            json!({ "message": "x", "publish": true, "edits": [{ "action": "write", "path": "Notes.md", "new_path": "kept/Minutes.md", "base_revision": base }] }),
+        )
+        .await;
+    check("a move, written by the second server").await;
+    assert!(graph_of(&world.get("Rui", "/api/graph").await.json()).0.contains(&"kept/Minutes.md".to_owned()));
+
+    let base = world.revision("Home.md").await;
+    world.publish("Eva", json!([{ "action": "delete", "path": "Home.md", "base_revision": base }])).await;
+    check("a deletion").await;
+    assert!(!graph_of(&other.get(&world.token["Ana"], "/api/graph").await.json()).0.contains(&"Home.md".to_owned()));
+
+    // No document changes, and the graph of a reader does: the folder opens to one more.
+    world.close("staff", &["Eva", "aid", "Rui"]).await;
+    assert!(graph_of(&world.get("Rui", "/api/graph").await.json()).0.contains(&"staff/Pay.md".to_owned()));
+    assert!(graph_of(&other.get(&world.token["Rui"], "/api/graph").await.json()).0.contains(&"staff/Pay.md".to_owned()));
+    assert!(!names_the_secret(&world.get("spy", "/api/graph").await.text()));
+}
+
+#[tokio::test]
+async fn the_neighbors_of_a_document_are_the_ones_that_each_agent_may_see() {
+    let world = world().await.with_pages().await;
+    let other = world.other().await;
+    world.close("staff", &["Eva", "aid"]).await;
+    let near = async |app: &Router, who: &str| tool(app, &world.token[who], "neighbors", json!({ "path": "Home.md", "steps": 2 })).await;
+    for _ in 0..3 {
+        // The agent that reads the folder, then the one that does not, on each server.
+        for app in [&world.kit.app, &other.app] {
+            let (aid, spy) = (near(app, "aid").await, near(app, "spy").await);
+            assert!(aid.contains("staff/Pay.md") && aid.contains("Notes.md"), "{aid}");
+            assert!(!names_the_secret(&spy) && spy.contains("Notes.md"), "{spy}");
+        }
+    }
+    // A document that the first server writes is a neighbor on the second at once, and one
+    // that it deletes is none.
+    world.publish("Eva", json!([write("Later.md", "# Later\n\nAfter [[Home]].\n")])).await;
+    assert!(near(&other.app, "spy").await.contains("Later.md"));
+    assert!(near(&world.kit.app, "spy").await.contains("Later.md"));
+    let base = world.revision("Later.md").await;
+    world.publish("Eva", json!([{ "action": "delete", "path": "Later.md", "base_revision": base }])).await;
+    assert!(!near(&other.app, "spy").await.contains("Later.md"));
+    assert!(!near(&other.app, "aid").await.contains("Later.md"));
+    // The folder closes to the agent that read it.
+    world.close("staff", &["Eva"]).await;
+    assert!(!names_the_secret(&near(&other.app, "aid").await));
+    assert!(!names_the_secret(&near(&world.kit.app, "aid").await));
 }
