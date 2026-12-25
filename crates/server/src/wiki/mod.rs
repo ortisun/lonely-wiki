@@ -21,11 +21,20 @@
 //! runs in the interpreter of the server (`engine`), or of the whole program for a wiki that
 //! was made without a server.
 //!
-//! Its tests: `crates/server/tests/wiki.rs`, which is `apps/server/test/wiki.test.ts`.
+//! **What is kept between requests.** Finding what a link names needs the path and the title of
+//! every live document and every path that one had. They are kept in memory ([`Catalog`]),
+//! under the number of the last revision of the wiki ([`Stamp`]), which is read from the
+//! database each time: a publication by this server, by another server on the same database or
+//! by the Node server adds a revision, and the next request reads the documents again. The
+//! links of the graph are kept the same way. `docs/server-in-rust.md` has the list of what the
+//! server keeps and what each thing depends on.
+//!
+//! Its tests: `crates/server/tests/wiki.rs`, which is `apps/server/test/wiki.test.ts`, and
+//! `crates/server/tests/kept.rs` for what is kept.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use axum::Router;
 use lonely_wiki_core::js::{Pattern, trim};
@@ -33,11 +42,11 @@ use lonely_wiki_core::{Former, Kind, Resolvable, Resolver, extension_of, files_o
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::db::{Db, Moment, Queries};
+use crate::db::{Db, Moment, Queries, row_to_json};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::related::keywords;
-use crate::state::AppState;
+use crate::state::{AppState, Part};
 use crate::store::{self, Files};
 use crate::stories::{self, Stories, StoryResult};
 
@@ -95,6 +104,261 @@ pub struct LiveDocument {
     pub kind: String,
     /// The number of its current revision.
     pub current_revision_id: i32,
+}
+
+/// What the documents of the wiki are now, as one value: it changes whenever a document is
+/// written, moved, deleted or restored, and what is kept in memory is kept under it.
+///
+/// It is the number of the last revision. Every change to a document adds a revision, in this
+/// server and in the Node server, inside a transaction that holds the lock of the publications
+/// (`pg_advisory_xact_lock(727002)`), so revisions are committed in the order of their numbers
+/// and the last number names one state of the documents and no other. With it comes the
+/// number that PostgreSQL gives the table, which changes when a database is restored over
+/// this one. A program that writes documents without that lock, or changes a row of
+/// `documents` without adding a revision, is not seen: neither server does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Stamp {
+    table: u32,
+    last: i32,
+}
+
+/// The live documents and the paths that they had: everything that finds what a link names.
+/// It holds the documents of every folder, the closed ones too, so it never leaves the server:
+/// a view takes from it what its reader may see ([`Catalog::resolver`]).
+#[derive(Debug)]
+pub struct Catalog {
+    stamp: Stamp,
+    documents: Vec<LiveDocument>,
+    former: Vec<Former>,
+    bytes: usize,
+}
+
+impl Catalog {
+    /// The state of the documents that this catalog was read at, or after.
+    #[must_use]
+    pub fn stamp(&self) -> Stamp {
+        self.stamp
+    }
+
+    /// The live documents, in no order.
+    #[must_use]
+    pub fn documents(&self) -> &[LiveDocument] {
+        &self.documents
+    }
+
+    /// About how many bytes the catalog holds.
+    #[must_use]
+    pub fn bytes(&self) -> usize {
+        self.bytes
+    }
+
+    /// What finds the document that a link names, among the documents that `sees` allows, and
+    /// where each of those is in [`Catalog::documents`], by its number.
+    #[must_use]
+    pub fn resolver(&self, sees: Sees<'_>) -> (Resolver, HashMap<i32, usize>) {
+        let mut seen = Vec::new();
+        let mut places = HashMap::new();
+        for (place, document) in self.documents.iter().enumerate() {
+            if sees(&document.path) {
+                seen.push(Resolvable { id: document.id, path: document.path.clone(), title: document.title.clone() });
+                places.insert(document.id, place);
+            }
+        }
+        // The former paths of every document, as before: one that leads to a document that the
+        // reader does not see finds nothing, and no other document takes its place.
+        (Resolver::new(&seen, &self.former), places)
+    }
+}
+
+/// The most that a catalog may hold and still be kept: about 200,000 documents. A larger wiki
+/// reads its documents at each request that follows a link, as the Node server does.
+const MOST_CATALOG: usize = 32 * 1024 * 1024;
+
+/// What a server keeps of the documents: the catalog and the graph of the last state it saw.
+#[derive(Default)]
+struct Shelf {
+    catalog: Mutex<Option<Arc<Catalog>>>,
+    /// Held by the one request that reads the documents again after a change: the others wait
+    /// for what it read.
+    reading: tokio::sync::Mutex<()>,
+    /// The graph of the live documents, and the state of the documents that it was read at.
+    graph: Mutex<Option<(Stamp, Arc<Graph>)>>,
+    /// Held by the one request that reads the graph again after a change.
+    drawing: tokio::sync::Mutex<()>,
+    /// The list of the live documents, and the state of the documents that it was read at.
+    list: Mutex<Option<(Stamp, Arc<ListRead>)>>,
+    /// Held by the one request that reads the list again after a change.
+    listing: tokio::sync::Mutex<()>,
+}
+
+impl Part for Shelf {
+    fn open(_state: &AppState) -> Self {
+        Self::default()
+    }
+}
+
+impl Shelf {
+    fn catalog(&self, stamp: Stamp) -> Option<Arc<Catalog>> {
+        self.catalog.lock().unwrap_or_else(PoisonError::into_inner).clone().filter(|kept| kept.stamp == stamp)
+    }
+
+    fn list(&self, stamp: Stamp) -> Option<Arc<ListRead>> {
+        self.list.lock().unwrap_or_else(PoisonError::into_inner).as_ref().filter(|(at, _)| *at == stamp).map(|(_, list)| Arc::clone(list))
+    }
+
+    fn graph(&self, stamp: Stamp) -> Option<Arc<Graph>> {
+        self.graph
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .filter(|(at, _)| *at == stamp)
+            .map(|(_, graph)| Arc::clone(graph))
+    }
+}
+
+/// A live document as the list of the documents tells it, without the name of who wrote its
+/// current version: the list keeps the number of that person, and the name is asked of the
+/// database by each request that tells the list.
+#[derive(Debug)]
+pub struct ListedDocument {
+    id: i32,
+    path: String,
+    kind: String,
+    title: String,
+    tags: Vec<Option<String>>,
+    current_revision_id: Option<i32>,
+    /// The moment of its current version, as an answer tells a moment.
+    updated_at: String,
+    author: i32,
+}
+
+/// The list as it was read: the live documents of every folder, in the order of their paths,
+/// and the people who wrote their current versions.
+#[derive(Debug)]
+struct ListRead {
+    documents: Vec<ListedDocument>,
+    authors: Vec<i32>,
+}
+
+/// The list of the live documents as one request tells it: [`Wiki::listed`]. It is written as
+/// the list of JSON that [`Wiki::list`] gives, straight from what is kept.
+#[derive(Debug)]
+pub struct Listing {
+    read: Arc<ListRead>,
+    /// The places of the documents that are told, when not all of them are.
+    only: Option<Vec<usize>>,
+    /// The name of each person who wrote a current version, read for this request.
+    names: HashMap<i32, String>,
+}
+
+/// One document of a [`Listing`], with the name of who wrote its current version.
+#[derive(Debug, Clone, Copy)]
+pub struct Told<'l> {
+    document: &'l ListedDocument,
+    author: &'l str,
+}
+
+impl Listing {
+    /// Leaves out the documents whose path `sees` does not allow.
+    pub fn keep(&mut self, sees: Sees<'_>) {
+        let documents = &self.read.documents;
+        let kept = match self.only.take() {
+            Some(only) => only.into_iter().filter(|place| documents.get(*place).is_some_and(|document| sees(&document.path))).collect(),
+            None => documents.iter().enumerate().filter(|(_, document)| sees(&document.path)).map(|(place, _)| place).collect(),
+        };
+        self.only = Some(kept);
+    }
+
+    /// The documents that are told, in the order of their paths.
+    pub fn iter(&self) -> impl Iterator<Item = Told<'_>> {
+        let documents = &self.read.documents;
+        let places: Box<dyn Iterator<Item = usize> + '_> = match &self.only {
+            Some(only) => Box::new(only.iter().copied()),
+            None => Box::new(0..documents.len()),
+        };
+        places.filter_map(move |place| {
+            let document = documents.get(place)?;
+            Some(Told { document, author: self.names.get(&document.author).map_or("", String::as_str) })
+        })
+    }
+
+    /// How many documents are told.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.only.as_ref().map_or(self.read.documents.len(), Vec::len)
+    }
+
+    /// Whether no document is told.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The list as values of JSON: what [`Wiki::list`] gives.
+    ///
+    /// # Errors
+    /// Never in practice: a document of the list is written as JSON.
+    pub fn values(&self) -> Result<Vec<Value>> {
+        self.iter().map(|told| Ok(serde_json::to_value(told)?)).collect()
+    }
+}
+
+impl Serialize for Listing {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.iter())
+    }
+}
+
+impl Told<'_> {
+    /// The path of the document.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.document.path
+    }
+
+    /// The kind of the document, as the database names it.
+    #[must_use]
+    pub fn kind(&self) -> &str {
+        &self.document.kind
+    }
+
+    /// The moment of its current version, as an answer tells a moment.
+    #[must_use]
+    pub fn updated_at(&self) -> &str {
+        &self.document.updated_at
+    }
+}
+
+impl Serialize for Told<'_> {
+    /// The keys of a row of the list, in the order of its statement.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap as _;
+        let document = self.document;
+        let mut object = serializer.serialize_map(Some(8))?;
+        object.serialize_entry("id", &document.id)?;
+        object.serialize_entry("path", &document.path)?;
+        object.serialize_entry("kind", &document.kind)?;
+        object.serialize_entry("title", &document.title)?;
+        object.serialize_entry("tags", &document.tags)?;
+        object.serialize_entry("current_revision_id", &document.current_revision_id)?;
+        object.serialize_entry("updated_at", &document.updated_at)?;
+        object.serialize_entry("author", self.author)?;
+        object.end()
+    }
+}
+
+/// The statement of the list of the documents, with the name of each author: what the Node
+/// server asks, and what a program built for tests holds the kept list against.
+const LIST: &str = "select d.id, d.path, d.kind, d.title, d.tags, d.current_revision_id, r.created_at as updated_at, p.name as author
+       from documents d join revisions r on r.id = d.current_revision_id
+       join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       where not d.deleted order by d.path_key";
+
+/// A graph without the links that start or end at a document that is not among its nodes.
+fn live(mut graph: Graph) -> Graph {
+    let ids: std::collections::HashSet<i32> = graph.nodes.iter().map(|node| node.id).collect();
+    graph.edges.retain(|edge| ids.contains(&edge.from) && ids.contains(&edge.to));
+    graph
 }
 
 /// A live document with its content, to leave as a file.
@@ -247,15 +511,119 @@ impl Wiki {
     /// # Errors
     /// When the database does not answer.
     pub async fn list(&self) -> Result<Vec<Value>> {
-        self.db
-            .json(
-                "select d.id, d.path, d.kind, d.title, d.tags, d.current_revision_id, r.created_at as updated_at, p.name as author
+        self.listed().await?.values()
+    }
+
+    /// [`Wiki::list`] as it is kept: the wiki of a server keeps the documents of the list for
+    /// as long as no document changes, as it keeps the [`Catalog`], and asks the database in
+    /// each request for the state of the documents and for the names of the people who wrote
+    /// their current versions. A list of more than 32 MiB is not kept. It holds the documents
+    /// of every folder: a view takes out what its reader may not see ([`Listing::keep`]).
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn listed(&self) -> Result<Listing> {
+        // With a list at hand, the state of the documents and the names of its authors are
+        // asked together, and the list is told when the state is still the one it was read at.
+        let at_hand = self.state().and_then(|state| state.part::<Shelf>().list.lock().unwrap_or_else(PoisonError::into_inner).clone());
+        let told = match at_hand {
+            Some((at, read)) => {
+                let (stamp, names) = tokio::try_join!(self.stamp(), self.names_of(&read.authors))?;
+                (stamp == at).then_some((read, names, stamp))
+            }
+            None => None,
+        };
+        let (read, names, stamp) = match told {
+            Some(told) => told,
+            None => {
+                let (read, stamp) = self.list_read().await?;
+                let names = self.names_of(&read.authors).await?;
+                (read, names, stamp)
+            }
+        };
+        if let Some(nameless) = read.authors.iter().find(|author| !names.contains_key(*author)) {
+            return Err(Error::internal(format!("The person {nameless} wrote a document and has no name.")));
+        }
+        let listing = Listing { read, only: None, names };
+        if cfg!(debug_assertions) {
+            // A program built for tests asks the list as the Node server does, and stops when
+            // what is kept is not it. A change that lands meanwhile is no difference.
+            let asked: Vec<Value> = self.db.query(LIST, &[]).await?.iter().map(row_to_json).collect::<Result<_>>()?;
+            if self.stamp().await? == stamp {
+                assert_eq!(listing.values()?, asked, "the list that is kept is not the one of the database");
+            }
+        }
+        Ok(listing)
+    }
+
+    /// The names of some people, by their numbers.
+    async fn names_of(&self, people: &[i32]) -> Result<HashMap<i32, String>> {
+        let rows = self.db.query("select id, name from principals where id = any($1)", &[&people]).await?;
+        let mut names = HashMap::with_capacity(rows.len());
+        for row in &rows {
+            names.insert(row.try_get("id")?, row.try_get("name")?);
+        }
+        Ok(names)
+    }
+
+    /// The documents of the list, and the state of the documents that they were read at.
+    async fn list_read(&self) -> Result<(Arc<ListRead>, Stamp)> {
+        let Some(state) = self.state() else {
+            let stamp = self.stamp().await?;
+            return Ok((Arc::new(self.read_list().await?), stamp));
+        };
+        let shelf = state.part::<Shelf>();
+        let stamp = self.stamp().await?;
+        if let Some(kept) = shelf.list(stamp) {
+            return Ok((kept, stamp));
+        }
+        let _one = shelf.listing.lock().await;
+        // The stamp before the list, as for the catalog.
+        let stamp = self.stamp().await?;
+        if let Some(kept) = shelf.list(stamp) {
+            return Ok((kept, stamp));
+        }
+        let read = Arc::new(self.read_list().await?);
+        let bytes: usize = read
+            .documents
+            .iter()
+            .map(|one| {
+                one.path.len() + one.title.len() + one.kind.len() + one.tags.iter().flatten().map(|tag| tag.len() + 24).sum::<usize>() + 160
+            })
+            .sum();
+        *shelf.list.lock().unwrap_or_else(PoisonError::into_inner) = (bytes <= MOST_CATALOG).then(|| (stamp, Arc::clone(&read)));
+        Ok((read, stamp))
+    }
+
+    /// Reads the documents of the list from the database.
+    async fn read_list(&self) -> Result<ListRead> {
+        let rows = self
+            .db
+            .query(
+                "select d.id, d.path, d.kind, d.title, d.tags, d.current_revision_id, r.created_at as updated_at, c.author_id
        from documents d join revisions r on r.id = d.current_revision_id
        join changes c on c.id = r.change_id join principals p on p.id = c.author_id
        where not d.deleted order by d.path_key",
                 &[],
             )
-            .await
+            .await?;
+        let mut documents = Vec::with_capacity(rows.len());
+        for row in &rows {
+            documents.push(ListedDocument {
+                id: row.try_get("id")?,
+                path: row.try_get("path")?,
+                kind: row.try_get("kind")?,
+                title: row.try_get("title")?,
+                tags: row.try_get("tags")?,
+                current_revision_id: row.try_get("current_revision_id")?,
+                updated_at: row.try_get::<_, Moment>("updated_at")?.iso(),
+                author: row.try_get("author_id")?,
+            });
+        }
+        let mut authors: Vec<i32> = documents.iter().map(|one| one.author).collect();
+        authors.sort_unstable();
+        authors.dedup();
+        Ok(ListRead { documents, authors })
     }
 
     /// A document at a path, with its content. A path without `.md` finds the page, a path
@@ -341,6 +709,39 @@ impl Wiki {
          d.name as approved_by
        from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
        left join principals d on d.id = c.decided_by and d.id <> c.author_id
+       where r.document_id = $1 order by r.id desc",
+                &[&id],
+            )
+            .await
+    }
+
+    /// The first version of a document, with how many versions it has: who made it and when,
+    /// without reading the versions between.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn first(&self, id: i32) -> Result<Option<Value>> {
+        self.db
+            .json_first(
+                "select r.created_at, p.name as author, p.kind as author_kind,
+         (select count(*)::int from revisions n where n.document_id = $1) as revisions
+       from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       where r.document_id = $1 order by r.id limit 1",
+                &[&id],
+            )
+            .await
+    }
+
+    /// Where and when each version of a document was written and by whom, the newest first:
+    /// what [`Wiki::history`] says of them, without what only the history shows.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn written(&self, id: i32) -> Result<Vec<Value>> {
+        self.db
+            .json(
+                "select r.path, r.created_at, p.name as author, p.kind as author_kind
+       from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
        where r.document_id = $1 order by r.id desc",
                 &[&id],
             )
@@ -439,6 +840,26 @@ impl Wiki {
         Ok(row)
     }
 
+    /// Where a version is, without its content: its path, the path of its document now, and
+    /// whether it is the current one, which are what [`Wiki::revision`] says of them. Nothing
+    /// when the wiki has no such revision.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn revision_place(&self, id: i32) -> Result<Option<(String, String, bool)>> {
+        let row = self
+            .db
+            .first(
+                "select r.path, d.path as document_path, coalesce(r.id = d.current_revision_id and not d.deleted, false) as current
+       from revisions r join documents d on d.id = r.document_id join changes c on c.id = r.change_id
+       join principals p on p.id = c.author_id where r.id = $1",
+                &[&id],
+            )
+            .await?;
+        let Some(row) = row else { return Ok(None) };
+        Ok(Some((row.try_get("path")?, row.try_get("document_path")?, row.try_get("current")?)))
+    }
+
     /// The documents that have some words, the closest first, each with the passage that has
     /// them. `tag:name` asks for a tag. `limit` is 20 when absent, and from 1 to 50. `hidden`
     /// are the folders and the documents, folded, that who asks may not read.
@@ -452,20 +873,31 @@ impl Wiki {
         if words.is_empty() && tags.is_empty() {
             return Ok(Vec::new());
         }
+        // Whether there are words is known here, so the statement says it: while it asked
+        // `$1 = '' or d.search @@ q.query`, no plan could read the index of the search.
+        //
+        // The last condition of the words is true of every document. It is there for the
+        // planner of PostgreSQL, which counts the cost of `@@` as that of comparing two
+        // numbers, while the words of a document are kept apart from its row and are fetched
+        // for each one: it read the words of every document of the wiki to find the few that
+        // have a word, and left the index unused. `to_tsvector` is counted a hundred times
+        // dearer, and a condition is counted for each row that a plan reads, so the plan that
+        // reads only the rows of the index wins. The condition is then computed last, for the
+        // documents that have the words, on a text of four or five letters. If a version of
+        // PostgreSQL counts otherwise, the plan is the one of before, and the answer the same.
+        let matches = if words.is_empty() { "" } else { "and d.search @@ q.query and to_tsvector('simple', d.kind) is not null" };
         // Three readings of the words: as Portuguese, as English, and as written without accents.
-        self.db
-            .json(
-                r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
+        let statement = format!(
+            r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
          case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
-       where not d.deleted and d.tags @> $3::text[] and ($1 = '' or d.search @@ q.query)
+       where not d.deleted and d.tags @> $3::text[] {matches}
          and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
-       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#,
-                &[&words, &fold(words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden],
-            )
-            .await
+       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#
+        );
+        self.db.json(&statement, &[&words, &fold(words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden]).await
     }
 
     /// The documents close to a text that is being written: those that have any of the words
@@ -533,6 +965,33 @@ impl Wiki {
         })
     }
 
+    /// The live documents and the links from one of them to another: [`Wiki::graph`] without
+    /// the links that lead to a deleted document, which no reader is shown. The wiki of a
+    /// server keeps it for as long as no document changes, as it keeps the [`Catalog`]: the
+    /// nodes in the order of their numbers and the links in the order that the database gave
+    /// them in. A graph of more than 32 MiB is not kept.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn live_graph(&self) -> Result<Arc<Graph>> {
+        let Some(state) = self.state() else { return Ok(Arc::new(live(self.graph().await?))) };
+        let shelf = state.part::<Shelf>();
+        if let Some(kept) = shelf.graph(self.stamp().await?) {
+            return Ok(kept);
+        }
+        let _one = shelf.drawing.lock().await;
+        // The stamp before the graph, as for the catalog.
+        let stamp = self.stamp().await?;
+        if let Some(kept) = shelf.graph(stamp) {
+            return Ok(kept);
+        }
+        let graph = Arc::new(live(self.graph().await?));
+        let bytes = graph.nodes.iter().map(|node| node.path.len() + node.title.len() + node.kind.len() + 80).sum::<usize>()
+            + graph.edges.iter().map(|edge| edge.relation.len() + 32).sum::<usize>();
+        *shelf.graph.lock().unwrap_or_else(PoisonError::into_inner) = (bytes <= MOST_CATALOG).then(|| (stamp, Arc::clone(&graph)));
+        Ok(graph)
+    }
+
     /// What the wiki should have and does not: targets nobody wrote, pages nobody links.
     ///
     /// # Errors
@@ -586,37 +1045,77 @@ impl Wiki {
         Ok(Upkeep { missing, unlinked, review, old })
     }
 
+    /// The server whose modules are told of each change, which is also where this wiki keeps
+    /// what it read. A wiki that was made without one keeps nothing.
+    pub(crate) fn state(&self) -> Option<&AppState> {
+        self.told.as_ref()
+    }
+
+    /// What the documents are now, as one value. It is one short statement, and what is kept
+    /// under it is always read after it: so what is found under a stamp is never older than
+    /// the moment at which the stamp was read.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn stamp(&self) -> Result<Stamp> {
+        let row = self.db.one("select coalesce(max(id), 0) as last, 'revisions'::regclass::oid as home from revisions", &[]).await?;
+        Ok(Stamp { table: row.try_get("home")?, last: row.try_get("last")? })
+    }
+
+    /// The live documents and their former paths. The wiki of a server keeps them for as long
+    /// as no document changes: a request then asks the database for the stamp only.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn catalog(&self) -> Result<Arc<Catalog>> {
+        let Some(state) = self.state() else { return Ok(Arc::new(self.read_catalog(self.stamp().await?).await?)) };
+        let shelf = state.part::<Shelf>();
+        if let Some(kept) = shelf.catalog(self.stamp().await?) {
+            return Ok(kept);
+        }
+        let _one = shelf.reading.lock().await;
+        // Another request may have read them while this one waited. The stamp is read before
+        // the documents, never after: a change between the two is then seen by the next request.
+        let stamp = self.stamp().await?;
+        if let Some(kept) = shelf.catalog(stamp) {
+            return Ok(kept);
+        }
+        let catalog = Arc::new(self.read_catalog(stamp).await?);
+        let keep = (catalog.bytes <= MOST_CATALOG).then(|| Arc::clone(&catalog));
+        *shelf.catalog.lock().unwrap_or_else(PoisonError::into_inner) = keep;
+        Ok(catalog)
+    }
+
+    /// Reads the catalog from the database: the live documents and the paths that documents had.
+    async fn read_catalog(&self, stamp: Stamp) -> Result<Catalog> {
+        let (rows, former) = tokio::try_join!(
+            self.db.query("select id, path, title, kind, current_revision_id from documents where not deleted", &[]),
+            former_paths(&self.db)
+        )?;
+        let mut documents = Vec::with_capacity(rows.len());
+        for row in &rows {
+            documents.push(LiveDocument {
+                id: row.try_get("id")?,
+                path: row.try_get("path")?,
+                title: row.try_get("title")?,
+                kind: row.try_get("kind")?,
+                current_revision_id: row.try_get("current_revision_id")?,
+            });
+        }
+        let bytes = documents.iter().map(|one| one.path.len() + one.title.len() + one.kind.len() + 96).sum::<usize>()
+            + former.iter().map(|one| one.path.len() + 32).sum::<usize>();
+        Ok(Catalog { stamp, documents, former, bytes })
+    }
+
     /// What finds the document that a link names, among the documents that `sees` allows, and
     /// those documents by their number.
     ///
     /// # Errors
     /// When the database does not answer.
     pub async fn resolver(&self, sees: Sees<'_>) -> Result<(Resolver, HashMap<i32, LiveDocument>)> {
-        self.resolver_on(&self.db, sees).await
-    }
-
-    /// [`Wiki::resolver`] asked of the database or of a transaction.
-    async fn resolver_on(&self, db: &impl Queries, sees: Sees<'_>) -> Result<(Resolver, HashMap<i32, LiveDocument>)> {
-        let rows = db.query("select id, path, title, kind, current_revision_id from documents where not deleted", &[]).await?;
-        let mut documents = Vec::with_capacity(rows.len());
-        let mut rest: Vec<(String, i32)> = Vec::with_capacity(rows.len());
-        for row in &rows {
-            let path: String = row.try_get("path")?;
-            if !sees(&path) {
-                continue;
-            }
-            documents.push(Resolvable { id: row.try_get("id")?, path, title: row.try_get("title")? });
-            rest.push((row.try_get("kind")?, row.try_get("current_revision_id")?));
-        }
-        let resolver = Resolver::new(&documents, &former_paths(db).await?);
-        let by_id = documents
-            .into_iter()
-            .zip(rest)
-            .map(|(Resolvable { id, path, title }, (kind, current_revision_id))| {
-                (id, LiveDocument { id, path, title, kind, current_revision_id })
-            })
-            .collect();
-        Ok((resolver, by_id))
+        let catalog = self.catalog().await?;
+        let (resolver, places) = catalog.resolver(sees);
+        Ok((resolver, places.into_iter().map(|(id, place)| (id, catalog.documents[place].clone())).collect()))
     }
 
     /// Build a story with the documents it names, among those that `sees` allows.

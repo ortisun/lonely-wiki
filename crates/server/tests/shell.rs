@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 use kit::{Answer, Kit};
 use lonely_wiki_core::js::encode_uri_component;
 use lonely_wiki_server::config::{self, Config};
+use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::principals::{Kind, NewPrincipal, Role};
 use serde_json::{Value, json};
 
@@ -398,6 +399,64 @@ async fn me_counts_the_notices_of_who_asks_and_none_of_a_folder_that_closed() {
     // A visitor has no notices, and the wiki asks nothing for them.
     world.open_to_visitors().await;
     assert_eq!(world.me("").await["notices"], 0);
+}
+
+#[tokio::test]
+async fn me_counts_the_notices_that_the_list_of_notices_shows_and_no_other() {
+    // The list has the last hundred notices of a person, without the ones of a document that
+    // the person no longer reads. The count is of the ones in that list that were not read:
+    // it is asked of the database in another way than the list, and must agree with it.
+    let world = world().await;
+    world.publish("Ana", json!([write("Home.md", "# Home\n"), write("staff/Pay.md", "# Pay\n\nSECRET\n")])).await;
+    let db = world.kit.db();
+    let document = async |path: &str| -> i32 { db.one("select id from documents where path = $1", &[&path]).await.unwrap().get("id") };
+    let (home, pay) = (document("Home.md").await, document("staff/Pay.md").await);
+    let change: i32 = db.one("select max(id) as id from changes", &[]).await.unwrap().get("id");
+    let counts = async |who: &str| {
+        let listed = world.get(who, "/api/notices").await.json();
+        let unread = listed.as_array().unwrap().iter().filter(|one| one["read"] == false).count();
+        (world.me(who).await["notices"].as_u64().unwrap(), unread as u64, listed.as_array().unwrap().len())
+    };
+    for who in ["Eva", "Rui"] {
+        // 130 notices: every third about the page in the folder, every fourth one with no
+        // document, every fifth read already.
+        for number in 0..130 {
+            let about = if number % 3 == 0 {
+                Some(pay)
+            } else if number % 4 == 0 {
+                None
+            } else {
+                Some(home)
+            };
+            db.execute(
+                "insert into notices (principal_id, kind, document_id, change_id, read_at) values ($1, 'changed', $2, $3, case when $4 then now() end)",
+                &[&world.id[who] as &(dyn tokio_postgres::types::ToSql + Sync), &about, &change, &(number % 5 == 0)],
+            )
+            .await
+            .unwrap();
+        }
+    }
+    // Nothing is closed: the last hundred, of which a fifth were read.
+    for who in ["Eva", "Rui"] {
+        assert_eq!(counts(who).await, (80, 80, 100), "{who}");
+    }
+    // The folder closes to one of the two: the notices of its page leave the list and the count.
+    world.close("staff", &["Eva"], "read").await;
+    assert_eq!(counts("Eva").await, (80, 80, 100));
+    let (count, unread, listed) = counts("Rui").await;
+    assert_eq!((count, listed), (unread, 66), "a third of the hundred are of the closed page");
+    assert!(count < 80 && count > 40, "{count}");
+    assert!(!names_the_secret(&world.get("Rui", "/api/notices").await.text()));
+    // Reading some of them, and then all.
+    let first: Vec<Value> =
+        world.get("Rui", "/api/notices").await.json().as_array().unwrap().iter().take(7).map(|one| one["id"].clone()).collect();
+    let was = counts("Rui").await.0;
+    world.post("Rui", "/api/notices/read", json!({ "ids": first })).await;
+    let now = counts("Rui").await;
+    assert_eq!(now.0, now.1);
+    assert!(now.0 < was && now.0 >= was - 7, "{was} {now:?}");
+    world.post("Rui", "/api/notices/read", json!({})).await;
+    assert_eq!((counts("Rui").await.0, counts("Eva").await.0), (0, 80));
 }
 
 #[tokio::test]

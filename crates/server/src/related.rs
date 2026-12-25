@@ -20,10 +20,10 @@ use lonely_wiki_core::fold;
 use lonely_wiki_core::js::{Pattern, len16};
 use serde::Deserialize;
 
+use crate::db::json_answer;
 use crate::errors::Result;
 use crate::input::{Input, object, string};
 use crate::principals::{Role, require_role};
-use crate::reply;
 use crate::state::AppState;
 use crate::view::View;
 
@@ -42,7 +42,7 @@ struct Written {
 async fn related(view: View, input: Input) -> Result<Response> {
     require_role(view.user(), Role::Proposer)?;
     let Written { path, text } = input.read(&object([("path", string().max(1000)), ("text", string().max(20_000))]))?;
-    Ok(reply::json(&view.related(&text, &path, None).await?))
+    Ok(json_answer(&view.related(&text, &path, None).await?))
 }
 
 /// How many words are asked for: more would find every document of a small wiki.

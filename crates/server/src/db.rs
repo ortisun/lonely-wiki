@@ -6,6 +6,22 @@
 //! `&impl Queries` and runs inside a transaction or outside one, as `Queries` does in the
 //! TypeScript.
 //!
+//! **Statements share connections.** A statement outside a transaction takes a free connection
+//! of the pool when there is one. When there is none, it is sent on a connection that is
+//! already answering other statements, behind them: PostgreSQL answers what one connection
+//! sends in order, without waiting for the answer of one before it reads the next. So the
+//! statements that a handler awaits together (`tokio::try_join!`) cost one wait and not one
+//! each, and a server with more requests than connections does not make them stand in line for
+//! a connection. Each statement is still its own transaction, and one that fails does not
+//! touch the others. A transaction never shares: it has a connection of its own, and the
+//! statements leave it room ([`Db::of`]).
+//!
+//! [`json_answer`] writes a value as the JSON of an answer, straight from the value.
+//!
+//! [`Kept`] is where a module keeps what it read or drew, bounded in bytes. What is kept is
+//! named by what it depends on, and that is read from the database in the request that uses
+//! it, so a change made by another server on the same database is seen at once.
+//!
 //! The statements are the ones of the TypeScript, with `$1`, `$2` for what is given. One thing
 //! differs from the driver of Node: a value has the Rust type of what PostgreSQL expects. An
 //! `int` takes an `i32`, an `int[]` a `Vec<i32>` or a `&[i32]`, a `text` a `&str` or a
@@ -13,12 +29,22 @@
 //! `Option`. A value of another type is refused when the statement runs, with an error that
 //! names both types.
 
+use std::collections::HashMap;
 use std::error::Error as StdError;
 use std::future::Future;
+use std::hash::Hash;
 use std::ops::Deref;
 use std::str::FromStr;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
-use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, RecyclingMethod};
+use axum::http::header::CONTENT_TYPE;
+use axum::http::{HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
+use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, PoolError, RecyclingMethod, TimeoutType, Timeouts};
+use lonely_wiki_core::js;
+use serde::Serialize;
 use serde_json::{Map, Value, json};
 use tokio_postgres::types::private::BytesMut;
 use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
@@ -33,11 +59,80 @@ pub type Param<'a> = &'a (dyn ToSql + Sync);
 /// How many connections the pool opens at most: what the pool of the Node server opens.
 const MOST_CONNECTIONS: usize = 10;
 
+/// A connection that statements are being sent on, and how many still wait for their answer.
+struct Going {
+    held: Arc<Object>,
+    riders: usize,
+    /// Whether a statement that finds no free connection may be sent on this one. The others
+    /// carry the one statement that took them, and go back to the pool after it.
+    shared: bool,
+}
+
+/// The connections that statements are being sent on now.
+struct Rides {
+    /// How many of them statements share at most. The pool keeps the rest for transactions.
+    most: usize,
+    going: Mutex<Vec<Going>>,
+    closed: AtomicBool,
+}
+
+impl Rides {
+    /// One more statement on the shared connection that has the fewest. With `full`, only when
+    /// the statements already share as many connections as they may.
+    fn join(self: &Arc<Self>, full: bool) -> Option<Rider> {
+        let mut going = self.going.lock().unwrap_or_else(PoisonError::into_inner);
+        if full && going.iter().filter(|one| one.shared).count() < self.most {
+            return None;
+        }
+        let least = going.iter_mut().filter(|one| one.shared).min_by_key(|one| one.riders)?;
+        least.riders += 1;
+        Some(Rider { held: Arc::clone(&least.held), rides: Arc::clone(self) })
+    }
+
+    /// A connection that was just taken from the pool, with its first statement.
+    fn start(self: &Arc<Self>, held: Object) -> Rider {
+        let held = Arc::new(held);
+        let mut going = self.going.lock().unwrap_or_else(PoisonError::into_inner);
+        let shared = going.iter().filter(|one| one.shared).count() < self.most;
+        going.push(Going { held: Arc::clone(&held), riders: 1, shared });
+        Rider { held, rides: Arc::clone(self) }
+    }
+}
+
+/// One statement on a connection that others may share. The connection goes back to the pool
+/// when the last of them has its answer.
+pub struct Rider {
+    held: Arc<Object>,
+    rides: Arc<Rides>,
+}
+
+impl std::fmt::Debug for Rider {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("Rider").finish_non_exhaustive()
+    }
+}
+
+impl Drop for Rider {
+    fn drop(&mut self) {
+        let mut going = self.rides.going.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(place) = going.iter().position(|one| Arc::ptr_eq(&one.held, &self.held)) {
+            going[place].riders -= 1;
+            if going[place].riders == 0 {
+                going.swap_remove(place);
+            }
+        }
+    }
+}
+
 /// The pool of connections to the database of the wiki.
 #[derive(Clone)]
 pub struct Db {
     pool: Pool,
+    rides: Arc<Rides>,
 }
+
+/// A connection is taken only when one is free: a statement that finds none shares.
+const AT_ONCE: Timeouts = Timeouts { wait: Some(Duration::ZERO), create: None, recycle: None };
 
 impl std::fmt::Debug for Db {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -73,12 +168,17 @@ impl Db {
     /// A pool for the database that a configuration of the driver names, with at most `most`
     /// connections. The tests use it to open the database that each one makes.
     ///
+    /// The statements outside a transaction share at most four fifths of the connections, 8 of
+    /// the 10 of a server, so that a transaction finds one however many statements are asked.
+    ///
     /// # Errors
     /// When the pool is not built.
     pub fn of(config: tokio_postgres::Config, most: usize) -> Result<Self> {
+        let most = most.max(1);
         let manager = Manager::from_config(config, NoTls, ManagerConfig { recycling_method: RecyclingMethod::Fast });
-        let pool = Pool::builder(manager).max_size(most.max(1)).build().map_err(Error::internal)?;
-        Ok(Self { pool })
+        let pool = Pool::builder(manager).max_size(most).build().map_err(Error::internal)?;
+        let shared = (most - most.div_ceil(5)).max(1);
+        Ok(Self { pool, rides: Arc::new(Rides { most: shared, going: Mutex::new(Vec::new()), closed: AtomicBool::new(false) }) })
     }
 
     /// Starts a transaction. It ends with [`Tx::commit`]. A transaction that is dropped
@@ -94,6 +194,7 @@ impl Db {
 
     /// Closes the pool. A statement asked after this fails.
     pub fn close(&self) {
+        self.rides.closed.store(true, Ordering::SeqCst);
         self.pool.close();
     }
 
@@ -183,8 +284,8 @@ impl Drop for Tx {
 /// A connection for one statement: one of the pool, or the one of a transaction.
 #[derive(Debug)]
 pub enum Held<'a> {
-    /// A connection that goes back to the pool after the statement.
-    Pooled(Box<Object>),
+    /// A connection of the pool, which other statements may be sent on at the same time.
+    Shared(Rider),
     /// The connection of a transaction.
     Kept(&'a Object),
 }
@@ -194,7 +295,7 @@ impl Deref for Held<'_> {
 
     fn deref(&self) -> &Object {
         match self {
-            Self::Pooled(held) => held,
+            Self::Shared(rider) => &rider.held,
             Self::Kept(held) => held,
         }
     }
@@ -263,7 +364,24 @@ pub trait Queries: Sync {
 
 impl Queries for Db {
     async fn hold(&self) -> Result<Held<'_>> {
-        Ok(Held::Pooled(Box::new(self.pool.get().await?)))
+        let rides = &self.rides;
+        if rides.closed.load(Ordering::SeqCst) {
+            return Ok(Held::Shared(rides.start(self.pool.get().await?)));
+        }
+        // The statements share as many connections as they may: this one goes behind the others.
+        if let Some(rider) = rides.join(true) {
+            return Ok(Held::Shared(rider));
+        }
+        match self.pool.timeout_get(&AT_ONCE).await {
+            Ok(held) => Ok(Held::Shared(rides.start(held))),
+            // Every connection is taken, some by transactions. A statement shares one that
+            // carries statements, and waits in line only when there is none.
+            Err(PoolError::Timeout(TimeoutType::Wait)) => match rides.join(false) {
+                Some(rider) => Ok(Held::Shared(rider)),
+                None => Ok(Held::Shared(rides.start(self.pool.get().await?))),
+            },
+            Err(error) => Err(error.into()),
+        }
     }
 }
 
@@ -474,9 +592,300 @@ pub fn int(number: i64) -> Result<i32> {
     i32::try_from(number).map_err(|_| Error::internal(format!("value \"{number}\" is out of range for type integer")))
 }
 
+/// Writes a number with a fraction as JavaScript does, and everything else as `serde_json`.
+struct AsJavaScript;
+
+impl serde_json::ser::Formatter for AsJavaScript {
+    fn write_f32<W: ?Sized + std::io::Write>(&mut self, writer: &mut W, value: f32) -> std::io::Result<()> {
+        writer.write_all(js::number(f64::from(value)).as_bytes())
+    }
+
+    fn write_f64<W: ?Sized + std::io::Write>(&mut self, writer: &mut W, value: f64) -> std::io::Result<()> {
+        writer.write_all(js::number(value).as_bytes())
+    }
+}
+
+/// A value as the text that `JSON.stringify` writes: what [`lonely_wiki_core::js::stringify`]
+/// writes for the value of JSON that `serde_json::to_value` makes of it, byte for byte, and
+/// written straight from the value. Nothing is copied into a value of JSON first, and a text
+/// is escaped into the answer and not into a text of its own, which is most of the work of a
+/// long list.
+///
+/// A program built for tests writes the text both ways and stops if they differ, so every
+/// test of an address, and the comparison with the Node server, checks that the two are one.
+///
+/// ```
+/// use lonely_wiki_server::db::json_text;
+/// let value = serde_json::json!({ "a": 1.0, "b": [null, 1e21, 0.5], "c": "q\"\n" });
+/// assert_eq!(json_text(&value).unwrap(), r#"{"a":1,"b":[null,1e+21,0.5],"c":"q\"\n"}"#);
+/// assert_eq!(json_text(&(3.0_f32, f64::NAN, Some("é"), None::<i32>)).unwrap(), r#"[3,null,"é",null]"#);
+/// ```
+///
+/// # Errors
+/// When the value cannot be written as JSON, as when a list of pairs has a key that is not a
+/// text or a number.
+pub fn json_text(value: &impl Serialize) -> Result<String> {
+    let mut out = Vec::with_capacity(512);
+    value.serialize(&mut serde_json::Serializer::with_formatter(&mut out, AsJavaScript))?;
+    let text = String::from_utf8(out).map_err(Error::internal)?;
+    debug_assert_eq!(text, js::stringify(&serde_json::to_value(value)?), "the two ways of writing an answer differ");
+    Ok(text)
+}
+
+/// A value as the JSON of an answer, with the status 200: what [`crate::reply::json`]
+/// answers, written by [`json_text`].
+pub fn json_answer(value: &impl Serialize) -> Response {
+    match json_text(value) {
+        Ok(text) => (StatusCode::OK, [(CONTENT_TYPE, HeaderValue::from_static("application/json"))], text).into_response(),
+        Err(error) => error.into_response(),
+    }
+}
+
+/// What one entry of [`Kept`] costs beyond what it holds: its fields and its place in the map.
+const ENTRY: usize = 128;
+
+struct Entry<V> {
+    value: V,
+    bytes: usize,
+    /// When it was last read, as a count of the reads and writes of the store.
+    used: u64,
+}
+
+struct Shelf<K, V> {
+    entries: HashMap<K, Entry<V>>,
+    bytes: usize,
+    turn: u64,
+}
+
+/// What a module keeps between two requests so that it is not read or drawn again, bounded in
+/// bytes. When the store is full, what was read longest ago leaves, until a quarter of the
+/// room is free. A value larger than a quarter of the room is not kept: it would push out
+/// everything else.
+///
+/// The store knows nothing of when a value stops being true. **The key says it:** a value is
+/// kept under everything that it was made from, such as the text of a page, or the number of
+/// the last revision of the wiki, read from the database in the same request. Then a change
+/// that this server did not see, made by another server on the same database, gives another
+/// key, and the old value is never found again.
+///
+/// ```
+/// use lonely_wiki_server::db::Kept;
+/// let kept: Kept<(i32, &str), String> = Kept::new(4096);
+/// kept.put((7, "en"), "drawn".to_owned(), 5);
+/// assert_eq!(kept.get(&(7, "en")).as_deref(), Some("drawn"));
+/// assert_eq!(kept.get(&(8, "en")), None);
+/// assert_eq!(kept.size(), (133, 1));
+/// ```
+pub struct Kept<K, V> {
+    most: usize,
+    shelf: Mutex<Shelf<K, V>>,
+}
+
+impl<K, V> std::fmt::Debug for Kept<K, V> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("Kept").field("most", &self.most).finish_non_exhaustive()
+    }
+}
+
+impl<K: Eq + Hash + Clone, V: Clone> Kept<K, V> {
+    /// A store that holds `most` bytes at most.
+    #[must_use]
+    pub fn new(most: usize) -> Self {
+        Self { most, shelf: Mutex::new(Shelf { entries: HashMap::new(), bytes: 0, turn: 0 }) }
+    }
+
+    /// What was kept under a key.
+    pub fn get(&self, key: &K) -> Option<V> {
+        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        shelf.turn += 1;
+        let turn = shelf.turn;
+        let entry = shelf.entries.get_mut(key)?;
+        entry.used = turn;
+        Some(entry.value.clone())
+    }
+
+    /// Keeps a value under a key, in the place of what was there. `bytes` is what the value
+    /// and its key hold.
+    pub fn put(&self, key: K, value: V, bytes: usize) {
+        let bytes = bytes + ENTRY;
+        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        let shelf = &mut *shelf;
+        if bytes > self.most / 4 {
+            // What was there is no longer the value of this key.
+            if let Some(old) = shelf.entries.remove(&key) {
+                shelf.bytes -= old.bytes;
+            }
+            return;
+        }
+        shelf.turn += 1;
+        if let Some(old) = shelf.entries.insert(key, Entry { value, bytes, used: shelf.turn }) {
+            shelf.bytes -= old.bytes;
+        }
+        shelf.bytes += bytes;
+        if shelf.bytes <= self.most {
+            return;
+        }
+        let mut oldest: Vec<(u64, K)> = shelf.entries.iter().map(|(key, entry)| (entry.used, key.clone())).collect();
+        oldest.sort_unstable_by_key(|(used, _)| *used);
+        for (_, key) in oldest {
+            if shelf.bytes <= self.most / 4 * 3 {
+                break;
+            }
+            if let Some(entry) = shelf.entries.remove(&key) {
+                shelf.bytes -= entry.bytes;
+            }
+        }
+    }
+
+    /// Forgets what was kept under a key.
+    pub fn forget(&self, key: &K) {
+        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(old) = shelf.entries.remove(key) {
+            shelf.bytes -= old.bytes;
+        }
+    }
+
+    /// Forgets every value whose key `keep` does not want: the ones that were made from
+    /// something that is no longer so, and that no request will ask for again.
+    pub fn keep_only(&self, keep: impl Fn(&K) -> bool) {
+        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        let shelf = &mut *shelf;
+        shelf.entries.retain(|key, _| keep(key));
+        shelf.bytes = shelf.entries.values().map(|entry| entry.bytes).sum();
+    }
+
+    /// How many bytes the store holds now, and how many values.
+    pub fn size(&self) -> (usize, usize) {
+        let shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        (shelf.bytes, shelf.entries.len())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writes_an_answer_as_json_stringify_writes_the_value_of_it() {
+        #[derive(Serialize)]
+        struct Inner {
+            fraction: f64,
+            nothing: Option<String>,
+            small: f32,
+        }
+        #[derive(Serialize)]
+        struct Outer {
+            whole: i64,
+            #[serde(flatten)]
+            inner: Inner,
+            list: Vec<f32>,
+            by_number: std::collections::BTreeMap<i32, bool>,
+            text: String,
+            unit: (),
+            large: u64,
+            pair: (i8, Option<bool>),
+        }
+        let both = |value: &dyn erased::Written| {
+            let (straight, through) = value.both();
+            assert_eq!(straight, through);
+            straight
+        };
+        // Every number that JavaScript writes in its own way, in every place a number can be.
+        let numbers = [
+            0.0,
+            -0.0,
+            1.0,
+            -1.0,
+            1.5,
+            0.1,
+            1e21,
+            1e-7,
+            123_456_789_012_345_680_000.0,
+            5e-324,
+            f64::MAX,
+            f64::MIN,
+            f64::NAN,
+            f64::INFINITY,
+            4_503_599_627_370_497.0,
+        ];
+        let written =
+            both(&json!({ "numbers": numbers, "whole": [i64::MIN, -1, 0, 1], "large": u64::MAX, "nested": [[1.0], { "a": 2.0 }] }));
+        assert!(written.starts_with(r#"{"numbers":[0,0,1,-1,1.5,0.1,1e+21,1e-7,123456789012345680000,5e-324,"#), "{written}");
+        assert!(written.contains("null,null,4503599627370497]"), "{written}");
+        // Every text that needs an escape, as a value and as a key.
+        let texts =
+            ["", "plain", "q\"uote", "back\\slash", "line\nfeed\ttab\r", "\u{0}\u{1}\u{1f}", "\u{7f}é\u{2028}\u{2029}𝄞", "</script>"];
+        let keyed: Map<String, Value> = texts.iter().map(|text| ((*text).to_owned(), json!(text))).collect();
+        assert_eq!(both(&json!({ "texts": texts, "keyed": keyed })), js::stringify(&json!({ "texts": texts, "keyed": keyed })));
+        // A value that is not JSON yet: the fields in their order, the ones of an inner value in their place.
+        let outer = Outer {
+            whole: -7,
+            inner: Inner { fraction: 3.0, nothing: None, small: 0.5 },
+            list: vec![1.0, 2.5, f32::NAN],
+            by_number: [(2, true), (-1, false)].into(),
+            text: "é".to_owned(),
+            unit: (),
+            large: u64::MAX,
+            pair: (-3, None),
+        };
+        assert_eq!(
+            both(&outer),
+            r#"{"whole":-7,"fraction":3,"nothing":null,"small":0.5,"list":[1,2.5,null],"by_number":{"-1":false,"2":true},"text":"é","unit":null,"large":18446744073709551615,"pair":[-3,null]}"#
+        );
+        assert_eq!(both(&Vec::<Value>::new()), "[]");
+        assert_eq!(both(&json!({})), "{}");
+        assert_eq!(both(&Value::Null), "null");
+    }
+
+    /// A value written both ways, for values of different types in one list.
+    mod erased {
+        use super::*;
+
+        pub(super) trait Written {
+            fn both(&self) -> (String, String);
+        }
+
+        impl<T: Serialize> Written for T {
+            fn both(&self) -> (String, String) {
+                (json_text(self).unwrap(), js::stringify(&serde_json::to_value(self).unwrap()))
+            }
+        }
+    }
+
+    #[test]
+    fn keeps_within_its_bytes_and_drops_what_was_read_longest_ago() {
+        let kept: Kept<usize, String> = Kept::new(10_000);
+        for number in 0..200 {
+            kept.put(number, "x".repeat(872), 872);
+            // The first value is read at every turn, so it is never the oldest.
+            assert_eq!(kept.get(&0).map(|text| text.len()), Some(872));
+            assert!(kept.size().0 <= 10_000, "{:?}", kept.size());
+        }
+        assert!(kept.get(&1).is_none() && kept.get(&150).is_none());
+        assert!(kept.get(&199).is_some());
+        // When it is full, it makes room for a quarter, and not for one value at each write.
+        let (bytes, values) = kept.size();
+        assert!((7..=10).contains(&values) && bytes == values * 1000, "{bytes} {values}");
+    }
+
+    #[test]
+    fn does_not_keep_a_value_that_would_push_out_the_others() {
+        let kept: Kept<&str, String> = Kept::new(10_000);
+        kept.put("a", "x".repeat(2_000), 2_000);
+        assert_eq!(kept.size(), (2_128, 1));
+        // The same key again counts once, and a value that is too large takes the old one away.
+        kept.put("a", "x".repeat(1_000), 1_000);
+        assert_eq!(kept.size(), (1_128, 1));
+        kept.put("a", "x".repeat(2_500), 2_500);
+        assert_eq!((kept.size(), kept.get(&"a")), ((0, 0), None));
+        kept.put("b", "y".to_owned(), 1);
+        kept.forget(&"b");
+        assert_eq!((kept.size(), kept.get(&"b")), ((0, 0), None));
+        kept.put("c", "z".to_owned(), 1);
+        kept.put("d", "z".to_owned(), 2);
+        kept.keep_only(|key| *key == "d");
+        assert_eq!((kept.size(), kept.get(&"c"), kept.get(&"d").as_deref()), ((130, 1), None, Some("z")));
+    }
 
     #[test]
     fn writes_a_moment_as_javascript_does() {

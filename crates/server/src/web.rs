@@ -6,6 +6,8 @@
 //! page: `/w/...` is always a page of the wiki, whatever its extension.
 
 use std::path::Path;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::SystemTime;
 
 use axum::extract::State;
 use axum::http::header::{ACCEPT_LANGUAGE, CACHE_CONTROL, CONTENT_TYPE, VARY};
@@ -15,7 +17,7 @@ use lonely_wiki_core::js::decode_uri_component;
 
 use crate::auth::header;
 use crate::errors::{Error, Result};
-use crate::state::AppState;
+use crate::state::{AppState, Part};
 use crate::{public, reply};
 
 /// The kinds of file that the screens are made of, by extension: `TYPES` of the TypeScript.
@@ -97,7 +99,7 @@ async fn screens(state: &AppState, path: &str, headers: &HeaderMap) -> Result<Re
     if asked.starts_with("assets/") || asked.starts_with("excalidraw/") {
         return Ok(reply::text(404, "Not found"));
     }
-    let index = tokio::fs::read_to_string(web.join("index.html")).await.unwrap_or_default();
+    let index = state.part::<Index>().read(&web.join("index.html")).await;
     if index.is_empty() {
         return Ok(reply::text(503, "The screens are not built. Run `pnpm build`."));
     }
@@ -109,7 +111,7 @@ async fn screens(state: &AppState, path: &str, headers: &HeaderMap) -> Result<Re
     } else {
         None
     };
-    let mut response = reply::html(document.clone().unwrap_or(index));
+    let mut response = reply::html(document.clone().unwrap_or_else(|| index.as_ref().to_owned()));
     response.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     if document.is_some() {
         response.headers_mut().insert(VARY, HeaderValue::from_static("Accept-Language"));
@@ -118,6 +120,50 @@ async fn screens(state: &AppState, path: &str, headers: &HeaderMap) -> Result<Re
         response.headers_mut().insert("x-robots-tag", HeaderValue::from_static("noindex"));
     }
     Ok(response)
+}
+
+/// The page of the screens, kept while its file is the same: every address of a screen
+/// answers with it, and it changes only when the screens are built again.
+///
+/// It depends on the file alone. What is kept is the text with the moment the file was last
+/// written and its length, both asked of the file in every request, so a file that was
+/// written again is read again, and no server trusts what another one read. A file that is
+/// written twice in one tick of the clock of its file system, with the same length, is the
+/// one case that is not seen; the file system of macOS and the ones of Linux count in
+/// nanoseconds.
+#[derive(Debug, Default)]
+struct Index(Mutex<Option<(SystemTime, u64, Arc<str>)>>);
+
+impl Part for Index {
+    fn open(_: &AppState) -> Self {
+        Self::default()
+    }
+}
+
+impl Index {
+    /// The text of the file, or the empty text when there is no such file or it is not text,
+    /// as `readFile(...).catch(() => "")` gives.
+    async fn read(&self, path: &Path) -> Arc<str> {
+        let written = match tokio::fs::metadata(path).await {
+            Ok(file) => file.modified().ok().map(|at| (at, file.len())),
+            Err(_) => return Arc::from(""),
+        };
+        if let (Some((at, length)), Some((kept_at, kept_length, text))) = (written, self.kept())
+            && at == kept_at
+            && length == kept_length
+        {
+            return text;
+        }
+        let text: Arc<str> = Arc::from(tokio::fs::read_to_string(path).await.unwrap_or_default());
+        // Kept only when the file says when it was written, and is as long as it said it was.
+        let whole = written.filter(|(_, length)| u64::try_from(text.len()).is_ok_and(|read| read == *length));
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = whole.map(|(at, length)| (at, length, Arc::clone(&text)));
+        text
+    }
+
+    fn kept(&self) -> Option<(SystemTime, u64, Arc<str>)> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
 }
 
 /// The bytes of a file, or nothing when there is no such file.

@@ -36,14 +36,15 @@ use axum::routing::get;
 use serde_json::{Map, Value, json};
 
 use crate::auth::{add_cookie, cookie, delete_cookie, query};
+use crate::db::json_answer;
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
-use crate::markdown::{Target, render_page};
+use crate::markdown::{Target, draw_page};
 use crate::principals::{Role, at_least};
 use crate::state::AppState;
 use crate::view::View;
 use crate::wiki::may_publish;
-use crate::{comments, mail, meaning, mirror, notices, oidc, reads, reply, settings, sources};
+use crate::{comments, mail, meaning, mirror, notices, oidc, reads, settings, sources};
 
 /// The cookie that says why the last sign-in with the identity provider failed. `oidc` sets it
 /// for the path of `/api/sign-in` alone: `REFUSED` of `app.ts`.
@@ -73,13 +74,13 @@ fn spread(into: &mut Map<String, Value>, value: impl serde::Serialize) -> Result
 /// also shows whose wiki this is: its name and its logo, and nothing else of it.
 async fn sign_in(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
     let refused = cookie(&headers, REFUSED).unwrap_or_default();
-    let brand = settings::of(&state).brand(&settings::open(&state).await?).await?;
+    let brand = settings::brand_for_all(&state).await?;
     let mut answer = Map::new();
     answer.insert("provider".to_owned(), json!(oidc::of(&state).is_some()));
     answer.insert("mail".to_owned(), json!(mail::of(&state).is_some()));
     answer.insert("refused".to_owned(), json!(refused));
     spread(&mut answer, brand)?;
-    let mut response = reply::json(&answer);
+    let mut response = json_answer(&answer);
     if !refused.is_empty() {
         add_cookie(&mut response, delete_cookie(REFUSED, "/api/sign-in"));
     }
@@ -91,11 +92,13 @@ async fn sign_in(State(state): State<AppState>, headers: HeaderMap) -> Result<Re
 async fn me(State(state): State<AppState>, view: View) -> Result<Response> {
     let user = view.user();
     let visitor = user.is_visitor();
+    // The account, the notices and what the owner chose are asked together: one wait.
+    let unread = async { if visitor { Ok(0) } else { notices::of(&state).unread(user, view.hidden()).await } };
+    let (account, unread, shown) = tokio::try_join!(state.principals().account(user.id), unread, settings::shown_to(&state, &view))?;
     let mut answer = Map::new();
     spread(&mut answer, user)?;
-    spread(&mut answer, state.principals().account(user.id).await?)?;
+    spread(&mut answer, account)?;
     answer.insert("visitor".to_owned(), json!(visitor));
-    let unread = if visitor { 0 } else { notices::of(&state).unread(user, view.hidden()).await? };
     answer.insert("notices".to_owned(), json!(unread));
     answer.insert("sends_mail".to_owned(), json!(mail::of(&state).is_some()));
     answer.insert(
@@ -115,9 +118,8 @@ async fn me(State(state): State<AppState>, view: View) -> Result<Response> {
     // The words of a question for papers leave the wiki, so only who writes in it asks.
     answer.insert("sources".to_owned(), json!(sources::of(&state).is_some() && at_least(user, Role::Proposer)));
     // The name, the logo and the menu of the owner, so that the shell asks once.
-    let shown = settings::of(&state).shown(&view, &settings::open(&state).await?).await?;
     answer.insert("wiki".to_owned(), serde_json::to_value(shown)?);
-    Ok(reply::json(&answer))
+    Ok(json_answer(&answer))
 }
 
 /// `GET /api/document`: a document as who asks may read it, with its page drawn, what it names
@@ -148,7 +150,7 @@ async fn document(State(state): State<AppState>, view: View, RawQuery(raw): RawQ
                 revision: found.current_revision_id,
             })
         };
-        Ok(Some(render_page(&state.part::<Engine>(), &content, &find, None, None).await))
+        Ok(Some(draw_page(&state.part::<Engine>(), &content, &find, None, None).await))
     };
     // How many times it was opened is for the people of the wiki.
     let views = async { if visitor { Ok(None) } else { reads.of(id).await.map(Some) } };
@@ -156,8 +158,8 @@ async fn document(State(state): State<AppState>, view: View, RawQuery(raw): RawQ
     let limits = async { if visitor { Ok(None) } else { state.principals().limits(&path).await.map(Some) } };
     let (links, backlinks, page, origin, follows, views, limits) =
         tokio::try_join!(view.outgoing(id), backlinks, page, view.origin(&whole), notices.follows(user, id, &path), views, limits)?;
-    if let Some(page) = page {
-        spread(&mut answer, page)?;
+    if let Some(drawn) = page {
+        spread(&mut answer, drawn.page())?;
     }
     spread(&mut answer, origin)?;
     answer.insert("links".to_owned(), json!(links));
@@ -166,7 +168,7 @@ async fn document(State(state): State<AppState>, view: View, RawQuery(raw): RawQ
     answer.insert("views".to_owned(), json!(views));
     answer.insert("limits".to_owned(), serde_json::to_value(limits)?);
     answer.insert("may_publish".to_owned(), json!(may_publish(user, &[path.as_str()])));
-    Ok(reply::json(&answer))
+    Ok(json_answer(&answer))
 }
 
 /// `GET /api/upkeep`: what the wiki should have and does not, as who asks may know it, the
@@ -179,5 +181,5 @@ async fn upkeep(State(state): State<AppState>, view: View) -> Result<Response> {
     answer.insert("mirror".to_owned(), json!(mirror::problem(&state)));
     answer.insert("meaning".to_owned(), json!(meaning::of(&state).map(|meaning| meaning.problem()).unwrap_or_default()));
     answer.insert("mail".to_owned(), json!(mail::of(&state).map(|mail| mail.problem()).unwrap_or_default()));
-    Ok(reply::json(&answer))
+    Ok(json_answer(&answer))
 }

@@ -252,6 +252,52 @@ async fn signing_out_ends_the_session_and_takes_the_cookie() {
 }
 
 #[tokio::test]
+async fn the_page_of_the_screens_is_the_one_of_its_file_each_time_the_file_changes() {
+    // The page is kept while its file has the same moment of writing and the same length.
+    let folder = std::env::temp_dir().join(format!("lw-web-kept-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let index = folder.join("index.html");
+    let web = folder.clone();
+    let kit = Kit::with(move |config| config.web = web).await;
+    let page = async || {
+        let answer = kit.send("GET", "/sign-in", &[], None).await;
+        (answer.status, answer.text())
+    };
+    let is = |text: &str| (200, text.to_owned());
+    // No file yet: nothing is kept of that, and the file is read as soon as it is there.
+    assert_eq!(page().await.0, 503);
+    std::fs::write(&index, "<title>one</title>").unwrap();
+    assert_eq!(page().await, is("<title>one</title>"));
+    assert_eq!(page().await, is("<title>one</title>"), "the second time it is the kept one");
+    let first = std::fs::metadata(&index).unwrap().modified().unwrap();
+    // Another text of another length, written at the very same moment.
+    std::fs::write(&index, "<title>another</title>").unwrap();
+    std::fs::File::options().write(true).open(&index).unwrap().set_modified(first).unwrap();
+    assert_eq!(page().await, is("<title>another</title>"));
+    // Another text of the same length, written at another moment.
+    std::fs::write(&index, "<title>ANOTHER</title>").unwrap();
+    std::fs::File::options().write(true).open(&index).unwrap().set_modified(first + std::time::Duration::from_millis(1)).unwrap();
+    assert_eq!(page().await, is("<title>ANOTHER</title>"));
+    assert_eq!(page().await, is("<title>ANOTHER</title>"));
+    // The file goes, and then it is not text: the screens are not built, as before.
+    std::fs::remove_file(&index).unwrap();
+    assert_eq!(page().await, (503, "The screens are not built. Run `pnpm build`.".to_owned()));
+    std::fs::write(&index, [0xff, 0xfe, 0xfd]).unwrap();
+    assert_eq!(page().await.0, 503);
+    std::fs::write(&index, "").unwrap();
+    assert_eq!(page().await.0, 503);
+    std::fs::write(&index, "<title>back</title>").unwrap();
+    assert_eq!(page().await, is("<title>back</title>"));
+    // A second server on the same folder reads the file for itself.
+    let web = folder.clone();
+    let other = Kit::with(move |config| config.web = web).await;
+    std::fs::write(&index, "<title>for both</title>").unwrap();
+    assert_eq!(other.send("GET", "/sign-in", &[], None).await.text(), "<title>for both</title>");
+    assert_eq!(page().await, is("<title>for both</title>"));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+#[tokio::test]
 async fn the_screens_are_sent_as_files_and_any_other_address_is_their_page() {
     let folder = std::env::temp_dir().join(format!("lw-web-{}", std::process::id()));
     std::fs::create_dir_all(folder.join("assets")).unwrap();

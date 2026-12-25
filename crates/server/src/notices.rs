@@ -29,13 +29,13 @@ use serde_json::json;
 use tokio_postgres::Row;
 
 use crate::auth::{User, person};
+use crate::db::json_answer;
 use crate::db::{Db, Moment, Queries, ints};
 use crate::errors::{Error, Result};
 use crate::events::Change;
 use crate::input::{Input, array, boolean, int, object, string};
 use crate::mentions::mentioned;
 use crate::principals::{Kind, Principal, covers};
-use crate::reply;
 use crate::state::AppState;
 
 /// Tell whoever follows the documents of a change, and its author when someone else decided
@@ -73,7 +73,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>, User(user): User) -> Result<Response> {
     let hidden = state.principals().hidden(&user).await?;
-    Ok(reply::json(&of(&state).of(&user, &hidden, Only::All).await?))
+    Ok(json_answer(&of(&state).of(&user, &hidden, Only::All).await?))
 }
 
 #[derive(Deserialize)]
@@ -85,12 +85,12 @@ async fn mark(State(state): State<AppState>, User(user): User, input: Input) -> 
     let Ids { ids } = input.read(&object([("ids", array(int()).max(100).optional())]))?;
     let ids = ids.map(|ids| ints(&ids)).transpose()?;
     of(&state).read(&user, ids.as_deref()).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn following(State(state): State<AppState>, User(user): User) -> Result<Response> {
     let hidden = state.principals().hidden(&user).await?;
-    Ok(reply::json(&of(&state).followed(&user, &hidden).await?))
+    Ok(json_answer(&of(&state).followed(&user, &hidden).await?))
 }
 
 #[derive(Deserialize)]
@@ -121,7 +121,7 @@ async fn set_follow(State(state): State<AppState>, User(user): User, input: Inpu
     } else {
         notices.unfollow(user, &what).await?
     }
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// What a person was told. As JSON its keys are in the order of the row that the TypeScript
@@ -371,6 +371,10 @@ impl Notices {
     /// # Errors
     /// When the database does not answer.
     pub async fn follows(&self, user: &Principal, id: i32, path: &str) -> Result<Follows> {
+        // A visitor is nobody in the database and follows nothing: the database is not asked.
+        if user.is_visitor() {
+            return Ok(Follows { document: false, folder: None });
+        }
         let rows = self
             .db
             .query(
@@ -573,7 +577,35 @@ impl Notices {
     /// # Errors
     /// When the database does not answer.
     pub async fn unread(&self, user: &Principal, hidden: &[String]) -> Result<usize> {
-        Ok(self.of(user, hidden, Only::All).await?.iter().filter(|one| !one.read).count())
+        // The last hundred notices, as [`Notices::of`] reads them, and only what counts them.
+        if hidden.is_empty() {
+            // Nothing is closed to the person, so every one of them is shown: the database counts.
+            let row = self
+                .db
+                .one(
+                    "select count(*)::int as unread from (select read_at from notices where principal_id = $1 order by id desc limit 100) n
+       where n.read_at is null",
+                    &[&user.id],
+                )
+                .await?;
+            return Ok(usize::try_from(row.try_get::<_, i32>("unread")?).unwrap_or_default());
+        }
+        let rows = self
+            .db
+            .query(
+                "select n.read_at is not null as read, d.path from notices n left join documents d on d.id = n.document_id
+       where n.principal_id = $1 order by n.id desc limit 100",
+                &[&user.id],
+            )
+            .await?;
+        let mut unread = 0;
+        for row in &rows {
+            let (read, path): (bool, Option<String>) = (row.try_get("read")?, row.try_get("path")?);
+            if !read && path.as_deref().is_none_or(|path| shown(hidden, path)) {
+                unread += 1;
+            }
+        }
+        Ok(unread)
     }
 
     /// Mark as read some notices of a person, or all of them.

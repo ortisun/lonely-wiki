@@ -50,12 +50,12 @@ use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization as _;
 
 use crate::auth::User;
+use crate::db::json_answer;
 use crate::db::{Db, Queries};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::input::{Input, array, object, string};
 use crate::principals::{Principal, Role, require_role};
-use crate::reply;
 use crate::state::AppState;
 use crate::view::{self, View};
 
@@ -88,20 +88,60 @@ pub async fn open(state: &AppState) -> Result<View> {
     view::of(state, Principal::visitor()).await
 }
 
+/// What the shell shows to the reader of a view: [`Settings::shown`], with the wiki as a
+/// visitor sees it and what the owner chose asked together. A visitor is that visitor, so
+/// what is closed to one is not read a second time.
+///
+/// # Errors
+/// When the database does not answer.
+pub async fn shown_to(state: &AppState, view: &View) -> Result<Shown> {
+    let settings = of(state);
+    if view.user().is_visitor() {
+        return settings.shown(view, view).await;
+    }
+    let (open, kept) = tokio::try_join!(open(state), settings.kept())?;
+    settings.shown_of(kept, view, &open).await
+}
+
+/// The name and the address of the logo, for every screen: [`Settings::brand`], with the wiki
+/// as a visitor sees it and what the owner chose asked together.
+///
+/// # Errors
+/// When the database does not answer.
+pub async fn brand_for_all(state: &AppState) -> Result<Brand> {
+    let settings = of(state);
+    let (open, Kept { name, logo, .. }) = tokio::try_join!(open(state), settings.kept())?;
+    settings.brand_of(name, logo, &open).await
+}
+
 /// The logo, for anyone: the sign-in page shows it before a session exists. The address names
 /// no document, so it gives this one image and never another.
 async fn logo(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
-    let Some(logo) = of(&state).logo(&open(&state).await?).await? else { return Err(Error::wiki(404, "This wiki has no logo.")) };
-    let tag = format!("\"{}\"", logo.revision);
+    let none = || Error::wiki(404, "This wiki has no logo.");
+    let settings = of(&state);
+    // What is closed to a visitor and what the owner chose are asked together.
+    let (open, kept) = tokio::try_join!(open(&state), settings.kept())?;
+    let Some((kind, revision)) = settings.version_of(kept.logo, &open).await? else { return Err(none()) };
+    let tag = format!("\"{revision}\"");
     // Node gives the values of a header that came twice as one text, with a comma between.
     let has: Vec<&str> = headers.get_all(IF_NONE_MATCH).iter().filter_map(|value| value.to_str().ok()).collect();
     let same = !has.is_empty() && has.join(", ") == tag;
-    let mut response = if same { StatusCode::NOT_MODIFIED.into_response() } else { (StatusCode::OK, logo.bytes).into_response() };
+    // A browser that has this version is told so without the image being read: the view is
+    // asked whether a visitor reads the version, and not for its bytes.
+    let mut response = if same {
+        if !open.reads_revision(revision).await? {
+            return Err(none());
+        }
+        StatusCode::NOT_MODIFIED.into_response()
+    } else {
+        let Some(logo) = settings.logo_of(kind, revision, &open).await else { return Err(none()) };
+        (StatusCode::OK, logo.bytes).into_response()
+    };
     let headers = response.headers_mut();
     headers.insert(ETAG, HeaderValue::from_str(&tag).map_err(Error::internal)?);
     headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     if !same {
-        headers.insert(CONTENT_TYPE, HeaderValue::from_static(logo.kind));
+        headers.insert(CONTENT_TYPE, HeaderValue::from_static(kind));
         headers.insert(CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; sandbox"));
         headers.insert(X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     }
@@ -112,7 +152,7 @@ async fn logo(State(state): State<AppState>, headers: HeaderMap) -> Result<Respo
 async fn for_owner(State(state): State<AppState>, User(user): User) -> Result<Response> {
     require_role(&user, Role::Owner)?;
     let view = view::of(&state, user).await?;
-    Ok(reply::json(&of(&state).for_owner(&view, &open(&state).await?).await?))
+    Ok(json_answer(&of(&state).for_owner(&view, &open(&state).await?).await?))
 }
 
 async fn save(State(state): State<AppState>, User(user): User, input: Input) -> Result<Response> {
@@ -124,7 +164,7 @@ async fn save(State(state): State<AppState>, User(user): User, input: Input) -> 
     ]))?;
     let view = view::of(&state, user).await?;
     of(&state).save(&input, &view, &open(&state).await?).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// The name and the address of the logo, for every screen: the sign-in page too.
@@ -339,6 +379,11 @@ impl Settings {
     /// When the database does not answer.
     pub async fn brand(&self, open: &View) -> Result<Brand> {
         let Kept { name, logo, .. } = self.kept().await?;
+        self.brand_of(name, logo, open).await
+    }
+
+    /// [`Settings::brand`], from the name and the choice of a logo that were read already.
+    async fn brand_of(&self, name: String, logo: Option<i32>, open: &View) -> Result<Brand> {
         let chosen = self.chosen(logo, open).await?;
         // The version is in the address, so a browser asks again when the image changes.
         let logo = chosen.filter(|chosen| chosen.problem.is_none()).map(|chosen| match chosen.image.revision {
@@ -354,17 +399,37 @@ impl Settings {
     /// # Errors
     /// When the database does not answer while the choice is read.
     pub async fn logo(&self, open: &View) -> Result<Option<Logo>> {
-        let logo = self.kept().await?.logo;
+        let Some((kind, revision)) = self.logo_version(open).await? else { return Ok(None) };
+        Ok(self.logo_of(kind, revision, open).await)
+    }
+
+    /// The type of the logo and the revision of its document, which is its version: what a
+    /// browser is told of the logo before its bytes are read. Nothing when the wiki has no
+    /// logo to show. `open` is the wiki as a visitor sees it.
+    ///
+    /// # Errors
+    /// When the database does not answer while the choice is read.
+    pub async fn logo_version(&self, open: &View) -> Result<Option<(&'static str, i32)>> {
+        self.version_of(self.kept().await?.logo, open).await
+    }
+
+    /// [`Settings::logo_version`], from the choice of a logo that was read already.
+    async fn version_of(&self, logo: Option<i32>, open: &View) -> Result<Option<(&'static str, i32)>> {
         let Some(chosen) = self.chosen(logo, open).await? else { return Ok(None) };
         let (Some(kind), None, Some(revision)) = (image_type(&extension_of(&chosen.image.path)), chosen.problem, chosen.image.revision)
         else {
             return Ok(None);
         };
+        Ok(Some((kind, revision)))
+    }
+
+    /// The logo of [`Settings::logo_version`], with its bytes.
+    async fn logo_of(&self, kind: &'static str, revision: i32, open: &View) -> Option<Logo> {
         // Read as a visitor reads: the view refuses a closed folder and any version but the
         // current one. Whatever fails here, there is no logo to show, as in the TypeScript.
-        let Ok(found) = open.revision(revision).await else { return Ok(None) };
+        let found = open.revision(revision).await.ok()?;
         let bytes = content_of(Some(Kind::Image), found["content"].as_str().unwrap_or_default());
-        Ok(Some(Logo { kind, bytes, revision }))
+        Some(Logo { kind, bytes, revision })
     }
 
     /// What the shell shows to one reader: a link to a document they do not read is left out.
@@ -373,21 +438,28 @@ impl Settings {
     /// # Errors
     /// When the database does not answer.
     pub async fn shown(&self, view: &View, open: &View) -> Result<Shown> {
-        // The TypeScript reads what is kept twice here, once for the brand and once for the menu.
-        let (brand, kept) = tokio::try_join!(self.brand(open), self.kept())?;
-        let documents = self.documents(&linked(&kept.menu)).await?;
-        let mut menu = Vec::new();
-        for link in kept.menu {
+        self.shown_of(self.kept().await?, view, open).await
+    }
+
+    /// [`Settings::shown`], from what was read already. The TypeScript reads what is kept
+    /// twice, once for the brand and once for the menu; it is read once here, and the logo and
+    /// the documents of the menu are asked together.
+    async fn shown_of(&self, kept: Kept, view: &View, open: &View) -> Result<Shown> {
+        let Kept { name, logo, menu } = kept;
+        let ids = linked(&menu);
+        let (brand, documents) = tokio::try_join!(self.brand_of(name, logo, open), self.documents(&ids))?;
+        let mut shown = Vec::new();
+        for link in menu {
             if link.get("url").is_some() {
-                menu.push(link);
+                shown.push(link);
                 continue;
             }
             let Some(document) = document_of(&link).and_then(|id| documents.get(&id)) else { continue };
             if !document.deleted && view.sees(&document.path) {
-                menu.push(json!({ "label": link["label"], "path": document.path, "kind": document.kind }));
+                shown.push(json!({ "label": link["label"], "path": document.path, "kind": document.kind }));
             }
         }
-        Ok(Shown { name: brand.name, logo: brand.logo, menu })
+        Ok(Shown { name: brand.name, logo: brand.logo, menu: shown })
     }
 
     /// What the screen of the owner edits, with what is wrong with each choice: the name, the

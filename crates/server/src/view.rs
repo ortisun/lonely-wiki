@@ -24,10 +24,18 @@
 //! A handler takes a [`View`] as it takes [`crate::auth::User`]: it is `c.get("view")` of the
 //! TypeScript, and it asks the principals what is hidden from who asks.
 //!
-//! Its tests: `crates/server/tests/view.rs`, which is `apps/server/test/view.test.ts`, and the
-//! closed folders of `crates/server/tests/groups.rs`.
+//! **What a view keeps.** What finds the documents that the links of a page name, among those
+//! that a reader may see, is kept under the state of the documents and the list of what is
+//! closed to the reader ([`Sight`]). Both are read from the database in the request that uses
+//! it. Two people share one only when exactly the same folders and pages are closed to both,
+//! and then they see the same documents.
+//!
+//! Its tests: `crates/server/tests/view.rs`, which is `apps/server/test/view.test.ts`, the
+//! closed folders of `crates/server/tests/groups.rs`, and `crates/server/tests/kept.rs` for
+//! what is kept.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::{FromRequestParts, Path, RawQuery};
@@ -42,16 +50,16 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::auth::{User, number, query};
+use crate::db::{Kept, json_answer};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::input::{Input, Schema, array, boolean, int, object, one_of, string};
 use crate::principals::{Principal, Role, covers, require_role};
-use crate::reply;
-use crate::state::AppState;
+use crate::state::{AppState, Part};
 use crate::stories::StoryResult;
 use crate::wiki::{
-    self, ChangeView, Content, EditInput, EditReport, Graph, LiveDocument, Neighbors, News, Saved, Submit, Upkeep, Wiki, protected_among,
-    walk,
+    self, Catalog, ChangeView, Content, EditInput, EditReport, Graph, Listing, LiveDocument, Neighbors, News, Saved, Stamp, Submit, Upkeep,
+    Wiki, protected_among, walk,
 };
 
 /// The addresses of this module.
@@ -90,19 +98,46 @@ pub struct SeenChange {
     pub protected: Option<String>,
 }
 
+/// The documents that a reader may see, as links find them: what [`Finder`] asks. It is made
+/// from the catalog of the wiki with [`View::sees`], and holds no document that is closed to
+/// the reader.
+#[derive(Debug)]
+struct Sight {
+    catalog: Arc<Catalog>,
+    resolver: Resolver,
+    /// Where each document that the reader sees is in the catalog, by its number.
+    places: HashMap<i32, usize>,
+}
+
+/// The sights that a server keeps, each under the state of the documents and what is closed
+/// to its reader: at most 32 MiB of them, the ones used longest ago leaving first.
+struct Sights(Kept<(Stamp, Vec<String>), Arc<Sight>>);
+
+impl Part for Sights {
+    fn open(_state: &AppState) -> Self {
+        Self(Kept::new(32 * 1024 * 1024))
+    }
+}
+
 /// What finds the document that a link of a page names, among those that a reader may see.
 #[derive(Debug)]
 pub struct Finder {
-    resolver: Resolver,
-    by_id: HashMap<i32, LiveDocument>,
+    sight: Arc<Sight>,
     path: String,
 }
 
 impl Finder {
+    /// The path of the page whose links this finds.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
     /// The document that a target names, as the page at the path of this finder writes it.
     #[must_use]
     pub fn find(&self, target: &str) -> Option<&LiveDocument> {
-        self.by_id.get(&self.resolver.resolve(target, &self.path)?)
+        let place = self.sight.places.get(&self.sight.resolver.resolve(target, &self.path)?)?;
+        self.sight.catalog.documents().get(*place)
     }
 }
 
@@ -153,6 +188,10 @@ impl View {
     /// Whether this reader may see a path.
     #[must_use]
     pub fn sees(&self, path: &str) -> bool {
+        // Nothing is closed to this reader, so no path has to be folded to know it.
+        if self.hidden.is_empty() {
+            return true;
+        }
         let key = fold(path);
         !self.hidden.iter().any(|rule| covers(rule, &key))
     }
@@ -167,9 +206,49 @@ impl View {
     /// # Errors
     /// When the database does not answer.
     pub async fn list(&self) -> Result<Vec<Value>> {
-        let mut documents = self.wiki.list().await?;
-        documents.retain(|document| self.sees_row(document));
-        Ok(documents)
+        self.listed().await?.values()
+    }
+
+    /// [`View::list`] as the wiki keeps it ([`Wiki::listed`]), without the documents that
+    /// this reader may not see.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn listed(&self) -> Result<Listing> {
+        let mut listing = self.wiki.listed().await?;
+        if !self.hidden.is_empty() {
+            listing.keep(&|path| self.sees(path));
+        }
+        Ok(listing)
+    }
+
+    /// What finds the documents that the links of a page name ([`View::finder`]), for the live
+    /// document that this reader may see and that `is` says yes to: the document is found in
+    /// what the wiki keeps for its links, without reading the list, and the state of the
+    /// documents is asked once for both. When several documents are, which one is not said.
+    /// The document is still to be read through the view.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn finder_where(&self, is: impl Fn(&str) -> bool) -> Result<Option<Finder>> {
+        let sight = self.sight().await?;
+        let documents = sight.catalog.documents();
+        let path = sight
+            .places
+            .values()
+            .filter_map(|place| documents.get(*place))
+            .find(|document| is(&document.path))
+            .map(|document| document.path.clone());
+        Ok(path.map(|path| Finder { sight, path }))
+    }
+
+    /// How many live documents this reader may see: the length of [`View::list`], counted in
+    /// the documents that the wiki keeps for its links, without reading the list.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn count(&self) -> Result<usize> {
+        Ok(self.sight().await?.places.len())
     }
 
     /// A document, with its content.
@@ -221,9 +300,20 @@ impl View {
     /// When the database does not answer.
     pub async fn origin(&self, document: &Value) -> Result<Value> {
         let id = document["id"].as_i64().and_then(|id| i32::try_from(id).ok()).unwrap_or_default();
-        let mut seen = self.wiki.history(id).await?;
-        seen.retain(|one| self.sees_row(one));
-        let first = seen.last();
+        let (first, versions) = if self.hidden.is_empty() {
+            // Nothing is closed to this reader, so every version counts: the database gives
+            // the first one and their number.
+            let first = self.wiki.first(id).await?;
+            let versions = first.as_ref().and_then(|first| first["revisions"].as_u64()).unwrap_or(0);
+            (first, versions)
+        } else {
+            // A version written in a folder that is closed to the reader is not theirs to count.
+            let mut seen = self.wiki.written(id).await?;
+            seen.retain(|one| self.sees_row(one));
+            let versions = seen.len() as u64;
+            (seen.pop(), versions)
+        };
+        let first = first.as_ref();
         let of = |first_key: &str, document_key: &str| match first.map(|first| &first[first_key]) {
             Some(value) if !value.is_null() => value.clone(),
             _ => document[document_key].clone(),
@@ -232,7 +322,7 @@ impl View {
             "created_at": of("created_at", "updated_at"),
             "created_by": of("author", "author"),
             "created_by_kind": first.map(|first| &first["author_kind"]).filter(|kind| !kind.is_null()).cloned().unwrap_or_else(|| json!("person")),
-            "revisions": if self.visitor() { Value::Null } else { json!(seen.len()) },
+            "revisions": if self.visitor() { Value::Null } else { json!(versions) },
         }))
     }
 
@@ -261,6 +351,17 @@ impl View {
             return Err(Error::wiki(404, format!("There is no revision {id}.")));
         }
         Ok(revision)
+    }
+
+    /// Whether [`View::revision`] gives this version to this reader, asked without reading
+    /// its content: the same three questions about the same row. It does not say whether the
+    /// storage of a file would give its bytes.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn reads_revision(&self, id: i32) -> Result<bool> {
+        let Some((path, document_path, current)) = self.wiki.revision_place(id).await? else { return Ok(false) };
+        Ok(self.sees(&path) && self.sees(&document_path) && (current || !self.visitor()))
     }
 
     /// Every live document that this reader may see, with its content, to leave as files.
@@ -294,11 +395,20 @@ impl View {
     /// # Errors
     /// When the database does not answer.
     pub async fn graph(&self) -> Result<Graph> {
-        let Graph { mut nodes, mut edges } = self.wiki.graph().await?;
-        nodes.retain(|node| self.sees(&node.path));
+        Ok(Graph::clone(&*self.seen_graph().await?))
+    }
+
+    /// [`View::graph`], shared: the graph that the wiki keeps when nothing is closed to this
+    /// reader, and otherwise what the reader may see of it, made for this request.
+    async fn seen_graph(&self) -> Result<Arc<Graph>> {
+        let whole = self.wiki.live_graph().await?;
+        if self.hidden.is_empty() {
+            return Ok(whole);
+        }
+        let nodes: Vec<_> = whole.nodes.iter().filter(|node| self.sees(&node.path)).cloned().collect();
         let ids: HashSet<i32> = nodes.iter().map(|node| node.id).collect();
-        edges.retain(|edge| ids.contains(&edge.from) && ids.contains(&edge.to));
-        Ok(Graph { nodes, edges })
+        let edges = whole.edges.iter().filter(|edge| ids.contains(&edge.from) && ids.contains(&edge.to)).cloned().collect();
+        Ok(Arc::new(Graph { nodes, edges }))
     }
 
     /// The documents within some steps of one, with the links between them.
@@ -306,7 +416,7 @@ impl View {
     /// # Errors
     /// What [`View::read`] refuses.
     pub async fn neighbors(&self, path: &str, steps: u32) -> Result<Neighbors> {
-        let (center, graph) = tokio::join!(self.read(path), self.graph());
+        let (center, graph) = tokio::join!(self.read(path), self.seen_graph());
         let (center, graph) = (center?, graph?);
         let id = center["id"].as_i64().and_then(|id| i32::try_from(id).ok()).unwrap_or_default();
         Ok(walk(&graph, id, steps))
@@ -326,8 +436,33 @@ impl View {
     /// # Errors
     /// When the database does not answer.
     pub async fn finder(&self, path: &str) -> Result<Finder> {
-        let (resolver, by_id) = self.wiki.resolver(&|path| self.sees(path)).await?;
-        Ok(Finder { resolver, by_id, path: path.to_owned() })
+        Ok(Finder { sight: self.sight().await?, path: path.to_owned() })
+    }
+
+    /// The documents that this reader may see, as links find them: kept under the state of
+    /// the documents and what is closed to the reader, both read in this request.
+    async fn sight(&self) -> Result<Arc<Sight>> {
+        let catalog = self.wiki.catalog().await?;
+        let make = || {
+            let (resolver, places) = catalog.resolver(&|path| self.sees(path));
+            Arc::new(Sight { catalog: Arc::clone(&catalog), resolver, places })
+        };
+        let Some(state) = self.wiki.state() else { return Ok(make()) };
+        // What is closed to the reader, in one order whatever order the database gave it in.
+        let mut closed = self.hidden.clone();
+        closed.sort_unstable();
+        let key = (catalog.stamp(), closed);
+        let sights = state.part::<Sights>();
+        if let Some(sight) = sights.0.get(&key) {
+            return Ok(sight);
+        }
+        let sight = make();
+        // The names by which links find a document take about three times its path and title.
+        let bytes = 4 * catalog.bytes() + key.1.iter().map(String::len).sum::<usize>();
+        // The sights of a state of the documents that is gone are never asked for again.
+        sights.0.keep_only(|(stamp, _)| *stamp == key.0);
+        sights.0.put(key, Arc::clone(&sight), bytes);
+        Ok(sight)
     }
 
     /// The story as it is published, for whoever may not ask to build another text.
@@ -429,7 +564,11 @@ impl View {
     /// # Errors
     /// What [`View::revision`] and [`Wiki::restore`] refuse.
     pub async fn restore(&self, id: i32) -> Result<Saved> {
-        self.revision(id).await?;
+        // Whether this reader reads the version is asked without its content, which
+        // `Wiki::restore` reads: the text, or the bytes of a file in its storage, came twice.
+        if !self.reads_revision(id).await? {
+            return Err(Error::wiki(404, format!("There is no revision {id}.")));
+        }
         self.wiki.restore(&self.user, id, &|path| self.sees(path)).await
     }
 
@@ -470,36 +609,36 @@ fn edit_schema() -> Schema {
 }
 
 async fn documents(view: View) -> Result<Response> {
-    Ok(reply::json(&view.list().await?))
+    Ok(json_answer(&view.listed().await?))
 }
 
 async fn history(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
-    Ok(reply::json(&view.history(&query(raw.as_deref(), "path").unwrap_or_default()).await?))
+    Ok(json_answer(&view.history(&query(raw.as_deref(), "path").unwrap_or_default()).await?))
 }
 
 async fn revision(view: View, Path(id): Path<String>) -> Result<Response> {
-    Ok(reply::json(&view.revision(number(&id)?).await?))
+    Ok(json_answer(&view.revision(number(&id)?).await?))
 }
 
 async fn restore(view: View, Path(id): Path<String>) -> Result<Response> {
-    Ok(reply::json(&view.restore(number(&id)?).await?))
+    Ok(json_answer(&view.restore(number(&id)?).await?))
 }
 
 async fn search(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
-    Ok(reply::json(&view.search(&query(raw.as_deref(), "q").unwrap_or_default(), None).await?))
+    Ok(json_answer(&view.search(&query(raw.as_deref(), "q").unwrap_or_default(), None).await?))
 }
 
 async fn graph(view: View) -> Result<Response> {
-    Ok(reply::json(&view.graph().await?))
+    Ok(json_answer(&*view.seen_graph().await?))
 }
 
 async fn changes(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
-    Ok(reply::json(&view.changes(query(raw.as_deref(), "status").as_deref()).await?))
+    Ok(json_answer(&view.changes(query(raw.as_deref(), "status").as_deref()).await?))
 }
 
 async fn submit(view: View, input: Input) -> Result<Response> {
     let input: Submit = input.read(&object([("message", string()), ("edits", array(edit_schema())), ("publish", boolean())]))?;
-    Ok(reply::json(&view.submit(input).await?))
+    Ok(json_answer(&view.submit(input).await?))
 }
 
 #[derive(Deserialize)]
@@ -510,11 +649,11 @@ struct Edits {
 async fn check(view: View, input: Input) -> Result<Response> {
     require_role(view.user(), Role::Proposer)?;
     let Edits { edits } = input.read(&object([("edits", array(edit_schema()))]))?;
-    Ok(reply::json(&view.check(edits).await?))
+    Ok(json_answer(&view.check(edits).await?))
 }
 
 async fn change(view: View, Path(id): Path<String>) -> Result<Response> {
-    Ok(reply::json(&view.change(number(&id)?).await?))
+    Ok(json_answer(&view.change(number(&id)?).await?))
 }
 
 #[derive(Deserialize)]
@@ -529,13 +668,13 @@ fn note_of(input: &Input) -> Result<String> {
 async fn approve(view: View, Path(id): Path<String>, input: Input) -> Result<Response> {
     let note = note_of(&input)?;
     view.approve(number(&id)?, &note).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn reject(view: View, Path(id): Path<String>, input: Input) -> Result<Response> {
     let note = note_of(&input)?;
     view.reject(number(&id)?, &note).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn raw(view: View, Path(revision): Path<String>) -> Result<Response> {

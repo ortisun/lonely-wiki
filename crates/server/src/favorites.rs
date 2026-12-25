@@ -22,11 +22,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::auth::{User, person};
+use crate::db::json_answer;
 use crate::db::{Db, Queries};
 use crate::errors::{Error, Result};
 use crate::input::{Input, boolean, object, string};
 use crate::principals::Principal;
-use crate::reply;
 use crate::state::AppState;
 use crate::view::{self, View};
 
@@ -44,7 +44,7 @@ pub fn of(state: &AppState) -> Favorites {
 async fn list(State(state): State<AppState>, User(user): User) -> Result<Response> {
     let user = person(&user)?;
     let view = view::of(&state, user.clone()).await?;
-    Ok(reply::json(&of(&state).of(user, &view).await?))
+    Ok(json_answer(&of(&state).of(user, &view).await?))
 }
 
 #[derive(Deserialize)]
@@ -59,7 +59,7 @@ async fn set(State(state): State<AppState>, User(user): User, input: Input) -> R
     let user = person(&user)?;
     let document = view::of(&state, user.clone()).await?.read(&path).await?;
     of(&state).set(user, &document, on).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// The favorites of every person: `Favorites` of the TypeScript.

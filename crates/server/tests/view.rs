@@ -13,6 +13,7 @@ use std::path::PathBuf;
 
 use kit::{Answer, Kit};
 use lonely_wiki_core::js::encode_uri_component;
+use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::principals::{Kind, Principal, Role};
 use lonely_wiki_server::view::{self, View};
 use serde_json::{Value, json};
@@ -309,6 +310,38 @@ async fn counts_only_the_versions_that_the_reader_may_see() {
     assert_eq!((&seen["created_by"], &seen["revisions"]), (&json!("Ana"), &json!(1)));
 }
 
+#[tokio::test]
+async fn names_the_first_version_that_the_reader_may_see_as_the_one_that_made_it() {
+    let world = world().await;
+    let (owner, eva) = (world.owner.as_str(), world.eva.as_str());
+    // Ana writes it in a folder that is then closed, Eva changes it twice after it moves out.
+    world.publish(owner, json!([write("people/a.md", "# A\n", None)])).await;
+    world.close("people", &[]).await;
+    world.publish(owner, json!([moves("people/a.md", "a.md", world.revision("people/a.md").await)])).await;
+    for more in ["one", "two"] {
+        let base = world.revision("a.md").await;
+        world.publish(eva, json!([write("a.md", &format!("# A\n\n{more}\n"), Some(base))])).await;
+    }
+    // Who reads everything is told of the four versions, and that Ana made it. The database
+    // counts them for this reader, and the server counts them for the other: the same number.
+    let all = world.document(owner, "a.md").await.unwrap();
+    assert_eq!((&all["created_by"], &all["revisions"], &all["author"]), (&json!("Ana"), &json!(4), &json!("Eva")));
+    let history = world.ask(owner, "/api/history?path=a.md", None).await.json();
+    assert_eq!(history.as_array().unwrap().len(), 4);
+    assert_eq!(all["created_at"], history[3]["created_at"]);
+    // Who does not read the folder is told of the three that were written outside it.
+    let seen = world.document(eva, "a.md").await.unwrap();
+    let history = world.ask(eva, "/api/history?path=a.md", None).await.json();
+    assert_eq!((&seen["created_by"], &seen["revisions"]), (&json!("Ana"), &json!(3)));
+    assert_eq!((history.as_array().unwrap().len(), &seen["created_at"]), (3, &history[2]["created_at"]));
+    assert_ne!(seen["created_at"], all["created_at"]);
+    // A document with no version at all that the reader may see: the folder closes after it.
+    world.publish(owner, json!([write("b.md", "# B\n", None)])).await;
+    world.publish(owner, json!([moves("b.md", "people/b.md", world.revision("b.md").await)])).await;
+    assert_eq!(world.document(owner, "people/b.md").await.unwrap()["revisions"], 2);
+    assert!(world.document(eva, "people/b.md").await.is_err());
+}
+
 // ---------------------------------------------------------------------------------------------
 // What the TypeScript tests leave out.
 // ---------------------------------------------------------------------------------------------
@@ -490,4 +523,60 @@ async fn a_template_is_an_ordinary_document_that_upkeep_does_not_ask_anyone_to_l
     assert!(paths(world.ask(eva, "/api/documents", None).await.json()).contains(&"Templates/Decision.md".to_owned()));
     assert_eq!(paths(world.ask(eva, "/api/search?q=author", None).await.json()), ["Templates/Decision.md"]);
     assert_eq!(paths(world.upkeep(eva).await["unlinked"].clone()), ["Alone.md", "Home.md", "notes/templates/Old.md"]);
+}
+
+#[tokio::test]
+async fn restores_a_version_for_whoever_reads_it_and_for_nobody_else() {
+    // The restore asks whether its reader reads the version without reading its content. It
+    // refuses exactly the versions that `/api/revisions/{id}` refuses, with the same words.
+    let world = world().await;
+    let (owner, eva) = (world.owner.as_str(), world.eva.as_str());
+    let publish = async |edits: Value| assert_eq!(world.publish(owner, edits).await.status, 200);
+    // Versions 1 and 2: a page that stays open. 3 and 4: one written in a folder that closes.
+    // 5 and 6: one written in the open that moves into the closed folder. 7: a deletion.
+    publish(json!([write("open.md", "# Open one", None)])).await;
+    publish(json!([write("open.md", "# Open two", Some(world.revision("open.md").await))])).await;
+    publish(json!([write("People/Pay.md", "# Pay SECRET one", None)])).await;
+    publish(json!([write("People/Pay.md", "# Pay SECRET two", Some(world.revision("People/Pay.md").await))])).await;
+    publish(json!([write("Plan.md", "# Plan SECRET one", None)])).await;
+    publish(json!([moves("Plan.md", "People/Plan.md", world.revision("Plan.md").await)])).await;
+    publish(json!([write("gone.md", "# Gone", None)])).await;
+    publish(json!([{ "action": "delete", "path": "gone.md", "base_revision": world.revision("gone.md").await }])).await;
+    assert_eq!(world.close("people", &[]).await.status, 200);
+    let last: i32 = world.kit.db().one("select max(id) as last from revisions", &[]).await.unwrap().get("last");
+    let mut refused = 0;
+    for id in 1..=last + 1 {
+        for (who, token) in [("Ana", owner), ("Eva", eva)] {
+            let read = world.ask(token, &format!("/api/revisions/{id}"), None).await;
+            let restored = world.ask(token, &format!("/api/revisions/{id}/restore"), Some(json!({}))).await;
+            if read.status == 200 {
+                // Published again, or nothing to change, or a deletion: never "there is none".
+                assert!(matches!(restored.status, 200 | 400 | 409), "{who} restores {id}: {} {}", restored.status, restored.text());
+            } else {
+                assert_eq!((restored.status, restored.text()), (read.status, read.text()), "{who} restores {id}");
+                assert_eq!(read.status, 404);
+                refused += 1;
+            }
+            assert!(who == "Ana" || !names_the_secret(&restored.text()), "{who} restores {id}: {}", restored.text());
+        }
+    }
+    // Eva was refused the two versions written in the closed folder and the two of the page
+    // that moved into it. A version that the wiki does not have is refused to both.
+    assert_eq!(refused, 4);
+    for token in [owner, eva] {
+        let none = world.ask(token, "/api/revisions/99999/restore", Some(json!({}))).await;
+        assert_eq!((none.status, none.error().as_str()), (404, "There is no revision 99999."));
+    }
+    // Nothing of the closed folder was published again by who does not read it.
+    let written: i64 = world
+        .kit
+        .db()
+        .one(
+            "select count(*) as written from revisions r join changes c on c.id = r.change_id where c.author_id = $1 and r.content like '%SECRET%'",
+            &[&world.eva_id],
+        )
+        .await
+        .unwrap()
+        .get("written");
+    assert_eq!(written, 0);
 }
