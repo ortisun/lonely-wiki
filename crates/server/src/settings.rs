@@ -88,6 +88,32 @@ pub async fn open(state: &AppState) -> Result<View> {
     view::of(state, Principal::visitor()).await
 }
 
+/// What the shell shows to the reader of a view: [`Settings::shown`], with the wiki as a
+/// visitor sees it and what the owner chose asked together. A visitor is that visitor, so
+/// what is closed to one is not read a second time.
+///
+/// # Errors
+/// When the database does not answer.
+pub async fn shown_to(state: &AppState, view: &View) -> Result<Shown> {
+    let settings = of(state);
+    if view.user().is_visitor() {
+        return settings.shown(view, view).await;
+    }
+    let (open, kept) = tokio::try_join!(open(state), settings.kept())?;
+    settings.shown_of(kept, view, &open).await
+}
+
+/// The name and the address of the logo, for every screen: [`Settings::brand`], with the wiki
+/// as a visitor sees it and what the owner chose asked together.
+///
+/// # Errors
+/// When the database does not answer.
+pub async fn brand_for_all(state: &AppState) -> Result<Brand> {
+    let settings = of(state);
+    let (open, Kept { name, logo, .. }) = tokio::try_join!(open(state), settings.kept())?;
+    settings.brand_of(name, logo, &open).await
+}
+
 /// The logo, for anyone: the sign-in page shows it before a session exists. The address names
 /// no document, so it gives this one image and never another.
 async fn logo(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
@@ -339,6 +365,11 @@ impl Settings {
     /// When the database does not answer.
     pub async fn brand(&self, open: &View) -> Result<Brand> {
         let Kept { name, logo, .. } = self.kept().await?;
+        self.brand_of(name, logo, open).await
+    }
+
+    /// [`Settings::brand`], from the name and the choice of a logo that were read already.
+    async fn brand_of(&self, name: String, logo: Option<i32>, open: &View) -> Result<Brand> {
         let chosen = self.chosen(logo, open).await?;
         // The version is in the address, so a browser asks again when the image changes.
         let logo = chosen.filter(|chosen| chosen.problem.is_none()).map(|chosen| match chosen.image.revision {
@@ -373,21 +404,28 @@ impl Settings {
     /// # Errors
     /// When the database does not answer.
     pub async fn shown(&self, view: &View, open: &View) -> Result<Shown> {
-        // The TypeScript reads what is kept twice here, once for the brand and once for the menu.
-        let (brand, kept) = tokio::try_join!(self.brand(open), self.kept())?;
-        let documents = self.documents(&linked(&kept.menu)).await?;
-        let mut menu = Vec::new();
-        for link in kept.menu {
+        self.shown_of(self.kept().await?, view, open).await
+    }
+
+    /// [`Settings::shown`], from what was read already. The TypeScript reads what is kept
+    /// twice, once for the brand and once for the menu; it is read once here, and the logo and
+    /// the documents of the menu are asked together.
+    async fn shown_of(&self, kept: Kept, view: &View, open: &View) -> Result<Shown> {
+        let Kept { name, logo, menu } = kept;
+        let ids = linked(&menu);
+        let (brand, documents) = tokio::try_join!(self.brand_of(name, logo, open), self.documents(&ids))?;
+        let mut shown = Vec::new();
+        for link in menu {
             if link.get("url").is_some() {
-                menu.push(link);
+                shown.push(link);
                 continue;
             }
             let Some(document) = document_of(&link).and_then(|id| documents.get(&id)) else { continue };
             if !document.deleted && view.sees(&document.path) {
-                menu.push(json!({ "label": link["label"], "path": document.path, "kind": document.kind }));
+                shown.push(json!({ "label": link["label"], "path": document.path, "kind": document.kind }));
             }
         }
-        Ok(Shown { name: brand.name, logo: brand.logo, menu })
+        Ok(Shown { name: brand.name, logo: brand.logo, menu: shown })
     }
 
     /// What the screen of the owner edits, with what is wrong with each choice: the name, the

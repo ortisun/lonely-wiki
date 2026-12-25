@@ -577,7 +577,35 @@ impl Notices {
     /// # Errors
     /// When the database does not answer.
     pub async fn unread(&self, user: &Principal, hidden: &[String]) -> Result<usize> {
-        Ok(self.of(user, hidden, Only::All).await?.iter().filter(|one| !one.read).count())
+        // The last hundred notices, as [`Notices::of`] reads them, and only what counts them.
+        if hidden.is_empty() {
+            // Nothing is closed to the person, so every one of them is shown: the database counts.
+            let row = self
+                .db
+                .one(
+                    "select count(*)::int as unread from (select read_at from notices where principal_id = $1 order by id desc limit 100) n
+       where n.read_at is null",
+                    &[&user.id],
+                )
+                .await?;
+            return Ok(usize::try_from(row.try_get::<_, i32>("unread")?).unwrap_or_default());
+        }
+        let rows = self
+            .db
+            .query(
+                "select n.read_at is not null as read, d.path from notices n left join documents d on d.id = n.document_id
+       where n.principal_id = $1 order by n.id desc limit 100",
+                &[&user.id],
+            )
+            .await?;
+        let mut unread = 0;
+        for row in &rows {
+            let (read, path): (bool, Option<String>) = (row.try_get("read")?, row.try_get("path")?);
+            if !read && path.as_deref().is_none_or(|path| shown(hidden, path)) {
+                unread += 1;
+            }
+        }
+        Ok(unread)
     }
 
     /// Mark as read some notices of a person, or all of them.

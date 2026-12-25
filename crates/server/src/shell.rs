@@ -74,7 +74,7 @@ fn spread(into: &mut Map<String, Value>, value: impl serde::Serialize) -> Result
 /// also shows whose wiki this is: its name and its logo, and nothing else of it.
 async fn sign_in(State(state): State<AppState>, headers: HeaderMap) -> Result<Response> {
     let refused = cookie(&headers, REFUSED).unwrap_or_default();
-    let brand = settings::of(&state).brand(&settings::open(&state).await?).await?;
+    let brand = settings::brand_for_all(&state).await?;
     let mut answer = Map::new();
     answer.insert("provider".to_owned(), json!(oidc::of(&state).is_some()));
     answer.insert("mail".to_owned(), json!(mail::of(&state).is_some()));
@@ -92,11 +92,13 @@ async fn sign_in(State(state): State<AppState>, headers: HeaderMap) -> Result<Re
 async fn me(State(state): State<AppState>, view: View) -> Result<Response> {
     let user = view.user();
     let visitor = user.is_visitor();
+    // The account, the notices and what the owner chose are asked together: one wait.
+    let unread = async { if visitor { Ok(0) } else { notices::of(&state).unread(user, view.hidden()).await } };
+    let (account, unread, shown) = tokio::try_join!(state.principals().account(user.id), unread, settings::shown_to(&state, &view))?;
     let mut answer = Map::new();
     spread(&mut answer, user)?;
-    spread(&mut answer, state.principals().account(user.id).await?)?;
+    spread(&mut answer, account)?;
     answer.insert("visitor".to_owned(), json!(visitor));
-    let unread = if visitor { 0 } else { notices::of(&state).unread(user, view.hidden()).await? };
     answer.insert("notices".to_owned(), json!(unread));
     answer.insert("sends_mail".to_owned(), json!(mail::of(&state).is_some()));
     answer.insert(
@@ -116,7 +118,6 @@ async fn me(State(state): State<AppState>, view: View) -> Result<Response> {
     // The words of a question for papers leave the wiki, so only who writes in it asks.
     answer.insert("sources".to_owned(), json!(sources::of(&state).is_some() && at_least(user, Role::Proposer)));
     // The name, the logo and the menu of the owner, so that the shell asks once.
-    let shown = settings::of(&state).shown(&view, &settings::open(&state).await?).await?;
     answer.insert("wiki".to_owned(), serde_json::to_value(shown)?);
     Ok(json_answer(&answer))
 }
