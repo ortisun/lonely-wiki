@@ -159,6 +159,35 @@ async fn warns_of_each_diagram_of_a_page_that_is_wrong_and_keeps_the_page() {
     assert_eq!((&reports[0].problems, &reports[0].warnings), (&vec![], &vec![]));
 }
 
+// One request must not make the wiki build stories without an end: a page of many stories
+// has its first twenty checked, and the page is told that the others were not.
+#[tokio::test]
+async fn checks_the_first_twenty_stories_of_a_page_and_says_so() {
+    let (kit, _) = kit_with_stories().await;
+    let wiki = wiki::of(&kit.state);
+    let story = |number: usize, words: &str| {
+        diagram_block(Kind::LonelyChart, &format!("lcl: 1.0\ndocument: {{id: s{number}, title: T}}\n{words}\n"))
+    };
+    let page = |refused: usize, count: usize| {
+        (0..count)
+            .map(|number| format!("{}\n", story(number, if number == refused { "refuse" } else { "views: []" })))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    // Twenty stories are all checked: the last one is refused, and nothing else is said.
+    let twenty = wiki.check(vec![EditInput::write("Twenty.md", &page(19, 20), None)], &everything).await.unwrap();
+    assert_eq!(twenty[0].warnings.len(), 1, "{:?}", twenty[0].warnings);
+    assert!(
+        twenty[0].warnings[0].starts_with("The lonely-chart story at line 115 of this page cannot be played."),
+        "{:?}",
+        twenty[0].warnings
+    );
+    // With one more, the twenty-first is not built, and the page is told.
+    let more = wiki.check(vec![EditInput::write("More.md", &page(20, 22), None)], &everything).await.unwrap();
+    assert_eq!(more[0].problems, Vec::<String>::new());
+    assert_eq!(more[0].warnings, ["This page has 22 lonely-chart stories, and a change checks the first 20. The others are not checked."]);
+}
+
 #[tokio::test]
 async fn says_that_nothing_checks_a_story_of_a_page_where_no_compiler_is() {
     let kit = Kit::new().await;

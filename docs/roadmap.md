@@ -51,6 +51,7 @@ Nothing is promised. What use shows comes next: the first weeks with real pages 
 *   A diagram written in the text of a page has no versions of its own, cannot be told by a story and cannot be shown by another page. A document has all three. Nothing moves a diagram from a page to a document: copy its block into a new document, and write the embed in its place.
 *   A diagram written in a page is found only as a block that starts at the first column of a line. Inside a list or a quotation it stays code.
 *   A diagram drawn in a page has 1 MiB at most, so a sketch with a large picture inside is a document. The screens refuse it. A page written through the API is not refused, and such a block cannot then be changed from the page.
+*   A change checks the first 20 stories written in one page, and warns that the others are not checked.
 *   A comment draws a Mermaid block and no other kind of diagram.
 *   A diagram of a page that is edited where the page is read keeps no draft in the browser: closing the dialog discards what was not saved.
 *   The diagrams in the text of a page are built in the Rust server. In the Node server a block of a kind other than Mermaid is code, and the guide that the tool `writing_guide` gives an agent for a page does not speak of them yet.

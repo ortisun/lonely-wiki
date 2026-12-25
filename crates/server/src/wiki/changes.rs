@@ -37,6 +37,10 @@ pub use near::{key, key_in_sql};
 /// The lock that one publication holds while it reads the wiki and writes to it.
 const LOCK: i64 = 727_002;
 const MOST_EDITS: usize = 100;
+/// How many stories written in the text of one page a change builds. A story is built by a
+/// program of its own, and a page holds as many blocks as its size allows, so without a limit
+/// one request would start thousands of builds. The page is told that the others are not checked.
+const MOST_STORIES: usize = 20;
 
 /// What an edit does to a document.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -895,7 +899,7 @@ impl Wiki {
             let (id, path, content, drawn): (i32, &str, &str, i32) =
                 (story.try_get("id")?, story.try_get("path")?, story.try_get("content")?, story.try_get("drawn")?);
             if kind_of(path) == Some(Kind::Page) {
-                let stories = diagram_blocks(content).into_iter().filter(|block| block.kind == Kind::LonelyChart);
+                let stories = diagram_blocks(content).into_iter().filter(|block| block.kind == Kind::LonelyChart).take(MOST_STORIES);
                 told.extend(stories.map(|block| Told { id, path, drawn, content: Cow::Owned(block.content), of_page: true }));
             } else {
                 told.push(Told { id, path, drawn, content: Cow::Borrowed(content), of_page: false });
@@ -991,7 +995,14 @@ impl Wiki {
                 warnings.extend(diagrams.into_iter().map(|problem| format!("A Mermaid diagram of this page cannot be drawn. {problem}")));
             }
             // A diagram of another kind written in the page is told what its document is told.
+            let mut stories = 0;
             for block in drawn_in(result.kind, result.content()) {
+                if block.kind == Kind::LonelyChart {
+                    stories += 1;
+                    if stories > MOST_STORIES {
+                        continue;
+                    }
+                }
                 let label = KINDS.iter().find(|info| info.kind == block.kind).map_or(block.kind.as_str(), |info| info.label);
                 let line = block.line + 1;
                 let wrong = extract(block.kind, &report.path, &block.content).problems;
@@ -1014,6 +1025,11 @@ impl Wiki {
                         }
                     }
                 }
+            }
+            if stories > MOST_STORIES {
+                warnings.push(format!(
+                    "This page has {stories} lonely-chart stories, and a change checks the first {MOST_STORIES}. The others are not checked."
+                ));
             }
             Ok((problems, warnings))
         }))
