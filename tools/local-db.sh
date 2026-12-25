@@ -27,23 +27,27 @@
 # with the container, and is read from there each time, so every checkout of this repository
 # reaches the same database. A container that was removed is made again over its volume, with
 # a new password.
+#
+# The names of this file are in small letters: a name in capitals that the shell exports, such
+# as PORT, would reach the command changed.
 set -eu
 
 case "${1:-}" in
-  example) NAME=lonely-wiki-example-db; PORT=54331; OWN=${EXAMPLE_DATABASE_URL:-}; VARIABLE=EXAMPLE_DATABASE_URL; WHAT="the example" ;;
-  wiki) NAME=lonely-wiki-db; PORT=54332; OWN=${DATABASE_URL:-}; VARIABLE=DATABASE_URL; WHAT="your wiki" ;;
+  example) db_name=lonely-wiki-example-db; db_port=54331; db_own=${EXAMPLE_DATABASE_URL:-}; db_variable=EXAMPLE_DATABASE_URL; db_what="the example" ;;
+  wiki) db_name=lonely-wiki-db; db_port=54332; db_own=${DATABASE_URL:-}; db_variable=DATABASE_URL; db_what="your wiki" ;;
   *)
     echo "Say which database: tools/local-db.sh example, or tools/local-db.sh wiki. The top of the file says what follows." >&2
     exit 2
     ;;
 esac
 shift
-NAME=${LOCAL_DB_NAME:-$NAME}
-PORT=${LOCAL_DB_PORT:-$PORT}
-IMAGE=postgres:18
+db_name=${LOCAL_DB_NAME:-$db_name}
+db_port=${LOCAL_DB_PORT:-$db_port}
+db_image=postgres:18
+db_made=
 
 without_docker() {
-  if [ "$VARIABLE" = EXAMPLE_DATABASE_URL ]; then
+  if [ "$db_variable" = EXAMPLE_DATABASE_URL ]; then
     echo "$1 Install Docker, or set EXAMPLE_DATABASE_URL to the address of a PostgreSQL database that holds nothing but the example." >&2
   else
     echo "$1 Install Docker, or set DATABASE_URL to the address of a PostgreSQL that you already have." >&2
@@ -53,63 +57,63 @@ without_docker() {
 
 case "${1:-}" in
   --stop)
-    docker stop "$NAME" >/dev/null 2>&1 || true
+    docker stop "$db_name" >/dev/null 2>&1 || true
     exit 0
     ;;
   --forget)
-    docker rm -f "$NAME" >/dev/null 2>&1 || true
-    docker volume rm "$NAME" >/dev/null 2>&1 || true
+    docker rm -f "$db_name" >/dev/null 2>&1 || true
+    docker volume rm "$db_name" >/dev/null 2>&1 || true
     exit 0
     ;;
 esac
 
-if [ -n "$OWN" ]; then
-  [ "$#" -gt 0 ] || { echo "The database of $WHAT is the one that $VARIABLE names." >&2; exit 0; }
-  export DATABASE_URL="$OWN"
+if [ -n "$db_own" ]; then
+  [ "$#" -gt 0 ] || { echo "The database of $db_what is the one that $db_variable names." >&2; exit 0; }
+  export DATABASE_URL="$db_own"
   exec "$@"
 fi
 
 command -v docker >/dev/null 2>&1 || without_docker "The wiki keeps its documents in PostgreSQL, and Docker is not installed to start one."
 docker info >/dev/null 2>&1 || without_docker "The wiki keeps its documents in PostgreSQL, and Docker does not answer: start it."
 
-if [ -z "$(docker ps --quiet --filter "name=^${NAME}$")" ]; then
-  if [ -n "$(docker ps --all --quiet --filter "name=^${NAME}$")" ]; then
+if [ -z "$(docker ps --quiet --filter "name=^${db_name}$")" ]; then
+  if [ -n "$(docker ps --all --quiet --filter "name=^${db_name}$")" ]; then
     # It was stopped, by `--stop` or with the machine.
-    docker start "$NAME" >/dev/null
+    docker start "$db_name" >/dev/null
   else
     # The password reaches Docker through the environment, not as an argument that `ps` shows.
     POSTGRES_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
     export POSTGRES_PASSWORD
-    docker run --detach --name "$NAME" --publish "127.0.0.1:${PORT}:5432" \
-      --volume "$NAME:/var/lib/postgresql" --env POSTGRES_USER=wiki --env POSTGRES_DB=wiki --env POSTGRES_PASSWORD \
-      "$IMAGE" >/dev/null
+    docker run --detach --name "$db_name" --publish "127.0.0.1:${db_port}:5432" \
+      --volume "$db_name:/var/lib/postgresql" --env POSTGRES_USER=wiki --env POSTGRES_DB=wiki --env POSTGRES_PASSWORD \
+      "$db_image" >/dev/null
     unset POSTGRES_PASSWORD
-    MADE=1
+    db_made=yes
   fi
 fi
 
 # The server of the first start listens only inside the container, so this waits for the real one.
-tries=0
-until docker exec "$NAME" pg_isready --quiet --host 127.0.0.1 --username wiki --dbname wiki >/dev/null 2>&1; do
-  tries=$((tries + 1))
-  if [ "$tries" -gt 300 ]; then
-    echo "The container $NAME did not answer in 60 seconds. See: docker logs $NAME" >&2
+db_tries=0
+until docker exec "$db_name" pg_isready --quiet --host 127.0.0.1 --username wiki --dbname wiki >/dev/null 2>&1; do
+  db_tries=$((db_tries + 1))
+  if [ "$db_tries" -gt 300 ]; then
+    echo "The container $db_name did not answer in 60 seconds. See: docker logs $db_name" >&2
     exit 1
   fi
   sleep 0.2
 done
 
-if [ -n "${MADE:-}" ]; then
+if [ -n "$db_made" ]; then
   # A volume that an earlier container filled keeps the password of that one. The container
   # itself gives the role the new one, where no password is asked: inside it.
-  docker exec "$NAME" sh -c 'psql --quiet --username wiki --dbname wiki --command "alter role wiki password '"'"'$POSTGRES_PASSWORD'"'"'"' >/dev/null
+  docker exec "$db_name" sh -c 'psql --quiet --username wiki --dbname wiki --command "alter role wiki password '"'"'$POSTGRES_PASSWORD'"'"'"' >/dev/null
 fi
 
 if [ "$#" -eq 0 ]; then
-  echo "The database of $WHAT is the container $NAME, on 127.0.0.1:$PORT." >&2
+  echo "The database of $db_what is the container $db_name, on 127.0.0.1:$db_port." >&2
   exit 0
 fi
 
-PASSWORD=$(docker inspect "$NAME" --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^POSTGRES_PASSWORD=//p')
-export DATABASE_URL="postgres://wiki:${PASSWORD}@127.0.0.1:${PORT}/wiki"
+db_password=$(docker inspect "$db_name" --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^POSTGRES_PASSWORD=//p')
+export DATABASE_URL="postgres://wiki:${db_password}@127.0.0.1:${db_port}/wiki"
 exec "$@"
