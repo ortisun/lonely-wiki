@@ -41,7 +41,7 @@ use axum::extract::State;
 use axum::response::Response;
 use axum::routing::post;
 use lonely_wiki_core::js::{self, Pattern};
-use lonely_wiki_core::{Kind, split_page};
+use lonely_wiki_core::{Kind, block_kind, diagram_blocks, split_page};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
@@ -259,11 +259,22 @@ fn squeeze_spaces(text: &str) -> String {
 /// comment under a page for one, so that the anchors of its notes are its own. With `still`,
 /// the text is whole without a script: each embed and each diagram carries what stands for it.
 ///
+/// A block of code named by a kind of diagram is a diagram of the page: an empty place with
+/// its kind, its text and its number among the diagrams of the page, where the screens draw
+/// it. A text with an `id`, such as a comment, draws only the Mermaid diagrams, as before.
+///
 /// The colors of the code and the formulas come from the [`Engine`], which this waits for
 /// without holding a thread of the server. The answer is the one of the TypeScript, byte for
 /// byte.
 pub async fn render_page(engine: &Engine, content: &str, find: Find<'_>, id: Option<&str>, still: Option<Still<'_>>) -> Page {
-    let mut tokens = chain::parse(&split_page(content).body, &mut Env::default());
+    let body = split_page(content).body;
+    let mut tokens = chain::parse(&body, &mut Env::default());
+    // An empty name is no name, as in the TypeScript.
+    let id = id.filter(|id| !id.is_empty());
+    // A text with a name is not the page of the screen, and draws no diagram but Mermaid's.
+    if id.is_none() {
+        diagrams(content, &body, &mut tokens);
+    }
     let mut headings = Vec::new();
     let mut used: HashMap<String, usize> = HashMap::new();
     for index in 0..tokens.len() {
@@ -289,9 +300,34 @@ pub async fn render_page(engine: &Engine, content: &str, find: Find<'_>, id: Opt
         headings.push(Heading { level, text, id: anchor });
     }
     draw(engine, &mut tokens).await;
-    // An empty name is no name, as in the TypeScript.
-    let renderer = Renderer { find, still: still.as_ref(), doc_id: id.filter(|id| !id.is_empty()) };
+    let renderer = Renderer { find, still: still.as_ref(), doc_id: id };
     Page { html: renderer.render(&tokens), headings }
+}
+
+/// Marks the blocks of code that are diagrams of the page, each with its kind and its number
+/// among the diagrams of the page. The rule is the one of the core, `diagram_blocks`, which
+/// the screens use too: a block is a diagram when both the rule and the parser of the page
+/// find it on the same line, so the number that the screens read here names the same block
+/// in the text. A block of the parser that the rule does not find stays code, and a Mermaid
+/// diagram is written as before, with or without a number.
+fn diagrams(content: &str, body: &str, tokens: &mut [Token]) {
+    // No fence, no diagram: most pages are not read again.
+    if !content.contains("```") && !content.contains("~~~") {
+        return;
+    }
+    let blocks = diagram_blocks(content);
+    if blocks.iter().all(|block| block.kind == Kind::Mermaid) {
+        return;
+    }
+    // The parser reads the page after its properties, so its first line is not the first of the text.
+    let before = &content.as_bytes()[..content.len() - body.len()];
+    let above = (0..before.len()).filter(|at| before[*at] == b'\n' || (before[*at] == b'\r' && before.get(at + 1) != Some(&b'\n'))).count();
+    for token in tokens.iter_mut().filter(|token| token.kind == "fence" && token.level == 0) {
+        let Some(kind) = block_kind(&token.info).filter(|kind| *kind != Kind::Mermaid) else { continue };
+        if let Some(block) = blocks.iter().position(|block| block.line == token.line + above && block.kind == kind) {
+            token.meta = Meta::Diagram { kind, block };
+        }
+    }
 }
 
 /// Asks the interpreter for what the renderer of JavaScript asks its libraries while it
@@ -300,7 +336,8 @@ pub async fn render_page(engine: &Engine, content: &str, find: Find<'_>, id: Opt
 async fn draw(engine: &Engine, tokens: &mut [Token]) {
     for token in tokens {
         match token.kind {
-            "fence" if !is_mermaid(token) => {
+            // A diagram is drawn by the screens, and its text is not code to color.
+            "fence" if !is_mermaid(token) && !matches!(token.meta, Meta::Diagram { .. }) => {
                 // A block that names no language is not colored, and nothing is asked.
                 let language = language(token);
                 if !language.is_empty() {

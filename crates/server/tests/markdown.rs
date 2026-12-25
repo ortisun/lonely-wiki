@@ -512,6 +512,91 @@ async fn draws_a_mermaid_diagram_written_in_a_page() {
     assert_eq!(mermaid_of("---\ntitle: a\n---\n```js\nlet a;\n```\n"), Vec::<String>::new());
 }
 
+// A diagram of any kind is written in the text of a page, in a block named by its kind
+// (decision record 14). The server writes an empty place that carries the kind, the text and
+// which diagram of the page it is, and the screens draw there.
+#[tokio::test]
+async fn draws_the_place_of_a_diagram_of_any_kind_written_in_a_page() {
+    let drawing = r#"{"elements":[{"type":"text","text":"<b>"}]}"#;
+    let text = format!(
+        "---\ntitle: a\n---\nBefore\n\n```mermaid\ngraph TD\n```\n\n```excalidraw\n{drawing}\n```\n\n~~~BPMN the flow\n<x a=\"1\"/>\n~~~\n\n```drawio\n<mxfile/>\n```\n\n````lonely-chart\nlcl: 1.0\ntext: |\n  ```\n````\n\n```js\nlet a;\n```\n"
+    );
+    let html = draw(&text, None).await;
+    for part in [
+        // The Mermaid diagram is written as before, byte for byte.
+        "<p>Before</p>\n<div class=\"mermaid-block\" data-source=\"graph TD\n\"></div>\n",
+        "<div class=\"diagram-block\" data-kind=\"excalidraw\" data-block=\"1\" data-source=\"{&quot;elements&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;&lt;b&gt;&quot;}]}\n\"></div>\n",
+        "<div class=\"diagram-block\" data-kind=\"bpmn\" data-block=\"2\" data-source=\"&lt;x a=&quot;1&quot;/&gt;\n\"></div>\n",
+        "<div class=\"diagram-block\" data-kind=\"drawio\" data-block=\"3\" data-source=\"&lt;mxfile/&gt;\n\"></div>\n",
+        "<div class=\"diagram-block\" data-kind=\"lonely-chart\" data-block=\"4\" data-source=\"lcl: 1.0\ntext: |\n  ```\n\"></div>\n",
+        "<pre><code class=\"language-js\">",
+    ] {
+        assert!(html.contains(part), "{part} in {html}");
+    }
+    // Nothing of a diagram is text of the page: no tag and no word of it is outside an attribute.
+    assert!(!html.contains("<x") && !html.contains("<b>") && !html.contains("<mxfile"), "{html}");
+    assert_eq!(times(&html, "diagram-block"), 4);
+    // Lines that end with a return, as a page written on Windows has them, find the same places.
+    let returns = draw(&text.replace('\n', "\r\n"), None).await;
+    assert_eq!(returns, html);
+}
+
+// What the shared rule does not call a diagram stays code, as it was before: a block inside a
+// list or a quotation, one with spaces before its fence, and a block named `lcl`.
+#[tokio::test]
+async fn leaves_as_code_a_block_that_the_rule_of_the_blocks_does_not_find() {
+    for text in [
+        "- item\n\n  ```bpmn\n  <x/>\n  ```\n",
+        "> ```bpmn\n> <x/>\n> ```\n",
+        " ```bpmn\n<x/>\n```\n",
+        "```lcl\nlcl: 1.0\n```\n",
+        "```excalidraws\n{}\n```\n",
+        "$$\n```bpmn\n<x/>\n```\n$$\n",
+    ] {
+        let html = draw(text, None).await;
+        assert!(!html.contains("diagram-block"), "{text}: {html}");
+    }
+    assert!(
+        draw("- item\n\n  ```bpmn\n  <x/>\n  ```\n", None).await.contains("<pre><code class=\"language-bpmn\">&lt;x/&gt;\n</code></pre>")
+    );
+    // A block after a list at the first column is a diagram, and it is the first of the page.
+    let after = draw("- item\n```bpmn\n<x/>\n```\n", None).await;
+    assert!(after.contains("</ul>\n<div class=\"diagram-block\" data-kind=\"bpmn\" data-block=\"0\""), "{after}");
+    // A diagram of the page keeps its number when a block before it is not drawn.
+    let second = draw("```bpmn\n<a/>\n```\n\n- item\n\n  ```bpmn\n  <b/>\n  ```\n\n```bpmn\n<c/>\n```\n", None).await;
+    assert!(
+        second.contains("data-block=\"0\" data-source=\"&lt;a/&gt;") && second.contains("data-block=\"1\" data-source=\"&lt;c/&gt;"),
+        "{second}"
+    );
+    // The text of a comment draws a Mermaid diagram, as before, and no other kind.
+    let comment = draw("```mermaid\ngraph TD\n```\n\n```bpmn\n<x/>\n```\n", Some("c7")).await;
+    assert_eq!(
+        comment,
+        "<div class=\"mermaid-block\" data-source=\"graph TD\n\"></div>\n<pre><code class=\"language-bpmn\">&lt;x/&gt;\n</code></pre>\n"
+    );
+}
+
+// Without a script nothing draws a diagram: the page says which kind is drawn there, in the
+// frame of a figure, and never shows its JSON or its XML.
+#[tokio::test]
+async fn says_the_kind_of_a_diagram_of_a_page_to_whoever_runs_no_script() {
+    let name = |kind: Kind| format!("kind {kind}");
+    let still = Still { kind_name: &name, download: "Download" };
+    let html = render_page(
+        &ENGINE,
+        "Before\n\n```excalidraw\n{\"elements\":[]}\n```\n\n```lonely-chart\nlcl: 1.0\n```\n",
+        &|_| None,
+        None,
+        Some(still),
+    )
+    .await
+    .html;
+    assert_eq!(
+        html,
+        "<p>Before</p>\n<div class=\"diagram-block\"><span class=\"figure\"><span class=\"figure-line\"><span class=\"quiet\">kind excalidraw</span></span></span></div>\n<div class=\"diagram-block\"><span class=\"figure\"><span class=\"figure-line\"><span class=\"quiet\">kind lonely-chart</span></span></span></div>\n"
+    );
+}
+
 /// The documents of `public.test.ts`.
 fn public_find(target: &str) -> Option<Target> {
     let kind = match target {
