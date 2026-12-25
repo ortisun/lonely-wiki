@@ -1,7 +1,7 @@
 //! The account of a person and what a visitor reads: the tests of
 //! `apps/server/test/accounts.test.ts` that the built modules answer. The two tests of
-//! `passwords` are beside the code, in `src/passwords.rs`. `docs/server-in-rust.md` lists the
-//! tests of that file that wait.
+//! `passwords` are beside the code, in `src/passwords.rs`. The webhooks of that file are in
+//! `tests/webhooks.rs`, its following in `tests/notices.rs` and its email in `tests/mail.rs`.
 //!
 //! Everything is asked through the addresses that a browser calls, as in the TypeScript:
 //! `/api/me` for who a session signs in, `/api/sign-in` for what the sign-in page is told, and
@@ -426,7 +426,8 @@ async fn a_person_sets_the_mail_and_the_language_of_the_account() {
 #[tokio::test]
 async fn an_address_for_a_forgotten_password_signs_in_once() {
     // What `mail.forgot` of the TypeScript asks of the principals: `reset`, then `useReset`
-    // through `/api/session`. The message itself waits for `mail`.
+    // through `/api/session`. The message itself, asked at `POST /api/forgot`, is in
+    // `tests/mail.rs`.
     let kit = Kit::new().await;
     let (bia, _) = kit.create("Bia", Kind::Person, Role::Editor, Some("bia@x.test")).await;
     kit.principals().set_password(&bia, None, None, GOOD).await.unwrap();
@@ -453,7 +454,8 @@ async fn an_address_for_a_forgotten_password_signs_in_once() {
 
 #[tokio::test]
 async fn an_identity_of_the_provider_signs_in_whom_the_owner_named() {
-    // What `oidc.finish` of the TypeScript asks of the principals. The flow itself waits for `oidc`.
+    // What `oidc.finish` of the TypeScript asks of the principals. The flow itself, with a
+    // provider that the browser goes to and comes back from, is in `tests/oidc.rs`.
     use lonely_wiki_server::principals::Identity;
     let kit = Kit::new().await;
     let (bia, _) = kit.create("Bia", Kind::Person, Role::Editor, Some("bia@x.test")).await;

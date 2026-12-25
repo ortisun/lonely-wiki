@@ -2,9 +2,11 @@
 //! `apps/server/test/second-factor.test.ts` after its first two groups, which are beside the
 //! code in `src/second_factor.rs`.
 //!
-//! `Kit::me` and `Kit::session` ask `/api/me`, as the TypeScript does. One thing stands in for
-//! what is not built yet: `forgot` asks the principals for the address that `mail` would send.
-//! One line waits for `mcp`: the ticket that opens nothing is also sent to `POST /mcp`.
+//! `Kit::me` and `Kit::session` ask `/api/me`, as the TypeScript does. The two tests of the
+//! address for a forgotten password are here with the token asked of the principals, which is
+//! what `mail` asks them, and again in `tests/mail.rs` as the TypeScript asks them: through
+//! `POST /api/forgot`, with the token read from the message. One line waits for `mcp`: the
+//! ticket that opens nothing is also sent to `POST /mcp`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -368,8 +370,8 @@ async fn signing_in_asks_no_code_of_whoever_comes_from_the_identity_provider_nor
 
 // The address for a forgotten password, with the second factor on.
 
-/// The token of the address that the wiki would send by email: what `mail.forgot` of the
-/// TypeScript asks of the principals. The message itself waits for `mail`.
+/// The token of the address that the wiki sends by email: what `mail.forgot` of the
+/// TypeScript asks of the principals. The message itself is read in `tests/mail.rs`.
 async fn forgot(kit: &Kit) -> String {
     kit.principals().reset("bia@x.test").await.unwrap().unwrap().token
 }
