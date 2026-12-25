@@ -12,12 +12,13 @@
 # .github/workflows/check.yml, whose steps these are. The compiled crates and the packages of
 # npm are kept in volumes between two runs.
 #
-# The container sees four processors and at most 4 GiB of memory, LINUX_CPUS and LINUX_MEMORY
+# The container sees two processors and at most 5 GiB of memory, LINUX_CPUS and LINUX_MEMORY
 # when they are set. Without a limit, linking the forty test programs of the server on sixteen
 # processors took all the memory that Docker had, and the system ended processes of other
-# containers. With the limit it is this run that fails. A test of the TypeScript keeps a
-# database of some hundred MiB in its own process, one for each processor, which is the other
-# reason to count them.
+# containers. With the limit it is this run that fails. The tests of the TypeScript run one
+# process for each processor, and each keeps the databases of its tests in itself: two of them
+# reached 4.2 GiB, and with 3.5 GiB the system ended them. The Rust checks alone pass with four
+# processors and 3.5 GiB.
 #
 # LINUX_PLATFORM names another processor than the one of this machine, which Docker then
 # imitates, slowly. LINUX_PREFIX names the containers, the network, the volumes and the image,
@@ -28,8 +29,8 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 PREFIX=${LINUX_PREFIX:-lonely-wiki-linux}
 PLATFORM=${LINUX_PLATFORM:-}
-CPUS=${LINUX_CPUS:-4}
-MEMORY=${LINUX_MEMORY:-4g}
+CPUS=${LINUX_CPUS:-2}
+MEMORY=${LINUX_MEMORY:-5g}
 # One image and one set of volumes for each processor.
 SUFFIX=$(printf %s "${PLATFORM:-native}" | tr -c 'a-z0-9' '-')
 IMAGE="$PREFIX-check:$SUFFIX"
