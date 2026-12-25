@@ -457,22 +457,29 @@ impl Wiki {
     /// 404 when the wiki has no such revision. 400 when the revision is a deletion. What
     /// [`Wiki::submit`] refuses.
     pub async fn restore(&self, author: &Principal, revision_id: i32, sees: Sees<'_>) -> Result<Saved> {
-        let mut revision = self.revision(revision_id).await?;
-        if revision["action"] == "delete" {
+        // The version and where its document is now, in one statement.
+        let row = self
+            .db()
+            .first(
+                "select r.action, r.kind, r.content, d.path, d.deleted, d.current_revision_id
+       from revisions r join documents d on d.id = r.document_id where r.id = $1",
+                &[&revision_id],
+            )
+            .await?;
+        let Some(document) = row else { return Err(Error::wiki(404, format!("There is no revision {revision_id}."))) };
+        // The bytes of an image or a file come back from the storage, as for whoever reads the version.
+        let kind = document.try_get::<_, &str>("kind")?.parse::<Kind>().ok();
+        let content: String = document.try_get("content")?;
+        let content = if is_bytes(kind) { self.files().whole(kind, &content).await? } else { content };
+        if document.try_get::<_, &str>("action")? == "delete" {
             return Err(Error::wiki(400, "This revision is a deletion. Restore the one before it."));
         }
-        let document_id: i32 = revision["document_id"].as_i64().and_then(|id| i32::try_from(id).ok()).unwrap_or_default();
-        let document = self.db().one("select path, deleted, current_revision_id from documents where id = $1", &[&document_id]).await?;
         let base: Option<i32> = if document.try_get("deleted")? { None } else { document.try_get("current_revision_id")? };
-        let content = match revision["content"].take() {
-            Value::String(content) => Some(content),
-            _ => None,
-        };
         let edit = EditInput {
             action: Action::Write,
             path: document.try_get("path")?,
             new_path: None,
-            content,
+            content: Some(content),
             base_revision: base.map(i64::from),
         };
         self.submit(author, Submit { message: format!("Restore revision {revision_id}"), publish: true, edits: vec![edit] }, sees).await
