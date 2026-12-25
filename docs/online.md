@@ -146,3 +146,15 @@ ssh server 'cd lonely-wiki/deploy && docker compose up -d --no-build'
 When the two processors are not the same, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the first command. It takes much longer.
 
 `LONELY_CHART_SOURCE` in `.env` names another source of lonely-chart: a folder, or an address of git with a branch or a tag.
+
+## With the server in Rust
+
+The server is being written again in Rust, and this page describes the Node server, which runs the wiki. The Rust server has an installation of its own beside this one, for the day it takes that place: `deploy/compose.rust.yml`, with the same `.env`, the same `Caddyfile`, the same backup and the same names for the services and the volumes.
+
+```bash
+docker compose -f compose.rust.yml up -d --build
+docker compose -f compose.rust.yml logs wiki
+docker compose -f compose.rust.yml exec wiki lonely-wiki --new-owner-address
+```
+
+It was started whole on a machine of tests, over HTTP and without a name of its own, and has not run on a server: [the installation](server-in-rust.md#the-installation) says what was done and what was not. Its image is half the size of this one and has no Node in it ([the image](server-in-rust.md#the-image)), and the wiki in it holds 8 MiB of memory at rest where this one holds 147 ([what it costs on Linux](server-in-rust.md#what-it-costs-on-linux)). Building it compiles the server too, which a server with 2 GiB does only just: [build somewhere else](#build-somewhere-else).

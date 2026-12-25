@@ -922,7 +922,21 @@ async fn a_call_is_kept_when_the_client_leaves_before_the_answer() {
         call("propose_change", json!({ "message": "Kept", "edits": [write("kept.md", "# Kept")] })),
         { "jsonrpc": "2.0", "method": "notifications/cancelled", "params": { "requestId": 1 } },
     ]);
-    assert!(send(&kit, "POST", &headers, Some(batch.to_string().into_bytes()), Duration::from_millis(50)).await.is_none());
+    // The client leaves when the server has begun the call, and not after a time that only a
+    // fast machine keeps: with 50 milliseconds, a slow one had not read the request yet, and
+    // a request that was never read starts no call. Seen on an x86-64 that Docker imitates.
+    let mut asked = Box::pin(send(&kit, "POST", &headers, Some(batch.to_string().into_bytes()), Duration::from_secs(60)));
+    let began = async {
+        while count(&kit, "changes").await == 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    tokio::select! {
+        answered = &mut asked => panic!("the request is never answered, and it was: {}", answered.is_some()),
+        () = began => {}
+    }
+    // The answer never came. Dropping the request is the client that leaves.
+    drop(asked);
     let mut kept = Vec::new();
     for _ in 0..100 {
         kept = kit.principals().calls().await.unwrap();
