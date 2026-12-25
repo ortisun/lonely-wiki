@@ -285,6 +285,26 @@ async fn ends_with_0_two_seconds_after_a_signal_when_a_connection_stays_open() {
 }
 
 #[tokio::test]
+async fn ends_with_1_and_a_sentence_when_it_is_asked_to_stop_before_it_listens() {
+    let scratch = Scratch::new();
+    // A database that takes the connection and never answers, so the program waits for it.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("postgres://wiki:a-secret-of-the-test@127.0.0.1:{}/wiki", silent.local_addr().unwrap().port());
+    for signal in [Signal::SIGTERM, Signal::SIGINT] {
+        let program = Program::start(&scratch, &[], &[("DATABASE_URL", &url)]);
+        let (connection, _) = silent.accept().unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        program.signal(signal);
+        let ended = program.ended().await;
+        // It ends itself, where a program that waited for no signal would be ended by it.
+        assert_eq!((ended.code, ended.out.len()), (Some(1), 0), "{signal}: {}", ended.err);
+        assert_eq!(ended.err.trim_end(), "The wiki was asked to stop before it listened.");
+        assert!(ended.took < Duration::from_secs(2), "{:?}", ended.took);
+        drop(connection);
+    }
+}
+
+#[tokio::test]
 async fn says_why_it_does_not_start_and_ends_with_1() {
     let (kit, scratch) = (Kit::new().await, Scratch::new());
     let url = database(&kit).await;

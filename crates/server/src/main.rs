@@ -29,9 +29,12 @@
 //! It ends with 0 when it is asked to stop, by SIGINT or SIGTERM, and after a flag that does
 //! one thing. It stops listening at once, lets the requests that it is answering end, and
 //! ends after two seconds whatever is still open. It ends with 1, and says why in the standard
-//! error, when it cannot start: no database, a port that is taken, a storage that is missing.
+//! error, when it cannot start: no database, a port that is taken, a storage that is missing,
+//! and when it is asked to stop before it listens, such as while its database does not answer.
 
 use std::process::ExitCode;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use lonely_wiki_server::app::app;
@@ -64,6 +67,20 @@ async fn run() -> Result<ExitCode> {
     if asked("--health") {
         return Ok(health(&config).await);
     }
+    // From here on a signal is waited for. The first process of a container gets no signal
+    // that it does not wait for, so without this a `docker stop` of a wiki that still waits
+    // for its database would do nothing until Docker kills it, ten seconds later.
+    let listening = Arc::new(AtomicBool::new(false));
+    tokio::spawn({
+        let listening = listening.clone();
+        async move {
+            asked_to_stop().await;
+            if !listening.load(Ordering::SeqCst) {
+                eprintln!("The wiki was asked to stop before it listened.");
+                std::process::exit(1);
+            }
+        }
+    });
     if example {
         // A wiki apart: its own folder, and nothing of it in the mirror of the installation.
         config.data = config.data.join("example");
@@ -123,6 +140,8 @@ async fn run() -> Result<ExitCode> {
     }
     let stopping = state.clone();
     let closing = db.clone();
+    // A signal now ends the server as it ends the requests that it is answering, below.
+    listening.store(true, Ordering::SeqCst);
     axum::serve(listener, app)
         .with_graceful_shutdown(async move {
             asked_to_stop().await;
