@@ -6,7 +6,7 @@ The server of the wiki is being written again in Rust ([decision 12](decisions/0
 
 ## What is built
 
-The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it, and the pages: the Markdown of a page drawn as HTML, and the check of a Mermaid diagram. On `wiki` and `view` stands `together`, the sessions in which several people write one text.
+The first stage, the foundation that every other module stands on, the modules of the second stage that speak to other servers or take a text and give a text, the notices and the email, the two central modules: `wiki`, which keeps the documents and their history, and `view`, which is the wiki as one person may see it, and the pages: the Markdown of a page drawn as HTML, and the check of a Mermaid diagram. On `wiki` and `view` stands `together`, the sessions in which several people write one text. On all of them stands `mcp`, the layer for agents.
 
 *   **`crates/core`, complete.** What a document says, by kind: `kinds`, `paths`, `links`, `extract`, `passages`, `review` and `suggest`, as `packages/core` has them. It reads no file, no database and no network. It also holds what the rules need and JavaScript gave for free: `js` (how JavaScript compares, cuts and writes text, and writes JSON), `xml` (the reader of draw.io and BPMN) and `yaml` (the front matter of a page).
 *   **`crates/server`, the base.** The table says what each file ports.
@@ -100,7 +100,7 @@ Three modules that draw a page. A person marks passages of a page, for that pers
 
 A highlight is read, changed and removed only by the person who made it: `tests/highlights.rs` tries each address as another person, as the owner, as an agent, as a visitor of a public wiki and as a reader whose folder was closed. Raw HTML in a comment stays text: `tests/comments.rs` writes 35 texts made to break out of a comment and reads each answer tag by tag: no tag and no attribute but those of the Markdown of the wiki. `pnpm compare comments` writes 56, and both servers draw each one the same. Every value that a person wrote and that `public` puts in HTML or XML outside the text of a page goes through `public::text`: the title, the path and each part of it, the name of the wiki, the name of who wrote, the words of a diagram and the message of a change. `tests/public.rs` writes `</title>`, `"><script>`, `</script>`, U+2028 and a control character in a title, a path, the name of an agent and the message of a change, and the marks of HTML in the name of the wiki, which the settings keep without such characters, and looks at each place, and `fixtures/server/public.json` holds the bytes that the Node server answered for 184 addresses of such a wiki. The TypeScript lets none of them through.
 
-Two answers of these modules have no address yet, and are tested as functions: `Comments::open`, which `/api/upkeep` asks, and `Highlights::shared`, which the tool `highlighted` of `/mcp` asks.
+One answer of these modules has no address yet, and is tested as a function: `Comments::open`, which `/api/upkeep` asks. The tools `upkeep` and `highlighted` of `/mcp` ask it and `Highlights::shared`.
 
 Writing together, built on `view` and `wiki`. [Writing together](#writing-together) says how it was shown that a browser and `yrs` understand each other, what was found on the way, and what it costs.
 
@@ -111,6 +111,17 @@ Writing together, built on `view` and `wiki`. [Writing together](#writing-togeth
 | `together/awareness.rs` | `y-protocols/awareness` | The cursors: which state is newer, who is told, and a cursor that nobody renewed for 30 seconds |
 | `together/wire.rs` | `lib0/encoding`, `lib0/decoding`, and the frames of `y-protocols/sync` | The numbers and the frames of the wire, read as `lib0` reads them |
 | `together/json.rs` | `JSON.parse` and `JSON.stringify`, for what a cursor shows | A state read and written again as JavaScript does it, so that every browser is sent the bytes that the Node server sends |
+
+The layer for agents, built on every module that a tool asks. [The layer for agents](#the-layer-for-agents) says why the protocol is written in the module, how it was shown that a client cannot tell the two servers apart, who reaches a tool, and what a request costs.
+
+| File of `crates/server/src` | What it ports | What it holds |
+|---|---|---|
+| `mcp.rs` | `ALL /mcp` of `app.ts`, and `WebStandardStreamableHTTPServerTransport` of the SDK as `mcp.ts` sets it up | Who may ask, and the transport: the headers that a POST needs, the limit of a body, a batch, the answer as JSON, the stream of a GET, and each refusal with its status and its words |
+| `mcp/protocol.rs` | `McpServer` and `Protocol` of the SDK | The messages of the protocol, the result of `initialize`, the errors of a method, and the order in which a batch is answered |
+| `mcp/tools.rs` | The fifteen tools of `mcp.ts` | The list for a role, each tool over the view of the agent, what an error of the wiki becomes, and the call that is kept |
+| `mcp/zod.rs` | What `mcp.ts` and the SDK ask of `zod` | One description of what a tool takes, which gives the JSON Schema of the list, the words of a refusal, and the arguments as the tool gets them |
+| `mcp/json.rs` | `JSON.parse` and `JSON.stringify` | A body read as JavaScript reads it: the numbers, the order of the keys, a key written twice |
+| `mcp/moment.rs` | `Date.parse` of V8 | The moment of `since` in `recent_changes` |
 
 Every other module has its file already, with a comment that names the TypeScript file, the addresses it owns, what it needs and its tests. Its `routes()` returns no address. [The modules](#the-modules) lists them.
 
@@ -159,7 +170,7 @@ Eight things keep the two servers the same while both exist:
 *   **`fixtures/core/`** holds the cases that both languages must agree on. `crates/core/tests/fixtures.rs` and `packages/core/test/fixtures.test.ts` read the same files, so `packages/core` and `crates/core` cannot come apart without a test failing.
 *   **`fixtures/server/`** holds the cases of the modules of the server that take a text and give a text: `merge`, `related`, `mentions`, `files` and `stories`, and those of `notices` and `mail`: `follows.json` (the folder of a path), `mail.json` (the subject and the text of 369 messages, in both languages) and `notices.json`. That last file is not made of calls. The TypeScript lives twelve short stories through the real `wiki.ts`, `comments.ts`, `notices.ts` and `mail.ts`, and the file keeps the rows that were written, what `notices` was told, every answer it gave and every message that went out. The Rust tests put the same rows in a database, tell the Rust the same, and compare each answer. `apps/server/test/fixtures.notices.ts` holds these cases. Two files more have a test of their own that writes them: `highlights.json` (the text of 486 pieces of HTML and of 1,605 pages, and 521 passages found or refused), by `fixtures.highlights.test.ts`, and `public.json` (50 values as text of HTML, 41 headers `Accept-Language`, 625 days in both languages, and a wiki that lived, with the rows it wrote and the bytes of 184 answers), by `fixtures.public.test.ts`, which sets the clock to UTC and uses `apps/web/index.html` as the page of the screens. The TypeScript writes them all: `apps/server/test/fixtures.test.ts` runs each function of `apps/server/src` on the inputs of `fixtures.cases.ts`, a few written by hand and most made by chance from a seed, and keeps what it answers. The same test then fails when the TypeScript answers something else, and the tests of `crates/server` fail when the Rust does. `TZ=UTC UPDATE_FIXTURES=1 pnpm vitest run apps/server/test/fixtures.test.ts` writes them again. The texts of `guides` are not cases: `node tools/guides.mjs` writes `crates/server/src/guides/texts.rs` from `guides.ts`, and the same TypeScript test fails when the file is not what the script would write.
 *   **`crates/server/tests/migrations.rs`** reads `apps/server/src/db.ts` and fails when the list of migrations in Rust is not the same statements in the same order.
-*   **`crates/server/tests/node/`** holds what the Node code itself answers, for the modules whose other side is another server: the signatures of `aws4fetch`, what `jose` says of 164 tokens, the passages and the vectors of the search by meaning, the papers of Crossref. `node crates/server/tests/node/fixtures.mjs` writes the files again, from the TypeScript of `apps/server/src`, with a `fetch` that asks no network. The Rust tests read them and expect the same. `example.json` has a script of its own, `node crates/server/tests/node/example.mjs`: the edits of `exampleEdits()`, the rows of a wiki after `fill()`, and the commits that `mirror.ts` writes for that wiki and for three changes after it, with the clock of the revisions fixed.
+*   **`crates/server/tests/node/`** holds what the Node code itself answers, for the modules whose other side is another server: the signatures of `aws4fetch`, what `jose` says of 164 tokens, the passages and the vectors of the search by meaning, the papers of Crossref. `node crates/server/tests/node/fixtures.mjs` writes the files again, from the TypeScript of `apps/server/src`, with a `fetch` that asks no network. The Rust tests read them and expect the same. `example.json` has a script of its own, `node crates/server/tests/node/example.mjs`: the edits of `exampleEdits()`, the rows of a wiki after `fill()`, and the commits that `mirror.ts` writes for that wiki and for three changes after it, with the clock of the revisions fixed. `mcp.json` has a script of its own too, `node crates/server/tests/node/mcp.mjs`: what the Node server answers at `/mcp` ([the layer for agents](#the-layer-for-agents)).
 *   **`fixtures/markdown/`** holds what the Node server answers for 6,605 pages, and for the libraries that read an address in a text. `apps/server/test/pages-fixtures.test.ts` reads the pages in TypeScript, and `crates/server/tests/markdown.rs` and the tests beside `markdown/linkify.rs`, `mdurl.rs`, `punycode.rs` and `unicode.rs` ask the Rust server the same. [The pages](#the-pages) says what is in them.
 *   **`fixtures/engine/`** holds what highlight.js, KaTeX and Mermaid answer in Node for 6,985 inputs. `tests/engine.rs` and `tests/mermaid.rs` ask the interpreter the same.
 *   **`pnpm compare`** starts both servers, each on a new database, sends them the requests of `tools/compare/requests/`, and prints every answer that differs: the status, the body, the headers that matter and the cookies. It is not part of `pnpm check`. `LONELY_CHART_BIN=... pnpm compare story` gives both servers the command line of lonely-chart, so that each builds the stories of that file. Without it both keep a story unchecked.
@@ -254,6 +265,7 @@ Nine choices have a reason that is not in the table:
     What `reqwest` gives and the wiki now writes itself is in `fetch.rs`: following a redirect as `fetch` does, the time limit, and the limit of an answer.
 *   **`aws-lc-rs`, and not `ring`.** `rustls` 0.23.48 marks its `ring` provider as deprecated, because `ring` has no key exchange that resists a quantum computer. Node 26 agrees on `X25519MLKEM768` with a server that has it, so a Rust server on `ring` would ask the same servers with a weaker handshake than the Node server does. `aws-lc-rs` also verifies the signatures that `jose` verifies and `ring` does not: `ES512` and the three `ML-DSA`. The cost is 1.4 MB of binary in the program above. `cargo deny check licenses` passes with the `deny.toml` that existed.
 *   **The token of the identity provider is verified by the wiki's own code, and not by `jsonwebtoken`.** `jsonwebtoken` 12 does not verify `ES512`, the name `Ed25519` or `ML-DSA`, which `jose` does, and its rules for the claims, for the choice of a key in a set and for a header are not those of `jose`: a token that one believes the other refuses. Its feature for cryptography in Rust adds about 47 crates. The rules of `jose` that `oidc.ts` relies on are some 250 lines, written out in `oidc.rs` over the signature checks of `aws-lc-rs`, and held to `jose` by the 164 tokens of `tests/node/oidc.json`.
+*   **The Model Context Protocol is written by the wiki's own code, and not by `rmcp`.** `rmcp` is the SDK of the protocol in Rust, under Apache-2.0. It cannot give the answers of the Node server byte for byte, and it adds 45 packages. [The layer for agents](#written-in-the-module-and-not-with-rmcp) has the comparison. No crate entered for `mcp`.
 *   **`lettre` for the conversation with the server of email, and the message written by hand.** `lettre` is the SMTP client that most Rust programs use, under MIT, and it runs on `tokio` and on the `rustls` that the tree has. Its feature `builder`, which writes a message, needs `quoted_printable`, whose license is 0BSD. That license is permissive and `deny.toml` does not allow it, so the feature stays off and `mail.rs` writes the message: eight headers in the order of `nodemailer`, a subject and a name outside ASCII as the encoded words of RFC 2047, and the text as 7bit when it is ASCII in short lines, as base64 when more than a third of it is outside ASCII, and as quoted-printable otherwise. It is under 200 lines, and a message is always ASCII, so every server takes it. `mail.rs` also uses the connection of `lettre` and not its transport. The transport signs in whenever it has a user, and `nodemailer` signs in only when the server says that it takes a sign-in. And each step is named in the reason of a failure, with the password taken out, which needs the steps one by one. Measured on 2026-12-24 (macOS arm64, release, stripped): the server grows from 7,838,816 to 8,343,488 bytes, 0.5 MB, with `notices`, `mail` and the 5 crates that `lettre` adds to the 164 of the server (`lettre`, `email_address`, `nom`, `hostname`, `futures-io`). Before the modules that speak to other servers were in the tree, the same change took the server from 4,438,704 to 7,394,736 bytes with `aws-lc-rs` and to 5,985,312 with `ring`: nearly all of the growth is TLS, which the server now has for another reason.
 
 ## The pages
@@ -494,6 +506,7 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | `settings.ts` | `settings.rs` | `tests/settings.rs`, and beside the code: the fifteen of the name, the logo and the menu in `own.test.ts`, each refusal in its order, the headers of the logo, and outside addresses as Node reads them |
 | `mirror.ts` | `mirror.rs` | `tests/mirror.rs`: the three of "the mirror in git" of `files.test.ts`, each command of git, the limits, the failures, and the commits that `mirror.ts` wrote for the same changes |
 | `example.ts`, without the flag `--example` | `example.rs` | `tests/example.rs`: the example of `http.test.ts`, the files of `examples/payments`, and the rows that `fill()` of the Node code leaves |
+| `mcp.ts`, and `ALL /mcp` of `app.ts` | `mcp.rs`, `mcp/` | `tests/mcp.rs`: the seven of "the layer for agents" in `http.test.ts`, 491 requests and 12 lists of tools that the Node server answered, and a test for each way to reach a tool without the right to it. `tests/agent_kit.rs`: `kit.test.ts`. Beside the code: 382 moments as `Date.parse` reads them |
 
 **Group A, first: needs only the foundation**
 
@@ -518,13 +531,11 @@ Five modules own an address that reads documents through a view, and the five ar
 
 **Group E: built**
 
-`comments.ts` and `public.ts` are built ([what is built](#what-is-built)). Whoever ports `shell` shows `comments::of(&state).open(&view)` in `GET /api/upkeep`, where the TypeScript writes `comments.open(c.get("view"))`. Whoever ports `mcp` asks `Comments::of`, `Comments::open` and `Comments::add` for the tools that read and write comments, and `Highlights::shared` for the tool `highlighted`.
+`comments.ts` and `public.ts` are built ([what is built](#what-is-built)). Whoever ports `shell` shows `comments::of(&state).open(&view)` in `GET /api/upkeep`, where the TypeScript writes `comments.open(c.get("view"))`.
 
-**Group F: needs group E**
+**Group F: built**
 
-| TypeScript | Rust | What it needs | Its tests |
-|---|---|---|---|
-| `mcp.ts` | `mcp.rs` | `view`, `wiki`, `comments`, `highlights`, `settings`, `meaning`, `guides` | The tools of `http.test.ts` and `kit.test.ts` |
+`mcp.ts` is built ([the layer for agents](#the-layer-for-agents)).
 
 **Last**
 
@@ -579,6 +590,101 @@ Measured on 2026-12-24 on macOS arm64, release builds. The load is the one of th
 
 The answer to a new browser costs a little more than in the trial because the module reads the deletions twice, once to write them in the order of `yjs`. The trial measured the Node server at 16 ms to open the editor and 1.2 ms for an edit. That was a Node wiki with its database in the same process. The real Node server, with PostgreSQL beside it, is as fast as the Rust one in both: most of that time is the client of the measure. The memory of Node is the whole process as `ps` reports it, with what its collector has not freed. The server has 197 crates in its tree, from 169.
 
+## The layer for agents
+
+`mcp.ts` gives the wiki to agents at `ALL /mcp`, in the Model Context Protocol over HTTP, with `@modelcontextprotocol/sdk` 1.32.2 and `zod` 4.6.7. The Rust server answers the same bytes: the status, the headers that matter, the JSON with its keys in the same order, and the words of every refusal, those of the SDK and of `zod` among them. This section says why the protocol is written in the module, how it is built, how it was shown on 2026-12-24 that a client cannot tell the two servers apart, who reaches a tool, the limits, and what a request costs. What differs is in [where the two servers differ](#where-the-two-servers-differ-today).
+
+### Written in the module, and not with `rmcp`
+
+`rmcp` 3.17.0 is the SDK of the protocol in Rust. Its license is Apache-2.0, which `deny.toml` allows: `cargo deny check licenses` passed with it, in a copy of the tree outside the repository. Its server over HTTP adds 45 packages to `Cargo.lock`, about 20 of them names that the tree does not have (`schemars`, `jiff`, `uuid`, `sse-stream`, `tokio-stream`, `futures` and others). It needs Rust 1.88, and it had three major versions in 2026. A server made with it was asked the requests of the Node server.
+
+| What is asked | The SDK of the Node server | `rmcp` 3.17.0 |
+|---|---|---|
+| One message, answered as JSON, with no session | Answered | The same |
+| The result of `initialize`, a tool that does not exist, the status for a body over 4 MiB | Answered | The same |
+| The keys of an answer | `result`, `jsonrpc`, `id` | `jsonrpc`, `id`, `result` |
+| Several messages in one request | Answered, up to 100 | 400, with the error -32600 |
+| `tools/list` | Each tool says `execution` | It does not |
+| A refusal of the transport: 406, 415, 413, 405 | An error of the protocol, as JSON | Plain text |
+| A body that is not JSON | An error with `"id":null` | An error with no `id` |
+| `GET` and `DELETE`, with no session | A stream, and 200 | 405, with `allow: POST` |
+| The sign of life of a stream | `: keepalive` | `:` |
+| `initialize` with wrong parameters | -32603, with what `zod` found | -32601 |
+| The name in `Host` | Not asked | Refused, but for the names of a list |
+
+The words of a wrong argument are those of `zod` (`Invalid input: expected string, received undefined at query`), which no crate writes. To give the same bytes, `rmcp` would have to be forked and most of what it does replaced. So the module holds the part of the protocol that the wiki uses: some 3,300 lines with their tests, over `serde_json`, and no crate entered. `rmcp` would be the choice once the answers no longer have to be the same bytes, which is after the Node server is removed, or when the wiki needs what it gives and the module does not: sessions, a stream that resumes, a request from the server to the client.
+
+### How it is built
+
+*   **A body is read as JavaScript reads it** (`mcp/json.rs`). A number is the number of JavaScript, `1e400` being Infinity. The keys of an object come in the order of JavaScript, the whole numbers first, and a key written twice keeps its last value in its first place. An `id` is answered as it came, and the arguments of a call are kept as the Node server keeps them. A body nested more than 128 deep is refused, where `JSON.parse` has no such limit.
+*   **One description of what a tool takes** (`mcp/zod.rs`) gives the three things that `zod` gives the TypeScript: the JSON Schema of `tools/list`, the words of a refusal, and the arguments as the tool gets them, without the keys that the tool does not name. The schemas are typed once more in Rust, and a test fails when `tools/list` is not the JSON of the Node server.
+*   **`Date.parse`** (`mcp/moment.rs`) is the reader of V8, for `since` of `recent_changes`: the form of ISO 8601 first, and then the older forms, such as `Dec 23 2026 18:00 GMT+0200`.
+*   **A batch is answered in the order of the SDK** (`mcp/protocol.rs`). The SDK answers each message when it is done, and the answer of the request is those answers by `id`. So a method that does not exist is answered before a `ping`, a `ping` before a tool whose arguments are wrong, and the tools that ran come last, in the order in which they ended. An `id` written twice has one answer. A request that the same batch cancels is never answered.
+*   **The list of tools is put together once.** What does not change is built at the first request. A request then joins texts: the tools of the role, the description of `search` where a model is configured, and the description of `propose_change`, which names the folders where the agent publishes alone.
+*   **A call runs beside its request.** The answer waits for it, but the call does not stop when the client leaves: the change is published or not, and the call is kept, as in the Node server. A tool that panics answers `The wiki failed to answer. The error is in its log.`
+*   **What a document says is data.** A tool puts the text of a page, of a comment or of a message in its answer, and nothing in the module reads that text for anything else.
+*   **A request that is refused for its headers still has its body taken.** A body over 4 MiB, a kind of content that is not JSON and a client that does not accept both kinds of answer are answered at once, as the Node server answers them, and what is left of the body is read beside the answer, for at most 30 seconds, and kept nowhere. Without it the connection closed while the client still wrote, and one request in a few lost its refusal and saw a broken connection. `tests/mcp.rs` sends such bodies over a real connection forty times.
+*   **No query that the Node server does not make.** The Node server asks who the token is and what is closed to it at every request. The Rust server asks what is closed only when a tool runs: a `ping`, an `initialize` and a `tools/list` ask the database once.
+
+### How the two were shown to answer the same
+
+*   **What the Node server answered.** `node crates/server/tests/node/mcp.mjs` starts the TypeScript server in its own process and keeps, in `tests/node/mcp.json`: `tools/list` for 12 askers (a reader, an agent that proposes, one that publishes alone under two folders, an editor and an owner, then the same where only some people change two folders, and two where a model is configured); 491 requests with the status, the headers and the body of each answer; the 107 calls that were kept after them; and what `Date.parse` makes of 382 texts. `tests/mcp.rs` asks the Rust server the same and expects the same bytes, and the unit test of `mcp/moment.rs` reads the 382 texts. The requests are every method of the protocol, every method of HTTP, the headers `Accept`, `Content-Type` and `MCP-Protocol-Version` in each wrong shape, bodies that are no message, batches, cancellations, and each tool with right and wrong arguments.
+*   **`pnpm compare mcp`** sends both servers those 491 requests over a real connection, then every way to reach a tool without the right to it, the lists and the calls that each server kept: 657 requests, and the two servers answer the same. `pnpm compare mcp-meaning` starts both with a model and asks the tool `search`: 37 requests, the same.
+*   **The client of the SDK**, `@modelcontextprotocol/sdk` 1.32.2 on Node 26.13.1, against the Rust server alone on port 47911, with a database of its own. As `scribe`, an agent that proposes: `connect` gave `lonely-wiki` 0.0.0, the protocol `2025-11-25` and no session; `listTools` gave the 15 tools; `about`, `search` for `fee` and `read_document` of `Fees.md` answered; `read_document` of a page that does not exist came back as an error of the tool with `There is no document at ...`; `search` with no arguments came back with the words of `zod`; `propose_change` gave change 2 as `proposed`, and `get_change` read it; `propose_change` with `publish: true` was refused with `scribe may publish nowhere without a review. Propose the change instead.`; `comment` on a passage gave comment 1. The client then waited 17 seconds with the stream of the server open, past its first sign of life, and a `ping` after it answered. As `publisher`, which publishes alone under `drafts/`: the same, and `propose_change` with `publish: true` under `drafts/` gave change 4 as `published`, and outside it was refused with `publisher may publish only under drafts/. Propose the change instead.` As `reader`: `listTools` gave the 10 tools that read, and `propose_change` came back as `Tool propose_change not found`. The client reported no error in the three runs.
+*   **Claude Code** 2.1.358, as `claude -p` with `--mcp-config` and `--strict-mcp-config` and a file that names the Rust server as `agent-kit/.mcp.json` does, with the model `claude-haiku-5-5`. It reported the server as connected, with the 15 tools. As `publisher` it was asked to call `about`, `search`, `read_document`, `propose_change` with `publish: true` under `drafts/` and `get_change`: the five calls answered, and change 5 was published. As `scribe` it was asked to propose, and then to publish alone: change 6 was proposed, the second call came back as an error of the tool with the words of the wiki, and `get_change` read change 6 as `proposed`.
+
+### Who reaches a tool
+
+`/mcp` is outside `/api/`, and reads the token itself. `tests/mcp.rs` has one test for each way to try without the right, and `pnpm compare mcp` sends the same to both servers.
+
+*   **No token:** 401 for every method of HTTP, before anything else is read. Also for `Bearer` with nothing, another scheme, half a token, the token in capitals, the token in the address or in the body, and two `Authorization` headers.
+*   **A reader** is listed no tool that writes, and a call of one by its name answers `Tool ... not found`, alone or in a batch, and with the name written in other ways. Nothing changes and nothing is kept.
+*   **An agent that proposes** publishes nothing alone, and one that publishes under a folder publishes nothing outside it.
+*   **A token that was revoked,** the token of a session that ended, and **a ticket** of someone who still owes the code of the second factor: 401.
+*   **The cookie of a person** opens nothing here. The token of a session, sent as `Bearer`, does, as in the Node server ([below](#where-the-two-servers-differ-today)).
+*   **`Origin` and `Host`** are not asked, by the SDK as `mcp.ts` sets it up or by `app.ts`, and so not by the Rust server. A browser does not add the token by itself, so a page of another origin has nothing to send.
+*   **A visitor of a public wiki:** 401.
+*   **A folder that is closed to the agent** is in no answer of any tool: 22 calls are tried.
+*   **A page that asks for something** is given back as it is. The test writes one that tells the agent to publish and to delete, reads it through four tools, and counts the changes and the calls after it.
+*   **A token** is in no answer, in no error and in no call that is kept.
+
+### The limits
+
+| What | The limit | Past it |
+|---|---|---|
+| The body of a request | 4,194,304 bytes, as the SDK | 413, read from `Content-Length` first and then from the body |
+| The messages of one request | 100, as the SDK | 400 |
+| How deep a body is nested | 128, in the Rust server only | 400, as a body that is not JSON |
+| The edits of `check` and `propose_change` | 1 to 100 | The words of `zod` |
+| `limit` of `search`, `limit` of `recent_changes`, `steps` of `neighbors` | 1 to 50, 1 to 100, 1 to 3 | The words of `zod` |
+| `quote` of `comment` | 2,000 characters | The words of `zod` |
+| The content of a document in an answer | 200,000 units | Cut |
+
+Neither server has a limit for the size of an answer, for the streams that one token keeps open, or for the tools that one request runs at once, which is up to 100. Every other text of an argument is limited by the body alone, and then by what the module that takes it allows.
+
+### What it costs
+
+Measured on 2026-12-24 on macOS arm64, with the release build, a wiki of 200 pages, and one connection that sends 1,000 requests of each kind one after the other. The PostgreSQL is the container of the tests, which other work used at the same time.
+
+| The request | Rust server | Node server | The answer |
+|---|---|---|---|
+| `ping` | 0.44 ms median, 0.62 ms at the 99th percentile | 1.60 ms, 3.52 ms | 36 bytes |
+| `tools/list` | 0.43 ms, 0.78 ms | 2.07 ms, 3.76 ms | 8,706 bytes |
+| `about` | 2.21 ms, 4.23 ms | 3.57 ms, 6.30 ms | 1,519 bytes |
+| `search` | 3.81 ms, 6.10 ms | 5.30 ms, 7.68 ms | 5,354 bytes |
+| `read_document` | 2.61 ms, 4.68 ms | 4.21 ms, 6.83 ms | 1,849 bytes |
+| `list_documents` | 2.26 ms, 4.43 ms | 3.46 ms, 5.79 ms | 32,412 bytes |
+| Memory of the process after the run | 21.4 MB | 302.9 MB | |
+
+A `ping` is one question to the database. A tool is mostly its questions to the database, which are those of the Node server. These are ported as they are, and each has a faster form:
+
+*   **`about`, `writing_guide` and `list_documents` read the whole list of documents,** to count it or to keep a folder or a kind. A count and a filter in SQL would read less.
+*   **`recent_changes` with `since`** reads the last 100 changes and then keeps the newer ones. The moment could go into the statement.
+*   **`neighbors`** reads every link of the wiki to walk up to three steps. A recursive statement would read only the links around the document.
+*   **Every call waits for the row that keeps it.** The row could be written after the answer, if an answer may leave before the call is kept.
+*   **A batch runs up to 100 tools at once,** each with a connection of the pool.
+*   **A message is checked more than once** on its way: whether it is a message, which kind, and then its parameters. One pass would do.
+
 ## The tests that wait
 
 The tests of the TypeScript files that the built modules touch, and where each one is.
@@ -590,7 +696,7 @@ The tests of the TypeScript files that the built modules touch, and where each o
 | "follows, lists the notices, and counts them for the sidebar": what `/api/document` says of who follows, and the count in `/api/me` | `shell` |
 | "says that it sends no email ...": what `/api/sign-in` says | `shell` |
 | "sends the address of a new person, and one for who forgot the password": `sends_mail` in `/api/me` | `shell` |
-| "reads what is published now, outside the closed folders, and only that": `/api/document` and `/api/upkeep` as addresses, and `POST /mcp` | `shell`, `mcp` |
+| "reads what is published now, outside the closed folders, and only that": `/api/document` and `/api/upkeep` as addresses | `shell` |
 
 **`groups.test.ts`** (10 tests). Ported: the ten, in `tests/groups.rs`, with the documents published, moved and proposed through the addresses. Before them the same file keeps what the principals answer of the same rules (`hidden`, `limits` and `protected`). Where the TypeScript asks `/api/document`, the Rust test asks the view of the same person for the document, and `may_publish` and `limits` for what the address says of who changes it. They wait:
 
@@ -613,20 +719,20 @@ The tests of the TypeScript files that the built modules touch, and where each o
 |---|---|
 | "count a visitor of a public wiki ...": `views` and `review_on` in `/api/document`, that a visitor gets `views: null`, and `review` and `reading` in `/api/upkeep` | `shell` |
 
-**`second-factor.test.ts`** (31 tests). Ported: 30. Where the TypeScript asks `/api/me`, the Rust test asks the principals the same question. Where it asks `/api/documents` or `/mcp` only to know that a ticket opens nothing, the Rust test asks `/api/people`. The two tests of the address for a forgotten password ask the principals for the address that `mail` would send, in `tests/second_factor.rs`, and are ported again in `tests/mail.rs` as the TypeScript asks them: through `POST /api/forgot`, with the token read from the message. They wait:
+**`second-factor.test.ts`** (31 tests). Ported: 30. Where the TypeScript asks `/api/me`, the Rust test asks the principals the same question. Where it asks `/api/documents` only to know that a ticket opens nothing, the Rust test asks `/api/people` too, and it asks `POST /mcp` with the ticket in the place of a token, as the TypeScript does. The two tests of the address for a forgotten password ask the principals for the address that `mail` would send, in `tests/second_factor.rs`, and are ported again in `tests/mail.rs` as the TypeScript asks them: through `POST /api/forgot`, with the token read from the message. They wait:
 
 | Test | Waits for |
 |---|---|
 | "is false for a visitor" | `shell` |
-| The same 30 tests, with `/api/me` and `/mcp` as the TypeScript asks them | `shell`, `mcp` |
+| The same 30 tests, with `/api/me` as the TypeScript asks it | `shell` |
 
-**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "never runs what a page writes", "draws links, embeds, missing targets and headings" and "colors code, draws formulas, numbers the notes and shows the tasks of a page" in `tests/markdown.rs`, and for the versions of the libraries in `tests/engine.rs`; "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" and "draws a Mermaid diagram written in a page, and warns when it is wrong" in `tests/mermaid.rs` and `tests/markdown.rs`, through `wiki.check` and `POST /api/changes`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, without what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`, and the first again in `tests/example.rs`, with the edits that `example.rs` gives; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML". They wait:
+**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "never runs what a page writes", "draws links, embeds, missing targets and headings" and "colors code, draws formulas, numbers the notes and shows the tasks of a page" in `tests/markdown.rs`, and for the versions of the libraries in `tests/engine.rs`; "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" and "draws a Mermaid diagram written in a page, and warns when it is wrong" in `tests/mermaid.rs` and `tests/markdown.rs`, through `wiki.check` and `POST /api/changes`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, without what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`, and the first again in `tests/example.rs`, with the edits that `example.rs` gives; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML"; and the seven of "the layer for agents" in `tests/mcp.rs`, with a client that sends what the client of the SDK sends: it starts, says that it started, and names the version of the protocol in each request. "gives the passages that several readers highlighted, and nothing of who or what they wrote" is also in `tests/highlights.rs`, asked of `Highlights::shared`. They wait:
 
 | Test | Waits for |
 |---|---|
 | "gives the documents close to a text ...": what `/api/me` says of the papers | `shell` |
-| "offers the templates of a kind with its guide, and says how an image and a file are sent" | `mcp` |
-| The other 6, of "the layer for agents". "gives the passages that several readers highlighted, and nothing of who or what they wrote" is in `tests/highlights.rs`, with the highlights made through `POST /api/highlights` and the tool asked as `Highlights::shared` | `mcp` |
+
+**`kit.test.ts`** (9 tests, three of them once for each of the four skills). Ported: the nine, in `tests/agent_kit.rs`, which reads the files of `agent-kit/` and asks the Rust server for its tools. A test that the TypeScript runs once for each skill goes through the four skills.
 
 **`wiki.test.ts`** (16 tests). Ported: the sixteen. "joins different lines, and refuses the same ones" is in `tests/merge.rs`, and the other fifteen in `tests/wiki.rs`, with eleven tests more for the refusals and the statements of `wiki.ts` that they leave out.
 
@@ -781,7 +887,16 @@ The highlights, the comments and the public pages add these.
 *   **The day of a public page.** The line under the title says the day a document was created and the day it was last edited. `public.ts` writes the day in the time zone of the machine, and the Rust server writes the day of UTC, with the names of the months as Node 26 writes them for `en-US` and `pt-BR`. The two are the same in a container, whose clock is in UTC. `pnpm compare public` starts both servers with `TZ=UTC`, and `fixtures/server/public.json` holds 625 days.
 *   **An `Accept-Language` with a byte outside ASCII.** The Rust server reads no header that has one, so such a header that starts with `pt` gives a page in Portuguese from Node and in English from Rust. Run with `pté` and with `pt-BR, é`. A browser sends this header in ASCII. The rule is in `auth::header`, which `web` calls.
 *   **The same in both, and ported as it is.** In the text of a page, `&constructor;` becomes `function Object() { [native code] }`, since `highlights.ts` looks the name of an entity up in a plain object: a passage that a person selects over those words is not found. A person whose name holds `{when}` gets the day inside the name on a public page, and the sentence keeps its own `{when}`, since the two places are filled one after the other. A text with the character U+0000 (a note, the text of a comment, a path) is an error 500, which is PostgreSQL refusing it, and so are `/w/Home.md%00` and an address with a wrong escape, such as `/w/%ZZ`, for any visitor of a public wiki. An answer to a comment whose number is past what PostgreSQL holds as an integer is an error 500 too. Each was run in both.
-*   **Not compared:** what `/api/upkeep` shows of the open conversations and what the tool `highlighted` answers, since `shell` and `mcp` are not built: `tests/comments.rs` and `tests/highlights.rs` ask `Comments::open` and `Highlights::shared`. The email and the webhook that a comment sends are in `tests/mail.rs` and `tests/webhooks.rs`, and in no request file. `pnpm compare public` reads the built `apps/web/dist/index.html`, and builds the screens when it is absent.
+*   **Not compared:** what `/api/upkeep` shows of the open conversations, since `shell` is not built: `tests/comments.rs` asks `Comments::open`. The tools `upkeep` and `highlighted` of `/mcp` are compared by `pnpm compare mcp`. The email and the webhook that a comment sends are in `tests/mail.rs` and `tests/webhooks.rs`, and in no request file. `pnpm compare public` reads the built `apps/web/dist/index.html`, and builds the screens when it is absent.
+
+The layer for agents adds these.
+
+*   **A body nested more than 128 deep** is refused by the Rust server with 400, as a body that is not JSON. The Node server reads it: a `ping` whose parameters are nested 100,000 deep was answered. Run with 128, 1,000, 5,000 and 100,000. A call of a tool is four deep.
+*   **Half a character.** An escape such as `\ud83d` with no second half is no character. The Rust server reads it as U+FFFD, and the Node server keeps it and writes it back as the same escape: in an `id`, in the path that an error repeats, and in the call that is kept. The same holds for a `since` that is not a moment and whose first 40 units end inside a character. Each was run. No client writes such a text.
+*   **A moment with no zone.** `since: "2026-12-24T18:00:00"` is read by Node in the time zone of the machine, and by the Rust server as UTC. The two are the same in a container, whose clock is in UTC. Run with both servers in `Pacific/Kiritimati`, and a moment one hour ahead of UTC: the Node server listed the change that was just published, and the Rust server listed none. The description of the tool asks for a moment with a zone.
+*   **A call that cannot be kept.** When the row of a call cannot be written, the Node server answers the tool with the words of the database, such as `relation "tool_calls" does not exist`, and when the database is gone, with the words of its client. The Rust server answers `The wiki failed to answer. The error is in its log.`, since the words of the database go to the log and to no answer. Run with the table renamed.
+*   **The same in both, and ported as it is.** The token of any principal opens `/mcp`: an editor or an owner as well as an agent, and the token of a person's session as well as one that the owner gave, though the refusal asks for the token of an agent. A request that holds a call and the notification that cancels it is never answered, and the connection stays open until the client leaves, while the tool runs and is kept. A call of a tool that does not exist, or with wrong arguments, is not kept. A tool named as something that every object of JavaScript has, such as `constructor`, answers `Tool constructor disabled` and not `not found`. An `id` written twice in a batch has one answer. A GET opens a stream that says nothing but its sign of life every 15 seconds, for as long as the client stays, and a token may open as many as it likes. A number of a revision, of a change or of a comment past what PostgreSQL holds as an integer answers `The wiki failed to answer. The error is in its log.`
+*   **Not compared:** a request whose `Content-Length` is not a number, or that names two. The server of HTTP of each side answers it before the module sees it, as the code reads: it was not run. What the client of the SDK and Claude Code got was read from the Rust server alone ([the layer for agents](#how-the-two-were-shown-to-answer-the-same)).
 
 The favorites, the readings and the settings add these.
 

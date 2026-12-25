@@ -5,8 +5,8 @@
 //!
 //! Everything is asked through the addresses that a browser calls, as in the TypeScript:
 //! `/api/me` for who a session signs in, `/api/sign-in` for what the sign-in page is told, and
-//! `/api/document` for a document and its revision. One line of the TypeScript waits: the last
-//! test of a visitor also asks `POST /mcp`, which belongs to `mcp`.
+//! `/api/document` for a document and its revision, and `POST /mcp` for what a visitor is
+//! refused by the layer for agents.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -191,7 +191,6 @@ async fn a_visitor_gives_a_file_as_a_download_never_as_a_page_of_the_wiki() {
 
 #[tokio::test]
 async fn a_visitor_reads_what_is_published_now_outside_the_closed_folders_and_only_that() {
-    // `POST /mcp`, which the TypeScript asks at the end, waits for `mcp`.
     let kit = Kit::new().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let first = json!([
@@ -246,6 +245,7 @@ async fn a_visitor_reads_what_is_published_now_outside_the_closed_folders_and_on
     ] {
         assert_eq!(kit.ask("POST", &format!("/api/{path}"), "", Some(body)).await.status, 401, "{path}");
     }
+    assert_eq!(kit.ask("POST", "/mcp", "", None).await.status, 401);
 }
 
 #[tokio::test]

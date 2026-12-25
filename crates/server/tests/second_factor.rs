@@ -5,8 +5,7 @@
 //! `Kit::me` and `Kit::session` ask `/api/me`, as the TypeScript does. The two tests of the
 //! address for a forgotten password are here with the token asked of the principals, which is
 //! what `mail` asks them, and again in `tests/mail.rs` as the TypeScript asks them: through
-//! `POST /api/forgot`, with the token read from the message. One line waits for `mcp`: the
-//! ticket that opens nothing is also sent to `POST /mcp`.
+//! `POST /api/forgot`, with the token read from the message.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -226,11 +225,14 @@ async fn signing_in_gives_no_session_before_the_code_is_right() {
     assert!(first.cookies().starts_with("lonely_wiki_code=lwt_"));
     assert!(first.set_cookies()[0].ends_with("; Max-Age=300; Path=/api/session; HttpOnly; SameSite=Strict"));
     let ticket = first.cookies().split_once('=').unwrap().1.to_owned();
-    // The ticket opens nothing. The TypeScript also asks `/mcp` with it, which waits for `mcp`.
+    // The ticket opens nothing, the layer for agents included.
     assert_eq!(kit.session(&first.cookies()).await, 401);
     assert_eq!(kit.session(&format!("lonely_wiki={ticket}")).await, 401);
     assert_eq!(kit.bearer(&ticket, "/api/me", None).await.status, 401);
     assert_eq!(kit.ask("GET", "/api/documents", &format!("lonely_wiki={ticket}"), None).await.status, 401);
+    let as_a_token = [("authorization", format!("Bearer {ticket}"))];
+    let as_a_token: Vec<(&str, &str)> = as_a_token.iter().map(|(name, value)| (*name, value.as_str())).collect();
+    assert_eq!(kit.ask_with("POST", "/mcp", "", Some(json!({})), &as_a_token).await.status, 401);
     let sessions = "select count(*)::int as count from sessions where principal_id = $1";
     let before = count(&kit, sessions, bia.id).await;
     // Only the fingerprint of the ticket is kept.
