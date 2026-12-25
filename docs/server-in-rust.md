@@ -1,6 +1,6 @@
 # The server in Rust
 
-The server of the wiki is being written again in Rust ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). This page says what is built, how to build, run and test it, which crates it uses, and how the rest is ported. It is the page to read for the state of the work. What a change reads and writes in the Rust server, which is less than in the Node server for the same rows, is in [What a publication writes](#what-a-publication-writes).
+The server of the wiki is being written again in Rust ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). This page says what is built, how to build, run and test it, which crates it uses, and how the rest is ported. It is the page to read for the state of the work. What a change reads and writes in the Rust server, which is less than in the Node server for the same rows, is in [What a publication writes](#what-a-publication-writes). What a reading asks of the database, and what the server keeps in memory between two readings, is in [What a reading costs](#what-a-reading-costs).
 
 **The Node server still runs the wiki.** `pnpm start`, `pnpm example`, the installation of [Put the wiki online](online.md) and every other page of `docs/` describe the Node server in `apps/server`. Nothing of it changes until the Rust server passes the same tests. What is ready for the day the Rust server takes its place is in [On Linux](#on-linux), and the steps of that day are in [The switch](#the-switch).
 
@@ -807,9 +807,9 @@ What keeps this from being like for like:
 *   **The wiki is small:** 15 documents.
 *   **Figures of the Node server started with `--example`** are not of PostgreSQL: with that flag it keeps the wiki in a PGlite inside its own process and does not read `DATABASE_URL`. Measured that way earlier the same day it answered `/api/document` 471 to 497 times a second, with 608 to 919 MiB of memory.
 
-**The statements.** With the statements of PostgreSQL written to its log, each request of the table below was sent once to each server, on the same rows. Both servers make the same statements.
+**The statements.** With the statements of PostgreSQL written to its log, each request of the table below was sent once to each server, on the same rows. On that day both servers made the same statements. The Node server still makes them, and the Rust server makes fewer ([what each address asks](#what-each-address-asks)).
 
-| The request | Statements, in both servers |
+| The request | Statements on 2026-12-24, in both servers |
 |---|---|
 | `/api/document` of a page, as the owner | 10 |
 | The same as a reader or as an agent, who are asked what is closed to them | 11 |
@@ -820,15 +820,7 @@ What keeps this from being like for like:
 | `/api/sign-in` | 2 |
 | `/api/upkeep`, as the owner | 8 |
 
-These are ported as they are, and each has a faster form:
-
-*   **Every `/api/document` of a page reads the path and the title of every document, and every path that a document had,** to find where each link of the page goes. A statement that asks only for the targets that the page names would read less. A wiki of thousands of pages pays this at each page that is opened.
-*   **It reads the whole history of the document** to say who made it and how many revisions it has. A count and the first row would do.
-*   **The page is drawn at each request.** The HTML of a revision never changes, so it could be kept by the number of the revision.
-*   **`/api/me` reads the settings twice,** and for a visitor the closed folders twice.
-*   **The notices not read are read as rows and then counted.** The count could be asked of the database.
-*   **`/api/sign-in` reads the closed folders** to know whether the logo is in one.
-*   **Who follows a document is asked for a visitor,** who follows nothing.
+The figures of this section are of the port as it was on that day, when it read as the Node server reads. What the Rust server asks and keeps now, and what that was measured to cost, is in [what a reading costs](#what-a-reading-costs). One statement that looks spare is needed: `/api/sign-in` reads what is closed to a visitor, to know whether the logo is in a closed folder.
 
 ## What a publication writes
 
@@ -846,7 +838,7 @@ The port kept every slow place of `wiki.ts` where a change is written, so that t
 6.  **It writes the links of the documents of the change with what each one finds, and finds again only the links of other documents that the change can move.** A link finds a document by a path, by a path that the document had, or by a name or a title that only one document has. So the other links that can change are those whose target is a path that a document of the change took or left, a path that one of them ever had when it moved, was deleted or came back, or a name or a title that one of them took or left. They are asked by an index and written in one statement. The Node server writes each link with nothing found, then reads every document and every link of the wiki, finds each one again, and writes each link that changed with a statement of its own.
 7.  **It commits and tells the others,** as before ([below](#what-follows-a-publication)).
 
-An approval is the same from step 2 on, with the decision in the place of step 3: 30 statements where it made 44. It examines the proposal twice, once for `view` to know that who approves reads every document of it, and once under the lock. A restore reads the version and where its document is in one statement, and then is a publication: 25 statements where it made 46. `view` reads the version once before, to refuse who may not see it.
+An approval is the same from step 2 on, with the decision in the place of step 3: 30 statements where it made 44. It examines the proposal twice, once for `view` to know that who approves reads every document of it, and once under the lock. A restore reads the version and where its document is in one statement, and then is a publication: 25 statements where it made 46. Before that, `view` asks whether the person reads the version, in one statement that does not carry its content.
 
 One kind of change is still written one edit after the other, with the statements of the Node server: a change that deletes a document and writes another at the same path. There the order of the edits decides what is written. With the deletion first, the new page continues the document that was deleted. With the deletion last, the database refuses two documents at one path, and both servers answer 500.
 
@@ -954,13 +946,271 @@ What the figures say, and what keeps them from saying more:
 
 ### What is still slow
 
-*   **An approval examines its proposal twice, and a restore reads its version twice.** The first of each is asked by `view`, to know what the person may see, before `wiki` starts. One reading could serve both.
+*   **An approval examines its proposal twice.** The first examination is asked by `view`, to know that the person sees all of the change, before `wiki` starts. One examination could serve both, if `Wiki::approve` took the one of `view`. A restore no longer reads its version twice: `view` asks whether the person reads the version without its content.
 *   **The answer waits for six statements of the notices** after the transaction ended: who made the change, its documents, the ones that are new, the ones that the author now follows, who follows, and what is closed. They could be fewer.
 *   **The documents near a change are read twice,** two statements each time: when it is examined, and when its links are written, since the change itself moved them. The two statements of each reading could travel together.
 *   **A wiki whose paths and titles have no letter from `a` to `z` and no digit** has the same empty key for all of them, so the index chooses nothing and the statements read every such document, as before this work.
 *   **A change of 20 MiB of pages takes 1.2 seconds,** as in the Node server. Where the time goes was not looked into.
 *   **The messages to an address that does not answer wait as tasks,** one for each change, each with its body. Eight are sent at once, and the line behind them has no limit.
 *   **The save of a session of writing together** reads its document, publishes through the same path, and then reads the revision that it wrote in two statements. It was read, not measured.
+
+## What a reading costs
+
+The port kept every slow place of the addresses that read, so that the two servers could be compared. On 2026-12-25 the Rust server was made to ask the database less for a reading, to wait less for what it asks, and to draw a page once, one commit for each step, each with its measurement in its message. The Node server reads as before. **The answers are the same:** `pnpm compare` sends both servers 9,954 requests and finds no difference. This section says what the server keeps in memory and what each thing depends on, how a statement reaches the database, what each address asks now, what was measured, what was tried and left out, and what is still slow.
+
+### What the server keeps in memory
+
+The server keeps seven things between two requests. The rule for all of them: **nothing is trusted across a write that this server did not see.** Two servers may run on one database, and the Node server may run beside the Rust one. So a thing is kept under a key that is read in the same request, from the database or from the file, or under the text that it was drawn from. A change gives another key, whoever made it, and the old thing is never found again. No server tells another to drop anything, and nothing is dropped by a clock.
+
+**The state of the documents** is the key of four of them. It is one statement, `select coalesce(max(id), 0), 'revisions'::regclass::oid from revisions`: the number of the last revision, and the table it is of, so that a database that was restored under a running server is not taken for the one before. Every change to a document, a path, a title or a link is written with a revision, in the same transaction, under the lock `pg_advisory_xact_lock(727002)` that both servers take, so two readings of the same state mean that no document changed between them. The state is read before the thing that is kept under it: a change that lands between the two gives a newer thing under an older key, which the next request replaces, and never an older thing under a newer key. **What the state does not see:** a program that writes the table `documents` without writing a revision. Neither server does that. A test writes a document by hand with its revision, as a restored copy would bring it, and reads it at once.
+
+| What is kept | Made from | Kept under | The most it holds | When it leaves |
+|---|---|---|---|---|
+| **The catalog:** the number, path, title, kind and current revision of every live document, and every path that a document had. It is what finds the document that a link names | Two statements that read every document and every former path | The state of the documents | One catalog. A catalog of more than 32 MiB, about 200,000 documents, is not kept, and is read at each request as before | When the state changes, the next request reads it again, and the others wait for that one reading |
+| **A sight:** the documents of the catalog that one set of readers may see, with the names by which links find them | The catalog and `View::sees` | The state of the documents, and the list of what is closed to the reader, which is read from the database in each request | 32 MiB of sights. The ones used longest ago leave first | A sight of a state that is gone leaves when a sight of a new state is made |
+| **A drawn page:** the HTML of a page or of a comment, its headings, and the text that highlights and comments are found in | The Markdown, by the interpreter | The SHA-256 of the text and of the two options of the drawing. A drawing is given again only when every link of the page finds the same document, with the same path, title, kind and revision, as when it was drawn, and every name of a kind is the same | 32 MiB of drawings, at most four for one text. A drawing of more than 8 MiB is not kept | The ones used longest ago leave first |
+| **The graph:** the live documents and the links between them | Two statements that read every document and every link | The state of the documents | One graph. A graph of more than 32 MiB is not kept | When the state changes |
+| **The list of the documents:** the number, path, kind, title, tags and current revision of every live document, the moment of that revision and the number of the person who wrote it | One statement that reads every live document | The state of the documents. The name of each person is not kept: it is asked in each request, together with the state | One list. A list of more than 32 MiB is not kept | When the state changes |
+| **The page of the screens,** `index.html` | The file | The moment the file was last written and its length, both asked of the file in each request | One file | When the file changes |
+| **The prepared statements** of each connection | PostgreSQL | The text of the statement | As many as the server has statements, for each of at most ten connections | With the connection |
+
+The page of the screens is the one thing whose key is not exact: a file that is written twice within one tick of the clock of its file system, with the same length, is read as the first. APFS and ext4 count in nanoseconds, and the file changes when the screens are built again.
+
+**Who may read what.** The rules are applied by `view`, in each request, and nothing that is kept takes their place:
+
+*   **The catalog holds the documents of every folder,** the closed ones too. It never leaves `wiki`: a view takes from it the documents that its reader may see, and what it keeps of that, the sight, is kept under the list of what is closed to that reader. Two readers with the same list share a sight, and they may see the same documents.
+*   **A drawing does not know who it was drawn for.** It knows what each of its links found. The owner, who reads a closed folder, and a reader, who does not, are given different drawings of one page that links into the folder, because the link finds a document for one and nothing for the other. A reader is given the drawing of the owner only when every link finds for both the same thing. The same holds when a document that a page links to is renamed, moved, deleted or written for the first time: the link finds something else, and the page is drawn again.
+*   **The list that is kept holds the documents of every folder,** as the catalog does, and stays in `wiki`. `view` takes out the documents that are closed to its reader, at each request.
+*   **The graph that is kept is the whole one.** A reader to whom nothing is closed is given it as it is. For any other reader `view` takes out the documents that are closed and their links, at each request, as before.
+*   **A document is always read from the database,** through `view`, which refuses what the reader may not read. Its content, its history, its comments and its highlights are not kept.
+
+**A page that the interpreter did not finish is not kept.** When a formula comes back as "This formula is too large to draw.", or a block of code that names a language comes back without colors, the drawing may be what a limit of the interpreter left, and the next request may draw more. A block of code in a language that highlight.js does not know also comes back without colors, and the interpreter does not say which of the two happened, so a page with such a block is drawn at each request, as before.
+
+**The tests** are in `crates/server/tests/kept.rs`, but for the last two rows. Each one changes a thing that something kept depends on, and reads the new answer at once, without waiting:
+
+| The test | What it holds |
+|---|---|
+| `the_state_of_the_documents_changes_with_every_change_to_one` | A write, a move, a deletion, a restore and an approval each give another state |
+| `a_link_finds_a_document_as_soon_as_it_is_written_moved_renamed_or_deleted` | The catalog, through the links of a page |
+| `a_link_to_a_closed_folder_is_kept_apart_for_who_reads_it_and_who_does_not` | The sights of two people with different rights, as a folder closes, opens, and closes to another person |
+| `a_second_server_finds_at_once_what_the_first_one_wrote` | Two servers on one database, each with its own pool and its own memory: one writes, and the other reads the new links, the new graph and the new page in its next request |
+| `a_change_that_no_server_made_is_seen_when_it_adds_a_version` | A document written into the tables by hand, with its revision |
+| `a_drawing_is_given_again_only_while_every_link_finds_the_same_document` | A drawing is not given again after a link finds another path, title, kind or revision, or nothing |
+| `a_page_that_the_interpreter_did_not_finish_is_not_kept` | A formula past a limit, and a block of code without colors |
+| `the_same_text_in_two_folders_is_drawn_for_each` | Two pages with the same text, whose links lead to different documents |
+| `a_page_a_comment_and_a_text_drawn_for_one_reader_are_not_given_to_another` | The owner, an editor who reads the folder, a reader, an agent and a visitor ask the same page, its comments and its highlights, in both orders |
+| `the_graph_is_the_one_of_the_database_for_each_reader_after_each_change` | The graph of two readers on two servers, held against the tables |
+| `the_neighbors_of_a_document_are_the_ones_that_each_agent_may_see` | `neighbors` of two agents, one of whom reads a closed folder |
+| `the_list_and_the_count_of_the_documents_are_the_ones_of_each_reader_after_each_change` | The list, `about`, `list_documents`, `writing_guide` and the sitemap, for two agents with different rights, a person and a visitor, on two servers, after writes, a deletion by the other server, a folder that closes, and a person renamed in the database |
+| `the_first_page_of_a_public_wiki_is_the_one_a_visitor_may_read_after_each_change` | The first page as it is renamed, moved, replaced, closed, and as the wiki stops being public, on two servers |
+| `the_page_of_the_screens_is_the_one_of_its_file_each_time_the_file_changes`, in `tests/http.rs` | The file rewritten with another length at the same moment, with the same length at another moment, removed, and read by a second server |
+| Seven tests in `tests/db.rs` | A statement on a shared connection: its own rows, a failure that touches no other, a transaction that shares nothing |
+
+Each store was also tested by breaking it: with the state ignored by the catalog, by the graph or by the list, with the list of what is closed left out of the key of a sight, with a drawing given again whatever its links find, the tests above fail. A program built for tests also asks the list of the documents as the Node server asks it, after each list that it tells, and stops when the two differ.
+
+### How a statement reaches the database
+
+The pool has ten connections, as in the Node server. Before, a statement waited for a free one, and a request that asks seven things at once took seven of them, so 32 requests at once stood in a line for the pool.
+
+A statement outside a transaction now takes a free connection when there is one, and otherwise travels on a connection that is busy, behind the statement that is already there: PostgreSQL answers the statements of one connection in the order they came. At most eight connections are shared this way. A transaction always has a connection of its own, and the other two are kept free for transactions. A statement that fails touches no other on its connection.
+
+So what an address costs is no longer the number of its statements but the number of times it waits: `/api/document` makes nine statements and waits three times, for who asks, for the document, and for the seven things that are asked together about it.
+
+### What each address asks
+
+The statements of one request, read from the log of PostgreSQL, on a copy of the example with a logo, after the same request was sent twice. The Node server makes those of the column "before".
+
+| The request | Before | Now |
+|---|---|---|
+| `/api/document` of a page, as the owner | 10 | 9 |
+| The same as a reader, who is asked what is closed to them | 11 | 10 |
+| The same as a visitor of a public wiki | 9 | 7 |
+| `/api/document` of a page in a folder that is closed to who asks | 4 | 4 |
+| `/api/me`, as the owner | 7 | 6 |
+| `/api/me`, as a reader | 8 | 7 |
+| `/api/me`, as a visitor | 7 | 5 |
+| `/api/sign-in` | 3 | 3 |
+| `/api/upkeep`, as the owner | 8 | 8 |
+| `/api/search` | 2 | 2 |
+| `/api/documents` | 2 | 3 |
+| `/api/graph` | 3 | 2 |
+| `/api/history` | 3 | 3 |
+| `/api/comments` of a page | 6 | 5 |
+| `/api/highlights` of a page | 7 | 5 |
+| `GET /w/<path>` of a public wiki | 8 | 7 |
+| `GET /` of a public wiki | 9 | 7 |
+| `GET /sitemap.xml` | 3 | 4 |
+| `GET /feed.xml` | 6 | 6 |
+| `GET /logo`, with the tag of the image and without | 4 | 4 |
+| A page of the screens alone | 0 | 0 |
+| `/api/favorites`, `/api/notices` | 3 | 3 |
+| `/api/following` | 4 | 4 |
+| `/api/changes`, `/api/revisions/{id}` | 2 | 2 |
+| `POST /api/related` | 3 | 3 |
+| `/health` | 1 | 1 |
+| `read_document` over `/mcp`, with the row that keeps the call | 9 | 8 |
+| `about` | 6 | 6 |
+| `list_documents` | 4 | 5 |
+| `neighbors` | 6 | 5 |
+| `recent_changes` | 5 | 5 |
+| `search` over `/mcp` | 4 | 4 |
+
+The count says less than it seems, in both directions. Two of the statements that `/api/document` made read every document of the wiki and every path that one had; the one that took their place reads one number. And the count is of a request that finds what is kept: the first request after a change to a document reads the catalog again, two statements more, the first `/api/graph` reads the graph again, two more, and the first list reads the documents of the list, one more.
+
+*   **`/api/document`** no longer reads every document and every former path: it reads the state of the documents, and finds its links in the catalog. It asks for the first version of the document and a count, and not for its history. A visitor is not asked what it follows.
+*   **`/api/me`** reads the settings once, and for a visitor what is closed once. The account, the notices and the settings are asked together. The notices that were not read are counted by the database, among the last hundred, when nothing is closed to the person; otherwise the server reads two columns of each and counts those that the list of notices would show.
+*   **`/api/graph`** and `neighbors` read the state and take the graph that is kept.
+*   **`/api/comments`, `/api/highlights` and `read_document`** read the document once. `about` counts the documents in the catalog and does not read the list.
+*   **The first page of a public wiki** finds `Home.md` in the catalog and does not read the list.
+*   **`GET /logo`** compares the tag before it reads the image: the fourth statement of a request with the tag no longer carries the image.
+*   **`/api/documents`, the sitemap, `list_documents` and `writing_guide`** no longer read every document: they ask the state of the documents and the names of the people who wrote the current versions, together, and tell the list that is kept. That is one statement more than before, and each of the two reads a row or a few where the one before read the wiki.
+*   **A search** is one statement as before, written so that PostgreSQL can read the index of the words ([below](#the-search)).
+
+### The answer is written once
+
+An answer in JSON was made as a tree of values, each text copied into it, and then written. `db::json_text` writes the JSON straight from the value, with the numbers as JavaScript writes them. A program built for tests writes each answer both ways and stops if the two differ, so every test of an address checks it.
+
+### The search
+
+`explain (analyze, buffers)` on the wiki of 2,003 documents showed that a search read the words of every document, whatever was asked: 22.8 ms and 6,393 buffers for a word that 21 documents have, with the index `documents_search` unused. Two things kept the index out, and both are in the statement:
+
+*   It asked `$1 = '' or d.search @@ q.query`, and no plan that is made for any `$1` can read an index for that. The server knows whether there are words, and writes the statement with the condition or without it.
+*   The planner counts `@@` as cheap, and does not count that the words of a document are kept apart from its row and fetched for each one. So reading every row looked cheaper than reading the index. The statement has one more condition, `to_tsvector('simple', d.kind) is not null`, which is true of every document and which the planner counts a hundred times dearer, for each row that a plan reads. The plan that reads only the rows of the index then wins: 0.6 ms and 63 buffers for the same 21 rows. PostgreSQL computes the condition last, for the documents that have the words.
+
+The rows and their order are the same. A test asks 24 searches with three sets of closed folders and six limits, and holds each answer against the statement of the Node server. If a version of PostgreSQL counts otherwise, the plan is the one of before, and the answer the same.
+
+A word that every document has gains nothing. PostgreSQL then ranks every document and draws the passages of twenty, about 35 ms and 65 ms on that wiki, in both servers.
+
+### What it costs
+
+All of it was measured on 2026-12-25 on **macOS arm64**, an Apple M3 Max with 16 cores, with the release build and Node 26.13.1, against PostgreSQL 17 in a container on the same machine. Nothing here was measured on Linux: the figures of Linux are in [On Linux](#what-it-costs-on-linux), and are of the server before this work. `ab` sent each address requests for two seconds, 32 at a time. "Before" is the Rust server of `develop` at `fa5f71e`. The Node server is the one of this branch, on the same database.
+
+Two wikis: the example, 15 documents, and a wiki of 2,003 documents and 14,724 links that a program wrote, with a page of 100 KB, a page with 201 versions, a logo of 77 KB, and a folder that is closed to the reader of the tables. Every page of the larger wiki has the same common words, so its row of the search for a common word is the worst case.
+
+**Each step, measured when it was made.** The two programs, the one before the step and the one after, were started one after the other two or three times, and the table has the best run of each. The load of the machine was 9 to 38 on 16 cores, from the work of other agents, but for the search, measured at a load of 90 to 100. Requests a second, with the median of a request in milliseconds where it was read. The processor time is the one of the server alone for one request, read from the process before and after 20,000 to 40,000 requests (1,000 for the lists).
+
+| The step | What was asked | Before the step | After |
+|---|---|---|---|
+| A statement travels on a busy connection | `/api/document` of the example | 1,748 (17.8 ms) | 6,343 (4.7 ms) |
+| | `/api/me` of the example | 2,880 | 6,408 |
+| | `/api/search`, `/api/documents`, `/api/history` of the example | 6,077; 7,719; 5,485 | 10,364; 13,502; 10,434 |
+| | `/api/document` of the larger wiki | 573 | 999 |
+| | `read_document` over `/mcp`, the larger wiki | 1,629 | 3,630 |
+| The catalog is kept | `/api/document` of the larger wiki, as the owner | 1,005 (30.5 ms) | 5,234 (5.7 ms) |
+| | The same as a reader, and as a visitor | 983; 1,001 | 4,547; 5,130 |
+| | `/api/comments`, `/api/highlights`, `GET /w/<path>` | 1,017; 983; 1,013 | 6,062; 4,463; 5,003 |
+| | `/api/document` of the example | 6,474 | 7,611 |
+| The first version and a count, not the history | `/api/document` of a page with 201 versions | 3,313 | 4,887 |
+| The drawn pages are kept | `/api/document` of a page of 100 KB | 2,510; 1,555 µs of processor | 2,900; 698 µs |
+| | `/api/document` and `/api/highlights` of a page of 4 KB | 336 µs; 381 µs | 276 µs; 260 µs |
+| The answer is written once | `/api/documents` and `/api/graph` of the larger wiki | 6,220 µs; 11,840 µs | 3,660 µs; 4,740 µs |
+| | Memory after the requests of every address | 232 MiB | 104 MiB |
+| The graph is kept | `/api/graph` of the larger wiki | 389 (80.1 ms) | 4,532 (6.9 ms) |
+| `/api/me` asks together, and once | `/api/me` of the example, as the owner | 6,510 (4.7 ms) | 11,751 (2.5 ms) |
+| | The same as a visitor, and `/api/sign-in` | 7,301; 15,273 | 10,817; 18,683 |
+| A document is read once, and `about` counts in the catalog | `/api/highlights` and `read_document` | 4,832; 3,793 | 6,328; 4,651 |
+| | `about` over `/mcp` | 2,800 µs | 220 µs |
+| The tag of the logo is compared first | `GET /logo` with the tag, a logo of 77 KB | 2,301 (13.7 ms); 700 µs | 9,684 (3.1 ms); 147 µs |
+| The page of the screens is kept | A page of the screens alone | 89 to 91 µs | 67 to 70 µs |
+| A public page asks together | `GET /w/<path>` and `GET /` of the larger wiki | 4,696; 710 | 5,886; 5,417 |
+| | `GET /w/<path>` and `GET /feed.xml` of the example | 6,039; 6,883 | 8,494; 8,399 |
+| A restore reads its version once | A restore of a page of 100 KB that changes nothing, 16 at a time | 257 | 315 to 353 |
+| The search reads the index | A word that 21 of 2,003 documents have | 110 (232 ms) | 291 (85 ms) |
+| The list of the documents is kept | `/api/documents` of the larger wiki | 725 (42.0 ms); 1,710 µs | 6,265 (4.9 ms); 550 µs |
+| | `GET /sitemap.xml` of the larger wiki | 693 (44.3 ms) | 4,691 (6.5 ms) |
+| | `/api/documents` of the example, which pays for it | 13,109 (2.2 ms) | 11,391 (2.5 ms) |
+| | `writing_guide` and `list_documents` over `/mcp` | 940 µs; 6,800 µs | 260 µs; 5,540 µs |
+
+**All of it together, three runs of each server.** The three servers were started one after the other, three times, each on the same database: the Rust server as it was before this work, the Rust server now, and the Node server. Each cell has the lowest and the highest requests a second of the three runs, then the median and the 99th percentile of a request in the best run, in milliseconds. The machine was not quiet: the work of other people held it at a load of 20 to 26 during the runs of the example and of 26 to 38 during those of the larger wiki, on 16 cores. Where the lowest of a cell is far from the highest, one of the three runs met that work.
+
+The example, 15 documents:
+
+| What | Rust before | Rust now | Node |
+|---|---|---|---|
+| `/api/document` of a page, as the owner | 1,438 to 1,623; 19.1; 36 | 4,999 to 6,570; 4.4; 13.0 | 1,078 to 1,364; 22; 68 |
+| The same, as a reader with a closed folder | 1,348 to 1,444; 21; 30 | 4,592 to 5,625; 5.3; 11.4 | 903 to 1,258; 25; 35 |
+| The same, as a visitor of the public wiki | 1,089 to 1,662; 18.0; 36 | 2,367 to 6,641; 4.5; 9.5 | 1,340 to 1,543; 19.7; 65 |
+| `/api/me`, as the owner | 135 to 2,652; 11.7; 19.3 | 7,637 to 11,196; 2.7; 5.1 | 1,628 to 1,794; 17.3; 24 |
+| `/api/me`, as a visitor | 983 to 2,804; 11.1; 17.6 | 9,618 to 10,300; 3.0; 4.7 | 2,132 to 2,603; 12.0; 18.2 |
+| `/api/sign-in` | 1,350 to 8,114; 3.8; 6.2 | 17,289 to 17,628; 1.7; 3.3 | 5,320 to 6,810; 4.5; 7.6 |
+| `/api/search`, a word that most documents have | 504 to 6,157; 5.0; 7.7 | 9,162 to 10,034; 2.8; 6.3 | 2,693 to 4,470; 6.9; 11.6 |
+| `/api/search`, a word that few have | 5,789 to 7,506; 4.1; 6.0 | 11,826 to 13,072; 2.3; 4.7 | 2,966 to 5,300; 5.8; 9.2 |
+| `/api/documents` | 2,436 to 7,039; 4.3; 8.2 | 2,319 to 13,224; 2.2; 4.2 | 2,692 to 4,911; 6.1; 12.5 |
+| `/api/graph` | 4,175 to 5,179; 5.9; 9.6 | 7,230 to 14,069; 2.1; 3.6 | 2,307 to 4,267; 7.2; 14.9 |
+| `/api/history` | 4,004 to 5,106; 6.0; 10.7 | 1,243 to 10,227; 2.9; 5.0 | 2,901 to 3,673; 8.3; 18.0 |
+| `/api/comments` of a page | 2,485 to 2,732; 11.3; 20 | 1,259 to 6,424; 4.7; 9.2 | 1,616 to 1,957; 16.0; 25 |
+| `/api/highlights` of a page | 2,043 to 2,356; 13.1; 20 | 6,147 to 7,092; 4.3; 7.0 | 1,385 to 1,716; 17.6; 28 |
+| `GET /w/<path>`, without scripts | 2,053 to 2,396; 12.9; 21 | 7,510 to 8,385; 3.5; 10.8 | 1,410 to 1,719; 18.0; 28 |
+| `GET /`, without scripts | 1,652 to 2,065; 15.0; 23 | 6,211 to 7,246; 4.2; 7.8 | 1,119 to 1,546; 20; 27 |
+| `GET /sitemap.xml` | 4,006 to 5,184; 5.9; 9.9 | 10,548 to 11,318; 2.6; 5.6 | 2,143 to 4,242; 7.1; 18.9 |
+| `GET /feed.xml` | 2,516 to 3,282; 9.4; 13.7 | 7,176 to 8,111; 3.6; 8.0 | 1,796 to 2,614; 11.8; 20 |
+| `read_document` over `/mcp` | 1,366 to 1,772; 17.5; 27 | 4,436 to 5,442; 5.5; 11.5 | 858 to 1,216; 25; 47 |
+| A page of the screens alone | 25,133 to 27,330; 1.1; 1.5 | 26,731 to 27,871; 1.1; 1.7 | 18,120 to 20,129; 1.4; 2.9 |
+| `/health` | 14,288 to 15,802; 1.9; 3.2 | 18,639 to 20,468; 1.4; 2.5 | 11,986 to 14,747; 1.9; 3.7 |
+| Memory of the process at rest | 11 to 11 MiB | 11 to 11 MiB | 150 to 154 MiB |
+| Memory two seconds after the requests of one run | 22 to 33 MiB | 32 to 34 MiB | 444 to 609 MiB |
+
+The wiki of 2,003 documents:
+
+| What | Rust before | Rust now | Node |
+|---|---|---|---|
+| `/api/document` of a page, as the owner | 408 to 419; 76; 106 | 3,881 to 4,826; 6.1; 12.6 | 165 to 201; 153; 195 |
+| The same, as a reader with a closed folder | 368 to 468; 66; 86 | 3,040 to 4,182; 7.2; 15.8 | 170 to 199; 148; 181 |
+| The same, as a visitor of the public wiki | 247 to 574; 52; 114 | 3,713 to 4,453; 6.6; 17.4 | 175 to 202; 141; 233 |
+| `/api/document` of a page of 100 KB | 213 to 414; 72; 120 | 1,644 to 2,221; 13.8; 23 | 74 to 82; 354; 436 |
+| `/api/document` of a page with 201 versions | 246 to 412; 75; 104 | 3,781 to 4,236; 7.1; 15.0 | 138 to 170; 154; 199 |
+| `/api/me`, as the owner | 1,018 to 1,801; 17.3; 29 | 7,235 to 8,360; 3.6; 7.0 | 780 to 1,314; 22; 30 |
+| `/api/me`, as a visitor | 1,516 to 2,465; 12.3; 22 | 5,389 to 8,242; 3.7; 6.4 | 1,127 to 2,102; 14.7; 23 |
+| `/api/sign-in` | 4,082 to 5,397; 5.6; 14.6 | 9,129 to 12,494; 2.4; 4.8 | 3,708 to 4,380; 6.9; 13.2 |
+| `/api/search`, a word that most documents have | 68 to 86; 329; 412 | 76 to 82; 357; 561 | 78 to 83; 346; 425 |
+| `/api/search`, a word that few have | 228 to 336; 92; 121 | 830 to 1,133; 27; 44 | 232 to 372; 82; 110 |
+| `/api/documents` | 323 to 458; 64; 137 | 5,065 to 5,903; 4.8; 8.0 | 144 to 159; 186; 257 |
+| `/api/graph` | 183 to 222; 141; 181 | 4,093 to 4,425; 6.9; 13.1 | 88 to 97; 305; 432 |
+| `/api/history` | 2,476 to 3,998; 7.2; 17.7 | 6,626 to 7,104; 4.1; 10.3 | 2,027 to 2,957; 9.4; 18.4 |
+| `/api/comments` of a page | 430 to 627; 49; 68 | 2,480 to 5,308; 5.6; 11.5 | 206 to 244; 129; 173 |
+| `/api/highlights` of a page | 456 to 552; 57; 74 | 3,718 to 5,363; 5.6; 12.2 | 184 to 204; 140; 186 |
+| `GET /w/<path>`, without scripts | 452 to 564; 55; 89 | 4,146 to 4,764; 6.1; 16.5 | 197 to 213; 142; 184 |
+| `GET /`, without scripts | 240 to 273; 108; 177 | 3,575 to 5,061; 5.9; 13.9 | 89 to 116; 243; 262 |
+| `GET /sitemap.xml` | 378 to 522; 58; 115 | 2,984 to 4,314; 7.0; 14.7 | 160 to 176; 174; 238 |
+| `GET /feed.xml` | 1,279 to 1,520; 18.6; 59 | 1,633 to 2,924; 10.1; 21 | 870 to 1,050; 27; 63 |
+| `read_document` over `/mcp` | 1,229 to 1,406; 22; 40 | 2,272 to 3,668; 8.3; 14.9 | 704 to 1,088; 28; 47 |
+| `GET /logo` | 1,096 to 1,442; 22; 47 | 1,453 to 1,982; 15.4; 31 | 924 to 1,536; 20; 35 |
+| `GET /logo` with the tag of the image | 1,027 to 1,333; 24; 33 | 7,436 to 8,794; 3.4; 6.5 | 1,087 to 1,604; 19.7; 27 |
+| A page of the screens alone | 27,075 to 28,008; 1.0; 1.8 | 25,846 to 28,374; 1.1; 1.6 | 16,892 to 18,908; 1.5; 3.4 |
+| `/health` | 6,862 to 15,936; 1.9; 3.4 | 19,701 to 20,058; 1.5; 2.9 | 7,545 to 15,309; 1.9; 3.8 |
+| Memory of the process at rest | 12 to 12 MiB | 12 to 12 MiB | 154 to 156 MiB |
+| Memory two seconds after the requests of one run | 148 to 244 MiB | 90 to 99 MiB | 457 to 564 MiB |
+
+What the figures say, and what keeps them from saying more:
+
+*   **The gain is in the waiting, not in the processor.** On macOS a statement costs about half a millisecond of travel to the container. Before, `/api/document` waited for a free connection for each of its ten statements while 32 requests asked at once. Now it waits three times. A server beside its database on Linux pays less for the travel, and should gain less from this part. That was not measured.
+*   **The larger the wiki, the more it gains,** where a request read every document: `/api/document`, `/api/comments`, `/api/highlights`, a public page, `/api/graph`, `/api/documents`, the sitemap, the first page. Those cost the same now on 15 documents and on 2,003, while no document changes.
+*   **After a change to any document, the next request reads the catalog again,** the next `/api/graph` the graph, and the next list the documents of the list: two statements, two and one, once each, whatever the number of readers. A wiki that is written many times a second reads them that often. What that costs under a burst of writes was not measured.
+*   **A search for a common word gains little.** PostgreSQL is most of its time, and the server asks the same of it as before.
+*   **The example pays a little for the list:** two small statements that travel together cost more than the one that read 15 rows, about a tenth of a request that takes 2 ms.
+*   **Memory.** At rest the server holds 9 to 12 MiB, before and after this work: nothing is kept until something is read. After the requests of every address of the larger wiki it holds 90 to 99 MiB where it held 148 to 244 MiB, and after those of the example 32 to 34 MiB where it held 22 to 33 MiB, because it now keeps what it drew. What it holds for the larger wiki is the interpreter with its three libraries, at most 32 MiB of drawings and 32 MiB of sights, one catalog, one graph and one list, which are about 1.5 MiB together for that wiki by the count of their texts, and what the allocator holds of the answers of 400 and 800 KB that 32 requests asked at once. What each part takes was not measured apart. The step that stopped making an answer as a tree was measured alone at 232 MiB before and 104 MiB after.
+*   **`ab` is one thread on the same machine.** For `/health` and for a page of the screens the figure is what `ab` can send.
+*   **The load of the machine** is the largest doubt. The runs of one server differ among themselves by more than some steps gain, so a step whose gain is small (the page of the screens, the restore, the feed) is shown by the processor time of the server, or by its own runs side by side, and not by the last tables.
+*   **Not measured:** on Linux; on a musl build; with PostgreSQL 18; with more than one server on the database under load; with a wiki of more than 2,003 documents; with a storage of files. The observation that the lists answered half as often on a musl build was not looked into on such a build. What the lists cost in this server was the tree of the answer, built from many small pieces of memory, which this work took out, so the difference should be smaller now. That is reasoned, not run.
+
+### What was tried or weighed, and left out
+
+*   **Tried: asking what is closed to a reader in the same statement as the document.** It saved one wait, but the answer to a path in a closed folder then took a time that depended on whether a document is there, which tells a reader something about a folder that is closed to them. The two stay apart.
+*   **Tried: writing the rows of the list straight into the answer,** without keeping them. It halved the processor time of `/api/documents` and left the statement, which was most of the time. The kept list took its place.
+*   **Weighed: a crate for the stores.** None was added. The stores need three things: a bound in bytes, a value that is left out when it is too large, and the dropping of every entry whose key no longer holds. `db::Kept` does them in about a hundred lines with its documentation, behind one lock that is held for a lookup, and adds no crate whose license and updates are to be followed. A crate such as `moka` would earn its place when a store is contended by many threads, which no measurement here shows. It was not measured against one.
+*   **Weighed: keeping the answer of a search.** It depends on the state of the documents and on what is closed to the reader, so it could be kept. A search is seldom asked twice with the same words, and the measurement, which asks one search over and over, would show a gain that people would not have. Not built.
+*   **Weighed: keeping the content of a document.** It is the thing that the rules of who reads what protect. It is read through `view` each time.
+*   **Weighed: one examination for an approval.** `view` examines the change to know that who decides sees all of it, and `wiki` examines it again under the lock. A lighter question in `view` would be a second copy of the rule of what is seen. The clean way is for `Wiki::approve` to take the examination of `view`, which is a change to the writing path.
+
+### What is still slow
+
+*   **A search for a word that most documents have** ranks all of them and draws twenty passages in PostgreSQL. A wiki of 2,003 documents where every page has the word answers about 75 of them a second. The passages could be drawn by the server from the content it already has for the pages it shows, which would have to be shown to give the same marks as `ts_headline`.
+*   **`list_documents` makes a value of JSON of each document** to choose five of its keys, 5.5 ms of processor for 2,003 documents. It could write them straight from the list.
+*   **The feed and `recent_changes` ask twice on a wiki with fewer than fifty changes to tell.** The first statement reads 200 changes to keep 50, and when it found fewer the server asks for the next 200, which are none. The loop is in `wiki/changes.rs`.
+*   **An approval examines its proposal twice** ([above](#what-was-tried-or-weighed-and-left-out)).
+*   **A page with a block of code in a language that highlight.js does not know is drawn at each request,** because the interpreter does not say whether a block without colors is that, or a limit that was hit. `engine` could say which.
+*   **`reply::json` still makes a tree.** The modules of this work answer with `db::json_answer`. The others, such as the people and the access, the stories, the sources and the webhooks, answer through `reply::json` as before. Their answers are small. `reply::json` could call `db::json_text` in one line.
+*   **The threads.** The server starts one thread for each core, which is what `#[tokio::main]` does. Asked to start four, with `TOKIO_WORKER_THREADS=4`, it held the same 9 to 11 MiB at rest and 94 MiB where it held 113 MiB after the requests of the larger wiki, and answered as many requests, on a machine too busy to say more. The number is set in `main.rs`.
 
 ## On Linux
 
@@ -1407,6 +1657,7 @@ Known, and small. Each is closed or accepted when the Rust server is whole.
 *   The export keeps the time of each file in UTC. The Node server keeps the time of the clock on the wall of its machine, since a zip has no time zone. The two are the same in a container, whose clock is in UTC. The compressed bytes of an entry are not the same either: `fflate` and `flate2` compress with different programs, and both give back the same file.
 *   An export past what a zip of this kind holds, 4 GiB or 65,535 files, is an error 500 in the Rust server. As its code reads, `fflate` writes an archive that does not open. Neither was run.
 *   The Rust server ends a build of a story that takes too long or says too much with SIGKILL, where Node sends SIGTERM. The answer is the same.
+*   **`GET /logo` while the storage of files fails.** A browser that sends the tag of the current logo is answered 304 by the Rust server, which no longer reads the image to say that it did not change. The Node server reads it, fails, and answers 404. A browser without the logo is answered 404 by both. It was not run with a storage that fails.
 *   When the folder of the built stories cannot be made, the Node server does not start, as its code reads, and the Rust server starts and answers 500 to a story that is built. The Rust server makes the folder again when it was deleted while the server ran. Neither was run.
 *   The folder of a build is in `TMPDIR` or `/tmp`. Node also reads `TMP` and `TEMP`.
 *   A file of a story whose path has a `..` in it is refused by the Rust server with an error 500, and the Node server writes it where the path leads. The only caller gives paths that stay inside the folder of the story, so no story of today shows the difference: the Rust server holds the rule where the file is written, for a caller that comes later.
