@@ -24,6 +24,7 @@ export function InPlaceDiagrams({ me, documents, onChanged, children }: { me: Me
   const saved = (result: Saved) => {
     const path = request?.path ?? block?.page;
     if (path === undefined) return;
+    if (block) focusBlock(block.index);
     setRequest(null);
     setBlock(null);
     setTurn((before) => before + 1);
@@ -47,6 +48,24 @@ export function InPlaceDiagrams({ me, documents, onChanged, children }: { me: Me
       )}
     </DiagramsInPlace>
   );
+}
+
+/**
+ * After a save the page is drawn again, and with it the button that opened the dialog, so the
+ * focus that the dialog gives back lands on a button that is gone. For three seconds the focus
+ * goes to the Edit of the same diagram whenever it is lost, or taken by a frame that finished
+ * loading, and is left alone as soon as the person moves it.
+ */
+function focusBlock(index: number): void {
+  const until = Date.now() + 3000;
+  const mine = `[data-edit-block="${index}"]`;
+  const look = () => {
+    const now = document.activeElement;
+    if (!now || now === document.body || !now.isConnected || now.tagName === "IFRAME") document.querySelector<HTMLElement>(mine)?.focus();
+    else if (!now.matches(mine)) return;
+    if (Date.now() < until) setTimeout(look, 150);
+  };
+  setTimeout(look);
 }
 
 function Overlay({ path, me, documents, onClose, onSaved }: { path: string; me: Me; documents: readonly DocumentEntry[]; onClose: () => void; onSaved: (saved: Saved) => void }) {

@@ -148,7 +148,7 @@ function WrittenFigure({ kind, source, index, path, links, read }: {
         <span className="figure-line">
           <span className="quiet">{kindName(kind)}</span>
           {inPlace && read && index !== null && (
-            <button type="button" className="quiet-button figure-edit" aria-label={t("Edit this diagram: {kind}", { kind: kindName(kind) })}
+            <button type="button" className="quiet-button figure-edit" data-edit-block={index} aria-label={t("Edit this diagram: {kind}", { kind: kindName(kind) })}
               onClick={() => inPlace.openBlock({ page: path, revision: read.revision, text: read.content, index, mayPublish: read.mayPublish })}>
               <Icon name="edit" size={14} />{t("Edit")}
             </button>
