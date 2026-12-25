@@ -1688,3 +1688,121 @@ fn keeps_the_cursors_byte_for_byte_as_y_protocols_does() {
         assert_eq!(end, case.expected["end"].as_str().map(|_| bytes_of(&case.expected["end"])), "{}", case.name);
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// what it costs
+
+/// The figures of docs/server-in-rust.md, "Writing together": run it with
+/// `cargo test --release -p lonely-wiki-server --test together measures -- --ignored --nocapture`.
+#[test]
+#[ignore = "a measurement, which asserts nothing about time"]
+fn measures_what_an_update_and_a_new_browser_cost() {
+    use std::time::Instant;
+    const WORDS: [&str; 16] = [
+        "the bank ",
+        "sends the files ",
+        "at night. ",
+        "ação ",
+        "coração ",
+        "não ",
+        "São Paulo ",
+        "\n\n",
+        "## Title\n",
+        "- item\n",
+        "😀 ",
+        "[[Link]] ",
+        "**bold** ",
+        "a ",
+        "of ",
+        "x",
+    ];
+    let mut seed = 7_u32;
+    let mut random = move || {
+        seed = seed.wrapping_add(0x6d2b_79f5);
+        let mut t = (seed ^ (seed >> 15)).wrapping_mul(1 | seed);
+        t = (t.wrapping_add((t ^ (t >> 7)).wrapping_mul(61 | t))) ^ t;
+        f64::from(t ^ (t >> 14)) / 4_294_967_296.0
+    };
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a place in a text of fifty thousand units")]
+    let below = |random: &mut dyn FnMut() -> f64, most: u32| (random() * f64::from(most)) as u32;
+    // A browser writes 5,000 times, as the load of the spike does: words anywhere, some deletions.
+    let browser = doc(1_000_000);
+    apply(&browser, &seeded(1, "# Page\n\n")).unwrap();
+    let words = text(&browser);
+    // What a browser sends: the update of each change, as the document emits it.
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&sent);
+    browser.observe_update_v1("measure", move |_, event| sink.lock().unwrap().push(event.update.clone())).unwrap();
+    for _ in 0..5000 {
+        let length = words.len(&browser.transact());
+        let at = below(&mut random, length + 1);
+        if length > 51_000 || (length > 200 && random() < 0.1) {
+            let from = at.min(length - 1);
+            words.remove_range(&mut browser.transact_mut(), from, (1 + below(&mut random, 8)).min(length - from));
+        } else {
+            let mut piece = String::new();
+            for _ in 0..=below(&mut random, 3) {
+                piece.push_str(WORDS[below(&mut random, 16) as usize]);
+            }
+            words.insert(&mut browser.transact_mut(), at, &piece);
+        }
+    }
+    let updates: Vec<Vec<u8>> = std::mem::take(&mut *sent.lock().unwrap());
+    assert_eq!(updates.len(), 5000);
+    let figures = |name: &str, mut times: Vec<f64>, bytes: usize| {
+        times.sort_by(f64::total_cmp);
+        println!(
+            "{name}: median {:.1} µs, p99 {:.1} µs, most {:.1} µs, n {}, {bytes} bytes",
+            times[times.len() / 2],
+            times[times.len() * 99 / 100],
+            times[times.len() - 1],
+            times.len()
+        );
+    };
+    let micros = |from: Instant| from.elapsed().as_secs_f64() * 1e6;
+    // The session takes each update as it takes it from a connection.
+    let room = doc(7);
+    apply(&room, &seeded(1, "# Page\n\n")).unwrap();
+    let applied: Vec<f64> = updates
+        .iter()
+        .map(|update| {
+            let from = Instant::now();
+            apply(&room, update).unwrap();
+            micros(from)
+        })
+        .collect();
+    assert_eq!(string(&room), string(&browser));
+    figures("apply one update", applied, updates.iter().map(Vec::len).sum::<usize>() / updates.len());
+    println!("the text: {} units, the whole document: {} bytes", text(&room).len(&room.transact()), state(&room).len());
+    // What a new browser is answered, what one that comes back is, and one that has all.
+    let nothing = vector(&doc(2));
+    let half = {
+        let other = doc(3);
+        apply(&other, &seeded(1, "# Page\n\n")).unwrap();
+        for update in &updates[..2500] {
+            apply(&other, update).unwrap();
+        }
+        vector(&other)
+    };
+    for (name, held) in
+        [("answer a new browser", &nothing), ("answer one that comes back with half", &half), ("answer one that has all", &vector(&room))]
+    {
+        let mut bytes = 0;
+        let times: Vec<f64> = (0..300)
+            .map(|_| {
+                let from = Instant::now();
+                bytes = diff(&room, held).unwrap().len();
+                micros(from)
+            })
+            .collect();
+        figures(name, times, bytes);
+    }
+    let times: Vec<f64> = (0..300)
+        .map(|_| {
+            let from = Instant::now();
+            let _ = string(&room);
+            micros(from)
+        })
+        .collect();
+    figures("read the text", times, string(&room).len());
+}
