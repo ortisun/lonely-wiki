@@ -53,6 +53,7 @@ use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use futures_util::stream;
+use http_body_util::BodyExt as _;
 use lonely_wiki_core::js::trim;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, interval_at};
@@ -222,18 +223,34 @@ fn says_too_much(headers: &HeaderMap) -> bool {
     })
 }
 
+/// How long the rest of a refused body is read for.
+const DRAINS: Duration = Duration::from_secs(30);
+
+/// Reads what is left of a body and keeps none of it. A request that is refused for its
+/// headers is answered at once, as the Node server answers it, and its body is still taken
+/// beside the answer: a connection that is closed while the client still writes loses the
+/// refusal, and the client sees a broken connection instead. The body is at most the 24 MiB
+/// that the application lets in, and it is read for at most [`DRAINS`].
+async fn drain(mut body: Body) {
+    while let Some(Ok(_)) = body.frame().await {}
+}
+
 /// A POST: the messages of a client. `handlePostRequest` of the transport.
 async fn post(state: &AppState, agent: Principal, headers: &HeaderMap, body: Body) -> Result<Response> {
     let accepts = |kind: &str| said(headers, "accept").is_some_and(|accept| accept.contains(kind));
-    if !accepts("application/json") || !accepts("text/event-stream") {
-        return Ok(refuse(406, -32000, "Not Acceptable: Client must accept both application/json and text/event-stream"));
-    }
-    if !said(headers, "content-type").is_some_and(|kind| is_json(&kind)) {
-        return Ok(refuse(415, -32000, "Unsupported Media Type: Content-Type must be application/json"));
-    }
     let too_large = || refuse(413, -32000, &format!("Payload Too Large: Request body must not exceed {MOST_BODY} bytes"));
-    if says_too_much(headers) {
-        return Ok(too_large());
+    let refused = if !accepts("application/json") || !accepts("text/event-stream") {
+        Some(refuse(406, -32000, "Not Acceptable: Client must accept both application/json and text/event-stream"))
+    } else if !said(headers, "content-type").is_some_and(|kind| is_json(&kind)) {
+        Some(refuse(415, -32000, "Unsupported Media Type: Content-Type must be application/json"))
+    } else if says_too_much(headers) {
+        Some(too_large())
+    } else {
+        None
+    };
+    if let Some(refused) = refused {
+        tokio::spawn(tokio::time::timeout(DRAINS, drain(body)));
+        return Ok(refused);
     }
     let Ok(bytes) = axum::body::to_bytes(body, MOST_BODY).await else { return Ok(too_large()) };
     // `TextDecoder`: a byte that is not UTF-8 is U+FFFD, and one mark of byte order in front is left out.

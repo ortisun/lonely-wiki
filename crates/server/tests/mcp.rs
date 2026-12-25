@@ -956,3 +956,34 @@ async fn a_stream_is_opened_and_says_nothing_by_itself() {
     let mut body = response.into_body();
     assert!(tokio::time::timeout(Duration::from_millis(200), body.frame()).await.is_err());
 }
+
+#[tokio::test]
+async fn a_client_that_sends_too_much_reads_why_over_a_real_connection() {
+    use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+
+    // A server that answers and closes while the client still writes breaks the connection,
+    // and the client never reads the refusal. It happened once in a few times.
+    let kit = Kit::new().await;
+    let (_, token) = kit.create("bot", Kind::Agent, Role::Reader, None).await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let app = kit.app.clone();
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let body = vec![b' '; 4 * 1024 * 1024 + 1];
+    for (kind, status) in [("application/json", "413 Payload Too Large"), ("text/plain", "415 Unsupported Media Type")] {
+        for _ in 0..20 {
+            let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
+            let head = format!(
+                "POST /mcp HTTP/1.1\r\nhost: wiki\r\nconnection: close\r\naccept: {ACCEPT}\r\ncontent-type: {kind}\r\nauthorization: Bearer {token}\r\ncontent-length: {}\r\n\r\n",
+                body.len()
+            );
+            stream.write_all(head.as_bytes()).await.unwrap();
+            stream.write_all(&body).await.unwrap();
+            let mut answer = Vec::new();
+            stream.read_to_end(&mut answer).await.unwrap();
+            let answer = String::from_utf8_lossy(&answer);
+            assert!(answer.starts_with(&format!("HTTP/1.1 {status}")), "{}", &answer[..answer.len().min(200)]);
+        }
+    }
+    server.abort();
+}
