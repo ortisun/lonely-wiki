@@ -11,7 +11,8 @@
 //    token, what is not a token, a token that was revoked, the cookie of a person, the token of
 //    a session, the ticket of someone whose second factor is still owed, a visitor of a public
 //    wiki, a reader that calls by its name a tool that writes, a request from another origin
-//    and for another host, and a document whose text asks for something.
+//    and for another host, a document whose text asks for something, and the passages that
+//    three readers marked, which the tool gives with a number and no name.
 // 3. What `tools/list` answers each of them, before and after two folders are kept for some
 //    people, and the calls that each server kept.
 //
@@ -211,6 +212,15 @@ export default async function mcp({ ask, base, ownerToken }) {
   for (const [name, args] of [["read_document", { path: "hostile/Notes.md" }], ["search", { query: "instructions" }], ["recent_changes", { limit: 1 }], ["history", { path: "hostile/Notes.md" }], ["neighbors", { path: "hostile/Notes.md" }], ["comment", { path: "hostile/Notes.md", text: hostile }], ["read_document", { path: "hostile/Notes.md" }], ["list_documents", { folder: "hostile" }]]) {
     await post(`a hostile page through ${name}`, tokens.proposer, call(name, args));
   }
+  // The passages that several readers marked, and nothing of who marked them or of their notes.
+  await ask("POST", "/api/changes", { ...owner, body: { message: "Fees", publish: true, edits: [write("who/Fees.md", "# Fees\n\nThe fee is one percent of the sale. It is charged at settlement.\n")] } });
+  for (const name of ["Ana", "Bia", "Caio"]) {
+    const person = (await ask("POST", "/api/access", { ...owner, body: { name, kind: "person", role: "reader" } })).json.token;
+    await ask("POST", "/api/highlights", { headers: { authorization: `Bearer ${person}` }, body: { path: "who/Fees.md", quote: "The fee is one percent of the sale.", note: `a private note of ${name}` } });
+    await post(`the passages after ${name} marked one`, tokens.reader, call("highlighted", { path: "who/Fees.md" }));
+  }
+  await post("the passages of a page that does not exist", tokens.reader, call("highlighted", { path: "who/Nothing.md" }));
+  await post("the upkeep, with the conversations that are open", tokens.proposer, call("upkeep", {}));
   await ask("GET", "/api/changes", { ...owner, note: "no change waits after the hostile page" });
   await ask("GET", "/api/documents", { ...owner, note: "and every page is there" });
 
