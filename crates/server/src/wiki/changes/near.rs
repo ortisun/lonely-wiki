@@ -17,6 +17,14 @@
 //! written in another alphabet every text has the same key, and what is asked by it is the
 //! whole table, as before.
 
+use std::collections::BTreeSet;
+
+use lonely_wiki_core::{Former, Resolvable, Resolver, Sought};
+
+use super::super::LiveDocument;
+use crate::db::Queries;
+use crate::errors::Result;
+
 /// The key of a column or a value, as a statement writes it. The text is the one of the
 /// indexes of migration 14: PostgreSQL uses an index when the statement has its expression.
 macro_rules! key_of {
@@ -28,6 +36,8 @@ macro_rules! key_of {
         )
     };
 }
+pub(super) use key_of;
+
 /// The key that PostgreSQL computes for a text, written around an expression of a statement:
 /// the text in its decomposed form, without what is not a letter of ASCII or a digit, in
 /// small letters. For every text it is [`key`] of the folded text, which
@@ -55,9 +65,118 @@ pub fn key(folded: &str) -> String {
     folded.chars().filter(char::is_ascii_alphanumeric).collect()
 }
 
+/// What some links ask of the wiki: the paths where they look, and the names they are
+/// compared with.
+#[derive(Debug, Default)]
+pub(super) struct Asked {
+    paths: BTreeSet<String>,
+    names: BTreeSet<String>,
+}
+
+impl Asked {
+    /// A link written in a document at `source`.
+    pub(super) fn link(&mut self, target: &str, source: &str) {
+        if let Some(Sought { wanted, candidates }) = Sought::of(target, source) {
+            self.paths.extend(candidates);
+            self.names.insert(wanted);
+        }
+    }
+
+    pub(super) fn is_empty(&self) -> bool {
+        self.paths.is_empty() && self.names.is_empty()
+    }
+}
+
+/// The live documents that some links can find, and the former paths that they can name.
+#[derive(Debug, Default)]
+pub(super) struct Near {
+    /// The live documents at a path that is asked, or with a name or a title that is asked,
+    /// and some more, in the order of their numbers.
+    pub(super) documents: Vec<LiveDocument>,
+    /// The paths that live documents had, among the ones that are asked and some more, the
+    /// oldest first.
+    pub(super) former: Vec<Former>,
+}
+
+impl Near {
+    /// Reads what `asked` can find, as the database or a transaction holds it now.
+    pub(super) async fn read(db: &impl Queries, asked: &Asked) -> Result<Self> {
+        if asked.is_empty() {
+            return Ok(Self::default());
+        }
+        let paths: Vec<&str> = asked.paths.iter().map(String::as_str).collect();
+        // A document is found by the name of its file, with or without `.md`, and by its title.
+        let names: Vec<String> =
+            asked.names.iter().flat_map(|name| [key(name), format!("{}md", key(name))]).collect::<BTreeSet<_>>().into_iter().collect();
+        let places: Vec<String> = asked.paths.iter().map(|path| key(path)).collect::<BTreeSet<_>>().into_iter().collect();
+        let documents = db
+            .query(
+                concat!(
+                    "select id, path, title, kind, current_revision_id from documents where not deleted and (path_key = any($1) or ",
+                    key_of!("title"),
+                    " = any($2) or ",
+                    key_of!("regexp_replace(path, '^.*/', '')"),
+                    " = any($2)) order by id"
+                ),
+                &[&paths, &names],
+            )
+            .await?
+            .iter()
+            .map(|row| {
+                Ok(LiveDocument {
+                    id: row.try_get("id")?,
+                    path: row.try_get("path")?,
+                    title: row.try_get("title")?,
+                    kind: row.try_get("kind")?,
+                    current_revision_id: row.try_get("current_revision_id")?,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        // The last version at a path decides whose former path it is, as in `former_paths`.
+        let former = db
+            .query(
+                concat!(
+                    "select r.path, r.document_id as id, max(r.id) as last from revisions r join documents d on d.id = r.document_id where ",
+                    key_of!("r.path"),
+                    " = any($1) and not d.deleted and r.path <> d.path group by r.path, r.document_id order by last"
+                ),
+                &[&places],
+            )
+            .await?
+            .iter()
+            .map(|row| Ok(Former { path: row.try_get("path")?, id: row.try_get("id")? }))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(Self { documents, former })
+    }
+
+    /// What finds a document for the links that were asked: it answers them as the one that
+    /// reads every document does.
+    pub(super) fn resolver(&self) -> Resolver {
+        let documents: Vec<Resolvable> = self
+            .documents
+            .iter()
+            .map(|document| Resolvable { id: document.id, path: document.path.clone(), title: document.title.clone() })
+            .collect();
+        Resolver::new(&documents, &self.former)
+    }
+}
+
+/// The targets, folded, of the links that can find another document when what a path names
+/// changes: a link names a path whole, or its end after a folder, with or without `.md`.
+pub(super) fn ends_of(path_key: &str, into: &mut BTreeSet<String>) {
+    for whole in [Some(path_key), path_key.strip_suffix(".md")].into_iter().flatten() {
+        into.insert(whole.to_owned());
+        for (slash, _) in whole.match_indices('/') {
+            into.insert(whole[slash + 1..].to_owned());
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::key_in_sql;
+    use std::collections::BTreeSet;
+
+    use super::{ends_of, key_in_sql};
     use crate::migrations::MIGRATIONS;
 
     #[test]
@@ -72,5 +191,15 @@ mod tests {
             let statement = statements.iter().find(|statement| statement.contains(index)).unwrap_or_else(|| panic!("no index {index}"));
             assert!(statement.contains(&key_in_sql(column)), "{statement}");
         }
+    }
+
+    #[test]
+    fn a_path_is_named_whole_and_by_each_of_its_ends() {
+        let mut ends = BTreeSet::new();
+        ends_of("a/b/c.md", &mut ends);
+        assert_eq!(ends.into_iter().collect::<Vec<_>>(), ["a/b/c", "a/b/c.md", "b/c", "b/c.md", "c", "c.md"]);
+        let mut ends = BTreeSet::new();
+        ends_of("plan.pdf", &mut ends);
+        assert_eq!(ends.into_iter().collect::<Vec<_>>(), ["plan.pdf"]);
     }
 }

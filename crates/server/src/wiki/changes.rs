@@ -6,11 +6,11 @@
 //! the transaction that publishes it. One lock makes the publications wait for one another.
 
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use futures_util::future::join_all;
 use lonely_wiki_core::js::{len16, slice16, trim};
-use lonely_wiki_core::{Extraction, Kind, Resolvable, Resolver, check_path, extract, fold, folder_of, is_bytes, kind_of};
+use lonely_wiki_core::{Extraction, Kind, Resolvable, Resolver, Sought, check_path, extract, fold, folder_of, is_bytes, kind_of};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value};
 
@@ -28,6 +28,7 @@ use crate::stories::StoryResult;
 
 mod near;
 
+use near::{Asked, Near};
 pub use near::{key, key_in_sql};
 
 /// The lock that one publication holds while it reads the wiki and writes to it.
@@ -1011,6 +1012,8 @@ impl Wiki {
             .filter_map(|result| result.document.as_ref().map(|document| document.id))
             .collect();
         tx.execute("update documents set path_key = chr(1) || id where id = any($1)", &[&moving]).await?;
+        // The document that each edit wrote, or nothing for an edit that does nothing.
+        let mut written: Vec<Option<i32>> = Vec::with_capacity(results.len());
         for result in results {
             let Examined { edit, document, extraction, kind, report, .. } = result;
             let (path, kind) = (report.path.as_str(), kind.as_str());
@@ -1020,6 +1023,7 @@ impl Wiki {
                     &[&document.as_ref().map(|document| document.current_revision_id), &edit.id],
                 )
                 .await?;
+                written.push(None);
                 continue;
             }
             let document_id = match document {
@@ -1041,6 +1045,7 @@ impl Wiki {
                     }
                 }
             };
+            written.push(Some(document_id));
             let title: &str = match (extraction, document) {
                 (Some(found), _) => &found.title,
                 (None, Some(document)) => &document.title,
@@ -1101,33 +1106,96 @@ impl Wiki {
                 .await?;
             }
         }
-        self.relink(tx).await
+        relink(tx, results, &written).await
     }
+}
 
-    /// Find again what every link names: a new page can answer a link that was waiting for it.
-    async fn relink(&self, tx: &impl Queries) -> Result<()> {
-        let (resolver, by_id) = self.resolver_on(tx, &super::everything).await?;
-        let links = tx.query("select id, from_id, target, to_id from links", &[]).await?;
-        let mut ids: Vec<i32> = Vec::new();
-        let mut targets: Vec<Option<i32>> = Vec::new();
-        for link in &links {
-            let (from, target, was): (i32, &str, Option<i32>) = (link.try_get("from_id")?, link.try_get("target")?, link.try_get("to_id")?);
-            let to = resolver.resolve(target, by_id.get(&from).map_or("", |document| &document.path));
-            if to == was {
-                continue;
-            }
-            ids.push(link.try_get("id")?);
+/// Find again what the links name, for the links that this change can move: the ones of its
+/// documents, which were written again, and the ones of other documents that can find
+/// another document now. A link finds a document by a path, by a path it had, or by a name
+/// that only one document has. So the other links are the ones whose target is a path that
+/// a document of the change took or left, a path that one of them ever had when it moved,
+/// was deleted or came back, or a name or a title that one of them took or left.
+///
+/// The TypeScript finds every link of the wiki again. A link that is not read here would
+/// find the same document, since nothing that it can name changed: the rows are the same.
+async fn relink(tx: &impl Queries, results: &[Examined], written: &[Option<i32>]) -> Result<()> {
+    let mut own: Vec<i32> = Vec::new();
+    // The folded paths whose document changed, the names that a document took or left, and
+    // the documents whose former paths answer or stop answering.
+    let (mut paths, mut wanted): (BTreeSet<String>, BTreeSet<String>) = (BTreeSet::new(), BTreeSet::new());
+    let mut histories: Vec<i32> = Vec::new();
+    for (result, id) in results.iter().zip(written) {
+        let Some(id) = *id else { continue };
+        own.push(id);
+        let before = result.document.as_ref().map(|document| Resolvable { id, path: document.path.clone(), title: document.title.clone() });
+        let after = result.extraction.as_ref().filter(|_| result.edit.action == Action::Write).map(|found| Resolvable {
+            id,
+            path: result.report.path.clone(),
+            title: found.title.clone(),
+        });
+        let (was_at, is_at) = (before.as_ref().map(|document| fold(&document.path)), after.as_ref().map(|document| fold(&document.path)));
+        if was_at != is_at {
+            paths.extend(was_at);
+            paths.extend(is_at);
+        }
+        let (had, has) =
+            (before.as_ref().map(Resolvable::names).unwrap_or_default(), after.as_ref().map(Resolvable::names).unwrap_or_default());
+        wanted.extend(had.iter().filter(|name| !has.contains(name)).cloned());
+        wanted.extend(has.iter().filter(|name| !had.contains(name)).cloned());
+        // The paths that a document had answer for it while it is live and at another path.
+        if before.as_ref().map(|document| &document.path) != after.as_ref().map(|document| &document.path) {
+            histories.push(id);
+        }
+    }
+    if !histories.is_empty() {
+        for row in tx.query("select distinct path from revisions where document_id = any($1)", &[&histories]).await? {
+            paths.insert(fold(row.try_get("path")?));
+        }
+    }
+    for path in &paths {
+        near::ends_of(path, &mut wanted);
+    }
+    let keys: Vec<String> = wanted.iter().map(|name| key(name)).collect::<BTreeSet<_>>().into_iter().collect();
+    let links = tx
+        .query(
+            concat!(
+                "select l.id, l.from_id, l.target, l.to_id, d.path, d.deleted from links l join documents d on d.id = l.from_id where l.from_id = any($1) or ",
+                near::key_of!("l.target"),
+                " = any($2)"
+            ),
+            &[&own, &keys],
+        )
+        .await?;
+    // What is asked by its key brings more than what is asked: the target is compared here.
+    let mut moved: Vec<(i32, &str, &str, Option<i32>)> = Vec::with_capacity(links.len());
+    let mut asked = Asked::default();
+    for link in &links {
+        let (from, target): (i32, &str) = (link.try_get("from_id")?, link.try_get("target")?);
+        if !own.contains(&from) && Sought::of(target, "").is_none_or(|sought| !wanted.contains(&sought.wanted)) {
+            continue;
+        }
+        let source: &str = if link.try_get("deleted")? { "" } else { link.try_get("path")? };
+        asked.link(target, source);
+        moved.push((link.try_get("id")?, target, source, link.try_get("to_id")?));
+    }
+    let resolver = Near::read(tx, &asked).await?.resolver();
+    let (mut ids, mut targets): (Vec<i32>, Vec<Option<i32>>) = (Vec::new(), Vec::new());
+    for (id, target, source, was) in moved {
+        let to = resolver.resolve(target, source);
+        if to != was {
+            ids.push(id);
             targets.push(to);
         }
-        if !ids.is_empty() {
-            tx.execute(
-                "update links set to_id = v.to_id from unnest($1::int[], $2::int[]) as v (id, to_id) where links.id = v.id",
-                &[&ids, &targets],
-            )
-            .await?;
-        }
-        Ok(())
     }
+    if !ids.is_empty() {
+        tx.execute(
+            "update links set to_id = v.to_id from unnest($1::int[], $2::int[]) as v (id, to_id) where links.id = v.id",
+            &[&ids, &targets],
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 /// The last revision that the wiki has: what a publication always moves.
