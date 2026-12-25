@@ -21,6 +21,8 @@
 mod kit;
 
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use axum::body::Body;
@@ -30,6 +32,8 @@ use kit::Kit;
 use lonely_wiki_core::js::Pattern;
 use lonely_wiki_server::config::Embeddings;
 use lonely_wiki_server::db::Queries as _;
+use lonely_wiki_server::fetch::{Answer, Fetch, Request as Asked, sender_of};
+use lonely_wiki_server::meaning;
 use lonely_wiki_server::principals::{Kind, Mode, NewPrincipal, Role};
 use serde_json::{Value, json};
 use tower::ServiceExt as _;
@@ -439,6 +443,80 @@ async fn offers_the_templates_of_a_kind_with_its_guide_and_says_how_an_image_and
     let sent = client.call("propose_change", json!({ "message": "A picture", "edits": edits })).await;
     assert_eq!(sent.json()["status"], "proposed");
     assert!(client.call("writing_guide", json!({ "kind": "file" })).await.json()["how"].as_str().unwrap().contains("base64"));
+}
+
+/// The tool `search` where the installation names a model. `mcp.ts` has no test of it: the
+/// answers here are those that `pnpm compare mcp-meaning` shows the Node server to give.
+#[tokio::test]
+async fn searches_by_meaning_after_the_words_where_a_model_is_configured() {
+    let kit = Kit::with(|config| {
+        config.embeddings = Some(Embeddings { url: "http://model.test/v1".to_owned(), model: "m".to_owned(), key: None });
+    })
+    .await;
+    // A model that knows three subjects: how many words of each a text has.
+    let broken = Arc::new(AtomicBool::new(false));
+    let fails = Arc::clone(&broken);
+    kit.state.put(Fetch::new(sender_of(move |request: Asked| {
+        let subjects = ["money|payment|refund|cash", "cat|dog|animal|pet", "rain|sun|weather"].map(|words| Pattern::new(words, "gi"));
+        let body: Value = serde_json::from_slice(request.body.as_deref().unwrap()).unwrap();
+        let vectors: Vec<Value> = body["input"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .enumerate()
+            .map(|(index, text)| {
+                let mut embedding: Vec<Value> = subjects.iter().map(|one| json!(one.all(text.as_str().unwrap()).len())).collect();
+                embedding.push(json!(0.1));
+                json!({ "index": index, "embedding": embedding })
+            })
+            .collect();
+        let answer = if fails.load(Ordering::SeqCst) {
+            Answer::new(500, "no memory")
+        } else {
+            Answer::new(200, json!({ "data": vectors }).to_string())
+        };
+        async move { Ok(answer) }
+    })));
+    let cookie = owner(&kit).await;
+    let pages = json!([
+        write("a.md", "# Refunds\n\nThe cash goes back."),
+        write("b.md", "# Payment\n\nA payment by card."),
+        write("staff/Pay.md", "# Pay\n\nThe money of each person."),
+        write("c.md", "# Weather\n\nRain, and then the sun."),
+    ]);
+    publish(&kit, &cookie, "x", pages).await;
+    // The change is read beside the request: this waits for that reading, and reads what is left.
+    let meaning = meaning::of(&kit.state).unwrap();
+    meaning.sync().await;
+    assert_eq!(meaning.problem(), "");
+
+    let mut client = Client::of(&kit, Role::Reader).await;
+    let found = |answer: &Value| -> Vec<(String, String)> {
+        let found = answer.as_array().unwrap().iter();
+        found.map(|one| (one["path"].as_str().unwrap().to_owned(), one["found_by"].as_str().unwrap_or("nothing").to_owned())).collect()
+    };
+    let pair = |path: &str, by: &str| (path.to_owned(), by.to_owned());
+    let payment = client.call("search", json!({ "query": "payment" })).await.json();
+    assert_eq!(found(&payment), [pair("b.md", "words"), pair("staff/Pay.md", "meaning"), pair("a.md", "meaning"), pair("c.md", "meaning")]);
+    // What is found by its words has the words marked, and what is close has its start.
+    assert_eq!(payment[0]["snippet"], "**Payment**\n\nA **payment** by card");
+    assert_eq!(
+        payment[1],
+        json!({ "path": "staff/Pay.md", "title": "Pay", "kind": "page", "tags": [], "revision": 3, "snippet": "# Pay The money of each person.", "found_by": "meaning" })
+    );
+    // A search that keeps a tag is not asked by meaning, and says nothing of how it found.
+    assert_eq!(client.call("search", json!({ "query": "tag:x payment" })).await.json(), json!([]));
+    let limited = client.call("search", json!({ "query": "payment", "limit": 1 })).await.json();
+    assert_eq!(limited.as_array().unwrap().len(), 4, "the limit is for the words");
+    // A folder that is closed to the agent is in neither half.
+    assert_eq!(kit.ask("POST", "/api/closed", &cookie, Some(json!({ "folder": "staff", "readers": [] }))).await.status, 200);
+    let payment = client.call("search", json!({ "query": "payment" })).await.json();
+    assert_eq!(found(&payment), [pair("b.md", "words"), pair("a.md", "meaning"), pair("c.md", "meaning")]);
+    // The words still answer when the model does not.
+    broken.store(true, Ordering::SeqCst);
+    let payment = client.call("search", json!({ "query": "payment" })).await;
+    assert!(!payment.failed);
+    assert_eq!(found(&payment.json()), [pair("b.md", "words")]);
 }
 
 // ---------------------------------------------------------------------------------------------
