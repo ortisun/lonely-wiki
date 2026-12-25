@@ -1035,6 +1035,7 @@ pnpm example:rust                      # builds, starts the database of the exam
 pnpm start:rust                        # the same for your own wiki
 tools/local-db.sh example --stop       # stops the database. Its data stay
 tools/local-db.sh example --forget     # removes it with its data: the next example starts again
+tools/local-db.sh wiki --forget lonely-wiki-db   # the same for your own wiki: the loss of its documents
 ```
 
 | | The example | Your own wiki |
@@ -1045,7 +1046,7 @@ tools/local-db.sh example --forget     # removes it with its data: the next exam
 | `DATABASE_URL` of the shell | Not read | Used when set, and then no container starts |
 | Without Docker | `EXAMPLE_DATABASE_URL` names a database for the example alone | `DATABASE_URL` |
 
-The script starts the container when it is not running, waits until it answers, and runs the command with `DATABASE_URL` set for that command alone. When Docker is not installed it says one sentence: "The wiki keeps its documents in PostgreSQL, and Docker is not installed to start one. Install Docker, or set EXAMPLE_DATABASE_URL to the address of a PostgreSQL database that holds nothing but the example."
+The script starts the container when it is not running, waits until it answers, and runs the command with `DATABASE_URL` set for that command alone. `--forget` of your own wiki does nothing until the name of its container is said after it, since nothing brings those documents back; the example needs no name. When Docker is not installed it says one sentence: "The wiki keeps its documents in PostgreSQL, and Docker is not installed to start one. Install Docker, or set EXAMPLE_DATABASE_URL to the address of a PostgreSQL database that holds nothing but the example."
 
 **The example cannot get the database of a real wiki by accident,** in two ways. The script does not read `DATABASE_URL` for the example, so an address that is still in a shell is not used: run with the address of another wiki in the shell, the example started on its own container. And the server refuses `--example` on a database that holds another wiki ([the flags](#the-flags)): run with `EXAMPLE_DATABASE_URL` set to a wiki with one page, it ended with its sentence and changed no row.
 

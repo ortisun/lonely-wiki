@@ -8,6 +8,8 @@
 #   tools/local-db.sh example            starts the database and says where it is
 #   tools/local-db.sh example --stop     stops it. Its data stay, and the next start finds them
 #   tools/local-db.sh example --forget   removes it with its data, for an example that starts again
+#   tools/local-db.sh wiki --forget lonely-wiki-db   the same for your own wiki, which is the loss
+#                                        of its documents: it is done only when the name is said
 #
 # Each of the two is a container of its own, with a volume of its own, reached only from this
 # machine:
@@ -61,6 +63,10 @@ case "${1:-}" in
     exit 0
     ;;
   --forget)
+    if [ "$db_variable" = DATABASE_URL ] && [ "${2:-}" != "$db_name" ]; then
+      echo "This removes the database of your wiki, with every document in it. To do it, say its name: tools/local-db.sh wiki --forget $db_name" >&2
+      exit 1
+    fi
     docker rm -f "$db_name" >/dev/null 2>&1 || true
     docker volume rm "$db_name" >/dev/null 2>&1 || true
     exit 0
