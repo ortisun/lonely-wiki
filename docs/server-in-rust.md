@@ -2,7 +2,7 @@
 
 The server of the wiki is being written again in Rust ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). This page says what is built, how to build, run and test it, which crates it uses, and how the rest is ported. It is the page to read for the state of the work.
 
-**The Node server still runs the wiki.** `pnpm start`, `pnpm example`, the installation of [Put the wiki online](online.md) and every other page of `docs/` describe the Node server in `apps/server`. Nothing of it changes until the Rust server passes the same tests.
+**The Node server still runs the wiki.** `pnpm start`, `pnpm example`, the installation of [Put the wiki online](online.md) and every other page of `docs/` describe the Node server in `apps/server`. Nothing of it changes until the Rust server passes the same tests. What is ready for the day the Rust server takes its place is in [On Linux](#on-linux), and the steps of that day are in [The switch](#the-switch).
 
 ## What is built
 
@@ -143,6 +143,13 @@ cargo build --release                 # target/release/lonely-wiki
 DATABASE_URL=postgres://wiki:password@localhost:5432/wiki cargo run -p lonely-wiki-server
 ```
 
+Two commands do all of it on one machine, with a PostgreSQL that they start in Docker ([the example and its database](#the-example-and-its-database)). They stand beside `pnpm start` and `pnpm example`, which still start the Node server, and take their names at the switch:
+
+```bash
+pnpm example:rust   # the wiki about card payments, in a database of its own
+pnpm start:rust     # your own wiki
+```
+
 `pnpm bundles` builds the three scripts that the interpreter runs. They are not in git, and `cargo` packs them into the program. Without them the build stops and says: "The scripts of the interpreter are not built (packages/engine/dist/hljs.js is missing). Run `pnpm install` and `pnpm bundles` at the root of the repository, then build again." `pnpm check`, `pnpm check:rust` and `pnpm compare` run it first. A build needs a C compiler, for the interpreter as for the cryptography.
 
 The server reads the same variables as the Node one ([the table](../README.md#start-on-your-machine)), with three differences:
@@ -159,25 +166,34 @@ The flags are those of `main.ts`, and each does what it does there.
 |---|---|
 | `--sign-in` | Gives the owner a new address to sign in, and forgets the password, the second factor and the sessions that the owner had |
 | `--new-owner-address` | Prints such an address and ends, without listening. It is looked at first: with it, no other flag is read |
-| `--example` | Fills an empty wiki with the 15 documents of `examples/payments` and one proposal of an agent, keeps the built stories in `data/example/stories`, and starts no mirror even when `WIKI_MIRROR` is set |
+| `--example` | Fills an empty wiki with the 15 documents of `examples/payments` and one proposal of an agent, keeps the built stories in `data/example/stories`, and starts no mirror even when `WIKI_MIRROR` is set. It does not start on a database that holds another wiki |
+| `--health` | Asks the server of this machine for `/health`, at the `HOST` and `PORT` of the environment, and ends: with 0 and no word when it answers 200, with 1 and one sentence when it does not or takes more than 3 seconds. It reads no database. The image uses it as its health check, so the image needs no `curl`. The Node server has no such flag |
 | `--files-to-storage` | Moves the images and the files that the database holds to the bucket of `FILES_URL`, prints `Moved <n> versions of images and files to <the bucket>.` and ends. It ends with an error and a sentence when the installation names no bucket, when `FILES_URL` is not an address, and when the bucket refuses |
 
-**The example needs a database of its own.** The Node server keeps the example in a PGlite inside `data/example/db` and does not read `DATABASE_URL` with `--example`. The Rust server has PostgreSQL only, so `--example` fills the database that `DATABASE_URL` names. Give it one that holds nothing else:
+**The example needs a database of its own.** The Node server keeps the example in a PGlite inside `data/example/db` and does not read `DATABASE_URL` with `--example`. The Rust server has PostgreSQL only, so `--example` fills the database that `DATABASE_URL` names. `pnpm example:rust` gives it one that holds nothing else ([the example and its database](#the-example-and-its-database)). By hand:
 
 ```bash
 createdb -h localhost -U wiki wiki_example
 DATABASE_URL=postgres://wiki:password@localhost:5432/wiki_example cargo run --release -p lonely-wiki-server -- --example
 ```
 
-`fill` writes only into a wiki that has no document, so a second start leaves the example as people changed it. **Do not give `--example` the database of a real wiki**: a wiki with no document yet would be filled with the example, and `pnpm example` also passes `--sign-in`, which forgets the password, the second factor and the sessions of the owner. How `pnpm example` gets its database, a container or a database beside the real one, belongs to the cutover and is not built: `pnpm example` still starts the Node server.
+**`--example` does not start on a database that holds another wiki.** Before this rule it filled any wiki that had no change yet, and `pnpm example` also passes `--sign-in`, which forgets the password, the second factor and the sessions of the owner: the address of a real wiki left in `DATABASE_URL` would have cost its owner the way in. The server now takes a database for the example in three cases only, and otherwise ends with 1, changes nothing, and says: "The database of DATABASE_URL holds a wiki that is not the example, so --example changes nothing in it and does not start."
+
+*   **It has the mark of the example:** the row `example` of the table `settings`, which the server writes when it fills the example.
+*   **It has no person and no agent at all:** a database that was just made. It is filled, and gets the mark.
+*   **It holds an example of before the mark:** its first change is "Add the example about card payments" and it has the agent `example-agent`. It gets the mark.
+
+A wiki with an owner and no document yet is refused: that is a real wiki on its first day. `fill` writes only into a wiki that has no document, so a second start leaves the example as people changed it. `tests/main.rs` has the three cases, a used wiki and a new one, and reads that nothing changed in them: the password, the session and the rows.
 
 ### What the server says and how it ends
 
 The server prints the lines that `main.ts` prints, in the same order: where the wiki is, the address for the owner to sign in when there is a new one, and one line for each thing that the installation does not have or names wrongly (the command line of lonely-chart, draw.io, the bucket, the email, the mirror). The token of the owner is printed once, on the standard output, and is written to no log and to no error. `tests/main.rs` starts the program and reads both outputs.
 
 *   **It ends with 0** after `--new-owner-address`, after `--files-to-storage`, and when it is told to end.
-*   **It ends with 1 and one sentence** without `DATABASE_URL`, with a database that it cannot reach (the sentence does not hold the password of the address), with a `PORT` that is not a port, and with a port that another program holds.
+*   **It ends with 1 and one sentence** without `DATABASE_URL`, with a database that it cannot reach (the sentence does not hold the password of the address), with a `PORT` that is not a port, with a port that another program holds, with `--example` on a database that holds another wiki, and when it is asked to stop before it listens.
 *   **SIGTERM and SIGINT** stop the listening at once. The requests that are being answered end, and the server ends after 2 seconds whatever is still open, as the Node server does. Measured in both with a connection that sent nothing, one that was kept alive, half of a head and half of a body: both end with 0, at once in the first two and after 2.0 seconds in the last two.
+
+**Asked to stop before it listens,** such as while its database does not answer, the server ends at once with 1 and says "The wiki was asked to stop before it listened." It waits for the signal from its start. This matters in a container, where the program is the first process: Linux gives the first process no signal that it does not wait for. Before this the server waited for a signal only once it listened, and `docker stop` of a wiki whose database did not answer did nothing until Docker killed it: 3.1 seconds and the code 137 in the image, on Docker 29.10.2, which waited 3 seconds before it killed (a `sleep` as the first process took 3.4). With a small first process in front of the server, `init: true`, it took 0.1 seconds and the code 143. `deploy/compose.rust.yml` has both: the rule and the small process.
 
 When the port is taken at the first start, the owner is made and the address to sign in is never printed, in both servers: the line comes after the port is held. `--sign-in` or `--new-owner-address` gives a new one.
 
@@ -189,6 +205,8 @@ The connection to PostgreSQL has no TLS yet. In `deploy/compose.yml` the databas
 pnpm check        # the TypeScript checks, then the Rust ones
 pnpm check:rust   # only: cargo fmt, cargo clippy, cargo test, cargo deny
 pnpm compare      # the same requests to both servers, and where the answers differ
+pnpm test:copy    # the copy of a wiki from PGlite to PostgreSQL
+tools/linux/check.sh   # pnpm check on Linux, in a container
 ```
 
 The tests of the server need a PostgreSQL. `TEST_DATABASE_URL` names one that may create databases. Without it, `tools/test-db.sh` starts a container named `lonely-wiki-test-db` on `127.0.0.1:54330`, with its data in memory, and prints its address. `tools/test-db.sh --stop` removes it. To run one test file by hand:
@@ -418,19 +436,19 @@ Resident memory of a program that draws pages, after each step:
 | The first check of a diagram | 43.9 MB | 62 MB |
 | The page of 128 kB, 100 times | 65 MB | 340 MB |
 
-The last row is the reading of a long page, not the interpreter: its tokens take about 10 MB while it is drawn. Linux gives that memory back. The allocator of macOS kept 260 MB of it after a hundred draws, and no more after six hundred.
+The last row is the reading of a long page, not the interpreter: its tokens take about 10 MB while it is drawn. Linux gives that memory back. The allocator of macOS kept 260 MB of it after a hundred draws, and no more after six hundred. In the server itself on Linux the same page leaves 8 MiB ([memory that is held, and the C library](#memory-that-is-held-and-the-c-library)).
 
 The program `lonely-wiki` itself, built for release and asked at its addresses on macOS, held 9.9 MB when it started, 13.1 MB after the pages of `examples/` without code or formulas were drawn 50 times at `POST /api/preview`, 22.5 MB after the ones with code or formulas, and 65.1 MB after the first diagram was checked at `POST /api/check`, which took 181 ms; a second diagram took 4.5 ms. `docs/architecture.md` drawn 100 times at the address took 2.7 ms each, with the search for its links in the database, and left 66.7 MB. A page of 134 kB drawn 100 times left 80.6 MB.
 
 The program `lonely-wiki` built for release is 9,117,952 bytes without the pages, with `Wiki::mermaid_problems` empty and no `POST /api/preview`, and 11,702,352 bytes with them: 2.58 MB more, of which 1.04 MB are the three scripts.
 
-### What the cutover adds to the Dockerfile
+### What the image needs for the pages
 
-The `Dockerfile` builds the Node server today and is not changed. When the Rust server takes its place:
+The image of the Rust server is built: [the image](#the-image). Three things in it are there for the pages:
 
 *   A stage with Node runs `pnpm install --frozen-lockfile` and `pnpm bundles`. It needs `deny.toml`, which the build of the scripts reads for the licenses that are allowed.
 *   The stage that runs `cargo build --release` copies `packages/engine/dist` first, and needs a C compiler.
-*   The image carries `packages/engine/dist/NOTICES.txt` beside the program.
+*   The image carries `packages/engine/dist/NOTICES.txt` beside the program, in `/usr/share/doc/lonely-wiki`.
 
 ## How a module is ported
 
@@ -583,7 +601,7 @@ Then the Node server is removed, with the fixtures test of `packages/core` kept 
 ### Open questions, decided when the module is reached
 
 *   **Writing together. Answered:** `yrs` and the `yjs` of the browser understand each other for the documents of the wiki, with four things that the module does itself. [Writing together](#writing-together) has the evidence.
-*   **The example. Answered in part:** the flag `--example` fills the database of `DATABASE_URL`, which a person makes for the example alone ([the flags](#the-flags)). How `pnpm example` gets that database by itself is decided at the cutover.
+*   **The example. Answered:** the flag `--example` fills the database of `DATABASE_URL` and refuses one that holds another wiki ([the flags](#the-flags)). `pnpm example:rust` gives it a PostgreSQL of its own in a container ([the example and its database](#the-example-and-its-database)).
 
 Two more questions that stood here are answered. The check of a Mermaid diagram, the formulas and the colors of code stay in the server, in an interpreter of JavaScript inside it ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)).
 
@@ -812,6 +830,379 @@ These are ported as they are, and each has a faster form:
 *   **`/api/sign-in` reads the closed folders** to know whether the logo is in one.
 *   **Who follows a document is asked for a visitor,** who follows nothing.
 
+## On Linux
+
+The Rust server ran on Linux for the first time on 2026-12-25, in containers of Docker 29.10.2 on an Apple M3 Max: on `linux/arm64`, which is the processor of that machine, and on `linux/amd64`, which Docker imitates there with Rosetta. **No real x86-64 machine ran it**, and the wiki is not installed anywhere. This section says what is built for Linux, what was run, and what was measured.
+
+### The image
+
+`Dockerfile.rust` builds the image of the Rust server. It is a file of its own, beside the `Dockerfile` of the Node server, and not a target inside it: the Node image stays what it is to the byte while both servers exist, and the switch is one `git mv`. Docker reads `Dockerfile.rust.dockerignore` for it, so the two builds do not share a list of files either.
+
+```bash
+docker build -f Dockerfile.rust --build-context lonely-chart=../lonely-chart -t lonely-wiki .
+```
+
+| Stage | Image | What it does |
+|---|---|---|
+| `stories` | `rust:1.98.0-slim-trixie` | Compiles the command line of lonely-chart from the build context named `lonely-chart`, as the `Dockerfile` of the Node server does |
+| `screens` | `node:24-trixie-slim`, on the processor of the machine that builds | `pnpm build` and `pnpm bundles`: the screens and the three scripts of the interpreter. It installs only what `apps/web` and `packages/engine` need, and reads `deny.toml` for the licenses that a package inside a script may have |
+| `program` | `rust:1.100.0-slim-trixie` | `cargo build --release --locked` of the program `lonely-wiki`. The image of Rust has the C compiler that `aws-lc-sys` and QuickJS-NG are built with. The stage stops when `rust-toolchain.toml` names another version than its own |
+| the last | `debian:trixie-slim` | The program, the screens, the notices of the 41 packages inside the scripts, `git`, and the command line of lonely-chart |
+
+**What the last image holds.** Debian 13.8 in its slim form, which is 78 packages, and 40 more that `git`, `openssh-client` and `ca-certificates` bring: 118 in all. Then five things of the wiki: `/usr/local/bin/lonely-wiki` (14.2 MB), `/app/apps/web/dist` (16.1 MB), `/usr/local/bin/lonely-chart` (31.7 MB), and `NOTICES.txt` and `LICENSE` in `/usr/share/doc/lonely-wiki`. There is no Node, no Python, no `curl` and no `wget` in it. There is a Perl, because the `git` of Debian asks for one: it is 51 MB of the 120 MB that `git` adds.
+
+**`LONELY_CHART_BIN` is set,** to `/usr/local/bin/lonely-chart`, as in the image of the Node server, and stories are checked and built: the example built its two in the container.
+
+**The base and its license.** Debian is free software under many licenses. The programs of the base that the wiki runs or links are `git` (GPL 2), which the server runs as a program of its own for the mirror, and the C library (LGPL 2.1 or later), which the program links as every program of Linux does. The base also holds programs under the GPL that the wiki never runs, such as `bash` and the core utilities. None of it is linked into the program or changed, and the image of the Node server holds the same Debian and the same `git`. The program itself links `libc`, `libm` and `libgcc_s` and nothing else.
+
+**`ca-certificates` is not needed by the server.** The server trusts the roots of Mozilla that are compiled into it (`webpki-roots`), and reads no file of the system: with `/etc/ssl/certs` hidden under an empty folder, it asked Crossref over HTTPS and got its answer ([what only Linux shows](#what-only-linux-shows)). The package is in the image for `git`, which uses it when the mirror pushes over HTTPS, as `openssh-client` is there for a push over SSH. An installation that never pushes the mirror needs neither.
+
+**It runs as the user `wiki`, number 1000,** which is the number of the user `node` in the image of the Node server, so a volume that the Node server wrote is read by this one. `/data` belongs to that user. The image exposes the port 4780 and nothing else.
+
+**The health check needs no other program.** `HEALTHCHECK` runs `lonely-wiki --health`, which asks `/health` of the server in the same container ([the flags](#the-flags)). `/health` asks the database, so the container is healthy when the wiki and its database both answer.
+
+**Sizes,** of the two images built on the same day for `linux/arm64`:
+
+| Image | On the disk of the server | As it travels, compressed |
+|---|---|---|
+| The Rust server, `Dockerfile.rust` | 385 MB | 93.1 MB |
+| The Node server, `Dockerfile` | 741 MB | 167.0 MB |
+
+The second column is `docker save` of the image, which keeps its layers compressed: what `docker save lonely-wiki \| gzip` of [the install page](online.md#build-somewhere-else) sends. The image for `linux/amd64` travels as 93.3 MB. Of the 385 MB, 110 are Debian, 120 are `git` with what it needs, 32 are lonely-chart, and 30 are the wiki.
+
+**Building it.** With the layers of an earlier build kept, the stage `program` took 1 minute 31 seconds for `linux/arm64`, and the whole image for `linux/amd64`, imitated, 4 minutes 31 seconds with the stage of Node already built. **On a server with 2 processors and 2 GiB the build is at the edge.** Run in a container with those limits and no swap, `pnpm bundles` and then `cargo build --release` passed, the second in 2 minutes, and the container reached the limit of 2 GiB 3,477 times without a process being ended: the system gave back the memory it kept for files each time. A server that also runs PostgreSQL, Caddy and draw.io has less than that. Build on another machine and send the image, as [the install page](online.md#build-somewhere-else) says for lonely-chart.
+
+### The checks on Linux
+
+`tools/linux/check.sh` runs `pnpm check`, or the command it is given, on Linux:
+
+```bash
+tools/linux/check.sh                                   # pnpm install --frozen-lockfile && pnpm check
+tools/linux/check.sh pnpm check:rust                   # one command
+LINUX_PLATFORM=linux/amd64 tools/linux/check.sh ...    # on a processor that Docker imitates
+LONELY_CHART_BIN=/path/to/a/linux/lonely-chart tools/linux/check.sh
+tools/linux/check.sh --stop                            # removes its containers, network, volumes and image
+```
+
+It copies the checkout as git sees it into a container, so `node_modules`, `target` and `data` are not there, as on the runner of the workflow, whose steps these are. Beside it runs a PostgreSQL 17 with its data in memory, on a network of its own and with no port of the machine. The container sees 2 processors and 5 GiB unless `LINUX_CPUS` and `LINUX_MEMORY` say otherwise, and the person in it has no rights.
+
+**What the image of the checks adds to `rust:1.100.0-slim-trixie`,** and the image of the wiki does not have: `git` and `unzip`, which tests run; `rustfmt` and `clippy`; Node 24 with pnpm, copied from `node:24-trixie-slim`; and `cargo-deny` 0.19.9. The C compiler was already there. Nothing else was missing: no `cmake`, no `clang`, no `pkg-config`. `aws-lc-sys` builds with the C compiler alone, and `rquickjs` brings the bindings of QuickJS-NG for both processors, so nothing generates them.
+
+**On `linux/arm64`, every Rust check passed.** `pnpm check:rust` with 4 processors and 3.5 GiB: `cargo fmt`, `cargo clippy`, `cargo deny`, and `cargo test --workspace` with 792 tests passed, none failed, and one left out by its own mark, the measurement of `tests/together.rs`. The four tests that need the command line of lonely-chart ran, with the one for Linux taken from the image, and so did the two that need `unzip` and Node. **No test failed, so the suite found no defect of the server on Linux and no test that assumes macOS.**
+
+**The TypeScript checks on `linux/arm64`** ran with 2 processors and 4.8 GiB: the types passed, and of 3,772 tests 3,764 passed, 7 were skipped for lonely-chart, and one failed, in `highlights.test.ts`: opening a PGlite before a test took more than the 20 seconds that a test gets, on a machine with a load of about 20 from other work. Run again alone with lonely-chart, that file and `http.test.ts` passed all 41, the 7 among them. `pnpm build` runs on Linux in the stage `screens` of the image. **`pnpm check` has not passed on Linux as one command**: its parts have.
+
+What failed on the way was the run and not the wiki, and each is corrected in the script:
+
+*   **Memory.** With 16 processors and no limit, linking the forty test programs took all the memory that Docker had, 7.7 GiB, and the system of Docker ended two processes of another project on the same machine. The script now always limits the container, and builds the test programs without the tables of a debugger.
+*   **The tests of the TypeScript need about 2 GiB for each processor,** since each keeps the PGlite of its tests in its own process: two processes reached 4.2 GiB, and with 3.5 GiB the system ended them. Hence 2 processors and 5 GiB.
+*   **Vitest took `tools/pglite-to-postgres.test.mjs` for one of its files** and failed on it. The file is now `pglite-to-postgres-test.mjs`.
+
+**On `linux/amd64`, which Docker imitates with Rosetta,** the image was built and started: it filled the example and built its two stories, read 100 pages, checked three Mermaid diagrams, hashed a password, asked Crossref, and ended at `docker stop` in 0.18 seconds. The whole of `pnpm check:rust` ran there with 4 processors and 3.5 GiB, in under 3 minutes once the crates were compiled: `cargo fmt`, `cargo clippy` and `cargo deny` passed, and of the tests 792 passed, one was left out as on arm64, and one failed. Two tests failed in those runs:
+
+*   **`tests/mcp.rs`, `a_call_is_kept_when_the_client_leaves_before_the_answer`: a test that assumed a fast machine.** It gave the server 50 milliseconds before the client left, and the imitated processor had not read the request by then, so no call began. The client now leaves when the change of the call is in the database, while its request is still without an answer. Corrected in the test.
+*   **`tests/mirror.rs`, `says_why_when_git_is_absent_and_copies_at_the_next_call`: the imitation, and not Linux.** Under Rosetta a program that is not there is started all the same and ends with the code 127, where Linux refuses to start it. A program of ten lines shows it: on arm64 `Command::output` answers `NotFound`, and on the imitated x86-64 it answers a program that ran and ended with 127. So there the mirror says `Command failed: …` where on Linux it says `spawn … ENOENT`. Nothing is changed for it. Whether a real x86-64 answers as arm64 does was not run: no such machine was at hand.
+
+Once, `cargo` stopped under the imitation with nothing running for twenty minutes, and was ended. Four later runs did not stop.
+
+**One defect of the server showed outside the suite,** in the image: a server that waits for its database did not end at `docker stop`. It is corrected in `main.rs`, with a test ([how it ends](#what-the-server-says-and-how-it-ends)).
+
+**The workflow of GitHub has never run.** `.github/workflows/check.yml` was read against what `pnpm check` needs and corrected: the PostgreSQL of the tests takes 300 connections, as `tools/test-db.sh` sets it, since each test has a database of its own; Rust comes from `rust-toolchain.toml` with `rustup toolchain install`, and no version is written a second time; `actions/checkout`, `pnpm/action-setup` and `actions/setup-node` are the releases that run on Node 24; a run ends after 45 minutes; a newer push ends the run of an older one. `actionlint` 1.7.12 finds nothing in it, with its two rules for shell and Python off, since their programs were not there. The options of the PostgreSQL were tried on the same image, and `rustup toolchain install` in the image of the checks. Whether the runner has enough memory for the tests of the TypeScript is not known: it needs the 2 GiB for each processor of above.
+
+### What it costs on Linux
+
+Measured on 2026-12-25 on `linux/arm64`, each server in a container limited to 2 processors and 2 GiB with no swap (`--cpus 2 --memory 2g --memory-swap 2g`), as a small rented server has, with the disk closed to writing as in the installation. PostgreSQL 18 ran in a container of its own with 2 processors and 1 GiB, and `ab` in a third, on the same network of Docker, with no limit. Both servers got a copy of the same database: the example, filled by the Rust server with `--example`. The Node server was not started with `--example`, so it used that PostgreSQL too.
+
+The memory is the resident memory of the process of the server, read in `/proc`. The requests are those of [what the two servers cost](#what-the-two-servers-cost): `ab` with 32 at a time and the token of the owner, 5,000 for `/health`, 3,000 for the document, 2,000 for the search, the list and the history, 1,000 for the graph, each sent twice. The Rust server was run three times and the Node server once: where there are two figures they are the lowest and the highest.
+
+| What | Rust server | Node server |
+|---|---|---|
+| From the start of the container to the first answer of `/health`, on a database that is ready | 27 to 30 ms | 613 ms |
+| The same, on an empty database: the migrations and the example | 282 to 302 ms | not measured |
+| Memory at rest | 8.2 MiB | 147 MiB |
+| Memory of the server that just filled the example | 42.1 MiB | not measured |
+| After 100 pages were read at `/api/document` | 19.1 MiB | 160 MiB |
+| After the first check of a Mermaid diagram at `/api/check`, which took | 49.2 to 49.4 MiB, 196 to 200 ms, and 4 ms for the next | 187 MiB, 131 ms, and 27 ms for the next |
+| After the requests of `ab` | 51.2 MiB | 233 MiB |
+| After a page of 128 kB was drawn 100 times at `/api/preview`, each taking | 59.3 to 59.4 MiB, 6.3 to 6.7 ms | 251 MiB, 8.6 ms |
+| The same, 60 seconds later | 59.0 to 59.4 MiB | 136 MiB |
+| With 50 sessions of writing together open | 156 MiB | 351 MiB |
+| 90 seconds after their connections closed | 156 MiB | 278 MiB |
+| With 50 new sessions after that | 171 MiB | 353 MiB |
+| The most that the container was charged | 177 MiB, and 244 MiB in the run where the 50 new sessions came before the first 50 had ended | 466 MiB |
+| `/health` | 24,985 to 26,359 a second | 6,173 to 11,370 |
+| `/api/document?path=concepts/Settlement.md` | 3,895 to 5,444, 6 to 8 ms median | 1,757 to 2,054, 14 to 16 ms |
+| `/api/search?q=settlement` | 4,214 to 4,894, 2 to 3 ms | 3,095 to 3,321, 4 to 5 ms |
+| `/api/documents` | 11,929 to 14,713, 2 ms | 5,198 to 5,271, 5 ms |
+| `/api/graph` | 9,763 to 12,983, 2 to 3 ms | 5,634 to 5,681, 5 ms |
+| `/api/history?path=concepts/Settlement.md` | 13,593 to 17,965, 2 ms | 4,520 to 4,564, 5 ms |
+| The 250,000 edits of the 50 sessions, through 100 connections | 6.8 to 7.1 seconds | 5.3 to 5.5 seconds |
+
+The 50 sessions are those of [writing together](#what-it-costs-1): each a page of about 51,000 characters reached by 5,000 edits, with two connections. A session whose connections dropped is kept 60 seconds, so the row after it is read when the sessions are gone.
+
+What the figures say, and what keeps them from saying more:
+
+*   **The Rust server fits a small server with room to spare.** With everything of the table done to it, it held 171 MiB of 2 GiB. The whole of [the installation](#the-installation), at rest after a page with a diagram, held 490 MiB: draw.io 283, PostgreSQL 91, Caddy 53, the wiki 63, the backup 1.
+*   **The Node server takes the edits of a session faster,** 5.4 seconds where the Rust server takes 6.9. On macOS the Rust server took 5 seconds for the same load. The program that sends them is one process of Node on the machine, outside Docker, so part of the time is the way in.
+*   **The search has a slow hundredth in both servers:** 99 of 100 answers came in under 70 ms and the median in 3. It is the same in both, so it is not of the server. It was not looked into.
+*   **The machine was not idle,** with a load of 5 to 10 on 16 cores from other work, and Docker on macOS is a virtual machine. The requests a second say which server is faster and by about how much, not what a rented server will do.
+*   **One run of the Node server.** Its figures have no range.
+*   **Not measured on x86-64.** The imitation is not a processor to measure.
+
+#### Memory that is held, and the C library
+
+The page of 128 kB was the open question of [what it costs](#what-it-costs): drawn 100 times in a program of tests, it left 340 MB on macOS and 65 MB on Linux. **In the real server on Linux it leaves 8 MiB**: 51.2 MiB before and 59.4 after, at `POST /api/preview`. The 340 MB are of the allocator of macOS and do not happen here.
+
+**The server does not give memory back to the system, and it does use it again.** The 8 MiB of the long page were still held 60 seconds later. The 105 MiB of the 50 sessions were still held 90 seconds after the connections closed, when the sessions were gone. 50 new sessions then added 15 MiB and not 105: the memory that was free inside the process was used again. So the server holds about its highest need, and that is not a leak. It is how the C library of Debian, glibc, keeps memory that a program frees in small pieces.
+
+The same program was built for musl, the C library of Alpine, and for glibc with `MALLOC_ARENA_MAX=2`, and run once each through the same steps:
+
+| What | glibc, the image | glibc, `MALLOC_ARENA_MAX=2` | musl |
+|---|---|---|---|
+| At rest | 8.2 MiB | 8.2 MiB | 5.9 MiB |
+| After the first check of a diagram | 49.2 MiB | 47.1 MiB | 42.0 MiB |
+| After the long page, 100 times, and 60 seconds later | 59.4 and 59.4 MiB | 53.3 and 53.3 MiB | 43.6 and 43.4 MiB |
+| With 50 sessions open | 156 MiB | 144 MiB | 161 MiB |
+| 90 seconds after their connections closed | 156 MiB | 144 MiB | 46 MiB |
+| With 50 new sessions | 171 MiB | 153 MiB | 161 MiB |
+| The long page, each draw | 6.3 to 6.7 ms | 6.8 ms | 8.5 ms |
+| `/api/documents` | 11,929 to 14,713 a second | 10,543 to 12,696 | 6,501 to 7,137 |
+| `/api/graph` | 9,763 to 12,983 | 8,339 to 9,376 | 5,559 to 6,235 |
+| `/api/document` | 3,895 to 5,444 | 3,858 to 4,979 | 3,299 to 4,484 |
+| `/api/search`, `/api/history`, `/health` | as in the table above | within the same range | within the same range |
+
+*   **For memory, musl is the better base.** It gives back what the server frees: 46 MiB after the sessions where glibc holds 156, and nothing kept of the long page. It also starts lower.
+*   **It costs speed where an answer is many small pieces:** the list of the documents and the graph were answered about half as often. The other addresses did not change.
+*   **`MALLOC_ARENA_MAX=2` saves about a tenth** and gives nothing back. It is not set.
+*   **The image stays on Debian and glibc for now.** A server of 2 GiB has ten times what the wiki held at its highest, so the memory that musl gives back buys nothing there today, and the speed it costs is paid on every list. Every test of the suite ran on glibc, and the musl build ran only this measurement: the command line of lonely-chart was not built for it, and the image of the trial had no stories. The trial is not in the repository. It says what an Alpine image would be: the program is 13.8 MB and links nothing, and with `git`, which needs no Perl there, the image was 78 MB on the disk without lonely-chart, where the Debian one is 353 MB without it.
+
+### What only Linux shows
+
+Run in the image, with the disk of the container closed to writing, no capability kept, and `/data` on a volume.
+
+*   **HTTPS to another server.** With `SOURCES=crossref`, `GET /api/sources?q=two-phase+commit+protocol` made the server ask `https://api.crossref.org/works`, and it answered a list of works. Once from the program for arm64, with `/etc/ssl/certs` hidden under an empty folder, and once from the program for x86-64. So the roots that are compiled in and the cryptography of `aws-lc-rs`, which is C and assembly, work on both. The two requests carried the words of the search and the name `lonely-wiki`, and nothing of a person.
+*   **`docker stop`.** A server with nothing open ended in 0.18 seconds with the code 0. With half of a request open it ended in 2.16 seconds with 0, which is the wait of 2 seconds of [how it ends](#what-the-server-says-and-how-it-ends). A server that still waited for its database did not end by itself, and that is corrected (the same section).
+*   **The mirror.** With `WIKI_MIRROR=/data/mirror`, a published change of two documents, one with a name outside ASCII, became one commit by the `git` 2.47.3 of the image, with its author and its day, and a clean folder. `/api/upkeep` showed no problem of the mirror. The home of the user is `/data`, so `git` keeps what it writes for itself on the volume and not on the closed disk.
+*   **The volume.** A new volume at `/data` belongs to the user 1000 from the first start, because the folder of the image does. The server made `stories` and `mirror` in it, each with the rights 755 of that user.
+*   **The health check.** Docker showed the container as `healthy`, and `lonely-wiki --health` ended with 0 inside it.
+
+### The installation
+
+`deploy/compose.rust.yml` is the installation of [Put the wiki online](online.md) with the image of the Rust server. It is a whole file beside `deploy/compose.yml`, and not a profile inside it or a file laid over it: a profile would leave two services for the wiki in one file, of which the proxy must wait for one, and a file laid over the first is two files to read to know what runs. As a whole file it is read alone, the service keeps the name `wiki`, so the `Caddyfile`, `backup.sh` and `.env` are the same for both, and the switch is one `git mv`.
+
+```bash
+cd deploy
+cp .env.example .env                              # the two names, your name, a password for the database
+docker compose -f compose.rust.yml up -d --build
+docker compose -f compose.rust.yml logs wiki      # the address of the owner
+```
+
+What differs from `compose.yml`:
+
+*   **The image** is built from `Dockerfile.rust`. Its health check is the one of the image, and **the proxy starts when the wiki is healthy**, which is when the wiki and its database answer.
+*   **Every variable of [the table of the README](../README.md#start-on-your-machine) reaches the server.** `WIKI_MIRROR` and `WIKI_MIRROR_PUSH` are the two that `compose.yml` does not pass: the mirror is a folder of the volume of the wiki, such as `/data/mirror`. `HOST`, `PORT`, `WIKI_DATA`, `WIKI_WEB` and `LONELY_CHART_BIN` are set by the image.
+*   **Every secret comes from `.env`,** which git does not hold, or from the environment of the command: the password of the database, the secret of the identity provider, the keys of the bucket and of the model, the address of the email server. The file has none.
+*   **A small first process,** `init: true`, hands the signals to the server and collects the programs that `git` leaves behind. `stop_grace_period` is 10 seconds, five times what the server takes at most.
+*   **As before:** the wiki runs as a user without rights, over a disk closed to writing but its volume and `/tmp`, with no capability and no way to gain one. Only the proxy has ports of the machine, and the database is on a network with no way out.
+
+The `Caddyfile` is not changed. Run through it, the two things that stay open pass as they are:
+
+*   **Writing together,** a WebSocket at `/api/together`. Two connections wrote one text through the proxy and each got what the other wrote. Then nobody wrote for 6 minutes, which is past the 5 minutes after which Caddy closes a connection that waits for a request, and the next line still arrived: a connection that became a WebSocket is not under that wait. A session of hours was not run. As its documentation reads, Caddy closes the connections of a WebSocket when its configuration is loaded again, which this installation does only when the proxy starts.
+*   **The stream of `/mcp`.** Its sign of life arrived every 15 seconds for 6 minutes, each at its second: `encode` does not hold a stream of events back, and did not compress it.
+
+**The whole installation was started on 2026-12-25** on the machine of the tests, under another name, on a port of `127.0.0.1` over HTTP, with a password made for it. In order:
+
+1.  `docker compose up -d --build` built the image and started the five services. With the image built, a second `up` took 10 seconds, and the wiki was healthy 2 seconds after its start.
+2.  Through the proxy: `/health` answered `ok` with the header of Caddy, and the page of the screens came.
+3.  The owner signed in with the address of the log, chose an email and a password, and signed in again with them.
+4.  A change of two pages was published, one with a Mermaid diagram, and read back. The mirror in `/data/mirror` had its commit, by the name of the owner.
+5.  Two editors wrote together, as above.
+6.  An agent with the role proposer listed the tools over `/mcp`, called `search`, which found the page, and `propose_change`, which made a proposal.
+7.  `docker compose run --rm backup once` wrote a copy of 61 kB. It was restored into a second database of the same PostgreSQL, a second server was started on it, and there the password of the owner signed in and the two documents, their revisions and the two changes were the ones of the first.
+8.  `docker compose exec wiki lonely-wiki --new-owner-address` printed a new address beside the running server.
+9.  `docker compose stop wiki` took 0.2 seconds. Everything was then removed, volumes included.
+
+**Not run:** HTTPS and the certificates of Caddy, since the trial had no name of its own; draw.io behind its own name; a bucket; an email server; an identity provider. They are the same as in `compose.yml`, where the wiki is the only service that changes.
+
+One thing the trial showed about the machine and not the wiki: the installation makes two networks, and Docker refused the second one, "all predefined address pools have been fully subnetted", on a machine that already had 32. A server that runs only the wiki has two.
+
+### The example and its database
+
+The Node server keeps a database inside itself, so `pnpm example` needs nothing but Node. The Rust server needs a PostgreSQL, and a person with a laptop has to get one from somewhere. `tools/local-db.sh` is how:
+
+```bash
+pnpm example:rust                      # builds, starts the database of the example, starts the example
+pnpm start:rust                        # the same for your own wiki
+tools/local-db.sh example --stop       # stops the database. Its data stay
+tools/local-db.sh example --forget     # removes it with its data: the next example starts again
+```
+
+| | The example | Your own wiki |
+|---|---|---|
+| Container and volume | `lonely-wiki-example-db` | `lonely-wiki-db` |
+| Reached at | `127.0.0.1:54331` | `127.0.0.1:54332` |
+| Image | `postgres:18` | `postgres:18` |
+| `DATABASE_URL` of the shell | Not read | Used when set, and then no container starts |
+| Without Docker | `EXAMPLE_DATABASE_URL` names a database for the example alone | `DATABASE_URL` |
+
+The script starts the container when it is not running, waits until it answers, and runs the command with `DATABASE_URL` set for that command alone. When Docker is not installed it says one sentence: "The wiki keeps its documents in PostgreSQL, and Docker is not installed to start one. Install Docker, or set EXAMPLE_DATABASE_URL to the address of a PostgreSQL database that holds nothing but the example."
+
+**The example cannot get the database of a real wiki by accident,** in two ways. The script does not read `DATABASE_URL` for the example, so an address that is still in a shell is not used: run with the address of another wiki in the shell, the example started on its own container. And the server refuses `--example` on a database that holds another wiki ([the flags](#the-flags)): run with `EXAMPLE_DATABASE_URL` set to a wiki with one page, it ended with its sentence and changed no row.
+
+**The password** is made by chance at the first start, 24 bytes from `/dev/urandom`. It is given to Docker through the environment and not as an argument, it is never printed, and it is in no file of the repository. Docker keeps it with the container, and the script reads it from there each time. The port is published on `127.0.0.1` only.
+
+**What was chosen, and what was not.**
+
+| Way | Why it was or was not chosen |
+|---|---|
+| One container for the example and one for the wiki, each with its volume. **Chosen** | The example and a real wiki never share a server, so no command of one can reach the other. `--forget` of the example removes one whole volume and cannot touch a document of the wiki |
+| The password in a file under `data/`, as the owner first asked | A checkout keeps its own `data/`, and this repository is worked on in several checkouts at once. The second checkout would find the container of the first and not its password. Kept by Docker with the container, the password is where the database is, and every checkout reads it. It is as private there as in `data/`: whoever may ask Docker may also read any file of the person |
+| One container with two databases | Less memory: a PostgreSQL that does nothing held 29 MiB. But then `--forget` of the example is a `drop database` on the server of the real wiki, and one mistake in a name is the loss of it |
+| A database for each checkout | Each checkout would have its own example. Nothing asks for it yet, and `LOCAL_DB_NAME` and `LOCAL_DB_PORT` already name another container and port for the day one does |
+| The profile `postgres` of `docker-compose.yml` | It asks the person to write a password in `.env` and to set `DATABASE_URL`, which is what the example must not read |
+| A PostgreSQL installed on the machine, with Homebrew or a package | Works today through `EXAMPLE_DATABASE_URL` and `DATABASE_URL`. Not the default: it is one more thing to install and to keep running, and the script would have to make roles and databases in a server it does not own |
+| A PostgreSQL inside the program | Not tried. As read, the crates that offer it fetch the programs of PostgreSQL from another server at the first start, and the wiki fetches nothing when it starts |
+
+**What a laptop needs after the switch** is therefore more than today: Rust and a C compiler to build the program, and Docker or a PostgreSQL. `pnpm example` with only Node ends with the Node server.
+
+### A wiki kept in PGlite
+
+A wiki that the Node server kept in PGlite, in `data/db` or `data/example/db`, is copied to PostgreSQL by `tools/pglite-to-postgres.mjs`, for the Rust server to open:
+
+```bash
+tools/local-db.sh wiki node tools/pglite-to-postgres.mjs data/db
+tools/local-db.sh example node tools/pglite-to-postgres.mjs data/example/db
+DATABASE_URL=postgres://wiki:password@127.0.0.1:5432/wiki node tools/pglite-to-postgres.mjs data/db
+```
+
+*   **It never opens the folder.** It copies the folder to a folder of temporary files and opens the copy, and refuses a folder whose list of files changed while it was copied. Stop the Node server first all the same.
+*   **It refuses a database that holds a row,** in any table but the list of migrations. It never deletes and never replaces.
+*   **It copies in one transaction,** table by table, the tables that others refer to first: every value as PostgreSQL writes it, and the bytes of a vector as bytes. Each identity goes on from where it was, never before the highest number of its table.
+*   **It compares before it keeps anything:** the count of the rows of every table and a checksum of them, in both. When one differs the transaction is taken back.
+*   **It prints** the tables with their rows, and never the address of the database.
+
+`pnpm test:copy` makes a wiki with the code of the Node server (the example, an owner with a password and a session, a comment with its answer, a highlight, a favorite, a count of reads, two settings, a moment with microseconds, a vector of every byte there is, and an identity that is ahead of its rows), copies it, and reads the copy with the same code. It is not part of `pnpm check`. The tool uses the PGlite and the `pg` of `apps/server`, so it leaves the repository with the Node server: **copy before the switch**, or from a checkout of a commit before it.
+
+Two wikis were copied on 2026-12-25 and opened with the Rust server in its image:
+
+*   **A copy of the example that the owner uses,** `data/example/db`, taken while its server ran and compared with the original file by file. The tool copied 111 rows of 27 tables in 0.9 seconds. The Rust server took it for the example by what it holds, and its addresses were compared with the folder: 13 documents with their content, title, kind and revision, 15 revisions, 5 changes, 2 people, no comment, no highlight, no setting. Nothing differed. That wiki has no session and no password, so the next one was made.
+*   **A wiki made for the test** by the Node server on PGlite: an owner with an email and a password, an editor with a token, two documents with three revisions, two comments, a highlight, a favorite, a menu and a name. 36 rows of 27 tables. On the Rust server the cookie that the Node server had given still opened the wiki as the owner, the password signed in and a wrong one was refused with 401, the token of the editor worked, and the documents, the history, the comments, the highlight, the favorite, the settings and the search answered what was written. A change written there with the old cookie got the next number.
+
+## The switch
+
+The switch is the change after which the Rust server runs the wiki and `apps/server` is gone. **It is not done.** This section is the list of what is left, in order, each step with its command. What the steps use is built and was run: [the image](#the-image), [the installation](#the-installation), [the example and its database](#the-example-and-its-database), [the copy of a wiki kept in PGlite](#a-wiki-kept-in-pglite).
+
+**1. Start from a `develop` that passes.**
+
+```bash
+git switch develop && git pull
+pnpm install --frozen-lockfile && pnpm check
+pnpm compare                          # only the differences that this page names
+git switch -c feature/rust-server-runs-the-wiki
+```
+
+**2. Copy every wiki that is still in PGlite, while the tool exists.** On the machine of the owner that is the example of `pnpm example`, in `data/example/db`, if what was written in it is worth keeping. Stop its server first.
+
+```bash
+tools/local-db.sh example --forget                               # only if `pnpm example:rust` already filled that database
+tools/local-db.sh example node tools/pglite-to-postgres.mjs data/example/db
+tools/local-db.sh wiki node tools/pglite-to-postgres.mjs data/db # only where `pnpm start` kept a wiki of your own
+```
+
+The folders stay where they are. Nothing reads them after the switch, and nothing deletes them.
+
+**3. Rename what was built beside the Node files.**
+
+```bash
+git mv -f Dockerfile.rust Dockerfile
+git mv -f Dockerfile.rust.dockerignore .dockerignore
+git mv -f deploy/compose.rust.yml deploy/compose.yml
+```
+
+Then, by hand: in `deploy/compose.yml` delete the line `dockerfile: Dockerfile.rust` and the sentences of its first comment about the Node server; in `Dockerfile` write `Dockerfile` where the comments and the message of the stage `program` say `Dockerfile.rust`, and `.dockerignore` and `deploy/compose.yml` where they name the two other files. In `package.json`:
+
+| Script | After the switch |
+|---|---|
+| `start` | What `start:rust` is: `pnpm build && pnpm program && tools/local-db.sh wiki target/release/lonely-wiki` |
+| `example` | What `example:rust` is, with `--example --sign-in` |
+| `start:rust`, `example:rust` | Deleted |
+| `server` | Deleted: it watches the files of the Node server. `cargo run -p lonely-wiki-server` takes its place |
+| `compare`, `test:copy` | Deleted with what they run |
+| `program`, `bundles`, `build`, `web`, `typecheck`, `test`, `check`, `check:rust` | Stay. `pnpm test` then runs the 13 test files of `packages/core` and `apps/web` |
+
+**4. Delete the Node server and what only works with it:** 119 files.
+
+```bash
+git rm -r apps/server                                            # 65 files: 36 of the server, 28 of its tests, its package.json
+git rm -r tools/compare tools/fixtures tools/guides.mjs          # 49 files: they start the Node server or run its libraries
+git rm tools/pglite-to-postgres.mjs tools/pglite-to-postgres-test.mjs
+git rm crates/server/tests/node/example.mjs crates/server/tests/node/fixtures.mjs crates/server/tests/node/mcp.mjs
+```
+
+**5. Correct the three Rust tests that read a file of the Node server.**
+
+| Test | What it reads | What to do |
+|---|---|---|
+| `tests/migrations.rs`, `the_migrations_are_the_ones_of_the_node_server` | `apps/server/src/db.ts`. It fails when the file is gone | Before step 4, write the 13 lists of statements that it reads from `db.ts` into a file, `fixtures/server/migrations.json`, and make the test compare `migrations.rs` with that file. The rule that a published migration is never edited then still has a test |
+| `tests/files.rs`, `opens_with_the_reader_of_the_typescript_tests` | `fflate`, in the packages of `apps/server`. Without them it is skipped and says so | Delete it. `opens_with_unzip` beside it opens the same archive |
+| `tests/engine.rs`, the versions of the libraries | `apps/server/package.json`, only when it exists | Delete the block that reads it |
+
+**6. Write the lockfile again.**
+
+```bash
+pnpm install
+pnpm install --frozen-lockfile        # the lockfile and the packages agree
+```
+
+117 of its 551 packages leave, the ones that only `apps/server` reached. Seventeen of them it named itself: `@electric-sql/pglite`, `@hono/node-server`, `@modelcontextprotocol/sdk`, `aws4fetch`, `fflate`, `hono`, `jose`, `markdown-it`, `markdown-it-footnote`, `nodemailer`, `pg`, `uqr`, `ws`, `zod`, `@types/markdown-it`, `@types/pg` and `@types/ws`. The other hundred are what those bring, `express` and its parts among them. Eight that it named stay, because the screens or the scripts of the interpreter ask for them: `@vscode/markdown-it-katex`, `diff`, `highlight.js`, `lib0`, `mermaid`, `y-protocols`, `yjs` and `fast-xml-parser`. The count is of the lockfile of 2026-12-25, by a script that follows every package from every part of the workspace, with and without `apps/server`.
+
+**7. Write the pages again.** Every page of `docs/` but this one describes the Node server.
+
+| Page | What changes |
+|---|---|
+| `README.md`, "Start on your machine" | It asks for Rust 1.100, a C compiler and Docker, or a PostgreSQL of your own, where it says "Node 22.18 or later and pnpm. Nothing else". Node and pnpm stay, to build the screens. The row `DATABASE_URL` says that a PostgreSQL is required and that `pnpm start` starts one in Docker when the variable is not set. A row for `WIKI_WEB`. `pnpm start --sign-in` stays as it is |
+| `README.md`, "Work on it" | The paragraph about the server that is being written goes. The checks need what they need today |
+| `docs/online.md` | The two commands that run `node apps/server/src/main.ts` become `docker compose exec wiki lonely-wiki --files-to-storage` and `docker compose exec wiki lonely-wiki --new-owner-address`. "What you need" gets the memory of [what it costs on Linux](#what-it-costs-on-linux). "Build somewhere else" says that the build of the program is the second reason. The section about the Rust server that this branch adds goes into the page |
+| `docs/sign-in.md` | The same command for a new address of the owner |
+| `docs/architecture.md` | The diagram and the table of the files name `crates/server`, and "PostgreSQL or PGlite" becomes PostgreSQL. A migration is added in `crates/server/src/migrations.rs` alone |
+| `docs/agents.md`, `docs/webhooks.md` | The names of the files and of the test of the kit, which is `crates/server/tests/agent_kit.rs` |
+| `CLAUDE.md` | Only `crates/server/src/wiki/` writes documents. A tool for agents is added in `crates/server/src/mcp/tools.rs`. The rule that a change of behavior is made in both servers goes |
+| This page | It becomes the page of the server: what it is, how to build and run it, what it costs. The comparisons with the Node server become its history |
+
+**8. Check, on this machine and on Linux, and look at it.**
+
+```bash
+pnpm check
+tools/linux/check.sh
+docker build --build-context lonely-chart=../lonely-chart -t lonely-wiki .
+pnpm example
+```
+
+**9. Merge into `develop`** as any feature. An installation that runs the Node image takes the change as an update: `git pull && docker compose up -d --build` in `deploy/`. The database, the volume of the data and the names of the services are the same, and the user of both images has the number 1000.
+
+### What stays, and what it means
+
+The files that the Node server wrote stay, because the Rust tests read them: 45 files in `fixtures/`, 14 MB, and 6 in `crates/server/tests/node/`, 1.1 MB.
+
+| Files | What wrote them | After the switch |
+|---|---|---|
+| `fixtures/core/`, 7 files | `packages/core/test/fixtures.test.ts`, with `UPDATE_FIXTURES=1` | Still written by that test. `packages/core` stays, since the screens use it |
+| `fixtures/server/`, 11 files | `apps/server/test/fixtures.test.ts`, `fixtures.highlights.test.ts` and `fixtures.public.test.ts` | Nothing writes them again |
+| `fixtures/markdown/`, 24 files | `tools/fixtures/markdown.mjs` and `links.mjs`, with the `markdown-it` of the Node server | Nothing writes them again |
+| `fixtures/engine/`, 3 files | `tools/fixtures/engine.mjs`, with highlight.js, KaTeX and Mermaid | Nothing writes them again as it is. The three libraries stay in `packages/engine`, so the script could be kept and pointed there: decide at the switch |
+| `crates/server/tests/node/*.json`, 6 files | `example.mjs`, `fixtures.mjs` and `mcp.mjs` beside them | Nothing writes them again |
+| `crates/server/src/guides/texts.rs` | `tools/guides.mjs`, from `guides.ts` | It becomes a file that people edit |
+
+**They stop being a comparison and become a record.** Today a fixture says what the Node server answers, and a test fails when the Rust server answers something else. After the switch a fixture says what the Node server answered on its last day. The tests still catch a change of behavior that nobody meant. A change that is meant has no script to write the expected answers again: the person changes them in the file, or the test learns to write its own file, as the test of `packages/core` does. Each fixture names the script that made it, in its field `about` or `made`, and two tests read that name: the names stay true as history.
+
+### How to go back
+
+*   **Before the merge:** delete the branch. Nothing outside it changed, but the databases that step 2 filled.
+*   **After the merge:** `git revert -m 1 <the merge>` on a new branch brings back `apps/server`, the lockfile and the files that were renamed. On a server, `docker compose up -d --build` then builds the Node image again.
+*   **The database goes both ways.** The two servers have the same 13 migrations, so a database that one wrote opens with the other: the Rust server opened two that the Node server had written ([a wiki kept in PGlite](#a-wiki-kept-in-pglite)), and the reverse was shown when the modules were ported. This holds until a migration is added in Rust alone. From then on, go back with the copy of the database of before the update, as [the install page](online.md#update) says.
+*   **The row `example` of the table `settings`,** which the Rust server writes in the database of the example, is not read by the Node server.
+*   **A wiki that was copied from PGlite** is still in its folder, which nothing changed. What was written after the copy is only in PostgreSQL.
+
 ## The tests that wait
 
 The tests of the TypeScript files of `apps/server/test`, and where each one is. No test waits: every module is built, and each test asks what the TypeScript asks, at the same address.
@@ -979,6 +1370,9 @@ The favorites, the readings and the settings add these.
 The addresses of `shell` and the start of the program add these. `pnpm compare shell`, `shell-installed` and `routes` found no difference in an answer: 950, 69 and the requests of every address of `app.ts`.
 
 *   **Where the example is kept.** With `--example` the Node server keeps the wiki in a PGlite inside `data/example/db` and does not read `DATABASE_URL`. The Rust server fills the database of `DATABASE_URL` ([the flags](#the-flags)). The documents, the proposal and the lines that the server prints are the same.
+*   **The mark of the example.** The Rust server writes the row `example` in the table `settings` of a database that it filled with the example, and does not start with `--example` on a database that holds another wiki. The Node server writes no such row and reads none: it reads the settings by their names. It has no need of the rule, since its example is never in the database of `DATABASE_URL`.
+*   **`--health`** is a flag of the Rust server only ([the flags](#the-flags)). The image of the Node server asks `/health` with a line of Node.
+*   **Asked to stop before it listens,** the Rust server ends with 1 and one sentence ([how it ends](#what-the-server-says-and-how-it-ends)). What the Node server does then was not run.
 *   **A `PORT` that is not a port,** such as `abc`, `70000` or `-1`. The Node server ends with the error of Node and its stack. The Rust server ends with one sentence that names the value. Both end with 1.
 *   **`--files-to-storage` with no bucket named.** Both end with 1 and say `The wiki has no storage of files. Set FILES_URL, FILES_KEY_ID and FILES_SECRET.` The Node server prints the error with its stack, and the Rust server the sentence alone.
 *   **The folder of the screens.** The Node server sends the screens from `apps/web/dist` beside its own file. The Rust server reads `WIKI_WEB`, or `apps/web/dist` in the folder where it was started ([build, run and test](#build-run-and-test)).
