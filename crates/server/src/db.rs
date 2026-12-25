@@ -6,6 +6,16 @@
 //! `&impl Queries` and runs inside a transaction or outside one, as `Queries` does in the
 //! TypeScript.
 //!
+//! **Statements share connections.** A statement outside a transaction takes a free connection
+//! of the pool when there is one. When there is none, it is sent on a connection that is
+//! already answering other statements, behind them: PostgreSQL answers what one connection
+//! sends in order, without waiting for the answer of one before it reads the next. So the
+//! statements that a handler awaits together (`tokio::try_join!`) cost one wait and not one
+//! each, and a server with more requests than connections does not make them stand in line for
+//! a connection. Each statement is still its own transaction, and one that fails does not
+//! touch the others. A transaction never shares: it has a connection of its own, and the
+//! statements leave it room ([`Db::of`]).
+//!
 //! The statements are the ones of the TypeScript, with `$1`, `$2` for what is given. One thing
 //! differs from the driver of Node: a value has the Rust type of what PostgreSQL expects. An
 //! `int` takes an `i32`, an `int[]` a `Vec<i32>` or a `&[i32]`, a `text` a `&str` or a
@@ -17,8 +27,11 @@ use std::error::Error as StdError;
 use std::future::Future;
 use std::ops::Deref;
 use std::str::FromStr;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
-use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, RecyclingMethod};
+use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, PoolError, RecyclingMethod, TimeoutType, Timeouts};
 use serde_json::{Map, Value, json};
 use tokio_postgres::types::private::BytesMut;
 use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
@@ -33,11 +46,80 @@ pub type Param<'a> = &'a (dyn ToSql + Sync);
 /// How many connections the pool opens at most: what the pool of the Node server opens.
 const MOST_CONNECTIONS: usize = 10;
 
+/// A connection that statements are being sent on, and how many still wait for their answer.
+struct Going {
+    held: Arc<Object>,
+    riders: usize,
+    /// Whether a statement that finds no free connection may be sent on this one. The others
+    /// carry the one statement that took them, and go back to the pool after it.
+    shared: bool,
+}
+
+/// The connections that statements are being sent on now.
+struct Rides {
+    /// How many of them statements share at most. The pool keeps the rest for transactions.
+    most: usize,
+    going: Mutex<Vec<Going>>,
+    closed: AtomicBool,
+}
+
+impl Rides {
+    /// One more statement on the shared connection that has the fewest. With `full`, only when
+    /// the statements already share as many connections as they may.
+    fn join(self: &Arc<Self>, full: bool) -> Option<Rider> {
+        let mut going = self.going.lock().unwrap_or_else(PoisonError::into_inner);
+        if full && going.iter().filter(|one| one.shared).count() < self.most {
+            return None;
+        }
+        let least = going.iter_mut().filter(|one| one.shared).min_by_key(|one| one.riders)?;
+        least.riders += 1;
+        Some(Rider { held: Arc::clone(&least.held), rides: Arc::clone(self) })
+    }
+
+    /// A connection that was just taken from the pool, with its first statement.
+    fn start(self: &Arc<Self>, held: Object) -> Rider {
+        let held = Arc::new(held);
+        let mut going = self.going.lock().unwrap_or_else(PoisonError::into_inner);
+        let shared = going.iter().filter(|one| one.shared).count() < self.most;
+        going.push(Going { held: Arc::clone(&held), riders: 1, shared });
+        Rider { held, rides: Arc::clone(self) }
+    }
+}
+
+/// One statement on a connection that others may share. The connection goes back to the pool
+/// when the last of them has its answer.
+pub struct Rider {
+    held: Arc<Object>,
+    rides: Arc<Rides>,
+}
+
+impl std::fmt::Debug for Rider {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("Rider").finish_non_exhaustive()
+    }
+}
+
+impl Drop for Rider {
+    fn drop(&mut self) {
+        let mut going = self.rides.going.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(place) = going.iter().position(|one| Arc::ptr_eq(&one.held, &self.held)) {
+            going[place].riders -= 1;
+            if going[place].riders == 0 {
+                going.swap_remove(place);
+            }
+        }
+    }
+}
+
 /// The pool of connections to the database of the wiki.
 #[derive(Clone)]
 pub struct Db {
     pool: Pool,
+    rides: Arc<Rides>,
 }
+
+/// A connection is taken only when one is free: a statement that finds none shares.
+const AT_ONCE: Timeouts = Timeouts { wait: Some(Duration::ZERO), create: None, recycle: None };
 
 impl std::fmt::Debug for Db {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -73,12 +155,17 @@ impl Db {
     /// A pool for the database that a configuration of the driver names, with at most `most`
     /// connections. The tests use it to open the database that each one makes.
     ///
+    /// The statements outside a transaction share at most four fifths of the connections, 8 of
+    /// the 10 of a server, so that a transaction finds one however many statements are asked.
+    ///
     /// # Errors
     /// When the pool is not built.
     pub fn of(config: tokio_postgres::Config, most: usize) -> Result<Self> {
+        let most = most.max(1);
         let manager = Manager::from_config(config, NoTls, ManagerConfig { recycling_method: RecyclingMethod::Fast });
-        let pool = Pool::builder(manager).max_size(most.max(1)).build().map_err(Error::internal)?;
-        Ok(Self { pool })
+        let pool = Pool::builder(manager).max_size(most).build().map_err(Error::internal)?;
+        let shared = (most - most.div_ceil(5)).max(1);
+        Ok(Self { pool, rides: Arc::new(Rides { most: shared, going: Mutex::new(Vec::new()), closed: AtomicBool::new(false) }) })
     }
 
     /// Starts a transaction. It ends with [`Tx::commit`]. A transaction that is dropped
@@ -94,6 +181,7 @@ impl Db {
 
     /// Closes the pool. A statement asked after this fails.
     pub fn close(&self) {
+        self.rides.closed.store(true, Ordering::SeqCst);
         self.pool.close();
     }
 
@@ -183,8 +271,8 @@ impl Drop for Tx {
 /// A connection for one statement: one of the pool, or the one of a transaction.
 #[derive(Debug)]
 pub enum Held<'a> {
-    /// A connection that goes back to the pool after the statement.
-    Pooled(Box<Object>),
+    /// A connection of the pool, which other statements may be sent on at the same time.
+    Shared(Rider),
     /// The connection of a transaction.
     Kept(&'a Object),
 }
@@ -194,7 +282,7 @@ impl Deref for Held<'_> {
 
     fn deref(&self) -> &Object {
         match self {
-            Self::Pooled(held) => held,
+            Self::Shared(rider) => &rider.held,
             Self::Kept(held) => held,
         }
     }
@@ -263,7 +351,24 @@ pub trait Queries: Sync {
 
 impl Queries for Db {
     async fn hold(&self) -> Result<Held<'_>> {
-        Ok(Held::Pooled(Box::new(self.pool.get().await?)))
+        let rides = &self.rides;
+        if rides.closed.load(Ordering::SeqCst) {
+            return Ok(Held::Shared(rides.start(self.pool.get().await?)));
+        }
+        // The statements share as many connections as they may: this one goes behind the others.
+        if let Some(rider) = rides.join(true) {
+            return Ok(Held::Shared(rider));
+        }
+        match self.pool.timeout_get(&AT_ONCE).await {
+            Ok(held) => Ok(Held::Shared(rides.start(held))),
+            // Every connection is taken, some by transactions. A statement shares one that
+            // carries statements, and waits in line only when there is none.
+            Err(PoolError::Timeout(TimeoutType::Wait)) => match rides.join(false) {
+                Some(rider) => Ok(Held::Shared(rider)),
+                None => Ok(Held::Shared(rides.start(self.pool.get().await?))),
+            },
+            Err(error) => Err(error.into()),
+        }
     }
 }
 
