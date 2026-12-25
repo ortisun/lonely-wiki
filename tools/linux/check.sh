@@ -12,13 +12,14 @@
 # .github/workflows/check.yml, whose steps these are. The compiled crates and the packages of
 # npm are kept in volumes between two runs.
 #
-# The container sees two processors and at most 5 GiB of memory, LINUX_CPUS and LINUX_MEMORY
-# when they are set. Without a limit, linking the forty test programs of the server on sixteen
-# processors took all the memory that Docker had, and the system ended processes of other
-# containers. With the limit it is this run that fails. The tests of the TypeScript run one
-# process for each processor, and each keeps the databases of its tests in itself: two of them
-# reached 4.2 GiB, and with 3.5 GiB the system ended them. The Rust checks alone pass with four
-# processors and 3.5 GiB.
+# The container sees two processors and at most 3.5 GiB of memory, LINUX_CPUS and LINUX_MEMORY
+# when they are set, and its PostgreSQL at most 1 GiB, LINUX_DATABASE_MEMORY. Without a limit,
+# linking the forty test programs of the server on sixteen processors took all the memory that
+# Docker had, and the system ended processes of other containers. With the limit it is this
+# run that fails. On 2026-12-25 the whole check passed on arm64 with two processors and 3 GiB,
+# nothing compiled before: the container reached 2.6 GiB, the files it held in memory counted,
+# and never its limit, and the PostgreSQL 320 MiB, its data counted. The Rust checks alone
+# passed on an imitated amd64 with four processors and 3.5 GiB.
 #
 # LINUX_PLATFORM names another processor than the one of this machine, which Docker then
 # imitates, slowly. LINUX_PREFIX names the containers, the network, the volumes and the image,
@@ -30,7 +31,8 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 PREFIX=${LINUX_PREFIX:-lonely-wiki-linux}
 PLATFORM=${LINUX_PLATFORM:-}
 CPUS=${LINUX_CPUS:-2}
-MEMORY=${LINUX_MEMORY:-5g}
+MEMORY=${LINUX_MEMORY:-3500m}
+DATABASE_MEMORY=${LINUX_DATABASE_MEMORY:-1g}
 # One image and one set of volumes for each processor.
 SUFFIX=$(printf %s "${PLATFORM:-native}" | tr -c 'a-z0-9' '-')
 IMAGE="$PREFIX-check:$SUFFIX"
@@ -60,6 +62,7 @@ docker network inspect "$NETWORK" >/dev/null 2>&1 || docker network create "$NET
 if [ -z "$(docker ps --quiet --filter "name=^${DATABASE}$")" ]; then
   docker rm -f "$DATABASE" >/dev/null 2>&1 || true
   docker run --detach --name "$DATABASE" --network "$NETWORK" --tmpfs /var/lib/postgresql/data \
+    --memory "$DATABASE_MEMORY" --memory-swap "$DATABASE_MEMORY" \
     --env POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine \
     -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300 >/dev/null
 fi
