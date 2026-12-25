@@ -32,7 +32,8 @@
 //! Every command starts with `-c core.quotePath=false -c commit.gpgSign=false
 //! -c core.autocrlf=false -c core.ignoreCase=false`, gets the environment of the server with
 //! `GIT_TERMINAL_PROMPT=0`, may take 60 seconds and may say 64 MiB on each of its outputs.
-//! Past a limit it is asked to end with SIGTERM, as Node asks, so that git removes its lock.
+//! Past a limit it is asked to end with SIGTERM, as Node asks, so that git removes its lock,
+//! and it is killed when it has not ended 5 seconds later, where Node waits for ever.
 //!
 //! The paths and the contents are those of the database, as `wiki` checked them when they were
 //! written: a path never starts with a dot, never climbs and never names `.git`. This file
@@ -67,6 +68,7 @@ const TIMEOUT: Duration = Duration::from_secs(60);
 /// How much a command may say on each of its outputs: `maxBuffer` of `execFile`.
 const MOST_OUTPUT: usize = 64 * 1024 * 1024;
 /// How long a command that was asked to end may take to end, before it is ended.
+#[cfg(unix)]
 const GRACE: Duration = Duration::from_secs(5);
 /// What every command starts with, so that the configuration of the machine does not change a
 /// path, sign a commit, rewrite the end of a line or take `A.md` for `a.md`.
