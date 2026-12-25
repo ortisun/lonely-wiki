@@ -41,7 +41,6 @@ use lonely_wiki_core::js::{Pattern, trim};
 use lonely_wiki_core::{Former, Kind, Resolvable, Resolver, extension_of, files_of_story, fold, is_bytes, kind_of};
 use serde::Serialize;
 use serde_json::Value;
-use tokio_postgres::Row;
 
 use crate::db::{Db, Moment, Queries, row_to_json};
 use crate::errors::{Error, Result};
@@ -186,6 +185,10 @@ struct Shelf {
     graph: Mutex<Option<(Stamp, Arc<Graph>)>>,
     /// Held by the one request that reads the graph again after a change.
     drawing: tokio::sync::Mutex<()>,
+    /// The list of the live documents, and the state of the documents that it was read at.
+    list: Mutex<Option<(Stamp, Arc<ListRead>)>>,
+    /// Held by the one request that reads the list again after a change.
+    listing: tokio::sync::Mutex<()>,
 }
 
 impl Part for Shelf {
@@ -199,6 +202,10 @@ impl Shelf {
         self.catalog.lock().unwrap_or_else(PoisonError::into_inner).clone().filter(|kept| kept.stamp == stamp)
     }
 
+    fn list(&self, stamp: Stamp) -> Option<Arc<ListRead>> {
+        self.list.lock().unwrap_or_else(PoisonError::into_inner).as_ref().filter(|(at, _)| *at == stamp).map(|(_, list)| Arc::clone(list))
+    }
+
     fn graph(&self, stamp: Stamp) -> Option<Arc<Graph>> {
         self.graph
             .lock()
@@ -208,6 +215,144 @@ impl Shelf {
             .map(|(_, graph)| Arc::clone(graph))
     }
 }
+
+/// A live document as the list of the documents tells it, without the name of who wrote its
+/// current version: the list keeps the number of that person, and the name is asked of the
+/// database by each request that tells the list.
+#[derive(Debug)]
+pub struct ListedDocument {
+    id: i32,
+    path: String,
+    kind: String,
+    title: String,
+    tags: Vec<Option<String>>,
+    current_revision_id: Option<i32>,
+    /// The moment of its current version, as an answer tells a moment.
+    updated_at: String,
+    author: i32,
+}
+
+/// The list as it was read: the live documents of every folder, in the order of their paths,
+/// and the people who wrote their current versions.
+#[derive(Debug)]
+struct ListRead {
+    documents: Vec<ListedDocument>,
+    authors: Vec<i32>,
+}
+
+/// The list of the live documents as one request tells it: [`Wiki::listed`]. It is written as
+/// the list of JSON that [`Wiki::list`] gives, straight from what is kept.
+#[derive(Debug)]
+pub struct Listing {
+    read: Arc<ListRead>,
+    /// The places of the documents that are told, when not all of them are.
+    only: Option<Vec<usize>>,
+    /// The name of each person who wrote a current version, read for this request.
+    names: HashMap<i32, String>,
+}
+
+/// One document of a [`Listing`], with the name of who wrote its current version.
+#[derive(Debug, Clone, Copy)]
+pub struct Told<'l> {
+    document: &'l ListedDocument,
+    author: &'l str,
+}
+
+impl Listing {
+    /// Leaves out the documents whose path `sees` does not allow.
+    pub fn keep(&mut self, sees: Sees<'_>) {
+        let documents = &self.read.documents;
+        let kept = match self.only.take() {
+            Some(only) => only.into_iter().filter(|place| documents.get(*place).is_some_and(|document| sees(&document.path))).collect(),
+            None => documents.iter().enumerate().filter(|(_, document)| sees(&document.path)).map(|(place, _)| place).collect(),
+        };
+        self.only = Some(kept);
+    }
+
+    /// The documents that are told, in the order of their paths.
+    pub fn iter(&self) -> impl Iterator<Item = Told<'_>> {
+        let documents = &self.read.documents;
+        let places: Box<dyn Iterator<Item = usize> + '_> = match &self.only {
+            Some(only) => Box::new(only.iter().copied()),
+            None => Box::new(0..documents.len()),
+        };
+        places.filter_map(move |place| {
+            let document = documents.get(place)?;
+            Some(Told { document, author: self.names.get(&document.author).map_or("", String::as_str) })
+        })
+    }
+
+    /// How many documents are told.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.only.as_ref().map_or(self.read.documents.len(), Vec::len)
+    }
+
+    /// Whether no document is told.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The list as values of JSON: what [`Wiki::list`] gives.
+    ///
+    /// # Errors
+    /// Never in practice: a document of the list is written as JSON.
+    pub fn values(&self) -> Result<Vec<Value>> {
+        self.iter().map(|told| Ok(serde_json::to_value(told)?)).collect()
+    }
+}
+
+impl Serialize for Listing {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.iter())
+    }
+}
+
+impl Told<'_> {
+    /// The path of the document.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.document.path
+    }
+
+    /// The kind of the document, as the database names it.
+    #[must_use]
+    pub fn kind(&self) -> &str {
+        &self.document.kind
+    }
+
+    /// The moment of its current version, as an answer tells a moment.
+    #[must_use]
+    pub fn updated_at(&self) -> &str {
+        &self.document.updated_at
+    }
+}
+
+impl Serialize for Told<'_> {
+    /// The keys of a row of the list, in the order of its statement.
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap as _;
+        let document = self.document;
+        let mut object = serializer.serialize_map(Some(8))?;
+        object.serialize_entry("id", &document.id)?;
+        object.serialize_entry("path", &document.path)?;
+        object.serialize_entry("kind", &document.kind)?;
+        object.serialize_entry("title", &document.title)?;
+        object.serialize_entry("tags", &document.tags)?;
+        object.serialize_entry("current_revision_id", &document.current_revision_id)?;
+        object.serialize_entry("updated_at", &document.updated_at)?;
+        object.serialize_entry("author", self.author)?;
+        object.end()
+    }
+}
+
+/// The statement of the list of the documents, with the name of each author: what the Node
+/// server asks, and what a program built for tests holds the kept list against.
+const LIST: &str = "select d.id, d.path, d.kind, d.title, d.tags, d.current_revision_id, r.created_at as updated_at, p.name as author
+       from documents d join revisions r on r.id = d.current_revision_id
+       join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       where not d.deleted order by d.path_key";
 
 /// A graph without the links that start or end at a document that is not among its nodes.
 fn live(mut graph: Graph) -> Graph {
@@ -366,24 +511,119 @@ impl Wiki {
     /// # Errors
     /// When the database does not answer.
     pub async fn list(&self) -> Result<Vec<Value>> {
-        self.listed().await?.iter().map(row_to_json).collect()
+        self.listed().await?.values()
     }
 
-    /// [`Wiki::list`] as the rows of the database, for who needs a column or two of each, or
-    /// writes them as they are ([`crate::db::AsJson`]).
+    /// [`Wiki::list`] as it is kept: the wiki of a server keeps the documents of the list for
+    /// as long as no document changes, as it keeps the [`Catalog`], and asks the database in
+    /// each request for the state of the documents and for the names of the people who wrote
+    /// their current versions. A list of more than 32 MiB is not kept. It holds the documents
+    /// of every folder: a view takes out what its reader may not see ([`Listing::keep`]).
     ///
     /// # Errors
     /// When the database does not answer.
-    pub async fn listed(&self) -> Result<Vec<Row>> {
-        self.db
+    pub async fn listed(&self) -> Result<Listing> {
+        // With a list at hand, the state of the documents and the names of its authors are
+        // asked together, and the list is told when the state is still the one it was read at.
+        let at_hand = self.state().and_then(|state| state.part::<Shelf>().list.lock().unwrap_or_else(PoisonError::into_inner).clone());
+        let told = match at_hand {
+            Some((at, read)) => {
+                let (stamp, names) = tokio::try_join!(self.stamp(), self.names_of(&read.authors))?;
+                (stamp == at).then_some((read, names, stamp))
+            }
+            None => None,
+        };
+        let (read, names, stamp) = match told {
+            Some(told) => told,
+            None => {
+                let (read, stamp) = self.list_read().await?;
+                let names = self.names_of(&read.authors).await?;
+                (read, names, stamp)
+            }
+        };
+        if let Some(nameless) = read.authors.iter().find(|author| !names.contains_key(*author)) {
+            return Err(Error::internal(format!("The person {nameless} wrote a document and has no name.")));
+        }
+        let listing = Listing { read, only: None, names };
+        if cfg!(debug_assertions) {
+            // A program built for tests asks the list as the Node server does, and stops when
+            // what is kept is not it. A change that lands meanwhile is no difference.
+            let asked: Vec<Value> = self.db.query(LIST, &[]).await?.iter().map(row_to_json).collect::<Result<_>>()?;
+            if self.stamp().await? == stamp {
+                assert_eq!(listing.values()?, asked, "the list that is kept is not the one of the database");
+            }
+        }
+        Ok(listing)
+    }
+
+    /// The names of some people, by their numbers.
+    async fn names_of(&self, people: &[i32]) -> Result<HashMap<i32, String>> {
+        let rows = self.db.query("select id, name from principals where id = any($1)", &[&people]).await?;
+        let mut names = HashMap::with_capacity(rows.len());
+        for row in &rows {
+            names.insert(row.try_get("id")?, row.try_get("name")?);
+        }
+        Ok(names)
+    }
+
+    /// The documents of the list, and the state of the documents that they were read at.
+    async fn list_read(&self) -> Result<(Arc<ListRead>, Stamp)> {
+        let Some(state) = self.state() else {
+            let stamp = self.stamp().await?;
+            return Ok((Arc::new(self.read_list().await?), stamp));
+        };
+        let shelf = state.part::<Shelf>();
+        let stamp = self.stamp().await?;
+        if let Some(kept) = shelf.list(stamp) {
+            return Ok((kept, stamp));
+        }
+        let _one = shelf.listing.lock().await;
+        // The stamp before the list, as for the catalog.
+        let stamp = self.stamp().await?;
+        if let Some(kept) = shelf.list(stamp) {
+            return Ok((kept, stamp));
+        }
+        let read = Arc::new(self.read_list().await?);
+        let bytes: usize = read
+            .documents
+            .iter()
+            .map(|one| {
+                one.path.len() + one.title.len() + one.kind.len() + one.tags.iter().flatten().map(|tag| tag.len() + 24).sum::<usize>() + 160
+            })
+            .sum();
+        *shelf.list.lock().unwrap_or_else(PoisonError::into_inner) = (bytes <= MOST_CATALOG).then(|| (stamp, Arc::clone(&read)));
+        Ok((read, stamp))
+    }
+
+    /// Reads the documents of the list from the database.
+    async fn read_list(&self) -> Result<ListRead> {
+        let rows = self
+            .db
             .query(
-                "select d.id, d.path, d.kind, d.title, d.tags, d.current_revision_id, r.created_at as updated_at, p.name as author
+                "select d.id, d.path, d.kind, d.title, d.tags, d.current_revision_id, r.created_at as updated_at, c.author_id
        from documents d join revisions r on r.id = d.current_revision_id
        join changes c on c.id = r.change_id join principals p on p.id = c.author_id
        where not d.deleted order by d.path_key",
                 &[],
             )
-            .await
+            .await?;
+        let mut documents = Vec::with_capacity(rows.len());
+        for row in &rows {
+            documents.push(ListedDocument {
+                id: row.try_get("id")?,
+                path: row.try_get("path")?,
+                kind: row.try_get("kind")?,
+                title: row.try_get("title")?,
+                tags: row.try_get("tags")?,
+                current_revision_id: row.try_get("current_revision_id")?,
+                updated_at: row.try_get::<_, Moment>("updated_at")?.iso(),
+                author: row.try_get("author_id")?,
+            });
+        }
+        let mut authors: Vec<i32> = documents.iter().map(|one| one.author).collect();
+        authors.sort_unstable();
+        authors.dedup();
+        Ok(ListRead { documents, authors })
     }
 
     /// A document at a path, with its content. A path without `.md` finds the page, a path

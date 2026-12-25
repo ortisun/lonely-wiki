@@ -842,6 +842,34 @@ async fn the_list_and_the_count_of_the_documents_are_the_ones_of_each_reader_aft
         assert_eq!(about["documents"], 3);
         assert!(!names_the_secret(&send(app, &world.token["aid"], "/api/documents", None, "GET").await.text()));
     }
+    // The name of who wrote a document is not kept with the list: no address renames a person
+    // today, and a name that changes in the database, with no version written, is told at once.
+    let authors = async |app: &Router| {
+        let list = send(app, &world.token["Ana"], "/api/documents", None, "GET").await.json();
+        list.as_array()
+            .unwrap()
+            .iter()
+            .map(|one| (one["path"].as_str().unwrap().to_owned(), one["author"].as_str().unwrap().to_owned()))
+            .collect::<Vec<_>>()
+    };
+    let before = authors(&world.kit.app).await;
+    assert!(before.iter().any(|(_, author)| author == "Ana") && before.iter().any(|(_, author)| author == "Eva"), "{before:?}");
+    assert_eq!(authors(&other.app).await, before);
+    world.kit.db().execute("update principals set name = 'Ana Maria' where id = $1", &[&world.id["Ana"]]).await.unwrap();
+    let renamed: Vec<_> =
+        before.iter().map(|(path, author)| (path.clone(), if author == "Ana" { "Ana Maria".to_owned() } else { author.clone() })).collect();
+    assert_eq!(authors(&world.kit.app).await, renamed);
+    assert_eq!(authors(&other.app).await, renamed);
+    // The sitemap and the list of a visitor, of the same kept documents.
+    world.post("Ana", "/api/visitors", json!({ "on": true })).await;
+    for app in [&world.kit.app, &other.app] {
+        let sitemap = send(app, "", "/sitemap.xml", None, "GET").await.text();
+        assert_eq!(sitemap.matches("<url>").count(), 3, "{sitemap}");
+        assert!(!names_the_secret(&sitemap) && sitemap.contains("/w/templates/Page.md</loc>"), "{sitemap}");
+        let list = send(app, "", "/api/documents", None, "GET").await;
+        assert_eq!(list.json().as_array().unwrap().len(), 3);
+        assert!(!names_the_secret(&list.text()));
+    }
 }
 
 // The pages of a public wiki.

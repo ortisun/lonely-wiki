@@ -48,10 +48,9 @@ use lonely_wiki_core::js::{encode_uri_component, trim};
 use lonely_wiki_core::{Resolver, extension_of, file_type, fold, image_type};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use tokio_postgres::Row;
 
 use crate::auth::{User, number, query};
-use crate::db::{Kept, json_answer, row_to_json, rows_answer};
+use crate::db::{Kept, json_answer};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::input::{Input, Schema, array, boolean, int, object, one_of, string};
@@ -59,8 +58,8 @@ use crate::principals::{Principal, Role, covers, require_role};
 use crate::state::{AppState, Part};
 use crate::stories::StoryResult;
 use crate::wiki::{
-    self, Catalog, ChangeView, Content, EditInput, EditReport, Graph, LiveDocument, Neighbors, News, Saved, Stamp, Submit, Upkeep, Wiki,
-    protected_among, walk,
+    self, Catalog, ChangeView, Content, EditInput, EditReport, Graph, Listing, LiveDocument, Neighbors, News, Saved, Stamp, Submit, Upkeep,
+    Wiki, protected_among, walk,
 };
 
 /// The addresses of this module.
@@ -207,26 +206,20 @@ impl View {
     /// # Errors
     /// When the database does not answer.
     pub async fn list(&self) -> Result<Vec<Value>> {
-        self.listed().await?.iter().map(row_to_json).collect()
+        self.listed().await?.values()
     }
 
-    /// [`View::list`] as the rows of the database: the rows of [`Wiki::listed`] whose
-    /// document this reader may see.
+    /// [`View::list`] as the wiki keeps it ([`Wiki::listed`]), without the documents that
+    /// this reader may not see.
     ///
     /// # Errors
     /// When the database does not answer.
-    pub async fn listed(&self) -> Result<Vec<Row>> {
-        let mut rows = self.wiki.listed().await?;
+    pub async fn listed(&self) -> Result<Listing> {
+        let mut listing = self.wiki.listed().await?;
         if !self.hidden.is_empty() {
-            let mut seen = Vec::with_capacity(rows.len());
-            for row in rows {
-                if self.sees(row.try_get("path")?) {
-                    seen.push(row);
-                }
-            }
-            rows = seen;
+            listing.keep(&|path| self.sees(path));
         }
-        Ok(rows)
+        Ok(listing)
     }
 
     /// What finds the documents that the links of a page name ([`View::finder`]), for the live
@@ -616,7 +609,7 @@ fn edit_schema() -> Schema {
 }
 
 async fn documents(view: View) -> Result<Response> {
-    rows_answer(&view.listed().await?)
+    Ok(json_answer(&view.listed().await?))
 }
 
 async fn history(view: View, RawQuery(raw): RawQuery) -> Result<Response> {

@@ -22,7 +22,7 @@ use super::json::{pretty, quoted};
 use super::moment;
 use super::zod::{self, Schema, boolean, object, one_of, text};
 use crate::comments::{self, NewComment};
-use crate::db::{int, row_to_json};
+use crate::db::int;
 use crate::errors::{Error, Result};
 use crate::guides::guide;
 use crate::highlights::{self, Chosen};
@@ -402,11 +402,11 @@ async fn run(layer: &Layer, which: Which, arguments: &Value) -> Result<Value> {
         Which::ListDocuments => {
             let folder = arguments["folder"].as_str().filter(|folder| !folder.is_empty());
             let under = folder.map(|folder| format!("{}/", folder.trim_start_matches('/').trim_end_matches('/')));
-            // The rows outside the folder are left before a value of JSON is made of them.
+            // The documents outside the folder are left before a value of JSON is made of them.
             let mut documents = Vec::new();
-            for row in &view.listed().await? {
-                if under.as_ref().is_none_or(|under| row.try_get::<_, &str>("path").is_ok_and(|path| path.starts_with(under.as_str()))) {
-                    documents.push(only(&row_to_json(row)?, &["path", "title", "kind", "tags", "updated_at"]));
+            for told in view.listed().await?.iter() {
+                if under.as_ref().is_none_or(|under| told.path().starts_with(under.as_str())) {
+                    documents.push(only(&to_value(told)?, &["path", "title", "kind", "tags", "updated_at"]));
                 }
             }
             Ok(Value::Array(documents))
@@ -451,10 +451,9 @@ async fn run(layer: &Layer, which: Which, arguments: &Value) -> Result<Value> {
         Which::WritingGuide => {
             let kind: Kind = word(arguments, "kind").parse().map_err(Error::internal)?;
             let mut templates = Vec::new();
-            for row in &view.listed().await? {
-                let (path, of): (&str, &str) = (row.try_get("path")?, row.try_get("kind")?);
-                if of == kind.as_str() && path.to_lowercase().starts_with("templates/") {
-                    templates.push(only(&row_to_json(row)?, &["path", "title"]));
+            for told in view.listed().await?.iter() {
+                if told.kind() == kind.as_str() && told.path().to_lowercase().starts_with("templates/") {
+                    templates.push(only(&to_value(told)?, &["path", "title"]));
                 }
             }
             let Value::Object(mut guide) = to_value(guide(kind))? else { return Err(Error::internal("The guide is not an object.")) };
