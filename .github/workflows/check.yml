@@ -5,15 +5,23 @@ on:
   pull_request:
 permissions:
   contents: read
+# A newer push to the same branch ends the run of the older one.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
-      # The tests of the Rust server make one database for each test in this server.
+      # The tests of the Rust server make one database for each test in this server. It is
+      # set up as tools/test-db.sh sets up the one of a person's machine: nothing is kept
+      # safe on the disk, and many tests connect at once.
       postgres:
         image: postgres:17-alpine
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_INITDB_ARGS: -c max_connections=300 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
         ports:
           - 5432:5432
         options: >-
@@ -24,18 +32,23 @@ jobs:
     env:
       TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      # The version of pnpm is the one of `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
-      # The version is the one of rust-toolchain.toml.
-      - run: rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
+      # The version and the components are those of rust-toolchain.toml, which rustup reads.
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-deny@0.19.9
       - run: pnpm install --frozen-lockfile
-      # The tests that need the compiler of lonely-chart are skipped here.
+      # `pnpm check` builds the scripts of the interpreter (`pnpm bundles`) before cargo runs.
+      # The runner has git and unzip, which the tests of the mirror and of the export run. It
+      # has no command line of lonely-chart, whose repository this workflow does not read: the
+      # four tests of the Rust server and the tests of the TypeScript that need it are skipped
+      # and say so. tools/linux/check.sh runs them on Linux when it is given one.
       - run: pnpm check
