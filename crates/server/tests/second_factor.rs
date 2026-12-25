@@ -2,10 +2,10 @@
 //! `apps/server/test/second-factor.test.ts` after its first two groups, which are beside the
 //! code in `src/second_factor.rs`.
 //!
-//! Three things stand in for what is not built yet, and `docs/server-in-rust.md` lists them:
-//! `Kit::me` asks the principals what `/api/me` asks them, `Kit::session` asks `/api/people`
-//! where the TypeScript asks `/api/me` or `/api/documents` only to know whether a session is
-//! open, and `forgot` asks the principals for the address that `mail` would send.
+//! `Kit::me` and `Kit::session` ask `/api/me`, as the TypeScript does. The two tests of the
+//! address for a forgotten password are here with the token asked of the principals, which is
+//! what `mail` asks them, and again in `tests/mail.rs` as the TypeScript asks them: through
+//! `POST /api/forgot`, with the token read from the message.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -228,7 +228,7 @@ async fn signing_in_gives_no_session_before_the_code_is_right() {
     // The ticket opens nothing, the layer for agents included.
     assert_eq!(kit.session(&first.cookies()).await, 401);
     assert_eq!(kit.session(&format!("lonely_wiki={ticket}")).await, 401);
-    assert_eq!(kit.bearer(&ticket, "/api/people", None).await.status, 401);
+    assert_eq!(kit.bearer(&ticket, "/api/me", None).await.status, 401);
     assert_eq!(kit.ask("GET", "/api/documents", &format!("lonely_wiki={ticket}"), None).await.status, 401);
     let as_a_token = [("authorization", format!("Bearer {ticket}"))];
     let as_a_token: Vec<(&str, &str)> = as_a_token.iter().map(|(name, value)| (*name, value.as_str())).collect();
@@ -372,8 +372,8 @@ async fn signing_in_asks_no_code_of_whoever_comes_from_the_identity_provider_nor
 
 // The address for a forgotten password, with the second factor on.
 
-/// The token of the address that the wiki would send by email: what `mail.forgot` of the
-/// TypeScript asks of the principals. The message itself waits for `mail`.
+/// The token of the address that the wiki sends by email: what `mail.forgot` of the
+/// TypeScript asks of the principals. The message itself is read in `tests/mail.rs`.
 async fn forgot(kit: &Kit) -> String {
     kit.principals().reset("bia@x.test").await.unwrap().unwrap().token
 }
@@ -565,4 +565,12 @@ async fn who_has_the_second_factor_is_said_to_the_owner_and_never_the_secret() {
     kit.ask("POST", "/api/account/second-factor/start", &leo, Some(json!({ "current": GOOD }))).await;
     assert_eq!(kit.me(&leo).await["second_factor"], json!(false));
     assert_eq!(listed(&kit, &owner).await[2], ("Leo".to_owned(), false));
+}
+
+#[tokio::test]
+async fn who_has_the_second_factor_is_false_for_a_visitor() {
+    let kit = Kit::new().await;
+    kit.principals().set_public(true).await.unwrap();
+    let me = kit.me("").await;
+    assert_eq!((&me["visitor"], &me["second_factor"], &me["recovery_codes"]), (&json!(true), &json!(false), &json!(0)));
 }

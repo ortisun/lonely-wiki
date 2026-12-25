@@ -91,7 +91,8 @@ pub fn started(state: &AppState) -> Vec<String> {
     mail::start(state);
     let mut notes = Vec::new();
     notes.extend(stories::note(state));
-    if state.config().drawio.is_none() {
+    // An empty `DRAWIO_URL` names nothing: `!config.drawio` of `main.ts`.
+    if state.config().drawio.as_deref().is_none_or(str::is_empty) {
         notes.push("DRAWIO_URL is not set: draw.io diagrams show their words only.".to_owned());
     }
     if mail::of(state).is_none() {

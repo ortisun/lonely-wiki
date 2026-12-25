@@ -13,7 +13,7 @@
 //! `apps/server/test/fixtures.test.ts` writes it and says how.
 //!
 //! `written/mod.rs` sends a change to `wiki` and a comment to `comments`, as in
-//! `tests/notices.rs`. What `/api/sign-in` and `/api/me` say of the email waits for `shell`.
+//! `tests/notices.rs`. What `/api/sign-in` and `/api/me` say of the email is asked of them.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -237,10 +237,10 @@ async fn sends_the_first_address_to_a_new_person() {
 
 #[tokio::test]
 async fn says_that_it_sends_no_email_when_the_installation_named_no_server() {
-    // What `/api/sign-in` says of the email waits for `shell`.
     let kit = Kit::new().await;
     let forgot = kit.ask("POST", "/api/forgot", "", Some(json!({ "email": "bia@x.test" }))).await;
     assert_eq!((forgot.status, forgot.error().as_str()), (404, "This wiki sends no email. Ask its owner for a new address to sign in."));
+    assert_eq!(kit.ask("GET", "/api/sign-in", "", None).await.json()["mail"], json!(false));
     assert!(mail::of(&kit.state).is_none());
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let access = json!({ "name": "Bia Reis", "kind": "person", "role": "editor", "email": "bia@x.test", "send": true });
@@ -281,9 +281,9 @@ async fn sends_the_address_of_a_new_person_and_one_for_who_forgot_the_password()
     let again = token_in(&sent.at(1).text);
     let back = kit.enter(json!({ "token": again })).await;
     assert_eq!(back.json()["name"], json!("Bia Reis"));
-    // `/api/me` also says `sends_mail: true` here, which waits for `shell`.
-    assert_eq!(kit.me(&back.cookie()).await["has_password"], json!(false));
-    assert!(mail::of(&kit.state).is_some());
+    let me = kit.me(&back.cookie()).await;
+    assert_eq!((&me["has_password"], &me["sends_mail"]), (&json!(false), &json!(true)));
+    assert_eq!(kit.ask("GET", "/api/sign-in", "", None).await.json()["mail"], json!(true));
     assert_eq!(kit.enter(json!({ "token": again })).await.status, 401);
     assert_eq!(kit.enter(json!({ "email": "bia@x.test", "password": GOOD })).await.status, 401);
 

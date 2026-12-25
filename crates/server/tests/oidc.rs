@@ -6,10 +6,8 @@
 //! it signs in whoever the test says, and checks what the wiki sends as a provider does. The
 //! other tests give the module a sender that asks no network. No test reaches another machine.
 //!
-//! The TypeScript tests ask `/api/me` who a session signs in and `/api/sign-in` why someone was
-//! refused. Neither address is built yet: here the session is read by `kit.me`, which asks the
-//! principals what `/api/me` asks them, and the reason is read from the cookie that
-//! `/api/sign-in` reads.
+//! As the TypeScript tests, these ask `/api/me` who a session signs in (`kit.me`) and
+//! `/api/sign-in` why someone was refused.
 //!
 //! `tests/node/oidc.json` was made by `node crates/server/tests/node/fixtures.mjs`: tokens that
 //! `jwtVerify` of `jose` 6.3.1 judged with the options of `oidc.ts`, and what `Oidc` of the
@@ -36,7 +34,6 @@ use axum::response::{IntoResponse as _, Response};
 use base64::Engine as _;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use kit::{Answer as Answered, BASE, Kit};
-use lonely_wiki_core::js::decode_uri_component;
 use lonely_wiki_server::config;
 use lonely_wiki_server::errors::Error;
 use lonely_wiki_server::fetch::{self, Answer, Failure, Keep, Redirect, Request, Sender, sender_of};
@@ -235,8 +232,10 @@ async fn sign_in_with(
     let cookie = |name: &str| cookies(&response).split("; ").find(|cookie| cookie.starts_with(&format!("{name}="))).map(str::to_owned);
     if response.header("location") != "/" {
         assert_eq!(response.header("location"), "/sign-in");
-        let refused = cookie("lonely_wiki_refused").unwrap();
-        return Came::Refused(decode_uri_component(refused.split_once('=').unwrap().1).unwrap());
+        assert!(cookie("lonely_wiki_refused").is_some());
+        let told = kit.send("GET", "/api/sign-in", &[("cookie", cookies(&response).as_str())], None).await;
+        assert_eq!(told.status, 200, "{}", told.text());
+        return Came::Refused(told.json()["refused"].as_str().unwrap().to_owned());
     }
     let cookie = cookie(SESSION_COOKIE).unwrap();
     let me = kit.me(&cookie).await;

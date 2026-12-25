@@ -210,9 +210,16 @@ async fn an_address_that_the_api_does_not_have_says_so_to_whoever_signed_in() {
         "The sign-in took too long. Start again with your email and password."
     );
     assert_eq!(kit.ask("DELETE", "/api/session", "", None).await.status, 401);
-    // The addresses of the modules that are not ported yet are open too, and answer 404 until then.
-    for (method, path) in [("GET", "/api/sign-in"), ("POST", "/api/forgot"), ("GET", "/api/oidc/start"), ("GET", "/api/oidc/callback")] {
-        assert_eq!(kit.ask(method, path, "", None).await.status, 404, "{method} {path}");
+    // The page of the sign-in is told about the wiki before anyone signed in. The other open
+    // addresses say what this installation does not have.
+    assert_eq!(kit.ask("GET", "/api/sign-in", "", None).await.status, 200);
+    for (method, path, words) in [
+        ("POST", "/api/forgot", "This wiki sends no email. Ask its owner for a new address to sign in."),
+        ("GET", "/api/oidc/start", "This wiki has no identity provider."),
+        ("GET", "/api/oidc/callback", "This wiki has no identity provider."),
+    ] {
+        let answer = kit.ask(method, path, "", None).await;
+        assert_eq!((answer.status, answer.error().as_str()), (404, words), "{method} {path}");
     }
     // Under `/render/` and `/raw/` a stranger is asked to sign in as well.
     assert_eq!(kit.ask("GET", "/render/abc", "", None).await.status, 401);

@@ -32,7 +32,6 @@ use lonely_wiki_server::together::json::{parse, stringify};
 use lonely_wiki_server::together::text::{apply, clocks, diff, doc, rewrite, seeded, settle, state, string, text, vector, waits};
 use lonely_wiki_server::together::wire::{Reader, awareness_frame, put_buffer, put_uint, sync_frame};
 use lonely_wiki_server::together::{self, CLOSED, COLORS, MOST_BYTES, MOST_PEOPLE, MOST_WAITING, Options, Session, Together};
-use lonely_wiki_server::wiki;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -114,9 +113,11 @@ impl World {
         self.kit.bearer(self.token(who), path, body).await
     }
 
-    /// The document as it is published: `/api/document` of the TypeScript, which is not built yet.
+    /// The document as it is published: what `/api/document` answers Ana, as in the TypeScript.
     async fn read(&self, path: &str) -> Value {
-        wiki::of(&self.kit.state).read(path).await.unwrap()
+        let answer = self.ask("Ana", &format!("/api/document?path={}", encode_uri_component(path)), None).await;
+        assert_eq!(answer.status, 200, "{}", answer.text());
+        answer.json()
     }
 
     async fn revision(&self, path: &str) -> i64 {

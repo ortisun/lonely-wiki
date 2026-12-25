@@ -2,8 +2,7 @@
 //! `apps/server/test/own.test.ts`, one for one, and then a test for each refusal of
 //! `favorites.ts` and of its two addresses that the TypeScript tests leave out.
 //!
-//! Everything goes through the addresses that a browser calls. Where the TypeScript reads a
-//! document at `/api/document`, which belongs to `shell`, these tests ask the view of the owner.
+//! Everything goes through the addresses that a browser calls, `/api/document` among them.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 

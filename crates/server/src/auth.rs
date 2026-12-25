@@ -1,6 +1,7 @@
 //! Who a request comes from. Ports the part of `apps/server/src/app.ts` that stands before
 //! its addresses: the check that a request that writes comes from the screens, the middleware
-//! `signedIn`, the cookies, and the helpers `number`, `person` and `overHttps`.
+//! `signedIn`, the cookies, the helpers `number`, `person` and `overHttps`, and [`query`], which
+//! reads a value of the question of an address as `c.req.query` of Hono does, for every module.
 //!
 //! Every address under `/api/`, `/render/` and `/raw/` asks for a sign-in, but the few that
 //! [`OPEN`] lists, which are the ones that `app.ts` declares before `signedIn`. An address that
@@ -255,6 +256,57 @@ fn javascript_number(text: &str) -> Option<f64> {
     text.parse::<f64>().ok()
 }
 
+/// What an escape of an address says, with a `+` as a space: `_decodeURI` of Hono. An escape
+/// that is not one stays as it is written, and what is around it is still read.
+fn unescaped(text: &str) -> String {
+    let text = text.replace('+', " ");
+    if !text.contains('%') {
+        return text;
+    }
+    if let Some(whole) = decode_uri_component(&text) {
+        return whole;
+    }
+    // Each run of escapes apart: `(?:%[0-9A-Fa-f]{2})+`.
+    let bytes = text.as_bytes();
+    let escape =
+        |at: usize| bytes.get(at) == Some(&b'%') && bytes.get(at + 1..at + 3).is_some_and(|hex| hex.iter().all(u8::is_ascii_hexdigit));
+    let (mut out, mut at, mut last) = (String::with_capacity(text.len()), 0, 0);
+    while at < bytes.len() {
+        if !escape(at) {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        while escape(at) {
+            at += 3;
+        }
+        out.push_str(&text[last..start]);
+        let run = &text[start..at];
+        out.push_str(&decode_uri_component(run).unwrap_or_else(|| run.to_owned()));
+        last = at;
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
+/// A value of the question of an address, as `c.req.query(name)` of Hono reads it: the first
+/// that has the name. Nothing when no value has it.
+///
+/// ```
+/// use lonely_wiki_server::auth::query;
+/// assert_eq!(query(Some("path=a+b.md&path=c.md"), "path").as_deref(), Some("a b.md"));
+/// assert_eq!(query(Some("q=%C3%A7%ZZ"), "q").as_deref(), Some("ç%ZZ"));
+/// assert_eq!(query(Some("status"), "status").as_deref(), Some(""));
+/// assert_eq!(query(None, "q"), None);
+/// ```
+#[must_use]
+pub fn query(raw: Option<&str>, name: &str) -> Option<String> {
+    raw?.split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        (!key.is_empty() && unescaped(key) == name).then(|| unescaped(value))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -355,5 +407,34 @@ mod tests {
         assert!(under("/api", "/api") && under("/api/x", "/api") && !under("/apis", "/api"));
         assert_eq!(hostname(&headers(&[("host", "wiki.test:4780")])), "wiki.test");
         assert_eq!(hostname(&headers(&[("host", "[::1]:4780")])), "[::1]");
+    }
+
+    #[test]
+    fn reads_the_question_of_an_address_as_hono_does() {
+        // What `getQueryParam(url, "q")` of Hono 4.13.27 gives for the same addresses.
+        for (raw, read) in [
+            ("q=a+b&q=c", Some("a b")),
+            ("x=1&q=%C3%A7%ZZ", Some("ç%ZZ")),
+            ("%71=by+its+escape", Some("by its escape")),
+            ("Q=x", None),
+            ("q", Some("")),
+            ("", None),
+            ("q=", Some("")),
+            ("a=1&q", Some("")),
+            ("q=%E0%A4%A&x", Some("%E0%A4%A")),
+            ("qq=1&q=2", Some("2")),
+            ("x=%&q=3", Some("3")),
+            ("q=a%2Bb+c%26d", Some("a+b c&d")),
+            ("=x&q=4", Some("4")),
+            ("q=%F0%9F%98%80", Some("😀")),
+            ("q=a&%71=b", Some("a")),
+            ("x+y=1&q=5", Some("5")),
+            ("q=%C3%28", Some("%C3%28")),
+            ("q==x=y", Some("=x=y")),
+            ("&&q=6&", Some("6")),
+        ] {
+            assert_eq!(query(Some(raw), "q").as_deref(), read, "{raw}");
+        }
+        assert_eq!(query(None, "q"), None);
     }
 }

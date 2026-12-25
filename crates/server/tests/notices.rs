@@ -10,8 +10,8 @@
 //! test here puts the same rows in the database, tells the Rust the same, and compares each
 //! answer, with its keys in their order.
 //!
-//! What waits: what `/api/document` and `/api/me` say of who follows.
-//! `docs/server-in-rust.md` lists them.
+//! The test of the following over HTTP asks the addresses, as `accounts.test.ts` does: what
+//! `/api/document` says of who follows, and the count of `/api/me`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -189,34 +189,28 @@ async fn refuses_a_visitor_an_agent_and_a_document_that_the_person_does_not_read
 
 #[tokio::test]
 async fn follows_lists_the_notices_and_counts_them_for_the_sidebar() {
-    // "follows, lists the notices, and counts them for the sidebar" of `accounts.test.ts`, as
-    // far as the addresses answer. The changes go through `wiki`, the count is asked of the
-    // module in the place of `/api/me`, and what `/api/document` says of who follows is asked
-    // of the module too, until `shell` is ported.
+    // "follows, lists the notices, and counts them for the sidebar" of `accounts.test.ts`,
+    // through the addresses, as the TypeScript asks it.
     let kit = Kit::new().await;
-    let owner_token = kit.owner_token().await;
-    let owner = kit.enter(json!({ "token": owner_token })).await.cookie();
+    let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let made = kit
         .ask("POST", "/api/access", &owner, Some(json!({ "name": "Bia Reis", "kind": "person", "role": "editor", "email": "bia@x.test" })))
         .await
         .json();
     let bia = kit.enter(json!({ "token": made["token"] })).await.cookie();
-    let (ana, person) = (
-        kit.principals().by_token(&owner_token).await.unwrap().unwrap(),
-        kit.principals().by_token(made["token"].as_str().unwrap()).await.unwrap().unwrap(),
-    );
-    let (wiki, notices) = (Written::new(&kit), notices::of(&kit.state));
-    wiki.write(&ana, "Start", true, &[page_with("concepts/Clearing.md", "a")]).await;
+    let change = |message: &str, content: &str, base: Value| {
+        let edits = json!([{ "action": "write", "path": "concepts/Clearing.md", "content": content, "base_revision": base }]);
+        kit.ask("POST", "/api/changes", &owner, Some(json!({ "message": message, "publish": true, "edits": edits })))
+    };
+    assert_eq!(change("Start", "a", Value::Null).await.status, 200);
     let followed = kit.ask("POST", "/api/follow", &bia, Some(json!({ "folder": "concepts", "on": true }))).await;
     assert_eq!((followed.status, followed.text().as_str()), (200, "{}"));
-    let clearing = wiki.read("concepts/Clearing.md").await;
-    assert_eq!(
-        notices.follows(&person, clearing.id, &clearing.path).await.unwrap(),
-        Follows { document: false, folder: Some("concepts/".to_owned()) }
-    );
-    assert_eq!(notices.follows(&ana, clearing.id, &clearing.path).await.unwrap(), Follows { document: true, folder: None });
-    wiki.write(&ana, "More", true, &[on(page_with("concepts/Clearing.md", "b"), clearing.revision)]).await;
-    assert_eq!(notices.unread(&person, &[]).await.unwrap(), 1);
+    let read = async |cookie: &str| kit.ask("GET", "/api/document?path=concepts/Clearing.md", cookie, None).await.json();
+    assert_eq!(read(&bia).await["follows"], json!({ "document": false, "folder": "concepts/" }));
+    assert_eq!(read(&owner).await["follows"], json!({ "document": true, "folder": null }));
+    assert_eq!(change("More", "b", read(&owner).await["revision"].clone()).await.status, 200);
+    let me = kit.me(&bia).await;
+    assert_eq!((&me["notices"], &me["sends_mail"], &me["mail"], &me["language"]), (&json!(1), &json!(false), &json!("each"), &json!("en")));
     let list = kit.ask("GET", "/api/notices", &bia, None).await.json();
     let notice = &list[0];
     assert_eq!(
@@ -228,9 +222,9 @@ async fn follows_lists_the_notices_and_counts_them_for_the_sidebar() {
         keys,
         ["id", "kind", "created_at", "read", "more", "change_id", "comment_id", "path", "title", "message", "note", "text", "by"]
     );
-    let read = kit.ask("POST", "/api/notices/read", &bia, Some(json!({ "ids": [notice["id"]] }))).await;
-    assert_eq!((read.status, read.text().as_str()), (200, "{}"));
-    assert_eq!(notices.unread(&person, &[]).await.unwrap(), 0);
+    let marked = kit.ask("POST", "/api/notices/read", &bia, Some(json!({ "ids": [notice["id"]] }))).await;
+    assert_eq!((marked.status, marked.text().as_str()), (200, "{}"));
+    assert_eq!(kit.me(&bia).await["notices"], json!(0));
     assert_eq!(kit.ask("GET", "/api/following", &bia, None).await.text(), r#"{"documents":[],"folders":["concepts/"]}"#);
     let followed = kit.ask("POST", "/api/follow", &bia, Some(json!({ "path": "concepts/Clearing.md", "on": true }))).await;
     assert_eq!((followed.status, followed.text().as_str()), (200, "{}"));
@@ -238,11 +232,15 @@ async fn follows_lists_the_notices_and_counts_them_for_the_sidebar() {
     assert_eq!(kit.ask("POST", "/api/follow", &bia, Some(json!({ "path": "concepts/Clearing", "on": true }))).await.status, 200);
     assert_eq!(kit.ask("POST", "/api/follow", &bia, Some(json!({ "path": "concepts/Nothing.md", "on": true }))).await.status, 404);
     kit.ask("POST", "/api/follow", &bia, Some(json!({ "folder": "concepts", "on": false }))).await;
-    assert_eq!(notices.follows(&person, clearing.id, &clearing.path).await.unwrap(), Follows { document: true, folder: None });
+    assert_eq!(read(&bia).await["follows"], json!({ "document": true, "folder": null }));
     assert_eq!(
         kit.ask("GET", "/api/following", &bia, None).await.text(),
         r#"{"documents":[{"id":1,"path":"concepts/Clearing.md","title":"Clearing"}],"folders":[]}"#
     );
+    kit.ask("POST", "/api/account/language", &bia, Some(json!({ "language": "pt" }))).await;
+    kit.ask("POST", "/api/account/mail", &bia, Some(json!({ "mail": "off" }))).await;
+    let me = kit.me(&bia).await;
+    assert_eq!((&me["mail"], &me["language"]), (&json!("off"), &json!("pt")));
     // A visitor has no account, so it follows nothing.
     kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": true }))).await;
     assert_eq!(kit.ask("POST", "/api/follow", "", Some(json!({ "folder": "", "on": true }))).await.status, 401);

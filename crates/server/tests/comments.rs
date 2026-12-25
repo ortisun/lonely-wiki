@@ -611,16 +611,21 @@ async fn keeps_the_comments_of_a_closed_folder_from_whoever_does_not_read_it() {
     }
     let kept: i64 = asked.kit.db().one("select count(*) from comments", &[]).await.unwrap().get(0);
     assert_eq!(kept, 2);
-    // What waits for the upkeep leaves the folder out too.
-    let comments = Comments::new(asked.kit.db().clone());
-    assert!(comments.open(&asked.wiki.view(&asked.people[CAIO].0).await).await.unwrap().is_empty());
-    let open = comments.open(&asked.wiki.view(&asked.people[BIA].0).await).await.unwrap();
+    // What `/api/upkeep` says of the comments that wait leaves the folder out too.
+    assert_eq!(asked.ask(CAIO, "GET", "/api/upkeep", None).await.json()["comments"], json!([]));
+    let open = asked.ask(BIA, "GET", "/api/upkeep", None).await.json()["comments"].clone();
+    assert_eq!(open[1].as_object().unwrap().keys().collect::<Vec<_>>(), ["id", "path", "title", "author", "text", "created_at", "replies"]);
     assert_eq!(
-        json!(open[1]).as_object().unwrap().keys().collect::<Vec<_>>(),
-        ["id", "path", "title", "author", "text", "created_at", "replies"]
-    );
-    assert_eq!(
-        json!([open[0].id, open[0].author, open[1].id, open[1].path, open[1].title, open[1].author, open[1].text, open[1].replies]),
+        json!([
+            open[0]["id"],
+            open[0]["author"],
+            open[1]["id"],
+            open[1]["path"],
+            open[1]["title"],
+            open[1]["author"],
+            open[1]["text"],
+            open[1]["replies"]
+        ]),
         json!([mine, "Caio Sá", secret, "board/Plan.md", "Plan", "Bia Reis", "The board meets on Friday.", 0])
     );
     // Bia reads it all, and so does the owner, from whom no folder closes. A visitor of a
@@ -652,8 +657,8 @@ async fn tells_the_notices_of_a_comment_made_through_its_address() {
     assert!(asked.told(CAIO).await.is_empty());
     asked.comment(AGENT, json!({ "path": "Home.md", "text": "The scheme says so.", "reply_to": first })).await;
     assert_eq!(asked.told(CAIO).await, ["reply Home.md by claude"]);
-    // The first 300 characters of a long comment wait for the upkeep.
+    // `/api/upkeep` shows the first 300 characters of a long comment that waits.
     let long = asked.comment(DAVI, json!({ "path": "guides/Retries.md", "text": "é".repeat(400) })).await;
-    let open = Comments::new(asked.kit.db().clone()).open(&asked.wiki.view(&asked.people[DAVI].0).await).await.unwrap();
-    assert_eq!((open[0].id, open[0].text.chars().count(), open[1].replies), (i32::try_from(long).unwrap(), 300, 1));
+    let open = asked.ask(DAVI, "GET", "/api/upkeep", None).await.json()["comments"].clone();
+    assert_eq!((&open[0]["id"], open[0]["text"].as_str().unwrap().chars().count(), &open[1]["replies"]), (&json!(long), 300, &json!(1)));
 }

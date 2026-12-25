@@ -803,11 +803,13 @@ async fn copies_what_a_server_publishes_and_keeps_its_problem_for_the_upkeep() {
     mirror::of(&kit.state).unwrap().sync().await;
     assert_eq!(git(&folder, &["log", "--format=%an|%s"]), "owner|Through the address");
     assert_eq!(mirror::problem(&kit.state), "");
+    assert_eq!(kit.bearer(&owner, "/api/upkeep", None).await.json()["mirror"], json!(""));
 
     // Without `WIKI_MIRROR`, and with an empty one, there is no mirror and no problem.
     let kit = Kit::new().await;
     assert!(mirror::of(&kit.state).is_none());
     assert_eq!(mirror::problem(&kit.state), "");
+    assert_eq!(kit.bearer(&kit.owner_token().await, "/api/upkeep", None).await.json()["mirror"], json!(""));
     mirror::sync(&kit.state);
     let kit = Kit::with(|config| config.mirror = Some(PathBuf::new())).await;
     assert!(mirror::of(&kit.state).is_none());
@@ -833,10 +835,10 @@ async fn copies_what_a_server_publishes_and_keeps_its_problem_for_the_upkeep() {
     );
     let kit = Kit::with(|config| config.mirror = Some(other.clone())).await;
     mirror::of(&kit.state).unwrap().sync().await;
-    assert_eq!(
-        mirror::problem(&kit.state),
-        format!("{} is a git repository with other commits. Give the mirror a folder of its own.", other.display())
-    );
+    let problem = format!("{} is a git repository with other commits. Give the mirror a folder of its own.", other.display());
+    assert_eq!(mirror::problem(&kit.state), problem);
+    // `/api/upkeep` shows it, as `mirror?.problem ?? ""` of the Node server.
+    assert_eq!(kit.bearer(&kit.owner_token().await, "/api/upkeep", None).await.json()["mirror"], json!(problem));
 }
 
 // ---------------------------------------------------------------------------------------------
