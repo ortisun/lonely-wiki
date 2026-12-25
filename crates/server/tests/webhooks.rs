@@ -1,10 +1,9 @@
-//! The webhooks: the six tests of `apps/server/test/webhooks.test.ts`, and the test of
-//! `accounts.test.ts` that asks their addresses.
+//! The webhooks: the six tests that the Node server had for them, and its test of their
+//! addresses.
 //!
-//! A change is written with `wiki.submit` and a comment with `comments.add`, as in the
-//! TypeScript. The
-//! messages that are compared whole are the ones that the Node server sent for the same changes
-//! on 2026-12-24, printed by a script that gave `Webhooks` a `send` of its own.
+//! A change is written with `wiki.submit` and a comment with `comments.add`. The messages
+//! that are compared whole are the ones that the Node server sent for the same changes on
+//! 2026-12-24, printed by a script that gave its webhooks a `send` of its own.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -118,7 +117,7 @@ async fn hooked() -> Hooked {
     Hooked { kit, wiki, other, hooks, ana, agent }
 }
 
-/// `write` of the TypeScript: a change of some edits, published or proposed. Gives its number.
+/// A change of some edits, published or proposed. Gives its number.
 async fn submit(wiki: &Wiki, author: &Principal, message: &str, publish: bool, edits: Vec<EditInput>) -> i32 {
     wiki.submit(author, Submit { message: message.to_owned(), publish, edits }, &everything).await.unwrap().id
 }
@@ -163,7 +162,7 @@ async fn tells_an_address_what_was_published_signed_with_the_secret_it_was_given
         (&json!(made.id), &json!("https://chat.test/hooks/wiki"), &json!(["published"]), &Value::Null)
     );
     assert!(!json!(listed).to_string().contains(&secret));
-    // The keys of a row, in the order of the TypeScript.
+    // The keys of a row, in the order in which the screens have always had them.
     assert_eq!(
         listed[0].as_object().unwrap().keys().collect::<Vec<_>>(),
         ["id", "url", "events", "created_at", "last_at", "last_status", "last_error"]
@@ -266,8 +265,8 @@ async fn says_nothing_of_a_closed_folder() {
         r#"{"event":"published","at":"<time>","wiki":"https://wiki.test","change":{"id":2,"message":null,"author":"Ana Lima","url":"https://wiki.test/changes/2"},"documents":[{"path":"Home2.md","title":"Home2","action":"write","url":"https://wiki.test/w/Home2.md"}]}"#
     );
 
-    // What the TypeScript tests do not ask, and the Node server sent: a document that is
-    // deleted, and a change that someone else approved.
+    // What the tests of the Node server did not ask, and the Node server sent: a document
+    // that is deleted, and a change that someone else approved.
     assert_eq!(revision(&wiki, "Home2.md").await, 3);
     let away = submit(&wiki, &ana, "Away", true, vec![EditInput::delete("Home2.md", Some(3))]).await;
     hooks.changed(away, Change::Published).await.unwrap();
@@ -412,9 +411,8 @@ async fn refuses_an_address_that_is_not_of_the_web_or_that_carries_a_password() 
     assert_eq!((refused.status(), refused.to_string().as_str()), (409, "The wiki tells at most 20 addresses. Remove one first."));
 }
 
-/// "webhooks, over HTTP" of `accounts.test.ts`.
-/// What `app.ts` joins with `wiki.onChange`: a change that goes through the addresses of the
-/// server tells the webhooks, beside the request, where the TypeScript calls `onChange`.
+/// The webhooks over HTTP: a change that goes through the addresses of the server tells the
+/// webhooks, beside the request.
 #[tokio::test]
 async fn tells_of_a_change_that_is_published_proposed_and_rejected_through_the_addresses() {
     let Hooked { kit, other, hooks, .. } = hooked().await;
@@ -497,7 +495,7 @@ async fn lets_only_the_owner_name_an_address_and_shows_its_secret_once() {
     let removed = kit.ask("DELETE", &format!("/api/webhooks/{}", made["id"]), &owner, None).await;
     assert_eq!((removed.status, removed.json()), (200, json!({})));
     assert_eq!(kit.ask("GET", "/api/webhooks", &owner, None).await.json()["webhooks"], json!([]));
-    // What no TypeScript test asks: the test of an address over HTTP, and the numbers that are not one.
+    // The test of an address over HTTP, and the numbers that are not one.
     assert_eq!(kit.ask("POST", "/api/webhooks/1/test", &owner, None).await.error(), "There is no webhook 1.");
     assert_eq!(kit.ask("POST", "/api/webhooks/abc/test", &owner, None).await.error(), "`abc` is not a number of the wiki.");
     assert_eq!(kit.ask("POST", "/api/webhooks/1/test", &bia, None).await.status, 403);

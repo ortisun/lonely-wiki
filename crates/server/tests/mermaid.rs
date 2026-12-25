@@ -1,12 +1,12 @@
-//! What is wrong with a Mermaid diagram, as `apps/server/src/mermaid.ts` says it.
-//! `fixtures/engine/diagrams.json` holds what `mermaidProblem` of the Node server answers,
-//! written by `node tools/fixtures/engine.mjs`, and `mermaid_problem` must answer the same.
+//! What is wrong with a Mermaid diagram. `fixtures/engine/diagrams.json` holds what Mermaid
+//! answers in Node, written by `node tools/fixtures/engine.mjs`, and `mermaid_problem` must
+//! answer the same.
 //!
-//! From `apps/server/test/http.test.ts`: "takes a Mermaid diagram of any kind, and says where
-//! a wrong one is wrong" and the half of "draws a Mermaid diagram written in a page, and warns
-//! when it is wrong" that asks `wiki.check`. They are asked of the module, and then of the
-//! documents as the TypeScript asks them: the report of `wiki.check`, the 422 of a diagram
-//! that is saved wrong, and the warning of a page.
+//! Two tests that the Node server had are here: "takes a Mermaid diagram of any kind, and says
+//! where a wrong one is wrong" and the half of "draws a Mermaid diagram written in a page, and
+//! warns when it is wrong" that asks `wiki.check`. They are asked of the module, and then of
+//! the documents: the report of `wiki.check`, the 422 of a diagram that is saved wrong, and
+//! the warning of a page.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -127,7 +127,7 @@ async fn says_that_a_diagram_is_too_large_to_check_when_mermaid_does_not_fit() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Through the documents, as `http.test.ts` asks
+// Through the documents
 
 const KINDS: [&str; 4] = [
     "flowchart LR\n a --> b\n",
@@ -163,7 +163,7 @@ async fn the_documents_take_a_diagram_of_any_kind_and_say_where_a_wrong_one_is_w
         assert_eq!(reports[0].problems.len(), 1, "{:?}", reports[0].problems);
         assert!(reports[0].problems[0].contains("line 2, column 8: Expected a node id"), "{:?}", reports[0].problems);
         assert_eq!(reports[1].problems, [UNKNOWN]);
-        // Both are said of an empty diagram, as the Node server says them: the rules of the kind first.
+        // Both are said of an empty diagram, the rules of the kind first.
         assert_eq!(reports[2].problems, ["The diagram is empty.", UNKNOWN]);
         assert!(reports.iter().all(|one| one.warnings.is_empty()), "{reports:?}");
     }

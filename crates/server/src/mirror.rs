@@ -2,12 +2,11 @@
 //! its author, on its day. The wiki stays the source. The folder is for reading, for tools that
 //! work on files, and for leaving: everything written is in it, with its history.
 //!
-//! Ports `apps/server/src/mirror.ts`. [`Mirror`] is built, and it runs the program `git` as the
-//! TypeScript does: no library of git, never through a shell, the arguments as a list, and
-//! what a person wrote, a message and the paths, on the input of the command and never among
-//! its arguments. The same changes give the same commits in both servers, down to their
-//! names: `node tools/compare/mirror.mjs` lives one session through both and compares the two
-//! histories and every command that each server ran.
+//! [`Mirror`] runs the program `git`: no library of git, never through a shell, the arguments
+//! as a list, and what a person wrote, a message and the paths, on the input of the command
+//! and never among its arguments. The same changes give the commits that the Node server
+//! gave, down to their names, so a mirror that an installation of that time started goes on
+//! with the same history.
 //!
 //! What it runs, in the folder of `WIKI_MIRROR`, each time something is published and once
 //! when the server starts:
@@ -33,13 +32,13 @@
 //! -c core.autocrlf=false -c core.ignoreCase=false`, gets the environment of the server with
 //! `GIT_TERMINAL_PROMPT=0` and without the secrets of the wiki and the variables that name
 //! another repository, may take 60 seconds and may say 64 MiB on each of its outputs.
-//! Past a limit it is asked to end with SIGTERM, as Node asks, so that git removes its lock,
-//! and it is killed when it has not ended 5 seconds later, where Node waits for ever.
+//! Past a limit it is asked to end with SIGTERM, so that git removes its lock, and it is
+//! killed when it has not ended 5 seconds later.
 //!
 //! The paths and the contents are those of the database, as `wiki` checked them when they were
 //! written: a path never starts with a dot, never climbs and never names `.git`. A row that
-//! came another way, with a part `..` or `.git`, is refused before anything is written, in
-//! both servers, and the copy stops there with its reason.
+//! came another way, with a part `..` or `.git`, is refused before anything is written, and
+//! the copy stops there with its reason.
 //!
 //! It has no address of its own. `GET /api/upkeep`, which belongs to `shell`, shows
 //! [`problem`].
@@ -106,7 +105,7 @@ struct Installed(Option<Arc<Mirror>>);
 
 impl Part for Installed {
     fn open(state: &AppState) -> Self {
-        // An empty variable is not set, where the TypeScript tests whether it is true.
+        // An empty variable is not set.
         let folder = state.config().mirror.clone().filter(|folder| !folder.as_os_str().is_empty());
         // The mirror only reads the wiki, so this one tells no module of anything.
         let wiki = || Wiki::new(state.db().clone(), stories::of(state), store::of(state));
@@ -120,9 +119,9 @@ pub fn of(state: &AppState) -> Option<Arc<Mirror>> {
     state.part::<Installed>().0.clone()
 }
 
-/// Write what was published since the last commit, beside the request that published:
-/// `void mirror?.sync()` of `apps/server/src/main.ts`. Nothing without a folder, and nothing
-/// more while a copy already waits for its turn ([`Mirror::follow`]).
+/// Write what was published since the last commit, beside the request that published.
+/// Nothing without a folder, and nothing more while a copy already waits for its turn
+/// ([`Mirror::follow`]).
 pub fn sync(state: &AppState) {
     if let Some(mirror) = of(state) {
         mirror.follow();
@@ -146,7 +145,7 @@ struct Revision {
     kind: Option<String>,
     #[serde(default)]
     content: Option<String>,
-    /// The moment as JavaScript writes it, which is what `toISOString` gives the TypeScript.
+    /// The moment as `toISOString` of JavaScript writes it.
     created_at: String,
     change: i64,
     message: String,
@@ -409,10 +408,9 @@ impl Mirror {
         Error::internal(format!("The mirror in {} could not {what} {}: {error}", self.folder.display(), place.display()))
     }
 
-    /// Runs git in the folder, as `execFile` of Node runs it for the TypeScript: with the
-    /// environment of the server without what [`kept`] leaves out, with what a person wrote on
-    /// its input, with a limit of time
-    /// and a limit on each output. What it answers is its output.
+    /// Runs git in the folder: with the environment of the server without what [`kept`]
+    /// leaves out, with what a person wrote on its input, with a limit of time and a limit on
+    /// each output. What it answers is its output.
     async fn git(&self, args: &[&str], input: &str, env: &[(&str, &str)]) -> Result<String> {
         let failed = |why: &str| Error::internal(format!("git {}: {why}", args.first().copied().unwrap_or_default()));
         let started = Command::new(&self.program)

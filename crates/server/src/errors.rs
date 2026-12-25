@@ -1,5 +1,4 @@
-//! What goes wrong while the wiki answers, and what the answer says. Ports
-//! `apps/server/src/errors.ts` and the `onError` of `apps/server/src/app.ts`.
+//! What goes wrong while the wiki answers, and what the answer says.
 //!
 //! A function that may refuse returns [`Result`]. A refusal that the person or the agent must
 //! read is an [`Error::Wiki`], made with [`Error::wiki`]; anything that the code did not expect
@@ -19,8 +18,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 /// Why a request has no answer of its own.
 #[derive(Debug)]
 pub enum Error {
-    /// A request the wiki refuses, with a message for the person or the agent that made it:
-    /// `WikiError` of the TypeScript.
+    /// A request the wiki refuses, with a message for the person or the agent that made it.
     Wiki {
         /// One of 400, 401, 403, 404, 409, 422, 429 and 502.
         status: StatusCode,
@@ -29,7 +27,7 @@ pub enum Error {
         /// More about the refusal, for a program, when there is any.
         details: Option<Value>,
     },
-    /// The body is JSON and is not what the address takes: what `zod` refuses in TypeScript.
+    /// The body is JSON and is not what the address takes: what [`crate::input`] refuses.
     /// The text is the message of the first thing that is wrong.
     Invalid(String),
     /// The body is not JSON.

@@ -1,16 +1,15 @@
-//! The messages of the wiki, by email: the tests of "mail" in
-//! `apps/server/test/notices.test.ts`, the email of `accounts.test.ts` and of
-//! `second-factor.test.ts`, the cases of `fixtures/server/mail.json`, the turns of the email in
-//! `fixtures/server/notices.json`, and a message that really leaves, to a server of email that
-//! the test itself is.
+//! The messages of the wiki, by email: the tests that the Node server had for its email, in
+//! the notices, in the accounts and with the second factor, the cases of
+//! `fixtures/server/mail.json`, the turns of the email in `fixtures/server/notices.json`, and a
+//! message that really leaves, to a server of email that the test itself is.
 //!
-//! As in the TypeScript, a test gives the wiki its own sender and reads what would be sent:
-//! there `new Mail(db, principals, { send })`, here `kit.state.put(Outbox::with(send, ...))`.
+//! A test gives the wiki its own sender and reads what would be sent:
+//! `kit.state.put(Outbox::with(send, ...))`.
 //!
-//! `mail.json` was made by running `Mail` of `apps/server/src/mail.ts` in Node on rows put
+//! `mail.json` was made by the Node server that this server replaced: its `Mail` on rows put
 //! together by chance: every kind of notice, a kind that the wiki never writes, titles, paths
 //! and words that are missing, empty or full of what an address escapes, and both languages.
-//! `apps/server/test/fixtures.test.ts` writes it and says how.
+//! Nothing writes it again; a change that is meant is made in the file.
 //!
 //! `written/mod.rs` sends a change to `wiki` and a comment to `comments`, as in
 //! `tests/notices.rs`. What `/api/sign-in` and `/api/me` say of the email is asked of them.
@@ -45,7 +44,7 @@ struct People {
     caio: Principal,
 }
 
-/// The people of `beforeEach` in `notices.test.ts`.
+/// The people that the tests of the notices start from.
 async fn people(kit: &Kit) -> People {
     let people = People {
         ana: kit.create("Ana Lima", Kind::Person, Role::Owner, Some("ana@example.com")).await.0,
@@ -82,7 +81,7 @@ impl Sent {
     }
 }
 
-/// A wiki that sends its email into `sent`, with no wait: the `mail` of `beforeEach`.
+/// A wiki that sends its email into `sent`, with no wait.
 fn mail_into(kit: &Kit, address: &str) -> (Arc<Mail>, Sent) {
     let sent = Sent::default();
     let kept = sent.clone();
@@ -101,7 +100,7 @@ fn folder(folder: &str) -> What {
     What::Folder(folder.to_owned())
 }
 
-/// The token of the address in a message: `/sign-in#(lw_\S+)/` of the TypeScript.
+/// The token of the address in a message: what `/sign-in#(lw_\S+)/` finds.
 fn token_in(text: &str) -> String {
     let (_, after) = text.split_once("sign-in#").unwrap_or_else(|| panic!("the message has an address: {}", text.len()));
     let token: String = after.chars().take_while(|character| !character.is_whitespace()).collect();
@@ -110,7 +109,7 @@ fn token_in(text: &str) -> String {
 }
 
 // ---------------------------------------------------------------------------------------------
-// mail, of `notices.test.ts`
+// the email of the notices
 
 #[tokio::test]
 async fn sends_in_the_next_message_what_happened_while_one_was_going_out() {
@@ -233,7 +232,7 @@ async fn sends_the_first_address_to_a_new_person() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// following and email, over HTTP, of `accounts.test.ts`
+// following and email, over HTTP
 
 #[tokio::test]
 async fn says_that_it_sends_no_email_when_the_installation_named_no_server() {
@@ -296,11 +295,11 @@ async fn sends_the_address_of_a_new_person_and_one_for_who_forgot_the_password()
 }
 
 // ---------------------------------------------------------------------------------------------
-// the address for a forgotten password, with the second factor on, of `second-factor.test.ts`
+// the address for a forgotten password, with the second factor on
 
 const STEP: i64 = 30_000;
 
-/// A person with a password and the second factor on: `withFactor` of `second-factor.test.ts`.
+/// A person with a password and the second factor on.
 struct WithFactor {
     cookie: String,
     secret: Vec<u8>,
@@ -375,7 +374,7 @@ async fn a_forgotten_password_works_once_and_takes_a_recovery_code() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// what the TypeScript wrote
+// what the Node server wrote
 
 #[derive(Deserialize)]
 struct Fixture {
@@ -839,8 +838,8 @@ async fn never_says_the_password_or_the_address_that_signs_in_when_a_message_fai
 
 #[tokio::test]
 async fn the_address_refuses_what_the_typescript_refuses() {
-    // No test of the TypeScript asks these. `tools/compare/requests/mail.mjs` asks both
-    // servers the same, and here they stay asked when nobody runs the comparison.
+    // No test of the Node server asked these. The two servers were asked the same while
+    // both existed, and the answers of that comparison are the ones expected here.
     let kit = Kit::new().await;
     let (_, sent) = mail_into(&kit, kit::BASE);
     for (body, error) in [

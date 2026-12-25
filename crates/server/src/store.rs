@@ -3,19 +3,20 @@
 //! S3 or of any service that speaks its language, such as Cloudflare R2, `MinIO` or Backblaze B2,
 //! under the fingerprint of its bytes, and the database keeps only that name.
 //!
-//! Ports `apps/server/src/store.ts`. It has no address of its own: `wiki` calls [`Files::keep`]
-//! when it writes a version and [`Files::whole`] or [`Files::rows`] where it reads one, and the
-//! start of the server prints [`note`].
+//! It has no address of its own: `wiki` calls [`Files::keep`] when it writes a version and
+//! [`Files::whole`] or [`Files::rows`] where it reads one, and the start of the server prints
+//! [`note`].
 //!
-//! The TypeScript signs each request with `aws4fetch`. Here the signature, version 4 of AWS, is
-//! written with `hmac` and `sha2`, and `crates/server/tests/store.rs` compares it with what
-//! `aws4fetch` signs for the same requests at the same moment. What `aws4fetch` does around the
-//! signature is kept too: a storage that is busy (a status of 500 or more, or 429) is asked
-//! again, at most ten times, after a wait that doubles, and each try is signed at its moment.
+//! The Node server signed each request with the package `aws4fetch`. Here the signature,
+//! version 4 of AWS, is written with `hmac` and `sha2`, and `crates/server/tests/store.rs`
+//! compares it with what `aws4fetch` signed for the same requests at the same moment. What
+//! `aws4fetch` did around the signature is kept too: a storage that is busy (a status of 500
+//! or more, or 429) is asked again, at most ten times, after a wait that doubles, and each try
+//! is signed at its moment.
 //!
-//! Two limits are of this server only. The wiki reads at most [`MOST_ANSWER`] bytes of one
+//! Two limits were not in the Node server. The wiki reads at most [`MOST_ANSWER`] bytes of one
 //! file of the bucket, and waits at most five minutes for an answer, which is what the `fetch`
-//! of Node waits between the parts of one. The TypeScript names neither.
+//! of Node waits between the parts of one.
 //!
 //! Its tests: `crates/server/tests/store.rs`.
 
@@ -86,8 +87,8 @@ impl std::fmt::Debug for Store {
 /// for R2, `https://wiki.s3.eu-west-1.amazonaws.com` for S3. A path after the bucket is a
 /// folder inside it.
 ///
-/// The Node server does not start when the address is not one. Here the storage is made, and
-/// every write and every reading fails: see [`note`].
+/// When the address is not one, the storage is still made, and every write and every reading
+/// fails: see [`note`].
 #[must_use]
 pub fn s3(options: &config::Files, send: Sender) -> Store {
     let base = options.url.trim_end_matches('/').to_owned();
@@ -420,10 +421,10 @@ pub fn of(state: &AppState) -> Arc<Files> {
 }
 
 /// What the server says when it starts, when the bytes are kept in a bucket: the line
-/// `Images and files are kept at ...` of `main.ts`.
+/// `Images and files are kept at ...`.
 ///
-/// With a `FILES_URL` that is not an address the Node server does not start. This one starts,
-/// says so here, and fails every write and every reading of an image or a file.
+/// With a `FILES_URL` that is not an address the server starts, says so here, and fails every
+/// write and every reading of an image or a file.
 #[must_use]
 pub fn note(state: &AppState) -> Option<String> {
     let files = of(state);

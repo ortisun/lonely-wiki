@@ -9,7 +9,7 @@
 //! The wiki is in no session, so it has no state of its own. It still has a number, as the
 //! document of the room has, and `y-protocols` treats a state under that number as the wiki's
 //! own: it renews it and never lets it lapse. A browser could only use that number by drawing
-//! it, one chance in 2^32, and it is kept as the Node server has it.
+//! it, one chance in 2^32, and it is kept as the Node server had it.
 
 use super::json::{Js, stringify};
 use super::wire::{Broken, put_buffer, put_length, put_uint};
@@ -213,7 +213,7 @@ impl Awareness {
 }
 
 /// The entries of an update, read one at a time: each is given to `each` before the next is
-/// read, as `honest` of `together.ts` looks at each state before it reads the next.
+/// read, so that the caller looks at each state before the next is read.
 ///
 /// # Errors
 /// What `lib0` and `JSON.parse` throw for the update, and what `each` answers.

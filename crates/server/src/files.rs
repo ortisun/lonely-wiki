@@ -2,10 +2,10 @@
 //! content is already the file, apart from an image and a file, which the wiki holds in base64.
 //! It also writes them as one zip.
 //!
-//! Ports `apps/server/src/files.ts`. [`content_of`] and [`zip_of`] are built: `wiki` and
-//! `mirror` ask the first for the bytes of a document, and the export asks the second.
+//! `wiki` and `mirror` ask [`content_of`] for the bytes of a document, and the export asks
+//! [`zip_of`].
 //!
-//! The Node server writes the zip with the package `fflate`. This file writes the same
+//! The Node server wrote the zip with the package `fflate`. This file writes the same
 //! archive by hand over `flate2`, which the server has already: the format of a zip without
 //! encryption, without parts and without the 64-bit fields is three small tables. What it
 //! keeps of `fflate`: the entries in the order of the documents, a name outside ASCII marked as
@@ -13,7 +13,7 @@
 //! no entry for a folder. The compressed bytes are not the ones of `fflate`, which compresses
 //! with a program of its own; what they hold is the same.
 //!
-//! The address that this module owns, as `apps/server/src/app.ts` declares it:
+//! The address that this module owns:
 //!
 //! *   `GET /api/export`, for whoever signed in: every document that who asks may read, in one
 //!     zip named after the day, `wiki-2026-12-24.zip`.
@@ -138,7 +138,7 @@ struct Entry<'d> {
 }
 
 /// The time of a file as a zip keeps it: the day and the time on the clock, in two seconds.
-/// A zip has no time zone. The Node server writes the time of its own clock on the wall, and
+/// A zip has no time zone. The Node server wrote the time of its own clock on the wall, and
 /// this one writes UTC, which is the same in a container.
 fn time_of(moment: Moment) -> Result<u32> {
     let out_of_range = || Error::internal("date not in range 1980-2099");

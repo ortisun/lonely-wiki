@@ -1,10 +1,9 @@
-//! The database: PostgreSQL, through a pool of connections. Ports `apps/server/src/db.ts`,
-//! without PGlite: the address of a PostgreSQL always comes from `DATABASE_URL`.
+//! The database: PostgreSQL, through a pool of connections. The address of the PostgreSQL
+//! always comes from `DATABASE_URL`.
 //!
 //! [`Db`] is the pool. [`Tx`] is one transaction, which holds one connection until it is
 //! committed. Both are [`Queries`], so a function that asks the database takes
-//! `&impl Queries` and runs inside a transaction or outside one, as `Queries` does in the
-//! TypeScript.
+//! `&impl Queries` and runs inside a transaction or outside one.
 //!
 //! **Statements share connections.** A statement outside a transaction takes a free connection
 //! of the pool when there is one. When there is none, it is sent on a connection that is
@@ -22,12 +21,11 @@
 //! named by what it depends on, and that is read from the database in the request that uses
 //! it, so a change made by another server on the same database is seen at once.
 //!
-//! The statements are the ones of the TypeScript, with `$1`, `$2` for what is given. One thing
-//! differs from the driver of Node: a value has the Rust type of what PostgreSQL expects. An
-//! `int` takes an `i32`, an `int[]` a `Vec<i32>` or a `&[i32]`, a `text` a `&str` or a
-//! `String`, a `timestamptz` a [`Moment`], a `date` a [`Day`], and what may be null an
-//! `Option`. A value of another type is refused when the statement runs, with an error that
-//! names both types.
+//! A statement has `$1`, `$2` for what is given, and a value has the Rust type of what
+//! PostgreSQL expects. An `int` takes an `i32`, an `int[]` a `Vec<i32>` or a `&[i32]`, a `text`
+//! a `&str` or a `String`, a `timestamptz` a [`Moment`], a `date` a [`Day`], and what may be
+//! null an `Option`. A value of another type is refused when the statement runs, with an error
+//! that names both types.
 
 use std::collections::HashMap;
 use std::error::Error as StdError;
@@ -56,7 +54,7 @@ use crate::migrations::MIGRATIONS;
 /// A value given to a statement.
 pub type Param<'a> = &'a (dyn ToSql + Sync);
 
-/// How many connections the pool opens at most: what the pool of the Node server opens.
+/// How many connections the pool opens at most: what the pool of the Node server opened.
 const MOST_CONNECTIONS: usize = 10;
 
 /// A connection that statements are being sent on, and how many still wait for their answer.
@@ -143,7 +141,7 @@ impl std::fmt::Debug for Db {
 
 impl Db {
     /// A pool for the database at an address such as `postgres://wiki:secret@localhost/wiki`,
-    /// with the tables of the wiki made or brought up to date: `openDb` of the TypeScript.
+    /// with the tables of the wiki made or brought up to date.
     ///
     /// # Errors
     /// When the address is not one, the database does not answer, or a migration fails.
@@ -612,7 +610,7 @@ impl serde_json::ser::Formatter for AsJavaScript {
 /// long list.
 ///
 /// A program built for tests writes the text both ways and stops if they differ, so every
-/// test of an address, and the comparison with the Node server, checks that the two are one.
+/// test of an address checks that the two are one.
 ///
 /// ```
 /// use lonely_wiki_server::db::json_text;

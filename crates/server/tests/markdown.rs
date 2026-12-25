@@ -1,10 +1,11 @@
-//! The text of a page as HTML. `fixtures/markdown/pages-*.json` holds what `renderPage`,
-//! `wordsOf` and `mermaidOf` of `apps/server/src/markdown.ts` answer for a few thousand pages,
-//! written by `node tools/fixtures/markdown.mjs`, and this module must answer the same bytes.
+//! The text of a page as HTML. `fixtures/markdown/pages-*.json` holds what the Node server
+//! that this server replaced answered for a few thousand pages: the HTML of each, its words
+//! and its Mermaid diagrams. This module must answer the same bytes. Nothing writes the files
+//! again; a change that is meant is made in the file.
 //!
-//! From `apps/server/test/wiki.test.ts`, "the pages", and from `http.test.ts` and
-//! `public.test.ts`: what those tests ask of the Markdown itself, without a wiki around it.
-//! The last tests ask `POST /api/preview` of a server with documents.
+//! After them come the tests that the Node server had for its pages, as far as they ask the
+//! Markdown itself, without a wiki around it. The last tests ask `POST /api/preview` of a
+//! server with documents.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -40,7 +41,7 @@ struct Known {
     revision: i32,
 }
 
-/// A page of a fixture and what the Node server answers for it.
+/// A page of a fixture and what the Node server answered for it.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Case {
@@ -119,7 +120,7 @@ async fn compare(family: &str) -> usize {
             Some(html) if *html != page.html => wrong.push(format!("{family}: {} (html)\n{}", case.name, difference(html, &page.html))),
             None if case.html_sha256.as_deref() != Some(&sha256(&page.html)) || case.html_length != Some(page.html.len()) => {
                 wrong.push(format!(
-                    "{family}: {} (html)\n  Node: {} bytes, kept as a fingerprint; `node tools/fixtures/markdown.mjs --full` writes them\n  Rust: {} bytes",
+                    "{family}: {} (html)\n  Node: {} bytes, kept as a fingerprint\n  Rust: {} bytes",
                     case.name,
                     case.html_length.unwrap_or_default(),
                     page.html.len()
@@ -187,10 +188,11 @@ family!(draws_their_lines_in_another_order_as_node_does, "shuffled", 500);
 family!(draws_generated_blocks_as_node_does, "mixed", 2000);
 family!(draws_marks_in_any_order_as_node_does, "soup", 2500);
 
-/// A longer comparison, with pages that are not kept in the repository:
+/// A longer comparison, with pages that are not kept in the repository. The script of the
+/// Node server that wrote such a file is gone, so this runs only for a file that was kept
+/// from that time, in the shape of a fixture:
 ///
 /// ```text
-/// node tools/fixtures/markdown.mjs --soak 1000 60000 /tmp/more.json
 /// MARKDOWN_MORE=/tmp/more.json cargo test -p lonely-wiki-server --test markdown more
 /// ```
 #[tokio::test]
@@ -412,7 +414,7 @@ async fn runs_nothing_in_any_generated_page() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The tests of the TypeScript, at the level of this module.
+// The tests that the Node server had, at the level of this module.
 
 /// A page as the screens get it, with no document to find.
 async fn draw(text: &str, id: Option<&str>) -> String {
@@ -424,7 +426,7 @@ fn times(text: &str, part: &str) -> usize {
     text.matches(part).count()
 }
 
-// From `http.test.ts`, "pages as HTML".
+// "Pages as HTML".
 #[tokio::test]
 async fn never_runs_what_a_page_writes() {
     let find = |target: &str| {
@@ -437,7 +439,7 @@ async fn never_runs_what_a_page_writes() {
     }
 }
 
-// From `http.test.ts`, "pages as HTML".
+// "Pages as HTML".
 #[tokio::test]
 async fn draws_links_embeds_missing_targets_and_headings() {
     let find = |target: &str| {
@@ -452,8 +454,8 @@ async fn draws_links_embeds_missing_targets_and_headings() {
     assert_eq!(page.headings[0], lonely_wiki_server::markdown::Heading { level: 1, text: "Olá b".to_owned(), id: "ola-b".to_owned() });
 }
 
-// From `http.test.ts`, "colors code, draws formulas, numbers the notes and shows the tasks of
-// a page". That the KaTeX of the server is the one whose styles the screens load is asked in
+// "Colors code, draws formulas, numbers the notes and shows the tasks of a page". That the
+// KaTeX of the server is the one whose styles the screens load is asked in
 // `tests/engine.rs`, of the scripts that the interpreter runs.
 #[tokio::test]
 async fn colors_code_draws_formulas_numbers_the_notes_and_shows_the_tasks_of_a_page() {
@@ -497,8 +499,8 @@ async fn colors_code_draws_formulas_numbers_the_notes_and_shows_the_tasks_of_a_p
     }
 }
 
-// From `http.test.ts`, "draws a Mermaid diagram written in a page, and warns when it is
-// wrong": the part about the page. The warning of `wiki.check` waits for `wiki`.
+// "Draws a Mermaid diagram written in a page, and warns when it is wrong": the part about
+// the page. The warning of `wiki.check` is in `tests/mermaid.rs`.
 #[tokio::test]
 async fn draws_a_mermaid_diagram_written_in_a_page() {
     let text = "Before\n\n```mermaid\nflowchart LR\n  a[\"<b>\"] --> b\n```\n\n```js\nlet a;\n```\n";
@@ -613,7 +615,7 @@ async fn says_the_kind_of_a_diagram_of_a_page_to_whoever_runs_no_script() {
     );
 }
 
-/// The documents of `public.test.ts`.
+/// The documents of the tests of a public wiki.
 fn public_find(target: &str) -> Option<Target> {
     let kind = match target {
         "b.md" => Kind::Page,
@@ -626,7 +628,7 @@ fn public_find(target: &str) -> Option<Target> {
     Some(Target { path: target.to_owned(), kind, title: format!("Title of {target}"), revision: 7 })
 }
 
-// From `public.test.ts`, "the text of a page, for whoever runs no script".
+// "The text of a page, for whoever runs no script", of a public wiki.
 #[tokio::test]
 async fn draws_each_embed_as_what_works_without_a_script() {
     let name = |kind: Kind| format!("kind {kind}");
@@ -654,7 +656,7 @@ async fn draws_each_embed_as_what_works_without_a_script() {
     );
 }
 
-// From `public.test.ts`.
+// Of a public wiki.
 #[tokio::test]
 async fn leaves_the_page_of_the_screens_as_it_was() {
     assert_eq!(
@@ -663,7 +665,7 @@ async fn leaves_the_page_of_the_screens_as_it_was() {
     );
 }
 
-// From `public.test.ts`.
+// Of a public wiki.
 #[tokio::test]
 async fn marks_a_link_whose_words_are_its_address() {
     let text = "https://a.test/x <https://b.test> [https://c.test](https://c.test) [words](https://d.test) [[b.md]]";
@@ -681,7 +683,7 @@ async fn marks_a_link_whose_words_are_its_address() {
     );
 }
 
-// From `public.test.ts`.
+// Of a public wiki.
 #[test]
 fn says_the_start_of_a_page_in_plain_words() {
     let text = "---\ntitle: Clearing\n---\n# Clearing\n\nThe **bank** sends `files` to [[b.md]] and [[b.md|the other]].\n![[a.png]]\n\n```js\nlet secret;\n```\n\n- one\n- two <b>\n\n| a | b |\n|---|---|\n| c | d |\n";

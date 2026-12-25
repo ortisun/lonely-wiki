@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints the address of the PostgreSQL that the tests of the Rust server use, and nothing else,
+# Prints the address of the PostgreSQL that the tests of the server use, and nothing else,
 # so that a command reads it: TEST_DATABASE_URL="$(tools/test-db.sh)" cargo test --workspace
 #
 # When TEST_DATABASE_URL is set, that is the address. When it is not, this starts a container

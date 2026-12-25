@@ -1,6 +1,6 @@
-//! The favorites of each person: the three tests of "favorites" in
-//! `apps/server/test/own.test.ts`, one for one, and then a test for each refusal of
-//! `favorites.ts` and of its two addresses that the TypeScript tests leave out.
+//! The favorites of each person: the three tests that the Node server had for them, one for
+//! one, and then a test for each refusal of the module and of its two addresses that those
+//! tests left out.
 //!
 //! Everything goes through the addresses that a browser calls, `/api/document` among them.
 
@@ -15,7 +15,7 @@ use lonely_wiki_server::favorites;
 use own::{World, deletes, moves, world, write};
 use serde_json::{Value, json};
 
-/// `beforeEach` of "favorites".
+/// What the tests of the favorites start from.
 async fn filled() -> World {
     let world = world().await;
     world
@@ -25,12 +25,12 @@ async fn filled() -> World {
 }
 
 impl World {
-    /// `mark(token, path, on)` of `own.test.ts`.
+    /// Marks a document as a favorite, or takes the mark away.
     async fn mark(&self, token: &str, path: &str, on: bool) -> Answer {
         self.ask(token, "/api/favorite", Some(json!({ "path": path, "on": on }))).await
     }
 
-    /// `ids(token)` of `own.test.ts`.
+    /// The numbers of the documents that a person marked.
     async fn ids(&self, token: &str) -> Value {
         let answer = self.ask(token, "/api/favorites", None).await;
         assert_eq!(answer.status, 200, "{}", answer.text());
@@ -89,7 +89,7 @@ async fn are_not_for_a_visitor_or_an_agent() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// What the tests of the TypeScript leave out.
+// What the tests of the Node server left out.
 
 #[tokio::test]
 async fn says_why_each_mark_is_refused() {
@@ -160,7 +160,7 @@ async fn refuses_a_body_that_is_not_a_mark_before_it_looks_at_who_asks() {
         (Value::Null, "The request is not valid: Invalid input: expected object, received null"),
     ];
     for (body, words) in wrong {
-        // The body is read before the person, as in `app.ts`, so an agent hears of the body.
+        // The body is read before the person, so an agent hears of the body.
         for token in [eva, agent] {
             let refused = world.ask(token, "/api/favorite", Some(body.clone())).await;
             assert_eq!((refused.status, refused.error().as_str()), (400, words), "{body}");

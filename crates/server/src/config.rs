@@ -1,6 +1,7 @@
-//! What the installation says, read from the environment once. Ports
-//! `apps/server/src/config.ts`: the same variables, with the same meaning. The one difference
-//! is `DATABASE_URL`, which the Rust server always needs, since it has no PGlite.
+//! What the installation says, read from the environment once. The variables are the ones
+//! that the Node server read, with the same meaning, so an installation of that time keeps its
+//! `.env`. The one difference is `DATABASE_URL`, which this server always needs: it keeps no
+//! database inside itself.
 
 use std::path::PathBuf;
 
@@ -183,9 +184,8 @@ impl std::fmt::Debug for Config {
 }
 
 /// The folder that the server is started in, which is the root of the repository when it is
-/// started as the Node server is, with `pnpm`. The Node server finds the root three folders
-/// above its own file. A program that was compiled has no such file beside it, and the folder
-/// where it was built means nothing on the machine that runs it.
+/// started with `pnpm`. A program that was compiled has no file of its source beside it, and
+/// the folder where it was built means nothing on the machine that runs it.
 fn root() -> PathBuf {
     std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
 }
@@ -213,7 +213,7 @@ impl Config {
     /// ```
     #[must_use]
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
-        // An empty variable is not set, where the TypeScript tests whether it is true.
+        // An empty variable is not set.
         let set = |name: &str| get(name).filter(|value| !value.is_empty());
         let root = root();
         let data = get("WIKI_DATA").map_or_else(|| root.join("data"), PathBuf::from);

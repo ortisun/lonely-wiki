@@ -1,6 +1,5 @@
-//! Passwords, kept as scrypt fingerprints, and the brake on guessing them. Ports
-//! `apps/server/src/passwords.ts`: the fingerprint has the same format, so a password that the
-//! Node server kept still signs in here, and the reverse.
+//! Passwords, kept as scrypt fingerprints, and the brake on guessing them. The fingerprint
+//! has the format that the Node server wrote, so a password that it kept still signs in here.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -181,7 +180,7 @@ mod tests {
 
     use super::*;
 
-    // The tests of `passwords` in `apps/server/test/accounts.test.ts`.
+    // The tests that the Node server had for its passwords.
 
     #[tokio::test]
     async fn keeps_a_fingerprint_with_a_salt_and_matches_only_the_same_password() {
@@ -198,7 +197,7 @@ mod tests {
 
     #[tokio::test]
     async fn matches_a_fingerprint_that_the_node_server_made() {
-        // Made by `fingerprint("correct horse battery staple")` of `apps/server/src/passwords.ts`.
+        // Made by the Node server, from "correct horse battery staple".
         let kept = include_str!("../tests/fingerprints/fingerprint-of-node.txt").trim();
         assert!(matches("correct horse battery staple", Some(kept)).await.unwrap());
         assert!(!matches("correct horse battery stapl", Some(kept)).await.unwrap());

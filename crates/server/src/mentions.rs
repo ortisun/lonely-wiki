@@ -1,13 +1,13 @@
 //! A person named in a comment with `@` and their name. The names of the people of the wiki
 //! have spaces, so a mention is the longest name that fits after the `@`, whatever its case.
 //!
-//! Ports `apps/server/src/mentions.ts`. `notices` asks [`mentioned`] who a comment names, and
-//! the address that lists the comments marks them with [`mark_mentions`].
+//! `notices` asks [`mentioned`] who a comment names, and the address that lists the comments
+//! marks them with [`mark_mentions`].
 //!
-//! A place in a text is counted as JavaScript counts it, in UTF-16 code units, because the
-//! TypeScript finds a mention in the text in lower case and then cuts the text as it was
-//! written at the same places. The two are as long, but for the letter `İ`, which is two
-//! units in lower case: a mention after it is cut one unit late in both servers.
+//! A place in a text is counted as JavaScript counts it, in UTF-16 code units: a mention is
+//! found in the text in lower case, and the text as it was written is then cut at the same
+//! places, as the Node server cut it. The two are as long, but for the letter `İ`, which is two
+//! units in lower case: a mention after it is cut one unit late, here as it was there.
 //!
 //! It has no address of its own.
 
@@ -18,7 +18,7 @@ use lonely_wiki_core::js::{Pattern, Places, len16, slice16};
 
 use crate::state::AppState;
 
-/// The addresses of this module: none. `apps/server/src/mentions.ts` has no address.
+/// The addresses of this module: none.
 pub fn routes() -> Router<AppState> {
     Router::new()
 }

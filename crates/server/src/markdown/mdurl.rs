@@ -3,7 +3,7 @@
 //! of addresses taken from an old Node, and the escapes with `%`).
 //!
 //! The package is ported as it is, with what looks odd in it: a browser reads an address in
-//! another way, but the `href` of a page must be the same bytes as the Node server writes.
+//! another way, but the `href` of a page must be the same bytes as the Node server wrote.
 //! Where the JavaScript counts, it counts UTF-16 code units, and so does this file.
 
 use std::fmt::Write as _;

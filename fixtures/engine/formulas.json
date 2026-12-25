@@ -1,5 +1,5 @@
 {
-"made": "Made by `node tools/fixtures/engine.mjs` from katex 0.19.1 behind @vscode/markdown-it-katex 1.1.2, on Node v26.13.1. Do not edit: the tests of the Rust server compare its interpreter with these answers, byte for byte.",
+"made": "Made by `node tools/fixtures/engine.mjs` from katex 0.19.1 behind @vscode/markdown-it-katex 1.1.2, on Node v26.13.1. Do not edit: the tests of the server compare its interpreter with these answers, byte for byte.",
 "cases": [
 {"name":"an error whose message cuts a character in two (in line)","tex":"&copy; $a^2$ = 😀","block":false,"html":"<span class=\"katex-error\" title=\"ParseError: KaTeX parse error: Expected &#x27;EOF&#x27;, got &#x27;&amp;&#x27; at position 1: &amp;̲copy; $a^2$ = �…\" style=\"color:#cc0000\">&amp;copy; $a^2$ = 😀</span>"},
 {"name":"an error whose message cuts a character in two (block)","tex":"&copy; $a^2$ = 😀","block":true,"html":"<p class=\"katex-block\"><span class=\"katex-error\" title=\"ParseError: KaTeX parse error: Expected &#x27;EOF&#x27;, got &#x27;&amp;&#x27; at position 1: &amp;̲copy; $a^2$ = �…\" style=\"color:#cc0000\">&amp;copy; $a^2$ = 😀</span></p>\n"},

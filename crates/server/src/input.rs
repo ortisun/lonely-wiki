@@ -1,11 +1,11 @@
-//! What a request sends, checked before the code reads it. The TypeScript checks each body
-//! with a schema of `zod`, and answers 400 with the message of the first thing that is wrong.
-//! This module has the schemas that `apps/server/src/app.ts` and `apps/server/src/mcp.ts`
-//! use, with the same rules and the same messages as `zod` 4.6.7, so a wrong body is refused
-//! with the same words.
+//! What a request sends, checked before the code reads it. Each body is checked with a
+//! schema, and a wrong one answers 400 with the message of the first thing that is wrong. The
+//! Node server checked with the package `zod`: the schemas here have the same rules and the
+//! same messages as `zod` 4.6.7, so a program that sends a wrong body is refused with the words
+//! that it was refused with before.
 //!
-//! A handler takes [`Input`], which holds the bytes, and reads them when the TypeScript does:
-//! after the check of the role, so that someone without the role gets 403 and not 400.
+//! A handler takes [`Input`], which holds the bytes, and reads them after the check of the
+//! role, so that someone without the role gets 403 and not 400.
 //!
 //! ```
 //! use lonely_wiki_server::input::{array, int, object, string};
@@ -24,7 +24,7 @@ use serde_json::{Map, Value};
 
 use crate::errors::{Error, Result};
 
-/// The most bytes of a body: 24 MiB, as `app.ts` sets.
+/// The most bytes of a body: 24 MiB.
 pub const MOST_BYTES: usize = 24 * 1024 * 1024;
 
 /// The largest whole number that JavaScript holds exactly.
@@ -364,7 +364,7 @@ impl Input {
 fn typed<T: DeserializeOwned>(schema: &Schema, value: &Value) -> Result<T> {
     let checked = schema.check(value).map_err(Error::Invalid)?;
     // What the schema accepted and the type does not take is a mistake of the code, or a
-    // number that the database does not hold, which fails there for the Node server too.
+    // number that the database does not hold, which fails there.
     serde_json::from_value(checked)
         .map_err(|error| Error::internal(format!("A request passed its schema and is not what the code reads: {error}")))
 }

@@ -4,7 +4,7 @@
 //! a visitor reads, whoever asks, so a cache between the wiki and a reader never keeps
 //! something private: nothing of a closed folder, of a proposal or of a wiki that is not public.
 //!
-//! Ports `apps/server/src/public.ts`, and its three addresses of `apps/server/src/app.ts`:
+//! The addresses that this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -20,12 +20,11 @@
 //! words of a diagram, the message of a change. The text of a page is drawn by
 //! [`render_page`], which keeps raw HTML as text.
 //!
-//! **A day is written in UTC**, where the TypeScript writes it in the time zone of the
-//! machine: a server in a container has its clock in UTC, and there the two write the same.
+//! **A day is written in UTC**, where the Node server wrote it in the time zone of the
+//! machine: a server in a container has its clock in UTC, and there the two wrote the same.
 //! `docs/server-in-rust.md` lists the difference.
 //!
-//! Its tests: `crates/server/tests/public.rs`, which is `apps/server/test/public.test.ts`, and
-//! the cases of `fixtures/server/public.json`.
+//! Its tests: `crates/server/tests/public.rs`, and the cases of `fixtures/server/public.json`.
 
 use std::sync::LazyLock;
 
@@ -249,9 +248,9 @@ fn kind_name(kind: Kind, language: Language) -> &'static str {
 }
 
 /// The page of the screens with a document of a public wiki drawn in it, for whoever runs no
-/// script: `pages.page` of the TypeScript. `path` is nothing for the first page, and
-/// `accept_language` is the header of the request. Nothing when there is nothing a visitor
-/// reads there, and [`crate::web`] then sends the page of the screens alone.
+/// script. `path` is nothing for the first page, and `accept_language` is the header of the
+/// request. Nothing when there is nothing a visitor reads there, and [`crate::web`] then sends
+/// the page of the screens alone.
 ///
 /// # Errors
 /// When the database does not answer.
@@ -295,7 +294,7 @@ async fn feed(State(state): State<AppState>) -> Result<Response> {
     Ok(written(of(&state).feed().await?, "application/atom+xml; charset=utf-8"))
 }
 
-/// What a public wiki gives to whoever runs no script: `Public` of the TypeScript.
+/// What a public wiki gives to whoever runs no script.
 #[derive(Debug, Clone)]
 pub struct Public {
     state: AppState,
@@ -370,8 +369,8 @@ impl Public {
             let find = |target: &str| target_of(&finder, target);
             let drawn = render_page(&self.state.part::<Engine>(), content, &find, None, Some(still)).await;
             let mut described = words_of(content, &find, title, MOST_WORDS);
-            // The TypeScript cuts the words by units, and what it keeps of a character of two
-            // units cut in half is not text for XML: the half is left out.
+            // The words are cut by UTF-16 units, and what is kept of a character of two units
+            // cut in half is not text for XML: the half is left out.
             if described == "\u{fffd}…" && words_of(content, &find, title, usize::MAX / 2).starts_with(|first: char| first.len_utf16() == 2)
             {
                 "…".clone_into(&mut described);
@@ -420,8 +419,8 @@ impl Public {
         };
         let who = |name: &str, mark: &str| format!("<strong>{}</strong>{mark}", text(name));
         let agent = if origin["created_by_kind"] == "agent" { format!(" {}", say("(agent)", language)) } else { String::new() };
-        // One place and then the other, as the TypeScript does: a name that holds `{when}`
-        // takes the day, and the sentence keeps its own `{when}`.
+        // One place and then the other, as the Node server filled them: a name that holds
+        // `{when}` takes the day, and the sentence keeps its own `{when}`.
         let created = say("Created by {who}, {when}", language).replacen("{who}", &who(said(&origin, "created_by"), &agent), 1).replacen(
             "{when}",
             &written_on(&origin["created_at"])?,

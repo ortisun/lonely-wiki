@@ -1,12 +1,11 @@
 //! The program `lonely-wiki` as someone starts it: its flags, each line that it prints and in
-//! which order, how it ends and with which code. `apps/server/src/main.ts` is what it ports,
-//! and no test of the TypeScript starts that file, so each of these was written from it and
-//! from a run of the Node server.
+//! which order, how it ends and with which code. The lines and their order are those that the
+//! Node server printed: each test was written from its code and from a run of it.
 //!
 //! Each test starts the program that cargo built, with a database of its own, a port that was
 //! free and an environment that holds nothing of the machine but `PATH`. What the program
-//! prints goes to two files, which the test reads. The last test is the part of
-//! `store.test.ts` that waited for the flag `--files-to-storage`.
+//! prints goes to two files, which the test reads. The last test is of the flag
+//! `--files-to-storage`.
 //!
 //! The signals are those of Unix, so the tests are too.
 
@@ -231,8 +230,7 @@ async fn prints_the_lines_of_the_node_server_in_their_order_and_the_first_addres
     assert!(!ended.err.contains(&token), "the log holds the token");
 
     // The second start prints no address: the token of the owner was shown once. What the
-    // installation names takes its line away, and an empty `DRAWIO_URL` names nothing, as
-    // `!config.drawio` of `main.ts`.
+    // installation names takes its line away, and an empty `DRAWIO_URL` names nothing.
     let mut second = Program::start(&scratch, &[], &[("DATABASE_URL", &url), ("DRAWIO_URL", "")]);
     second.answers().await;
     assert_eq!(second.ask(&token, "/api/me").await.0, 200);
@@ -326,7 +324,7 @@ async fn says_why_it_does_not_start_and_ends_with_1() {
         assert!(!ended.err.is_empty() && !ended.err.contains("a-secret-of-the-test"), "{}", ended.err);
     }
 
-    // A port that is not one. The Node server does not start either, and says it as Node does.
+    // A port that is not one. The program does not start, and says why.
     for port in ["abc", "70000", "47.5"] {
         let ended = Program::start(&scratch, &[], &[("DATABASE_URL", &url), ("PORT", port)]).ended().await;
         assert_eq!((ended.code, ended.out.len()), (Some(1), 0), "{port}");
@@ -539,7 +537,7 @@ async fn says_with_health_whether_the_server_of_this_machine_answers() {
     );
 }
 
-/// The command line of lonely-chart, as `config.lonelyChart` of the TypeScript finds it.
+/// The command line of lonely-chart, where the configuration of the server finds it.
 fn compiler() -> Option<PathBuf> {
     let named = std::env::var("LONELY_CHART_BIN").ok().map(PathBuf::from);
     let beside = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../lonely-chart/target/release/lonely-chart");
@@ -603,8 +601,8 @@ impl Bucket {
     }
 }
 
-/// "moves there what the database held before, and says so when the storage is gone" of
-/// `store.test.ts`, with the flag in the place of `wiki.moveToStorage()`.
+/// A test that the Node server had for its storage, "moves there what the database held
+/// before, and says so when the storage is gone", asked of the flag.
 #[tokio::test]
 async fn moves_to_the_storage_what_the_database_held_before_and_ends() {
     let (kit, scratch) = (Kit::new().await, Scratch::new());

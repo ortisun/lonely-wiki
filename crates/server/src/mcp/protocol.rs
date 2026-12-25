@@ -1,4 +1,4 @@
-//! The Model Context Protocol as the SDK of the TypeScript server speaks it
+//! The Model Context Protocol as the SDK that the Node server ran spoke it
 //! (`@modelcontextprotocol/sdk`, `Protocol`, `Server` and `McpServer`): which message is a
 //! request, what each method answers, and in which order the answers of a batch are written.
 //!
@@ -29,7 +29,7 @@ pub(super) const VERSIONS: [&str; 5] = ["2025-11-25", "2025-06-18", "2025-03-26"
 /// The most messages in one batch: `MAX_BATCH_SIZE` of the SDK.
 pub(super) const MOST_MESSAGES: usize = 100;
 
-/// What the server says of itself when a client starts: `INSTRUCTIONS` of `mcp.ts`.
+/// What the server says of itself when a client starts.
 const INSTRUCTIONS: &str = "A wiki of linked pages and diagrams with full history. Call about first: it says what this wiki is and what you may do in it.
 To answer: search, read the documents, and follow their links with neighbors. Cite the path of each document you use, and say when the wiki does not have the answer.
 To write: search first, so you extend a page instead of writing a second one; read what you change and send its revision as base_revision; call writing_guide for a kind you have not written yet; call check; then propose_change, with the pages and diagrams that belong together in one change.

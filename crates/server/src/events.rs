@@ -1,18 +1,13 @@
-//! What one module tells the others, written once. In the TypeScript, `apps/server/src/app.ts`
-//! sets `wiki.onChange` and `comments.onAdded`, and `apps/server/src/main.ts` sets
-//! `wiki.onPublished`, starts the timer of the email and ends the sessions when the server
-//! stops. Here each of those is a function, and a module calls it where the TypeScript calls
-//! the callback.
-//!
-//! The functions call into modules that are not ported yet. Each of those has the function
-//! already, with nothing in it, so the module that is ported later fills its own file and this
-//! one stays as it is.
+//! What one module tells the others, written once: a change that was published, proposed or
+//! rejected, a comment that was added, the server that starts and the server that stops. Each
+//! is a function here, and a module calls it where the thing happens, so no module knows who
+//! listens.
 
 use crate::errors::Result;
 use crate::state::AppState;
 use crate::{mail, meaning, mirror, notices, store, stories, together, webhooks};
 
-/// What happened to a change: the `what` of `wiki.onChange`.
+/// What happened to a change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Change {
     /// It was published.
@@ -24,7 +19,7 @@ pub enum Change {
 }
 
 impl Change {
-    /// The word as the TypeScript and the messages to other programs write it.
+    /// The word as the messages to other programs write it.
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
@@ -84,14 +79,14 @@ pub fn published(state: &AppState) {
 }
 
 /// The server answers now. Starts what runs beside the requests, and answers what the server
-/// says about how it was installed, one line each, as `main.ts` prints them.
+/// says about how it was installed, one line each, in the order in which they are printed.
 #[must_use]
 pub fn started(state: &AppState) -> Vec<String> {
     published(state);
     mail::start(state);
     let mut notes = Vec::new();
     notes.extend(stories::note(state));
-    // An empty `DRAWIO_URL` names nothing: `!config.drawio` of `main.ts`.
+    // An empty `DRAWIO_URL` names nothing.
     if state.config().drawio.as_deref().is_none_or(str::is_empty) {
         notes.push("DRAWIO_URL is not set: draw.io diagrams show their words only.".to_owned());
     }

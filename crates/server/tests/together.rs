@@ -1,13 +1,13 @@
-//! Several people write one text at the same time: `apps/server/test/together.test.ts`, test
-//! for test, with a real WebSocket to the application on a port of this machine, since what
-//! matters is what crosses the connection. A [`Peer`] is one browser: a document of `yrs` of
-//! its own, which the connection keeps the same as the others'.
+//! Several people write one text at the same time: the tests that the Node server had for
+//! it, test for test, with a real WebSocket to the application on a port of this machine,
+//! since what matters is what crosses the connection. A [`Peer`] is one browser: a document of
+//! `yrs` of its own, which the connection keeps the same as the others'.
 //!
-//! After the thirteen tests of the TypeScript come the ones that it does not have: each
-//! refusal and each limit, the times of the sessions on a clock that the test moves, what was
-//! found when `yrs` took the place of `yjs` (the offsets, the cursors, a save while updates
-//! wait, a panic of the library), and the bytes of `fixtures/server/together.json`, which
-//! `apps/server/test/fixtures.test.ts` writes with the `yjs` of the wiki.
+//! After those thirteen tests come the ones that the Node server did not have: each refusal
+//! and each limit, the times of the sessions on a clock that the test moves, what was found
+//! when `yrs` took the place of `yjs` (the offsets, the cursors, a save while updates wait, a
+//! panic of the library), and the bytes of `fixtures/server/together.json`, which the Node
+//! server wrote with the `yjs` of the wiki. Nothing writes that file again.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -54,8 +54,8 @@ struct World {
     tokens: HashMap<&'static str, String>,
 }
 
-/// The times of the tests of the TypeScript: a session ends at once with its last person, and
-/// a save waits a tenth of a second.
+/// The times of most tests: a session ends at once with its last person, and a save waits a
+/// tenth of a second.
 const QUICK: Options = Options { grace: 0, wait: 100, recheck: 60_000 };
 
 impl World {
@@ -70,7 +70,7 @@ impl World {
         world
     }
 
-    /// The application of a kit on a port, with the people of `together.test.ts` and its page.
+    /// The application of a kit on a port, with the people of these tests and their page.
     async fn serving(kit: Kit) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let host = listener.local_addr().unwrap().to_string();
@@ -88,8 +88,7 @@ impl World {
         world
     }
 
-    /// Sessions with these times, on the clock that the test moves: `new Together(wiki,
-    /// principals, options)` of the TypeScript.
+    /// Sessions with these times, on the clock that the test moves.
     fn sessions(&self, options: Options) {
         let now = Arc::clone(&self.kit.now);
         self.kit.state.put(Together::new(options, Arc::new(move || now.load(Ordering::SeqCst))));
@@ -113,7 +112,7 @@ impl World {
         self.kit.bearer(self.token(who), path, body).await
     }
 
-    /// The document as it is published: what `/api/document` answers Ana, as in the TypeScript.
+    /// The document as it is published: what `/api/document` answers Ana.
     async fn read(&self, path: &str) -> Value {
         let answer = self.ask("Ana", &format!("/api/document?path={}", encode_uri_component(path)), None).await;
         assert_eq!(answer.status, 200, "{}", answer.text());
@@ -812,13 +811,13 @@ async fn refuses_a_connection_with_a_status_and_no_words() {
         assert!(head.contains("\r\nconnection: close\r\n") && head.contains("\r\ncontent-length: 0\r\n"), "{label}: {answer}");
         assert!(answer.ends_with("\r\n\r\n"), "{label} has no words: {answer}");
     }
-    // Nobody signed in. The Node server looks at the origin first and answers 403 here. The
+    // Nobody signed in. The Node server looked at the origin first and answered 403 here. The
     // guard of this server stands before every address under `/api/`, and answers as it does
     // elsewhere, until `auth::OPEN` names this address.
     let nobody = world.raw(&handshake("/api/together?path=Clearing.md", "Origin: https://evil.example\r\n")).await;
     assert!(nobody.starts_with("HTTP/1.1 401 ") || nobody.starts_with("HTTP/1.1 403 Refused\r\n"), "{nobody}");
-    // A cookie that is not written as an address writes it makes `decodeURIComponent` throw
-    // in the Node server, which answers 500. The guard reads it as no session.
+    // A cookie that is not written as an address writes it made `decodeURIComponent` throw
+    // in the Node server, which answered 500. The guard reads it as no session.
     let cookie = world.raw(&handshake("/api/together?path=Clearing.md", &format!("{origin}Cookie: lonely_wiki=%E0%A4%A\r\n"))).await;
     assert!(cookie.starts_with("HTTP/1.1 401 ") || cookie.starts_with("HTTP/1.1 500 Refused\r\n"), "{cookie}");
     assert!(world.together().sessions().is_empty());

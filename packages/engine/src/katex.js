@@ -1,6 +1,6 @@
-// A formula, as apps/server/src/markdown.ts has it drawn: by the renderers of
+// A formula, as crates/server/src/markdown/ has it drawn: by the renderers of
 // @vscode/markdown-it-katex, with the options of the server. The plugin is given something
-// that only keeps the renderers, since the Rust server finds the formulas in the text itself.
+// that only keeps the renderers, since the server finds the formulas in the text itself.
 import katex from "katex";
 import plugin from "@vscode/markdown-it-katex";
 

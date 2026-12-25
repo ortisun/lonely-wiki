@@ -1,9 +1,7 @@
 //! What an agent needs to write each kind of document. Each example is checked by a test.
 //!
-//! Ports `apps/server/src/guides.ts`. The texts are long and must be the same bytes in both
-//! servers, so they are not typed again: `node tools/guides.mjs` writes `guides/texts.rs` from
-//! the TypeScript, and `apps/server/test/fixtures.test.ts` fails when the two differ. A new
-//! kind of document gets its guide in `guides.ts`, and then the script is run.
+//! The texts are in `guides/texts.rs`, which people edit. A new kind of document gets its
+//! guide there, with an example that the tests check.
 //!
 //! It has no address of its own. `mcp` gives a guide to the agent that asks for one.
 
@@ -15,13 +13,13 @@ use serde::Serialize;
 
 use crate::state::AppState;
 
-/// The addresses of this module: none. `apps/server/src/guides.ts` has no address.
+/// The addresses of this module: none. `mcp` gives the guides.
 pub fn routes() -> Router<AppState> {
     Router::new()
 }
 
 /// How one kind of document is written, with a document of that kind that the wiki takes.
-/// As JSON it is `{"how": ..., "example": ...}`, the keys in the order of the TypeScript.
+/// As JSON it is `{"how": ..., "example": ...}`, the keys in that order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Guide {
     /// The rules of the kind, in a few sentences.
@@ -30,7 +28,7 @@ pub struct Guide {
     pub example: &'static str,
 }
 
-/// The guide of a kind: `GUIDES[kind]` of the TypeScript.
+/// The guide of a kind.
 ///
 /// ```
 /// use lonely_wiki_core::Kind;
@@ -43,8 +41,7 @@ pub const fn guide(kind: Kind) -> Guide {
     texts::of(kind)
 }
 
-/// Every kind with its guide, in the order in which `guides.ts` lists them: what
-/// `Object.entries(GUIDES)` gives.
+/// Every kind with its guide, in the order of `guides/texts.rs`.
 ///
 /// ```
 /// use lonely_wiki_server::guides::guides;

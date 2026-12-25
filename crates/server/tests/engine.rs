@@ -1,11 +1,11 @@
 //! The interpreter of JavaScript inside the server: the colors of code, formulas, and the
-//! limits that stop a call. `fixtures/engine/` holds what the libraries of the Node server
-//! answer, written by `node tools/fixtures/engine.mjs`, and the interpreter must answer the
-//! same bytes. The diagrams are in `tests/mermaid.rs`.
+//! limits that stop a call. `fixtures/engine/` holds what the same libraries answer in Node,
+//! written by `node tools/fixtures/engine.mjs`, and the interpreter must answer the same
+//! bytes. The diagrams are in `tests/mermaid.rs`.
 //!
-//! From `apps/server/test/http.test.ts`: the parts about code and formulas of "colors code,
-//! draws formulas, numbers the notes and shows the tasks of a page" that ask nothing of the
-//! Markdown, which `tests/markdown.rs` asks.
+//! `colors_code_and_draws_formulas_as_the_page_of_the_node_test_expects` is the part about code
+//! and formulas of a test that the Node server had, "colors code, draws formulas, numbers the
+//! notes and shows the tasks of a page". What it asked of the Markdown is in `tests/markdown.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -165,14 +165,20 @@ fn runs_the_mermaid_and_the_katex_of_the_screens() {
         "Mermaid in the server and in the screens"
     );
     assert_eq!(version("katex", "katex"), screens["dependencies"]["katex"].as_str().unwrap(), "KaTeX in the server and in the screens");
-    // While the Node server exists, the scripts hold what it runs, so that the fixtures it
-    // wrote are the answers of the same libraries.
-    let node = root().join("apps/server/package.json");
-    if node.exists() {
-        let node = json("apps/server/package.json");
-        for (script, name) in [("mermaid", "mermaid"), ("hljs", "highlight.js"), ("katex", "@vscode/markdown-it-katex")] {
-            assert_eq!(version(script, name), node["dependencies"][name].as_str().unwrap(), "{name} in the script and in the Node server");
-        }
+    // The fixtures are the answers of the same libraries: each file names the version that
+    // `node tools/fixtures/engine.mjs` asked, which is the one inside the script.
+    for (file, script, name) in [
+        ("diagrams", "mermaid", "mermaid"),
+        ("code", "hljs", "highlight.js"),
+        ("formulas", "katex", "katex"),
+        ("formulas", "katex", "@vscode/markdown-it-katex"),
+    ] {
+        let made = json(&format!("fixtures/engine/{file}.json"))["made"].as_str().unwrap().to_owned();
+        let asked = format!("{name} {}", version(script, name));
+        assert!(
+            made.contains(&asked),
+            "fixtures/engine/{file}.json was not made from {asked}. Run `node tools/fixtures/engine.mjs`: {made}"
+        );
     }
 }
 

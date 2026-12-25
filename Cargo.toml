@@ -69,7 +69,7 @@ rquickjs = "0.15.0"
 # Writing together (crates/server/src/together/): the documents of Yjs. `sync` makes a document
 # one that several threads may hold. The WebSocket is the `ws` feature of axum, which brings
 # `tokio-tungstenite`: the server names `tungstenite` to read why a connection failed, `hyper`
-# to write the words of a refusal as the Node server does, and the tests name
+# to write the words of a refusal as the Node server wrote them, and the tests name
 # `tokio-tungstenite` to be the browser.
 yrs = { version = "0.28.2", features = ["sync"] }
 hyper = { version = "1.13", default-features = false, features = ["http1"] }

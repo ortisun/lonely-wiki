@@ -1,18 +1,17 @@
-//! What a person highlights in a page: `apps/server/test/highlights.test.ts`, one test for one,
-//! the highlights of `http.test.ts`, the cases of `fixtures/server/highlights.json`, and then
-//! what the TypeScript tests leave out.
+//! What a person highlights in a page: the tests that the Node server had for the highlights,
+//! one for one, the cases of `fixtures/server/highlights.json`, and then what those tests left
+//! out.
 //!
-//! The tests of the TypeScript ask the module, and so do these, with a wiki that tells the
-//! notices as `wiki.onChange` and `comments.onAdded` of those tests do (`written/mod.rs`). Two
-//! tests of "a mention" are in `tests/mentions.rs`, where `mentions` was ported.
+//! The first tests ask the module, with a wiki that tells the notices of each change and of
+//! each comment (`written/mod.rs`). The two tests of a mention are in `tests/mentions.rs`.
 //!
 //! After them, each rule that keeps a highlight private has a test that tries to break it
 //! through the addresses that a browser calls: another person, the owner among them, an agent,
 //! a visitor of a public wiki, and a reader whose folder was closed. Then the limits, and each
 //! refusal with its words.
 //!
-//! One test of `http.test.ts` asks the tool `highlighted` of `/mcp`: here it asks
-//! `Highlights::shared`, which is what the tool asks, and `tests/mcp.rs` asks the tool.
+//! One test asks `Highlights::shared`, which is what the tool `highlighted` of `/mcp` asks,
+//! and `tests/mcp.rs` asks the tool.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -52,7 +51,7 @@ const retries = 1 < 2;
 ```
 ";
 
-/// What `beforeEach` of `highlights.test.ts` makes.
+/// What every test starts from: a wiki with its people and one page.
 struct World {
     kit: Kit,
     wiki: Written,
@@ -121,7 +120,7 @@ impl World {
         self.view(&Principal::visitor()).await
     }
 
-    /// `mark` of `highlights.test.ts`.
+    /// Highlights the first place of some words in a page, with a note.
     async fn mark_at(&self, person: &Principal, quote: &str, note: &str, path: &str) -> Result<i32> {
         let input = New { path: path.to_owned(), passage: chosen(quote), note: Some(note.to_owned()) };
         self.highlights.add(&self.view(person).await, &input).await
@@ -131,19 +130,19 @@ impl World {
         self.mark_at(person, quote, note, "Retries.md").await.unwrap()
     }
 
-    /// `seen` of `highlights.test.ts`.
+    /// What a person sees of the highlights of the page.
     async fn seen(&self, person: &Principal) -> Highlighted {
         self.highlights.of(&self.view(person).await, "Retries.md").await.unwrap()
     }
 
-    /// `comments.add`, and then what `comments.onAdded` of the TypeScript test does.
+    /// Adds a comment, and tells the notices of it.
     async fn comment(&self, person: &Principal, input: NewComment) -> Result<i32> {
         let id = self.comments.add(&self.view(person).await, &input).await?;
         notices::commented(&self.kit.state, id).await.unwrap();
         Ok(id)
     }
 
-    /// `told` of `highlights.test.ts`.
+    /// What a person was told, each notice as a few words.
     async fn told(&self, person: &Principal) -> Vec<String> {
         let hidden = self.kit.principals().hidden(person).await.unwrap();
         let list = notices::of(&self.kit.state).of(person, &hidden, Only::All).await.unwrap();
@@ -407,7 +406,7 @@ async fn tells_nobody_about_a_folder_that_the_person_does_not_read() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// `http.test.ts`, "the tools for agents"
+// What the tools for agents say of a page
 
 #[tokio::test]
 async fn gives_the_passages_that_several_readers_highlighted_and_nothing_of_who_or_what_they_wrote() {
@@ -450,7 +449,7 @@ async fn gives_the_passages_that_several_readers_highlighted_and_nothing_of_who_
 }
 
 // ---------------------------------------------------------------------------------------------
-// The cases of `fixtures/server/highlights.json`, which the TypeScript wrote
+// The cases of `fixtures/server/highlights.json`, which the Node server wrote
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

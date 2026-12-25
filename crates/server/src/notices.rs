@@ -3,12 +3,11 @@
 //! proposal is told what was decided. Nobody is told about a folder they do not read, and an
 //! agent is never told: it reads the wiki when it is asked to.
 //!
-//! Ports `apps/server/src/notices.ts`. [`Notices`] is built whole: following, what a change
-//! and a comment tell, and what a person was told. [`changed`] and [`commented`] are what
-//! [`crate::events`] calls, so `wiki` and `comments` tell the notices when they are ported
-//! without a line here.
+//! [`Notices`] has the following, what a change and a comment tell, and what a person was
+//! told. [`changed`] and [`commented`] are what [`crate::events`] calls, so `wiki` and
+//! `comments` tell the notices without a line here.
 //!
-//! The addresses that this module owns, as `apps/server/src/app.ts` declares them:
+//! The addresses that this module owns:
 //!
 //! *   `GET /api/notices`
 //! *   `POST /api/notices/read`
@@ -16,7 +15,8 @@
 //! *   `POST /api/follow`, for a folder, or with a `path` for one document, which is found
 //!     through the view of who asks: a document that the person may not read is not followed.
 //!
-//! Its tests: `apps/server/test/notices.test.ts`, and the following of `accounts.test.ts`.
+//! Its tests: `crates/server/tests/notices.rs`, and the following of
+//! `crates/server/tests/accounts.rs`.
 
 use axum::Router;
 use axum::extract::State;
@@ -39,7 +39,7 @@ use crate::principals::{Kind, Principal, covers};
 use crate::state::AppState;
 
 /// Tell whoever follows the documents of a change, and its author when someone else decided
-/// it: `notices.changed` of the TypeScript, which [`crate::events::changed`] calls.
+/// it. [`crate::events::changed`] calls it.
 ///
 /// # Errors
 /// When the database refuses.
@@ -48,7 +48,7 @@ pub async fn changed(state: &AppState, change: i32, what: Change) -> Result<()> 
 }
 
 /// Tell whoever follows the document of a comment, the person it answers and the people it
-/// names: `notices.commented` of the TypeScript, which [`crate::events::commented`] calls.
+/// names. [`crate::events::commented`] calls it.
 ///
 /// # Errors
 /// When the database refuses.
@@ -124,8 +124,8 @@ async fn set_follow(State(state): State<AppState>, User(user): User, input: Inpu
     Ok(json_answer(&json!({})))
 }
 
-/// What a person was told. As JSON its keys are in the order of the row that the TypeScript
-/// answers, which is the order of the statement and not of its `interface`.
+/// What a person was told. As JSON its keys are in the order of the row that the Node server
+/// answered, which is the order of the statement.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Notice {
     /// The number of the notice.
@@ -303,7 +303,7 @@ fn others(count: usize) -> i32 {
     i32::try_from(count).unwrap_or(i32::MAX) - 1
 }
 
-/// Who follows what, and what each person is told: `Notices` of the TypeScript.
+/// Who follows what, and what each person is told.
 #[derive(Debug, Clone)]
 pub struct Notices {
     db: Db,

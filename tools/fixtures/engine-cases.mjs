@@ -1,5 +1,5 @@
-// The inputs of `engine.mjs`: the formulas, the samples of code and the diagrams that the Node
-// libraries and the interpreter of the Rust server are both asked about. They were written for
+// The inputs of `engine.mjs`: the formulas, the samples of code and the diagrams that the
+// libraries in Node and the interpreter of the server are both asked about. They were written for
 // the spike that showed that the three libraries run inside QuickJS, and are kept here.
 
 /** Formulas of every kind: the shapes people write, wrong ones, and what KaTeX must refuse. */

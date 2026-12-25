@@ -1,7 +1,6 @@
-//! The server of lonely-wiki, in Rust. It replaces the Node server of `apps/server` module by
-//! module: the TypeScript there is the specification, and each file here says which file it
-//! ports. `docs/server-in-rust.md` says what is built, how to run and test it, and the rules
-//! that a module follows.
+//! The server of lonely-wiki. `docs/server-in-rust.md` says what it is, how to run and test
+//! it, and the rules that a module follows. It took the place of a server written for Node,
+//! module by module, and answers what that one answered.
 //!
 //! The base that every module stands on: the configuration ([`config`]), the errors
 //! ([`errors`]), the database and its migrations ([`db`], [`migrations`]), the passwords and
@@ -10,8 +9,8 @@
 //! comes from ([`auth`]), the answers ([`reply`]), the state ([`state`]), the application
 //! ([`app`]) and the built screens ([`web`]).
 //!
-//! The other modules are the files of `apps/server/src`, one for one. Some are ported and
-//! some are still empty: the top of each file says which, and the page keeps the list.
+//! The other modules are the parts of the wiki, one file or folder for each. The top of each
+//! file says what it does and which addresses it owns.
 
 pub mod app;
 pub mod auth;
@@ -30,8 +29,7 @@ pub mod second_factor;
 pub mod state;
 pub mod web;
 
-// The modules of the wiki, in the order of the alphabet. Each is ported by editing its own
-// file.
+// The modules of the wiki, in the order of the alphabet.
 pub mod comments;
 pub mod example;
 pub mod favorites;

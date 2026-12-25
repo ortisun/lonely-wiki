@@ -3,8 +3,7 @@
 //! the search, the graph, the history, the changes, the stories and the export. What is hidden
 //! is answered as what does not exist.
 //!
-//! Ports `apps/server/src/view.ts`, and the addresses of `apps/server/src/app.ts` that need
-//! only a view:
+//! The addresses that need only a view, which this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -21,8 +20,8 @@
 //! | `POST /api/changes/{id}/approve`, `POST /api/changes/{id}/reject` | an editor who is a person | Decides a proposal. |
 //! | `GET /raw/{revision}` | anyone who reads | The bytes of an image or of a file. |
 //!
-//! A handler takes a [`View`] as it takes [`crate::auth::User`]: it is `c.get("view")` of the
-//! TypeScript, and it asks the principals what is hidden from who asks.
+//! A handler takes a [`View`] as it takes [`crate::auth::User`], and the view asks the
+//! principals what is hidden from who asks.
 //!
 //! **What a view keeps.** What finds the documents that the links of a page name, among those
 //! that a reader may see, is kept under the state of the documents and the list of what is
@@ -30,9 +29,8 @@
 //! it. Two people share one only when exactly the same folders and pages are closed to both,
 //! and then they see the same documents.
 //!
-//! Its tests: `crates/server/tests/view.rs`, which is `apps/server/test/view.test.ts`, the
-//! closed folders of `crates/server/tests/groups.rs`, and `crates/server/tests/kept.rs` for
-//! what is kept.
+//! Its tests: `crates/server/tests/view.rs`, the closed folders of
+//! `crates/server/tests/groups.rs`, and `crates/server/tests/kept.rs` for what is kept.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;

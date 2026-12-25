@@ -1,6 +1,6 @@
 // What the wiki writes in a page that Markdown itself does not know: `[[links]]`, `![[embeds]]`,
 // formulas between `$` and the properties at the top. Each matcher reads text and answers
-// places, with the rules of the server (`apps/server/src/markdown.ts`), so the editor draws
+// places, with the rules of the server (`crates/server/src/markdown/`), so the editor draws
 // what the page will show. The grammar at the end gives them to the syntax tree of the
 // editor, where code is already known: nothing inside code is a link or a formula.
 import type { Text } from "@codemirror/state";

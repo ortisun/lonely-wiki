@@ -3,15 +3,15 @@
 //! pressed the button, and it sends the words of the question and nothing else: no name, no
 //! address of the wiki, no cookie. What comes back is read as plain words.
 //!
-//! Ports `apps/server/src/sources.ts`, and the address that `apps/server/src/app.ts` declares
-//! for it:
+//! The address that this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
 //! | `GET /api/sources?q=` | who writes: a proposer or more | The works that fit the words, at most five. 404 when the installation did not set `SOURCES=crossref`. |
 //!
 //! The wiki waits eight seconds for Crossref, follows no answer that sends it elsewhere, and
-//! reads at most [`MOST_ANSWER`] bytes of the answer, where the Node server reads without a limit.
+//! reads at most [`MOST_ANSWER`] bytes of the answer, where the Node server read without a
+//! limit.
 //!
 //! Its tests: `crates/server/tests/sources.rs`.
 
@@ -172,8 +172,8 @@ impl Sources {
         self
     }
 
-    /// The works that fit the words, the closest first, at most `most`, which the TypeScript
-    /// takes as five when nothing is said. None for no words.
+    /// The works that fit the words, the closest first, at most `most`, which the address
+    /// gives as five. None for no words.
     ///
     /// # Errors
     /// 502 when Crossref cannot be reached, answers with an error, or answers something that

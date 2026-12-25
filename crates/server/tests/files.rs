@@ -1,16 +1,14 @@
-//! The documents as files and as one zip: what `apps/server/test/files.test.ts` asks of
-//! `files.ts`, and the cases of `fixtures/server/files.json`.
+//! The documents as files and as one zip, and the cases of `fixtures/server/files.json`.
 //!
-//! The file was made by running `contentOf` and `zipOf` of `apps/server/src/files.ts` in Node,
-//! with the clock in UTC: on base64 that is whole, cut and dirty, and on six lists of
-//! documents. For a zip it holds what the directory of the archive of `fflate` says of each
-//! entry, with the SHA-256 of its bytes, and the archive of this server must say the same.
-//! `apps/server/test/fixtures.test.ts` writes it and says how.
+//! The file was made by the Node server that this server replaced, with the clock in UTC: its
+//! `contentOf` and `zipOf` on base64 that is whole, cut and dirty, and on six lists of
+//! documents. For a zip it holds what the directory of the archive of `fflate`, the package
+//! that wrote the zip there, says of each entry, with the SHA-256 of its bytes, and the archive
+//! of this server must say the same. Nothing writes the file again.
 //!
-//! The archive is also opened by `unzip -t` and by `unzipSync` of `fflate`, the reader of
-//! `files.test.ts`, where the machine has them. The last tests of this file are the ones of
-//! `files.test.ts` with a wiki that was filled: the export, a file that is not an image, and an
-//! import over what exists. The tests of "the mirror in git" are in `tests/mirror.rs`.
+//! The archive is also opened by `unzip -t`, where the machine has it. The last tests of this
+//! file are a wiki that was filled: the export, a file that is not an image, and an import
+//! over what exists. The tests of the mirror in git are in `tests/mirror.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -227,7 +225,7 @@ fn is_kept_as_its_bytes_in_the_export() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The cases that both servers answer
+// The cases of the fixture
 
 #[test]
 fn reads_and_zips_every_case_as_the_typescript_does() {
@@ -301,40 +299,11 @@ fn opens_with_unzip() {
     assert_eq!(said.lines().filter(|line| line.trim_start().starts_with("testing: ")).count(), documents.len(), "{said}");
 }
 
-#[test]
-fn opens_with_the_reader_of_the_typescript_tests() {
-    const READ: &str = r#"
-        import { createHash } from "node:crypto";
-        import { readFileSync } from "node:fs";
-        import { unzipSync } from "fflate";
-        const entries = unzipSync(readFileSync(process.argv[1]));
-        console.log(JSON.stringify(Object.entries(entries).map(([name, bytes]) => [name, createHash("sha256").update(bytes).digest("hex")])));
-    "#;
-    let server = root().join("apps/server");
-    if !server.join("node_modules/fflate").exists() {
-        println!("skipped: `pnpm install` was not run, so there is no fflate to read with");
-        return;
-    }
-    let (documents, zip) = archive();
-    let file = kept("fflate", &zip);
-    let read = Command::new("node").args(["--input-type=module", "-e", READ]).arg(&file).current_dir(&server).output();
-    std::fs::remove_file(&file).unwrap();
-    let Ok(read) = read else {
-        println!("skipped: this machine has no `node`");
-        return;
-    };
-    assert!(read.status.success(), "{}", String::from_utf8_lossy(&read.stderr));
-    let found: Vec<(String, String)> = serde_json::from_slice(&read.stdout).unwrap();
-    let expected: Vec<(String, String)> =
-        documents.iter().map(|one| (one.path.clone(), sha256(&content_of(Some(one.kind), &one.content)))).collect();
-    assert_eq!(found, expected);
-}
-
 // ---------------------------------------------------------------------------------------------
-// The tests of `files.test.ts` with a wiki that was filled
+// The tests that the Node server had, with a wiki that was filled
 // ---------------------------------------------------------------------------------------------
 
-/// `beforeEach` of `files.test.ts`: a wiki, and its owner "Ana Lima".
+/// What every test starts from: a wiki, and its owner "Ana Lima".
 async fn filled() -> (Kit, Wiki, Principal) {
     let kit = Kit::new().await;
     let wiki =
@@ -358,7 +327,7 @@ async fn exported(wiki: &Wiki) -> Vec<Entry> {
 
 #[tokio::test]
 async fn holds_every_document_of_a_wiki_at_its_path_and_an_image_as_its_bytes() {
-    // The files of `examples/payments` are what `exampleEdits()` of the TypeScript gives.
+    // The files of `examples/payments` are what `example_edits` gives.
     let (_kit, wiki, owner) = filled().await;
     let example = example();
     let mut edits: Vec<EditInput> = example.iter().map(|one| EditInput::write(&one.path, &one.content, None)).collect();

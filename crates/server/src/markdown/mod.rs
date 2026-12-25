@@ -1,11 +1,11 @@
 //! Markdown to HTML. Raw HTML is shown as text, never run, so a page cannot carry a script.
 //!
-//! Ports `apps/server/src/markdown.ts`, and with it the libraries that the TypeScript calls,
-//! since the HTML of a page must be the same bytes from both servers:
+//! The Node server drew a page with markdown-it and its plugins. Their rules are written again
+//! here, since a page that exists must be drawn as the same HTML, byte for byte:
 //!
 //! | Here | What it ports |
 //! |---|---|
-//! | `chain`, `block`, `inline`, `render`, `token`, `common` | markdown-it 15.1.0, as `markdown.ts` sets it up: no raw HTML, addresses as links, tables, strikethrough |
+//! | `chain`, `block`, `inline`, `render`, `token`, `common` | markdown-it 15.1.0, as the Node server set it up: no raw HTML, addresses as links, tables, strikethrough |
 //! | the notes in those files | markdown-it-footnote 4.1.0 |
 //! | the formulas in those files | how `@vscode/markdown-it-katex` 1.1.2 finds `$…$` and `$$…$$` |
 //! | `linkify`, `mdurl`, `punycode`, `unicode` | linkify-it 6.1.2, mdurl 2.1.0, punycode.js 2.3.1 and the tables of uc.micro 3.0.0 |
@@ -15,11 +15,11 @@
 //! only in JavaScript, and [`Engine`] runs them: the colors of a block of code, the drawing of
 //! a formula, and (in `mermaid`) the check of a diagram.
 //!
-//! The addresses that this module owns, as `apps/server/src/app.ts` declares them:
+//! The address that this module owns:
 //!
 //! *   `POST /api/preview`, which draws a text that is being written for whoever asks.
 //!
-//! `fixtures/markdown/` holds what the Node server answers for a few thousand pages, and
+//! `fixtures/markdown/` holds what the Node server answered for a few thousand pages, and
 //! `tests/markdown.rs` asks the same of this module.
 //!
 //! **A page that was drawn is kept** ([`draw_page`]). The HTML of a text depends on the text,
@@ -192,7 +192,8 @@ pub fn mermaid_of(content: &str) -> Vec<String> {
 /// The start of the text of a page in plain words, for a description: what its paragraphs,
 /// headings, lists and tables say, without code, formulas and what is embedded. A first
 /// heading that is the title is left out, since the title is said beside it. `most` is how
-/// many UTF-16 units the words may be, [`MOST_WORDS`] in the TypeScript when it is not named.
+/// many UTF-16 units the words may be, which a caller that has no limit of its own gives as
+/// [`MOST_WORDS`].
 ///
 /// ```
 /// use lonely_wiki_server::markdown::{MOST_WORDS, words_of};
@@ -273,8 +274,8 @@ fn squeeze_spaces(text: &str) -> String {
 /// it. A text with an `id`, such as a comment, draws only the Mermaid diagrams, as before.
 ///
 /// The colors of the code and the formulas come from the [`Engine`], which this waits for
-/// without holding a thread of the server. The answer is the one of the TypeScript, byte for
-/// byte. It is [`draw_page`], which keeps what it drew.
+/// without holding a thread of the server. The answer is the one that the Node server gave,
+/// byte for byte. It is [`draw_page`], which keeps what it drew.
 pub async fn render_page(engine: &Engine, content: &str, find: Find<'_>, id: Option<&str>, still: Option<Still<'_>>) -> Page {
     draw_page(engine, content, find, id, still).await.page.clone()
 }
@@ -417,7 +418,7 @@ pub async fn draw_page(engine: &Engine, content: &str, find: Find<'_>, id: Optio
 async fn draw_new(engine: &Engine, content: &str, find: Find<'_>, id: Option<&str>, still: Option<Still<'_>>) -> (Page, bool) {
     let body = split_page(content).body;
     let mut tokens = chain::parse(&body, &mut Env::default());
-    // An empty name is no name, as in the TypeScript.
+    // An empty name is no name.
     let id = id.filter(|id| !id.is_empty());
     // A text with a name is not the page of the screen, and draws no diagram but Mermaid's.
     if id.is_none() {

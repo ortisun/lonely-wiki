@@ -1,18 +1,17 @@
-//! The stories of lonely-chart: what the tests of `apps/server/test/http.test.ts`,
-//! `view.test.ts` and `wiki.test.ts` ask of `stories.ts`, asked of the module, the page of a
-//! story at `GET /render/{hash}`, and the cases of `fixtures/server/stories.json`.
+//! The stories of lonely-chart: what the tests of the Node server asked of its stories, asked
+//! of the module, the page of a story at `GET /render/{hash}`, and the cases of
+//! `fixtures/server/stories.json`.
 //!
-//! The file was made by running `Stories` of `apps/server/src/stories.ts` in Node with a
+//! The file was made by the Node server that this server replaced: its `Stories` with a
 //! program that stands for the command line of lonely-chart: a script for `/bin/sh`, written at
-//! a fixed time, so that the name of the page is the same in both servers. A case holds what
-//! the first build answers, the page that was kept, and what a second build answers.
-//! `apps/server/test/fixtures.test.ts` writes it and says how.
+//! a fixed time, so that the name of the page is the one that the Node server gave it. A case
+//! holds what the first build answers, the page that was kept, and what a second build
+//! answers. Nothing writes the file again; a change that is meant is made in the file.
 //!
-//! The tests with the real command line find it as the TypeScript tests do, in
-//! `LONELY_CHART_BIN`, in `data/bin/lonely-chart` or in a checkout of lonely-chart beside this
-//! one, and are skipped when there is none. Each story test of `http.test.ts` is here twice:
-//! asked of the module, and then as the TypeScript asks it, through `POST /api/story`,
-//! `GET /render/{hash}` and a change that is published.
+//! The tests with the real command line find it in `LONELY_CHART_BIN`, in
+//! `data/bin/lonely-chart` or in a checkout of lonely-chart beside this one, and are skipped
+//! when there is none. Each of those story tests is here twice: asked of the module, and then
+//! through `POST /api/story`, `GET /render/{hash}` and a change that is published.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -103,7 +102,8 @@ fn programs() -> &'static Programs {
             let file = folder.join(format!("lonely-chart-{at}"));
             std::fs::write(&file, script).unwrap();
             std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o755)).unwrap();
-            // The second and the fraction of a second of `WRITTEN` in `fixtures.test.ts`.
+            // The second and the fraction of a second at which the script of the fixture was
+            // written.
             let written = UNIX_EPOCH + Duration::new(1_700_000_000, 15_625_000);
             std::fs::File::options().append(true).open(&file).unwrap().set_modified(written).unwrap();
             of.insert(name, file);
@@ -132,7 +132,7 @@ fn decode(base64: &str) -> Vec<u8> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The cases that both servers answer
+// The cases of the fixture
 
 #[tokio::test]
 async fn builds_every_case_as_the_typescript_does() {
@@ -187,8 +187,8 @@ async fn kit_with_a_story() -> (Kit, String) {
 
 #[tokio::test]
 async fn sends_the_page_of_a_story_in_an_origin_of_its_own() {
-    // What "plays a story in an origin of its own" of `http.test.ts` asks of the address,
-    // with a program in the place of the command line, so that it runs on every machine.
+    // What "plays a story in an origin of its own", further down, asks of the address, with
+    // a program in the place of the command line, so that it runs on every machine.
     let (kit, hash) = kit_with_a_story().await;
     let cookie = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let page = kit.ask("GET", &format!("/render/{hash}"), &cookie, None).await;
@@ -227,8 +227,8 @@ async fn sends_the_page_of_a_story_in_an_origin_of_its_own() {
 
 #[tokio::test]
 async fn gets_the_published_story_without_sending_one() {
-    // The part of this test of `accounts.test.ts` that asks `GET /render/{hash}` as a visitor
-    // of a public wiki, with a page that a program of this file built. `tests/accounts.rs`
+    // The part of this test of the accounts that asks `GET /render/{hash}` as a visitor of a
+    // public wiki, with a page that a program of this file built. `tests/accounts.rs`
     // has the test whole: the story is published and found through `GET /api/story`.
     let (kit, hash) = kit_with_a_story().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
@@ -243,9 +243,9 @@ async fn gets_the_published_story_without_sending_one() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// With the command line of lonely-chart, as `http.test.ts` and `view.test.ts` ask
+// With the command line of lonely-chart
 
-/// Where the TypeScript tests find the command line: `config.lonelyChart`.
+/// Where the tests find the command line, which is where the configuration of the server does.
 fn compiler() -> Option<PathBuf> {
     if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
         return Some(PathBuf::from(named));
@@ -263,7 +263,7 @@ fn real(test: &str) -> Option<Stories> {
     Some(Stories::new(Some(command), fresh("cache")))
 }
 
-/// A story that draws a Mermaid document: `told` of `http.test.ts`.
+/// A story that draws a Mermaid document.
 fn told(source: &str) -> String {
     format!(
         "lcl: 1.0\ndocument: {{id: t, title: Told, language: en}}\nmodel: {{entities: [{{id: a, title: A}}]}}\nviews: [{{id: v, kind: mermaid, source: {source}, appearances: [{{entity: a, node: a}}]}}]\nstories: [{{id: main, scenes: [{{id: s, view: v}}]}}]\n"
@@ -284,10 +284,9 @@ fn state(result: &StoryResult) -> &'static str {
 
 #[tokio::test]
 async fn plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error() {
-    // The story is built by the module, where the TypeScript asks `POST /api/story`, and a
-    // story with an error is refused by the module, where it asks `POST /api/changes`. The
-    // page is asked of `GET /render/{hash}`, as there. The same test through the addresses
-    // is further down.
+    // The story is built by the module, and a story with an error is refused by the module.
+    // The page is asked of `GET /render/{hash}`. The same test through `POST /api/story` and
+    // `POST /api/changes` is further down.
     let Some(stories) = real("plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error") else { return };
     let kit = Kit::new().await;
     kit.state.put(stories);
@@ -347,7 +346,7 @@ async fn lends_no_drawing_to_a_story_that_comes_without_it() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The same tests as `http.test.ts` asks them: through the addresses and a change
+// The same tests through the addresses and a change
 
 /// A wiki whose stories the real command line builds, and the cookie of its owner. Nothing,
 /// and a line that says so, where the machine has no command line.
@@ -361,12 +360,12 @@ async fn played(test: &str) -> Option<(Kit, String)> {
     Some((kit, cookie))
 }
 
-/// `save` of `http.test.ts`: a change that is published.
+/// A change that is published.
 async fn save(kit: &Kit, cookie: &str, edits: Value) -> kit::Answer {
     kit.ask("POST", "/api/changes", cookie, Some(json!({ "message": "x", "publish": true, "edits": edits }))).await
 }
 
-/// `state` of `http.test.ts`: whether the story that the wiki has at a path plays.
+/// Whether the story that the wiki has at a path plays.
 async fn plays(kit: &Kit, path: &str) -> &'static str {
     let wiki = wiki::of(&kit.state);
     let read = wiki.read(path).await.unwrap();
@@ -469,7 +468,7 @@ async fn plays_a_story_written_in_xml_through_a_change() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The limits, which no TypeScript test asks
+// The limits
 
 #[tokio::test]
 async fn ends_a_program_that_takes_too_long() {
@@ -545,8 +544,8 @@ async fn builds_in_a_folder_of_its_own_and_removes_it() {
 
 #[tokio::test]
 async fn writes_no_file_outside_the_folder_of_the_story() {
-    // The TypeScript writes whatever path it is given, and its only caller gives safe ones.
-    // The Rust server refuses a path that climbs, so a later caller cannot write elsewhere.
+    // The Node server wrote whatever path it was given, and its only caller gave safe ones.
+    // This server refuses a path that climbs, so a later caller cannot write elsewhere.
     let stories = Stories::new(Some(program("writes")), fresh("cache"));
     let outside = std::env::temp_dir().join("lonely-wiki-climbs.txt");
     let _ = std::fs::remove_file(&outside);
@@ -600,8 +599,8 @@ fn is_written_as_json_with_the_keys_of_the_typescript() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// In the server: `main.ts` makes the stories from the configuration, and says when there is no
-// command line
+// In the server: the stories are made from the configuration, and the server says when there
+// is no command line
 
 #[tokio::test]
 async fn keeps_the_pages_in_the_data_of_the_wiki_and_says_when_nothing_builds_them() {

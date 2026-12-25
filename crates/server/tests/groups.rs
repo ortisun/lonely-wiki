@@ -1,6 +1,6 @@
-//! Groups, a rule for one page, and a folder that only some people change:
-//! `apps/server/test/groups.test.ts`, one test for one, and before them what the principals
-//! answer of the same rules.
+//! Groups, a rule for one page, and a folder that only some people change: the tests that
+//! the Node server had for them, one for one, and before them what the principals answer of
+//! the same rules.
 //!
 //! As in the tests of the closed folders, everything goes through the addresses that a browser
 //! calls, `/api/document` among them: the document, and what it says of who changes it.
@@ -20,7 +20,7 @@ fn write(path: &str, content: &str, base: Option<i64>) -> Value {
     json!({ "action": "write", "path": path, "content": content, "base_revision": base })
 }
 
-/// The people of `groups.test.ts`: Ana owns the wiki, Eva and Bia edit, Caio proposes, Rui reads.
+/// The people of these tests: Ana owns the wiki, Eva and Bia edit, Caio proposes, Rui reads.
 struct People {
     kit: Kit,
     token: HashMap<&'static str, String>,
@@ -70,7 +70,7 @@ impl People {
         self.ask(who, "/api/changes", Some(json!({ "message": "x", "publish": false, "edits": edits }))).await
     }
 
-    /// `revisionOf` of the TypeScript: the current revision of a document, as the owner reads it.
+    /// The current revision of a document, as the owner reads it.
     async fn revision_of(&self, path: &str) -> i64 {
         self.ask("Ana", &format!("/api/history?path={}", encode_uri_component(path)), None).await.json()[0]["id"].as_i64().unwrap()
     }
@@ -243,7 +243,7 @@ async fn a_rule_for_one_page_follows_the_page_when_it_moves() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The tests of `groups.test.ts` with the documents.
+// The same rules, with the documents.
 // ---------------------------------------------------------------------------------------------
 
 #[tokio::test]
@@ -287,7 +287,7 @@ async fn a_group_reads_a_closed_folder_through_its_members_and_stops_when_someon
     assert_eq!((&rule["path"], &rule["readers"], &rule["groups"]), (&json!("people/"), &json!([people.id("Caio")]), &json!([])));
 }
 
-/// `beforeEach` of "a rule for one page".
+/// What the tests of "a rule for one page" start from.
 async fn pages() -> People {
     let people = People::new().await;
     let edits = json!([
@@ -368,7 +368,8 @@ async fn a_rule_for_one_page_is_refused_for_a_page_that_the_wiki_does_not_have_a
     assert_eq!(people.rules().await, json!([]));
 }
 
-/// `beforeEach` of "a folder that only some people change". Gives the people and the group.
+/// What the tests of "a folder that only some people change" start from. Gives the people and
+/// the group.
 async fn policies() -> (People, i64) {
     let people = People::new().await;
     let edits = json!([write("Policies/Leave.md", "# Leave\n\nTwenty days.\n", None), write("open.md", "# Open\n", None)]);

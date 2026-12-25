@@ -1,8 +1,8 @@
-//! Reads the front matter of a page as the Node server reads it. The Node server uses the
-//! `yaml` package 2.9.1 with its defaults, which are YAML 1.2 with the core schema, and at most
-//! 20 uses of an alias. The `saphyr-parser` crate reads the syntax, and this file gives each
-//! value the type that the `yaml` package gives it: what a plain scalar is, what a key becomes,
-//! which keys are the same, and when the aliases are too many.
+//! Reads the front matter of a page as `packages/core/src/extract.ts` reads it. The TypeScript
+//! uses the `yaml` package 2.9.1 with its defaults, which are YAML 1.2 with the core schema,
+//! and at most 20 uses of an alias. The `saphyr-parser` crate reads the syntax, and this file
+//! gives each value the type that the `yaml` package gives it: what a plain scalar is, what a
+//! key becomes, which keys are the same, and when the aliases are too many.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -99,7 +99,7 @@ impl Value {
     }
 }
 
-/// The most uses of one alias, as the Node server sets it.
+/// The most uses of one alias, as the TypeScript sets it.
 const MAX_ALIASES: usize = 20;
 /// The deepest list in a list. The JavaScript stops when its stack is full, which is deeper
 /// than any front matter that a person writes.
@@ -204,7 +204,7 @@ struct Document<'input> {
 ///
 /// # Errors
 ///
-/// What is wrong with the text. The words are not those of the Node server, whose library
+/// What is wrong with the text. The words are not those of the TypeScript, whose library
 /// writes its own.
 pub(crate) fn parse(source: &str) -> Result<Value, String> {
     let mut document =

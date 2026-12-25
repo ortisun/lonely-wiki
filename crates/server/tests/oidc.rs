@@ -1,18 +1,19 @@
-//! Sign-in with an identity provider: the four tests of `apps/server/test/oidc.test.ts`, and
-//! what `jose` and the Node server say of the tokens, the providers and the answers of
+//! Sign-in with an identity provider: the four tests that the Node server had for it, and
+//! what `jose` and the Node server said of the tokens, the providers and the answers of
 //! `tests/node/oidc.json`.
 //!
-//! The provider of the four first tests is a listener on this machine, as in the TypeScript:
-//! it signs in whoever the test says, and checks what the wiki sends as a provider does. The
-//! other tests give the module a sender that asks no network. No test reaches another machine.
+//! The provider of the four first tests is a listener on this machine: it signs in whoever
+//! the test says, and checks what the wiki sends as a provider does. The other tests give the
+//! module a sender that asks no network. No test reaches another machine.
 //!
-//! As the TypeScript tests, these ask `/api/me` who a session signs in (`kit.me`) and
-//! `/api/sign-in` why someone was refused.
+//! The tests ask `/api/me` who a session signs in (`kit.me`) and `/api/sign-in` why someone
+//! was refused.
 //!
-//! `tests/node/oidc.json` was made by `node crates/server/tests/node/fixtures.mjs`: tokens that
-//! `jwtVerify` of `jose` 6.3.1 judged with the options of `oidc.ts`, and what `Oidc` of the
-//! Node server asks a provider and says of its answers, with a `fetch` that stands for the
-//! provider. The keys of the fixture were made for it and thrown away.
+//! `tests/node/oidc.json` was made by the Node server that this server replaced: tokens that
+//! `jwtVerify` of `jose` 6.3.1 judged with the options of that server, and what its `Oidc`
+//! asked a provider and said of its answers, with a `fetch` that stood for the provider. The
+//! keys of the fixture were made for it and thrown away. Nothing writes the file again; a
+//! change that is meant is made in the file.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -152,7 +153,7 @@ fn pair() -> Arc<RsaKeyPair> {
     Arc::new(RsaKeyPair::generate(KeySize::Rsa2048).unwrap())
 }
 
-/// A wiki and a provider on this machine: `beforeEach` of `oidc.test.ts`.
+/// A wiki and a provider on this machine.
 async fn begin() -> (Kit, Arc<Provider>) {
     let signer = pair();
     let (modulus, exponent) = numbers(signer.public_key().as_ref());
@@ -170,7 +171,7 @@ async fn begin() -> (Kit, Arc<Provider>) {
     (Kit::new().await, provider)
 }
 
-/// The cookies of an answer as a browser sends them back: `cookies` of `oidc.test.ts`.
+/// The cookies of an answer as a browser sends them back.
 fn cookies(answer: &Answered) -> String {
     let pairs: Vec<String> = answer.set_cookies().iter().filter_map(|cookie| cookie.split(';').next().map(str::to_owned)).collect();
     pairs.join("; ")
@@ -201,7 +202,7 @@ impl Came {
 }
 
 /// Go to the provider and come back, as a browser does. Gives who the wiki says it is, or why
-/// not: `signIn` of `oidc.test.ts`.
+/// not.
 async fn sign_in_with(
     kit: &Kit,
     provider: &Provider,
@@ -503,7 +504,7 @@ async fn says_of_a_provider_and_of_its_answer_to_a_code_what_the_node_server_say
         if case["words"] == json!(true) {
             assert_eq!((refused.status(), refused.to_string().as_str()), (500, case["refused"].as_str().unwrap()), "{name}");
         } else {
-            // A SyntaxError in Node, which `app.ts` answers as a request that is not JSON.
+            // A SyntaxError in Node, which the Node server answered as a request that is not JSON.
             assert!(matches!(refused, Error::NotJson) && refused.status() == 400, "{name}");
         }
         // A provider that was not understood is asked again at the next sign-in. One that was

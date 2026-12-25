@@ -1,9 +1,8 @@
-//! The wiki as one person may see it: `apps/server/test/view.test.ts`, one test for one, and
-//! then what the TypeScript tests leave out of `view.ts` and of its addresses.
+//! The wiki as one person may see it: the tests that the Node server had for it, one for
+//! one, and then what those tests left out of the module and of its addresses.
 //!
 //! Everything goes through the addresses that a browser calls: a closed folder has to be
-//! closed in each of them, not in a function that one of them could forget. `/api/document`
-//! and `/api/upkeep` are asked as the TypeScript asks them.
+//! closed in each of them, not in a function that one of them could forget.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -18,7 +17,7 @@ use lonely_wiki_server::principals::{Kind, Principal, Role};
 use lonely_wiki_server::view::{self, View};
 use serde_json::{Value, json};
 
-/// The command line of lonely-chart, as `config.lonelyChart` of the TypeScript finds it.
+/// The command line of lonely-chart, where the configuration of the server finds it.
 fn compiler() -> Option<PathBuf> {
     if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
         return Some(PathBuf::from(named));
@@ -28,7 +27,7 @@ fn compiler() -> Option<PathBuf> {
     [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")].into_iter().find(|file| file.exists())
 }
 
-/// What `beforeEach` of `view.test.ts` makes: the owner "Ana" and the editor "Eva".
+/// What every test starts from: the owner "Ana" and the editor "Eva".
 struct World {
     kit: Kit,
     owner: String,
@@ -52,7 +51,7 @@ fn moves(path: &str, new_path: &str, base: i64) -> Value {
 }
 
 impl World {
-    /// `ask` of `view.test.ts`: with a body it is a POST, without one a GET.
+    /// A request with a token: with a body it is a POST, without one a GET.
     async fn ask(&self, token: &str, path: &str, body: Option<Value>) -> Answer {
         self.kit.bearer(token, path, body).await
     }
@@ -89,7 +88,7 @@ impl World {
         self.document(&self.owner, path).await.unwrap()["revision"].as_i64().unwrap()
     }
 
-    /// `beforeEach` of "a closed folder".
+    /// What the tests of "a closed folder" start from.
     async fn closed(self) -> Self {
         let edits = json!([
             write("open.md", "# Open\n\nSee [[Salaries]] and [[Nothing]].", None),
@@ -343,7 +342,7 @@ async fn names_the_first_version_that_the_reader_may_see_as_the_one_that_made_it
 }
 
 // ---------------------------------------------------------------------------------------------
-// What the TypeScript tests leave out.
+// What the tests of the Node server left out.
 // ---------------------------------------------------------------------------------------------
 
 #[tokio::test]
@@ -381,7 +380,7 @@ async fn answers_each_address_as_the_node_server_does() {
         let refused = world.ask(eva, "/api/changes", Some(body.clone())).await;
         assert_eq!((refused.status, refused.error().as_str()), (400, problem), "{body}");
     }
-    // The role is asked before the body is read, where the TypeScript asks it first.
+    // The role is asked before the body is read.
     let (_, reader) = world.kit.create("Rui", Kind::Person, Role::Reader, None).await;
     let refused = world.ask(&reader, "/api/check", Some(json!({}))).await;
     assert_eq!((refused.status, refused.error().as_str()), (403, "This needs the role proposer; Rui has the role reader."));
@@ -506,8 +505,7 @@ async fn says_which_document_only_some_people_change() {
     assert_eq!((refused.status, refused.text().as_str()), (200, "{}"));
 }
 
-/// "a template is an ordinary document that upkeep does not ask anyone to link" of
-/// `own.test.ts`, which needs only the documents.
+/// A test that the Node server had with the settings, and that needs only the documents.
 #[tokio::test]
 async fn a_template_is_an_ordinary_document_that_upkeep_does_not_ask_anyone_to_link() {
     let world = world().await;

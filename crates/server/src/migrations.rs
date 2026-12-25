@@ -1,10 +1,13 @@
-//! The tables of the wiki, as the list of changes that made them. It is the list of
-//! `apps/server/src/db.ts`, statement by statement and in the same order, so that a database
-//! made by the Node server opens with this one and the reverse.
+//! The tables of the wiki, as the list of changes that made them.
 //!
-//! Each entry runs once, in order. A published entry is never edited; a change is a new one,
-//! added to both lists while the Node server exists. The test `migrations` of this crate reads
-//! `db.ts` and fails when the two lists differ.
+//! Each entry runs once, in order. A published entry is never edited: it ran in the databases
+//! that exist, so a change is a new entry at the end. `fixtures/server/migrations.json` holds
+//! every published version, and the test `migrations` of this crate fails when a version here
+//! is not the one of that file. The same test adds a new version to the file, when it is run
+//! with `UPDATE_FIXTURES=1`.
+//!
+//! The first 14 versions are the ones of the Node server that this server replaced, statement
+//! by statement, so a database that the Node server made opens with this one.
 
 /// The statements of each version. The entry at place `n` makes version `n + 1`.
 pub const MIGRATIONS: &[&[&str]] = &[
@@ -132,6 +135,7 @@ pub const MIGRATIONS: &[&[&str]] = &[
     ],
     &[r#"alter table principals add column password_hash text"#, r#"create table settings (key text primary key, value text not null)"#],
     &[
+        // A person follows a document, or a folder: `concepts/`, and the empty text for the whole wiki.
         r#"create table follows (
       id int generated always as identity primary key,
       principal_id int not null references principals,
@@ -164,7 +168,9 @@ pub const MIGRATIONS: &[&[&str]] = &[
       expires_at timestamptz not null
     )"#,
     ],
-    &[r#"create table webhooks (
+    &[
+        // An address that the wiki tells when something happens. The secret signs each message.
+        r#"create table webhooks (
       id int generated always as identity primary key,
       url text not null,
       secret text not null,
@@ -173,8 +179,10 @@ pub const MIGRATIONS: &[&[&str]] = &[
       last_at timestamptz,
       last_status int,
       last_error text
-    )"#],
+    )"#,
+    ],
     &[
+        // What a person highlights in a page, kept by its words and by the words around them.
         r#"create table highlights (
       id int generated always as identity primary key,
       document_id int not null references documents,
@@ -187,12 +195,16 @@ pub const MIGRATIONS: &[&[&str]] = &[
     )"#,
         r#"create index highlights_document on highlights (document_id)"#,
         r#"create index highlights_person on highlights (principal_id)"#,
+        // The passage that a conversation is about, on its first comment. Without one it is about the
+        // whole document.
         r#"alter table comments add column quote text"#,
         r#"alter table comments add column prefix text"#,
         r#"alter table comments add column suffix text"#,
     ],
     &[
+        // The day by which someone reads a page again, from its front matter.
         r#"alter table documents add column review_on date"#,
+        // How many times a document was opened on a day. Never who opened it.
         r#"create table reads (
       document_id int not null references documents,
       day date not null,
@@ -202,6 +214,9 @@ pub const MIGRATIONS: &[&[&str]] = &[
         r#"create index reads_day on reads (day)"#,
     ],
     &[
+        // The second factor of a person: the key that the authenticator app shares with the wiki. It is
+        // on once a code confirmed it, which a new key waits an hour for, and the last step used
+        // refuses the same code twice.
         r#"create table second_factors (
       principal_id int primary key references principals,
       secret text not null,
@@ -214,6 +229,7 @@ pub const MIGRATIONS: &[&[&str]] = &[
       principal_id int not null references principals
     )"#,
         r#"create index recovery_codes_of on recovery_codes (principal_id)"#,
+        // What a browser holds between the password and the code. It is not a session.
         r#"create table tickets (
       token_hash text primary key,
       principal_id int not null references principals,
@@ -221,13 +237,17 @@ pub const MIGRATIONS: &[&[&str]] = &[
       forgets_password boolean not null default false
     )"#,
     ],
-    &[r#"create table favorites (
+    &[
+        // A document that a person marked, for the list at the top of their sidebar.
+        r#"create table favorites (
       principal_id int not null references principals,
       document_id int not null references documents,
       created_at timestamptz not null default now(),
       primary key (principal_id, document_id)
-    )"#],
+    )"#,
+    ],
     &[
+        // A group of people and agents, which a rule names as it names one of them.
         r#"create table groups (
       id int generated always as identity primary key,
       name text not null,
@@ -239,6 +259,8 @@ pub const MIGRATIONS: &[&[&str]] = &[
       primary key (group_id, principal_id)
     )"#,
         r#"create index group_members_of on group_members (principal_id)"#,
+        // A rule is about a folder or about one document, which it follows when the document moves. It
+        // says who reads there (`read`, a closed folder) or who changes there (`write`).
         r#"alter table closed_folders add column mode text not null default 'read' check (mode in ('read', 'write'))"#,
         r#"alter table closed_folders add column document_id int unique references documents"#,
         r#"alter table closed_folders alter column folder drop not null"#,
@@ -251,6 +273,11 @@ pub const MIGRATIONS: &[&[&str]] = &[
     )"#,
     ],
     &[
+        // What a publication asks by, so that it reads the links and the documents that a change
+        // touches and not all of them (`wiki/changes/near.rs`). The key of a text is its letters of
+        // ASCII and its digits, without accents, in small letters: two texts that `fold` makes equal
+        // have the same key. The last index finds the deleted document whose history a new page at
+        // its path continues.
         r#"create index links_target_key on links ((translate(regexp_replace(normalize(target, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')))"#,
         r#"create index documents_title_key on documents ((translate(regexp_replace(normalize(title, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))) where not deleted"#,
         r#"create index documents_name_key on documents ((translate(regexp_replace(normalize(regexp_replace(path, '^.*/', ''), NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))) where not deleted"#,

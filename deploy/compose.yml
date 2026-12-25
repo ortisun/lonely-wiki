@@ -1,4 +1,8 @@
 # The wiki on a server, at an address of its own with HTTPS. docs/online.md says how.
+#
+#   docker compose up -d --build
+#
+# Every secret comes from `.env`, which is not in git, or from the environment of the command.
 name: lonely-wiki
 services:
   # It gets and renews the certificates. Nothing else answers the internet.
@@ -11,7 +15,9 @@ services:
       DRAWIO_HOST: ${DRAWIO_HOST:?Write DRAWIO_HOST in .env}
     volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data"]
     networks: [front]
-    depends_on: [wiki, drawio]
+    depends_on:
+      wiki: { condition: service_healthy }
+      drawio: { condition: service_started }
   wiki:
     image: lonely-wiki
     build:
@@ -19,6 +25,8 @@ services:
       additional_contexts:
         lonely-chart: ${LONELY_CHART_SOURCE:-https://github.com/ortisun/lonely-chart.git#develop}
     restart: unless-stopped
+    # The image has the health check: the program asks its own /health, which answers only
+    # when the database does.
     environment:
       WIKI_URL: https://${WIKI_HOST}
       WIKI_OWNER: ${WIKI_OWNER:-owner}
@@ -41,12 +49,20 @@ services:
       FILES_REGION: ${FILES_REGION:-auto}
       FILES_KEY_ID: ${FILES_KEY_ID:-}
       FILES_SECRET: ${FILES_SECRET:-}
+      # The mirror in git, such as /data/mirror: a folder of the volume, which the wiki writes.
+      WIKI_MIRROR: ${WIKI_MIRROR:-}
+      WIKI_MIRROR_PUSH: ${WIKI_MIRROR_PUSH:-}
+    # WIKI_DATA: the stories that were built and, when the installation asks for one, the mirror.
     volumes: ["wiki:/data"]
     # It compiles stories that people write, so it keeps no right it does not use.
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # A small first process hands the signals on and collects the programs that git leaves.
+    init: true
+    # The server ends by itself at most 2 seconds after it is asked: it is never cut short.
+    stop_grace_period: 10s
     networks: [front, back]
     depends_on:
       postgres: { condition: service_healthy }

@@ -1,9 +1,9 @@
 //! The layer for agents: the same operations as the screens, as tools of the Model Context
 //! Protocol. A tool appears only when the role of the agent allows it, and every call is kept.
-//! Ports `apps/server/src/mcp.ts`, and the part of `@modelcontextprotocol/sdk` and of `zod`
-//! that it runs on.
+//! The module holds the tools and the part of the packages `@modelcontextprotocol/sdk` and
+//! `zod` that the Node server ran them on.
 //!
-//! The address that this module owns, as `apps/server/src/app.ts` declares it:
+//! The address that this module owns:
 //!
 //! *   `ALL /mcp`, which reads the token itself and is not under `/api/`
 //!
@@ -17,13 +17,13 @@
 //!
 //! # How it is built
 //!
-//! The TypeScript server gives the work to the SDK of the protocol. This server writes the
-//! protocol out over `serde_json`, in four parts, because a client must not be able to tell
-//! the two servers apart and no crate answers as the SDK does (`docs/server-in-rust.md` has
-//! the comparison with `rmcp`):
+//! The Node server gave the work to the SDK of the protocol. This server writes the protocol
+//! out over `serde_json`, in four parts, because a client that spoke to the Node server must
+//! get the same answers and no crate answers as the SDK does (`docs/server-in-rust.md` has the
+//! comparison with `rmcp`):
 //!
-//! *   this file is the transport, `WebStandardStreamableHTTPServerTransport` as `mcp.ts`
-//!     sets it up: no session, and one answer in JSON for each POST;
+//! *   this file is the transport, `WebStandardStreamableHTTPServerTransport` of the SDK as
+//!     the Node server set it up: no session, and one answer in JSON for each POST;
 //! *   [`protocol`] is the messages and the methods;
 //! *   [`zod`] is what a value must be, the words of a refusal, and the JSON Schema of a tool;
 //! *   [`json`] and [`moment`] read JSON and a moment as JavaScript does.
@@ -95,7 +95,7 @@ fn said(headers: &HeaderMap, name: &str) -> Option<String> {
 }
 
 /// The token of the request: what follows `Bearer ` in `Authorization`, in any case of the
-/// word. It is `/^Bearer (.+)$/i` of `app.ts`.
+/// word: what `/^Bearer (.+)$/i` finds.
 fn token(headers: &HeaderMap) -> Option<String> {
     let value = said(headers, "authorization")?;
     let (word, token) = (value.get(..7)?, value.get(7..)?);
@@ -227,10 +227,10 @@ fn says_too_much(headers: &HeaderMap) -> bool {
 const DRAINS: Duration = Duration::from_secs(30);
 
 /// Reads what is left of a body and keeps none of it. A request that is refused for its
-/// headers is answered at once, as the Node server answers it, and its body is still taken
-/// beside the answer: a connection that is closed while the client still writes loses the
-/// refusal, and the client sees a broken connection instead. The body is at most the 24 MiB
-/// that the application lets in, and it is read for at most [`DRAINS`].
+/// headers is answered at once, and its body is still taken beside the answer: a connection
+/// that is closed while the client still writes loses the refusal, and the client sees a
+/// broken connection instead. The body is at most the 24 MiB that the application lets in,
+/// and it is read for at most [`DRAINS`].
 async fn drain(mut body: Body) {
     while let Some(Ok(_)) = body.frame().await {}
 }

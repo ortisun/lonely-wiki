@@ -1,11 +1,12 @@
-//! The example: "ships an example without problems, with one page left to write" of
-//! `apps/server/test/http.test.ts`, asked of the edits that `example.rs` gives, and what no
-//! TypeScript test asks of `example.ts`: that the edits are the files of `examples/payments`,
-//! and that `fill` leaves in a wiki the rows that the Node server leaves.
+//! The example: a test that the Node server had, "ships an example without problems, with one
+//! page left to write", asked of the edits that `example.rs` gives, and then that the edits are
+//! the files of `examples/payments`, and that `fill` leaves in a wiki the rows that the Node
+//! server left.
 //!
-//! `tests/node/example.json` holds what the Node code answers: the edits of `exampleEdits()`
-//! and the rows of a wiki after `fill()`. `node crates/server/tests/node/example.mjs` writes
-//! it. `tests/mirror.rs` reads the rest of the file: the commits of the same wiki.
+//! `tests/node/example.json` holds what the Node server answered: the edits of its example and
+//! the rows of a wiki after it was filled. Nothing writes the file again; a change that is
+//! meant is made in the file. `tests/mirror.rs` reads the rest of it: the commits of the same
+//! wiki.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -31,7 +32,7 @@ fn fixture() -> Value {
     serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap()
 }
 
-/// What a wiki holds, by the queries of the fixture: the same text in both servers.
+/// What a wiki holds, by the queries of the fixture: the text that the Node server gave.
 async fn rows(kit: &Kit, queries: &Value) -> Value {
     let mut found = serde_json::Map::new();
     for (name, sql) in queries.as_object().unwrap() {
@@ -52,7 +53,7 @@ fn gives_the_files_of_the_example_in_the_order_of_the_typescript() {
     // What `exampleEdits()` gave when the fixture was written.
     assert_eq!(Value::Array(edits), fixture()["edits"]);
 
-    // And what the folder holds now, read as `example.ts` reads it: every file of a known
+    // And what the folder holds now, read as the Node server read it: every file of a known
     // kind, in the order in which JavaScript sorts the whole paths, an image and a file as
     // base64. A file that is added to the example and not to `example.rs` fails here.
     fn walk(folder: &Path, found: &mut Vec<PathBuf>) {
@@ -79,8 +80,8 @@ fn gives_the_files_of_the_example_in_the_order_of_the_typescript() {
     assert_eq!(given, read);
 }
 
-/// The test of `http.test.ts`. The Mermaid diagram of the example is not checked yet: `wiki`
-/// asks `mermaid` through a seam that finds no diagram until that module is built.
+/// The example has no problem, its Mermaid diagram among the rest, and one link to a page
+/// that nobody wrote.
 #[tokio::test]
 async fn ships_an_example_without_problems_with_one_page_left_to_write() {
     let kit = Kit::new().await;
@@ -95,7 +96,7 @@ async fn ships_an_example_without_problems_with_one_page_left_to_write() {
 async fn fills_an_empty_wiki_with_the_example_as_the_node_server_does() {
     let fixture = fixture();
     let kit = Kit::new().await;
-    // `main.ts` gives the owner a token first, which makes the owner.
+    // `main.rs` gives the owner a token first, which makes the owner.
     kit.owner_token().await;
     let wiki = wiki::of(&kit.state);
     fill(&wiki, kit.principals()).await.unwrap();
@@ -122,7 +123,7 @@ async fn fills_an_empty_wiki_with_the_example_as_the_node_server_does() {
 async fn needs_the_owner_and_makes_its_agent_first_as_the_node_server_does() {
     let kit = Kit::new().await;
     let wiki = wiki::of(&kit.state);
-    // No owner: the TypeScript fails when it reads the owner, after it made the agent.
+    // No owner: the example fails when it reads the owner, after it made the agent.
     let refused = fill(&wiki, kit.principals()).await.unwrap_err();
     assert_eq!(refused.to_string(), "The example needs the owner of the wiki, and the wiki has none.");
     let names = kit.db().json("select name, kind, role from principals order by id", &[]).await.unwrap();

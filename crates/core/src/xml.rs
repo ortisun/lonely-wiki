@@ -1,8 +1,8 @@
-//! Reads XML as the Node server reads it. The Node server uses `fast-xml-parser` 5.12.1 with
-//! its validation, the order of the elements kept, and the entities of HTML. A draw.io diagram
-//! or a BPMN process that one server accepts, the other accepts too, with the same words, so
-//! this file follows `validator.js`, `OrderedObjParser.js` and the decoder of
-//! `@nodable/entities` step by step instead of using an XML library with rules of its own.
+//! Reads XML as `packages/core/src/extract.ts` reads it. The TypeScript uses `fast-xml-parser`
+//! 5.12.1 with its validation, the order of the elements kept, and the entities of HTML. A
+//! draw.io diagram or a BPMN process that one of the two accepts, the other accepts too, with
+//! the same words, so this file follows `validator.js`, `OrderedObjParser.js` and the decoder
+//! of `@nodable/entities` step by step instead of using an XML library with rules of its own.
 //!
 //! Places are counted in characters here. A message gives a column, which the JavaScript
 //! counts in UTF-16 code units, so the column is counted so too.
@@ -43,7 +43,7 @@ impl Element {
     }
 }
 
-/// Reads a document, or says why it is not XML, in the words of the Node server.
+/// Reads a document, or says why it is not XML, in the words of `fast-xml-parser`.
 pub(crate) fn parse(content: &str) -> Result<Vec<Node>, String> {
     let characters: Vec<char> = content.chars().collect();
     validate(&characters)?;

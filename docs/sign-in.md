@@ -64,7 +64,7 @@ In **Your account**, **Second factor** says how many recovery codes are left.
 |---|---|
 | You have a recovery code | Sign in with it, then turn the second factor off in **Your account** with your password and another recovery code, and turn it on again with the new phone |
 | You have no recovery code | Ask the owner of the wiki for **Reset the password** in **Access**. It ends your sessions, forgets your password, turns your second factor off and gives you a new address to sign in, where you choose a password and turn the second factor on again |
-| You are the owner | Start the server once with `--sign-in`, or beside a wiki that is running, `docker compose exec wiki node apps/server/src/main.ts --new-owner-address`. Either writes a new address in the log, and forgets your password and your second factor |
+| You are the owner | Start the server once with `--sign-in`, or beside a wiki that is running, `docker compose exec wiki lonely-wiki --new-owner-address`. Either writes a new address in the log, and forgets your password and your second factor |
 
 **Forgot the password?** on the sign-in page does not help here: the address it sends by email asks for the code too.
 

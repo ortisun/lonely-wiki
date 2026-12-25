@@ -2,13 +2,14 @@
 //! different lines, both stay. When they touch the same lines, or lines side by side, only a
 //! person or the agent that wrote can say which one is right.
 //!
-//! Ports `apps/server/src/merge.ts`. That file compares the lines with `diffArrays` of the
-//! package `diff`, and which lines an edit is said to replace decides whether two edits meet.
-//! Two programs that both find a shortest difference do not always find the same one, so
-//! [`changes`] is that function of `diff` 9.0.0, written again by hand: the same search of
-//! Myers, with the same choice where two paths are as long. `fixtures/server/merge.json` holds
-//! what the package answers for a thousand pairs of texts, and the tests of this file and
-//! `tests/merge.rs` read it.
+//! The Node server compared the lines with `diffArrays` of the package `diff`, and which
+//! lines an edit is said to replace decides whether two edits meet. Two programs that both
+//! find a shortest difference do not always find the same one, so [`changes`] is that function
+//! of `diff` 9.0.0, written again by hand: the same search of Myers, with the same choice
+//! where two paths are as long. So two edits that were joined before are joined now, and the
+//! screens, which compare with the same package, show the same lines.
+//! `fixtures/server/merge.json` holds what the package answers for a thousand pairs of texts,
+//! and the tests of this file and `tests/merge.rs` read it.
 //!
 //! It has no address of its own. `wiki` calls [`merge`] when a proposal is published over a
 //! page that someone else changed.
@@ -20,7 +21,7 @@ use axum::Router;
 
 use crate::state::AppState;
 
-/// The addresses of this module: none. `apps/server/src/merge.ts` has no address.
+/// The addresses of this module: none.
 pub fn routes() -> Router<AppState> {
     Router::new()
 }
@@ -297,7 +298,7 @@ mod tests {
 
     use super::*;
 
-    /// `fixtures/server/merge.json`: see `apps/server/test/fixtures.test.ts`, which writes it.
+    /// `fixtures/server/merge.json`, which the Node server wrote. `tests/merge.rs` says how.
     #[derive(Deserialize)]
     struct Fixture {
         lines: Vec<String>,

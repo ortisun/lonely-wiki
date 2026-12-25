@@ -1,17 +1,17 @@
-//! Who follows what, and what each person is told: the tests of "following" in
-//! `apps/server/test/notices.test.ts`, the following of `accounts.test.ts`, and the cases of
+//! Who follows what, and what each person is told: the tests that the Node server had for
+//! the following, in its notices and in its accounts, and the cases of
 //! `fixtures/server/follows.json` and `fixtures/server/notices.json`.
 //!
 //! A test here sends a change to `wiki` and a comment to `comments` through `written/mod.rs`,
-//! which then tells the notices as `wiki.onChange` and `comments.onAdded` of the TypeScript
-//! tests do. For `notices.json` the TypeScript lived twelve stories through the real `wiki.ts` and
-//! `comments.ts`, and the file keeps the rows they wrote, what `notices` was told and every
-//! answer it gave, whole. `apps/server/test/fixtures.test.ts` writes it and says how. The last
-//! test here puts the same rows in the database, tells the Rust the same, and compares each
-//! answer, with its keys in their order.
+//! which then tells the notices. The two files were made by the Node server that this server
+//! replaced. For `notices.json` it lived twelve stories through its real wiki and comments,
+//! and the file keeps the rows they wrote, what its notices were told and every answer they
+//! gave, whole. Nothing writes the files again; a change that is meant is made in the file.
+//! The last test here puts the same rows in the database, tells `notices` the same, and
+//! compares each answer, with its keys in their order.
 //!
-//! The test of the following over HTTP asks the addresses, as `accounts.test.ts` does: what
-//! `/api/document` says of who follows, and the count of `/api/me`.
+//! The test of the following over HTTP asks the addresses: what `/api/document` says of who
+//! follows, and the count of `/api/me`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -32,7 +32,7 @@ struct People {
     agent: Principal,
 }
 
-/// The people of `beforeEach` in `notices.test.ts`.
+/// The people that every test starts from.
 async fn people(kit: &Kit) -> People {
     People {
         ana: kit.create("Ana Lima", Kind::Person, Role::Owner, Some("ana@example.com")).await.0,
@@ -42,7 +42,7 @@ async fn people(kit: &Kit) -> People {
     }
 }
 
-/// `told` of `notices.test.ts`: each notice of a person in a few words.
+/// Each notice of a person in a few words.
 async fn told(kit: &Kit, person: &Principal) -> Vec<String> {
     let hidden = kit.principals().hidden(person).await.unwrap();
     notices::of(&kit.state)
@@ -189,8 +189,7 @@ async fn refuses_a_visitor_an_agent_and_a_document_that_the_person_does_not_read
 
 #[tokio::test]
 async fn follows_lists_the_notices_and_counts_them_for_the_sidebar() {
-    // "follows, lists the notices, and counts them for the sidebar" of `accounts.test.ts`,
-    // through the addresses, as the TypeScript asks it.
+    // A test that the Node server had for its accounts, through the addresses.
     let kit = Kit::new().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let made = kit
@@ -248,8 +247,8 @@ async fn follows_lists_the_notices_and_counts_them_for_the_sidebar() {
 
 #[tokio::test]
 async fn the_addresses_refuse_what_the_typescript_refuses() {
-    // No test of the TypeScript asks these. `tools/compare/requests/notices.mjs` asks both
-    // servers the same, and here they stay asked when nobody runs the comparison.
+    // No test of the Node server asked these. The two servers were asked the same while
+    // both existed, and the answers of that comparison are the ones expected here.
     let kit = Kit::new().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let (_, bot) = kit.create("claude", Kind::Agent, Role::Proposer, None).await;
@@ -280,7 +279,7 @@ async fn the_addresses_refuse_what_the_typescript_refuses() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// what the TypeScript answered
+// what the Node server answered
 
 #[derive(Deserialize)]
 struct Fixture {

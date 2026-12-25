@@ -1,10 +1,10 @@
-//! The documents and their history: `apps/server/test/wiki.test.ts`, one test for one, and
-//! then a test for each refusal and each statement of `wiki` that the TypeScript tests leave
+//! The documents and their history: the tests that the Node server had for them, one for
+//! one, and then a test for each refusal and each statement of `wiki` that those tests left
 //! out.
 //!
 //! "joins different lines, and refuses the same ones" asks `merge` alone: it is in
-//! `tests/merge.rs`. The last two tests are the ones of `http.test.ts` that ask `wiki.check`
-//! of the example wiki and of the example of each guide.
+//! `tests/merge.rs`. The last two tests ask `wiki.check` of the example wiki and of the
+//! example of each guide.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -36,8 +36,8 @@ fn fresh(name: &str) -> PathBuf {
     folder
 }
 
-/// What `beforeEach` of `wiki.test.ts` makes: a wiki with no compiler of stories and no storage
-/// of files, the owner "ana", and the agent "claude", who publishes under `drafts/`.
+/// What every test starts from: a wiki with no compiler of stories and no storage of files,
+/// the owner "ana", and the agent "claude", who publishes under `drafts/`.
 struct World {
     kit: Kit,
     wiki: Wiki,
@@ -69,7 +69,7 @@ fn change(message: &str, publish: bool, edits: Vec<EditInput>) -> Submit {
 }
 
 impl World {
-    /// `write` of `wiki.test.ts`: the owner publishes one document.
+    /// The owner publishes one document.
     async fn write(&self, path: &str, content: &str, base: Option<i32>) -> lonely_wiki_server::errors::Result<Saved> {
         self.write_as(&self.owner, path, content, base).await
     }
@@ -78,7 +78,7 @@ impl World {
         self.wiki.submit(by, change(&format!("Write {path}"), true, vec![EditInput::write(path, content, base)]), &everything).await
     }
 
-    /// `propose` of `wiki.test.ts`: the agent sends one document.
+    /// The agent sends one document.
     async fn propose(&self, path: &str, content: &str, publish: bool, base: Option<i32>) -> lonely_wiki_server::errors::Result<Saved> {
         self.wiki.submit(&self.agent, change("From the agent", publish, vec![EditInput::write(path, content, base)]), &everything).await
     }
@@ -196,7 +196,7 @@ async fn publishes_a_proposal_over_what_a_person_changed_and_shows_what_it_would
     assert_eq!(wiki.upkeep(&[]).await.unwrap().missing.len(), 1);
 }
 
-/// `JSON.stringify(drawing, null, 1)` of the TypeScript test.
+/// A drawing as `JSON.stringify(drawing, null, 1)` of JavaScript writes it.
 fn drawing(text: &str) -> String {
     format!(
         "{{\n \"type\": \"excalidraw\",\n \"elements\": [\n  {{\n   \"id\": \"a\",\n   \"type\": \"text\",\n   \"text\": \"{text}\"\n  }}\n ]\n}}"
@@ -310,7 +310,7 @@ async fn finds_portuguese_words_in_another_form_without_accents_and_by_tag() {
     assert_eq!(wiki.search("'; drop table documents; --", None, &[]).await.unwrap(), Vec::<Value>::new());
 }
 
-/// The statement of the search of the Node server (`apps/server/src/wiki.ts`), as it is there.
+/// The statement of the search of the Node server, as it was there.
 const SEARCH_OF_NODE: &str = r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
          case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
@@ -372,7 +372,7 @@ async fn searches_as_the_statement_of_the_node_server_does_with_words_with_tags_
     ] {
         for hidden in [vec![], vec!["staff/".to_owned()], vec!["staff/".to_owned(), "notes/".to_owned(), "liq.md".to_owned()]] {
             for limit in [None, Some(1), Some(2), Some(50), Some(0), Some(500)] {
-                // What `Wiki::search` reads of the words, as the TypeScript reads them.
+                // What `Wiki::search` reads of the words.
                 let tags: Vec<&str> =
                     query.split_whitespace().filter_map(|word| word.strip_prefix("tag:")).filter(|tag| !tag.is_empty()).collect();
                 let rest: Vec<&str> = query.split_whitespace().filter(|word| word.strip_prefix("tag:").is_none_or(str::is_empty)).collect();
@@ -461,7 +461,7 @@ async fn gives_no_agent_the_right_to_decide_and_refuses_a_revoked_token() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// What the TypeScript tests leave out: each refusal, and each statement.
+// What the tests of the Node server left out: each refusal, and each statement.
 // ---------------------------------------------------------------------------------------------
 
 #[tokio::test]
@@ -817,7 +817,7 @@ async fn reads_a_document_by_the_path_it_had_and_without_its_extension() {
     // The path it had first, and the one in the middle, find it where it is now.
     assert_eq!(world.read("notes/Plan.md").await["path"], "old/Plan.md");
     assert_eq!(world.read("Plan.md").await["path"], "old/Plan.md");
-    // A path that it had is not found under another case, as in the TypeScript.
+    // A path that it had is not found under another case.
     assert_eq!(refused(wiki.read("notes/plan.md").await).0, 404);
     // A new document at a path that another had answers there.
     world.write("notes/Plan.md", "# Another\n", None).await.unwrap();
@@ -1175,10 +1175,10 @@ async fn keeps_an_image_and_a_file_and_what_a_document_says_to_the_search() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// What `http.test.ts` asks of `wiki.check`
+// What `wiki.check` says of the example and of the guides
 // ---------------------------------------------------------------------------------------------
 
-/// The command line of lonely-chart, as `config.lonelyChart` of the TypeScript finds it.
+/// The command line of lonely-chart, where the configuration of the server finds it.
 fn compiler() -> Option<PathBuf> {
     if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
         return Some(PathBuf::from(named));
@@ -1195,8 +1195,8 @@ async fn checked() -> (Kit, Wiki) {
     (kit, wiki)
 }
 
-/// `exampleEdits()` of `apps/server/src/example.ts`: every file of `examples/payments`, in the
-/// order of its path, an image and a file as base64.
+/// Every file of `examples/payments`, in the order of its path, an image and a file as
+/// base64.
 fn example_edits() -> Vec<EditInput> {
     use base64::Engine as _;
     fn walk(folder: &std::path::Path, found: &mut Vec<PathBuf>) {
@@ -1225,8 +1225,8 @@ fn example_edits() -> Vec<EditInput> {
         .collect()
 }
 
-/// "ships an example without problems, with one page left to write" of `http.test.ts`. The
-/// Mermaid diagrams of the example are checked as every other document of it.
+/// The example has no problem and one page left to write. The Mermaid diagrams of the
+/// example are checked as every other document of it.
 #[tokio::test]
 async fn ships_an_example_without_problems_with_one_page_left_to_write() {
     let (_kit, wiki) = checked().await;
@@ -1237,8 +1237,8 @@ async fn ships_an_example_without_problems_with_one_page_left_to_write() {
     assert_eq!(missing, ["`[[Fraud score]]` names no document, or more than one."]);
 }
 
-/// "gives a valid example of every kind" of `http.test.ts`, through `wiki.check`: the type of
-/// the image and of the file, and the story with the command line where the machine has one.
+/// The example of each guide is valid, through `wiki.check`: the type of the image and of
+/// the file, and the story with the command line where the machine has one.
 #[tokio::test]
 async fn gives_a_valid_example_of_every_kind() {
     use lonely_wiki_core::Kind as Document;

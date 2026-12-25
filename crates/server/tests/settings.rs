@@ -1,7 +1,6 @@
 //! What makes a wiki its people's: the eleven tests of "the name and the logo of the wiki" and
-//! the four of "the menu of the owner" in `apps/server/test/own.test.ts`, one for one, and
-//! then a test for each refusal of `settings.ts` and of its three addresses that the
-//! TypeScript tests leave out.
+//! the four of "the menu of the owner" that the Node server had, one for one, and then a test
+//! for each refusal of the module and of its three addresses that those tests left out.
 //!
 //! Everything is asked through the addresses that a browser calls, `/api/me` and
 //! `/api/sign-in` among them (`tests/own/mod.rs`).
@@ -22,7 +21,7 @@ use serde_json::{Value, json};
 /// The policy of every answer that sets none of its own.
 const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-/// `beforeEach` of "the name and the logo of the wiki".
+/// What the tests of "the name and the logo of the wiki" start from.
 async fn branded() -> World {
     let world = world().await;
     let edits = json!([
@@ -35,7 +34,7 @@ async fn branded() -> World {
     world
 }
 
-/// `beforeEach` of "the menu of the owner".
+/// What the tests of "the menu of the owner" start from.
 async fn with_menu() -> World {
     let world = world().await;
     let edits = json!([
@@ -342,7 +341,7 @@ async fn checks_every_value_again() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// What the tests of the TypeScript leave out.
+// What the tests of the Node server left out.
 
 #[tokio::test]
 async fn refuses_who_is_not_the_owner_before_it_reads_the_body() {
@@ -461,7 +460,7 @@ async fn refuses_a_body_that_is_not_the_settings_with_the_words_of_zod() {
         world.wiki_of(&world.owner).await,
         json!({ "name": "x", "logo": null, "menu": [{ "label": "Home", "path": "Home.md", "kind": "page" }] })
     );
-    // The addresses take the methods that `app.ts` names.
+    // The addresses take the methods that `src/app.rs` names.
     assert_eq!(world.kit.bearer_as("DELETE", &world.owner, "/api/settings", None).await.status, 404);
     assert_eq!(world.kit.bearer_as("PUT", &world.owner, "/api/settings", Some(json!({}))).await.status, 404);
 }
@@ -610,8 +609,8 @@ async fn keeps_hostile_values_as_text_and_an_address_as_a_browser_reads_it() {
             { "label": "No user", "url": "https://example.com/" },
         ])
     );
-    // What the database holds is what `JSON.stringify` of the Node server writes, so that a
-    // wiki kept by one server opens with the other.
+    // What the database holds is what `JSON.stringify` of the Node server wrote, so that a
+    // wiki that the Node server kept opens with this one.
     let home = world.read("Home.md").await["id"].as_i64().unwrap();
     let row = world.kit.db().one("select value from settings where key = 'menu'", &[]).await.unwrap();
     assert!(row.get::<_, String>("value").starts_with(&format!(

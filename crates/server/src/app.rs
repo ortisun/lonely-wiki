@@ -1,5 +1,4 @@
 //! The HTTP application: every address of the wiki, and what stands in front of all of them.
-//! Ports `createApp` of `apps/server/src/app.ts`.
 //!
 //! A request passes, in this order: the headers that every answer gets, the limit of 24 MiB
 //! of a body, the check that a request that writes comes from the screens and the sign-in
@@ -35,8 +34,8 @@ pub fn app(state: AppState) -> Result<Router> {
     let routes = Router::new()
         .route("/health", get(health))
         .merge(principals::routes::routes())
-        // One line for each module, in the order of the alphabet. A module that is ported
-        // fills its own `routes`, and this list stays as it is.
+        // One line for each module, in the order of the alphabet. A module declares its
+        // addresses in its own `routes`.
         .merge(comments::routes())
         .merge(example::routes())
         .merge(favorites::routes())

@@ -6,4 +6,4 @@ Every save adds immutable revisions to PostgreSQL. A change groups the edits tha
 
 **Why.** History, comparison and restoring belong to each page, in the screens, for people who do not use git. One transaction changes the text, the links and the search together. A proposal is a row that waits, not a branch.
 
-**What it costs.** The documents are not files on the disk. Since 2026-12-16 a mirror in git holds them as files with their history, as a copy and not as the source.
+**What it costs.** The documents are not files on the disk. Since 2026-12-16 a mirror in git holds them as files with their history, as a copy and not as the source. Since 2026-12-25 the wiki has no PGlite: its server is written in Rust and a PostgreSQL is always beside it ([decision 12](0012-the-server-is-written-in-rust.md)).

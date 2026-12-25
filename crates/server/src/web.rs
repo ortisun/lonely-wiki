@@ -1,5 +1,5 @@
-//! The built screens, and what answers an address that nothing else does. Ports the handler
-//! `/*` of `apps/server/src/app.ts`, its catch-all `/api/*`, and the 404 of Hono.
+//! The built screens, and what answers an address that nothing else does: `/*`, the catch-all
+//! `/api/*`, and a 404 in the words that Hono said for the Node server.
 //!
 //! A file of `apps/web/dist` is sent when its extension is one that the screens have. Any
 //! other address is a page of the screens, so it gets `index.html`, which then draws the
@@ -20,7 +20,7 @@ use crate::errors::{Error, Result};
 use crate::state::{AppState, Part};
 use crate::{public, reply};
 
-/// The kinds of file that the screens are made of, by extension: `TYPES` of the TypeScript.
+/// The kinds of file that the screens are made of, by extension.
 const TYPES: [(&str, &str); 9] = [
     (".html", "text/html; charset=utf-8"),
     (".js", "text/javascript; charset=utf-8"),

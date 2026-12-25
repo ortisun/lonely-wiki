@@ -1,5 +1,5 @@
 //! The steps from the text of a page to its tokens: `src/parser_core.ts` and `src/rules_core/`
-//! of markdown-it 15.1.0, with the step of the tasks of `markdown.ts` and the step of
+//! of markdown-it 15.1.0, with the step of the tasks of the wiki and the step of
 //! markdown-it-footnote 4.1.0 that moves the notes to the end, in the order that the
 //! JavaScript runs them: `normalize`, `block`, `strip_references`, `inline`, `tasks`,
 //! `footnote_tail`, `linkify`, `text_join`. The steps `replacements` and `smartquotes` do
@@ -47,7 +47,7 @@ fn normalize(src: &str) -> Cow<'_, str> {
     Cow::Owned(src.replace("\r\n", "\n").replace('\r', "\n").replace('\0', "\u{fffd}"))
 }
 
-/// The step `tasks` of `markdown.ts`: `- [ ] to do` and `- [x] done` are items with a box.
+/// The step `tasks` of the wiki: `- [ ] to do` and `- [x] done` are items with a box.
 fn tasks(tokens: &mut [Token]) {
     for index in 2..tokens.len() {
         if tokens[index - 2].kind != "list_item_open" || tokens[index - 1].kind != "paragraph_open" || tokens[index].kind != "inline" {

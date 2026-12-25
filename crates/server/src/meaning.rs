@@ -3,17 +3,17 @@
 //! one that the installation chooses, through the address that Ollama, LM Studio, vLLM, `OpenAI`
 //! and others answer. Without it this is off, and no text leaves the wiki.
 //!
-//! Ports `apps/server/src/meaning.ts`: the reading of what was published ([`Meaning::sync`]),
-//! the question ([`Meaning::search`]) and the cut of a text in passages ([`split`]).
+//! It has the reading of what was published ([`Meaning::sync`]), the question
+//! ([`Meaning::search`]) and the cut of a text in passages ([`split`]).
 //!
-//! The address that `apps/server/src/app.ts` declares for it:
+//! The address that this module owns:
 //!
 //! *   `GET /api/close?q=`, for whoever signed in: the ten documents whose passages are closest
 //!     to a question, among those that who asks may read. An empty list without a model.
 //!
 //! The wiki waits two minutes for the vectors of a document and ten seconds for the vector of
 //! a question, follows no answer that sends it elsewhere, and reads at most [`MOST_ANSWER`]
-//! bytes of an answer, where the Node server reads without a limit.
+//! bytes of an answer, where the Node server read without a limit.
 //!
 //! Its tests: `crates/server/tests/meaning.rs`.
 
@@ -362,9 +362,9 @@ impl Meaning {
 
 /// The vectors of an answer of the model, in the order of their `index`, each as long as one.
 ///
-/// What is not shaped as the services answer fails as the TypeScript does, which reads the
-/// answer without looking at its shape first: the words are those of Node for the same answer,
-/// and they go to the log and to the upkeep, not to who asks.
+/// What is not shaped as the services answer fails with the words that the Node server said,
+/// which read the answer without looking at its shape first: they are those of Node for the
+/// same answer, and they go to the log and to the upkeep, not to who asks.
 fn vectors_of(answer: &Value) -> Result<Vec<Vec<f32>>> {
     const NOT_A_LIST: &str = "undefined is not iterable (cannot read property Symbol(Symbol.iterator))";
     let mut items: Vec<&Value> = match answer {
@@ -488,7 +488,8 @@ fn shortened(text: &str) -> String {
         return line.to_owned();
     }
     let units: Vec<u16> = line.encode_utf16().collect();
-    // Without a space the TypeScript cuts at -1, which takes the last letter away and no more.
+    // Without a space the cut is at the last unit, which takes the last letter away and no
+    // more, as the Node server cut it.
     let end = units[..=SNIPPET].iter().rposition(|unit| *unit == 0x20).unwrap_or(units.len() - 1);
     format!("{} …", String::from_utf16_lossy(&units[..end]))
 }
@@ -526,9 +527,9 @@ pub fn of(state: &AppState) -> Option<Arc<Meaning>> {
     state.part::<Installed>().0.clone()
 }
 
-/// Bring the vectors up to date with what was published, beside the request that published:
-/// `void meaning?.sync()` of `apps/server/src/main.ts`. Nothing without a model, and nothing
-/// more while a reading already waits for its turn ([`Meaning::follow`]).
+/// Bring the vectors up to date with what was published, beside the request that published.
+/// Nothing without a model, and nothing more while a reading already waits for its turn
+/// ([`Meaning::follow`]).
 pub fn sync(state: &AppState) {
     if let Some(meaning) = of(state) {
         meaning.follow();
@@ -555,7 +556,7 @@ mod tests {
         assert_eq!(shortened("  One\n\n two\tthree "), "One two three");
         let long = "word ".repeat(60);
         assert_eq!(shortened(&long), format!("{} …", "word ".repeat(44).trim_end()));
-        // What `shortened` of meaning.ts gives for a text without a space: all but its last letter.
+        // A text without a space keeps all but its last letter.
         assert_eq!(shortened(&"x".repeat(300)), format!("{} …", "x".repeat(299)));
         assert_eq!(shortened(&"x".repeat(220)), "x".repeat(220));
     }

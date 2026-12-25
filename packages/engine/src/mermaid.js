@@ -1,5 +1,5 @@
-// The check of a diagram, as apps/server/src/mermaid.ts makes it: nothing when Mermaid reads
-// the text, or the code and the message of what stops it.
+// The check of a diagram, for crates/server/src/mermaid.rs: nothing when Mermaid reads the
+// text, or the code and the message of what stops it.
 import mermaid from "mermaid";
 
 globalThis.problem = async function problem(text) {
