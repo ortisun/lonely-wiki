@@ -552,6 +552,40 @@ async fn lets_calls_wait_for_each_other() {
 }
 
 #[tokio::test]
+async fn starts_one_copy_for_a_burst_of_publications() {
+    let (_kit, wiki, owner, _agent) = filled().await;
+    let scratch = Scratch::new();
+    let folder = scratch.wiki();
+    let mirror = Arc::new(Mirror::new(wiki.clone(), &folder, false).with_program(scratch.recorder()));
+    for at in 0..6 {
+        publish(&wiki, &owner, &format!("Change {at}"), vec![write(&format!("{at}.md"), "x")]).await;
+    }
+    for _ in 0..6 {
+        mirror.follow();
+    }
+    // One task holds the mirror beside this test: the five other calls started nothing.
+    assert_eq!(Arc::strong_count(&mirror), 2);
+    // The copy that was asked takes its turn, and this call waits for it.
+    tokio::task::yield_now().await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(
+        git(&folder, &["log", "--reverse", "--format=%s"]).lines().collect::<Vec<_>>(),
+        ["Change 0", "Change 1", "Change 2", "Change 3", "Change 4", "Change 5"]
+    );
+    let asked_where = || scratch.recorded().iter().filter(|one| one.args[8] == "rev-parse").count();
+    // The copy of the six publications, and the one of this test.
+    assert_eq!(asked_where(), 2);
+    // A publication after the copy took its turn asks for another.
+    publish(&wiki, &owner, "Change 6", vec![write("6.md", "x")]).await;
+    mirror.follow();
+    tokio::task::yield_now().await;
+    mirror.sync().await;
+    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "7");
+    assert_eq!(asked_where(), 4);
+}
+
+#[tokio::test]
 async fn says_why_when_git_is_absent_and_copies_at_the_next_call() {
     let (_kit, wiki, owner, _agent) = filled().await;
     let scratch = Scratch::new();

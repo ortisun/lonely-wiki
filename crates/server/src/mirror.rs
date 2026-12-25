@@ -47,6 +47,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -120,10 +121,11 @@ pub fn of(state: &AppState) -> Option<Arc<Mirror>> {
 }
 
 /// Write what was published since the last commit, beside the request that published:
-/// `void mirror?.sync()` of `apps/server/src/main.ts`. Nothing without a folder.
+/// `void mirror?.sync()` of `apps/server/src/main.ts`. Nothing without a folder, and nothing
+/// more while a copy already waits for its turn ([`Mirror::follow`]).
 pub fn sync(state: &AppState) {
     if let Some(mirror) = of(state) {
-        tokio::spawn(async move { mirror.sync().await });
+        mirror.follow();
     }
 }
 
@@ -166,6 +168,8 @@ pub struct Mirror {
     push: bool,
     /// Held by the copy that runs: the others wait for it.
     work: tokio::sync::Mutex<()>,
+    /// Whether a copy asked by [`Mirror::follow`] waits for its turn.
+    waiting: AtomicBool,
     program: OsString,
     limit: Duration,
 }
@@ -181,6 +185,7 @@ impl Mirror {
             folder: folder.into(),
             push,
             work: tokio::sync::Mutex::new(()),
+            waiting: AtomicBool::new(false),
             program: OsString::from("git"),
             limit: TIMEOUT,
         }
@@ -213,6 +218,29 @@ impl Mirror {
     /// in [`Mirror::problem`] and in the log, and is tried again at the next call.
     pub async fn sync(&self) {
         let _turn = self.work.lock().await;
+        self.turn().await;
+    }
+
+    /// Ask for a copy beside the caller, as a publication does. While a copy asked this way
+    /// waits for its turn, another call starts nothing: the copy that waits reads, when its
+    /// turn comes, everything that was published before, so a burst of publications starts
+    /// one copy after the one that runs and not one for each. The commits are the same, one
+    /// for each change, in the same order.
+    pub fn follow(self: &Arc<Self>) {
+        if self.waiting.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let mirror = Arc::clone(self);
+        tokio::spawn(async move {
+            let _turn = mirror.work.lock().await;
+            // From here on a publication asks for a copy of its own: this one may have read already.
+            mirror.waiting.store(false, Ordering::Release);
+            mirror.turn().await;
+        });
+    }
+
+    /// One copy, by whoever holds the turn.
+    async fn turn(&self) {
         let problem = match self.copy().await {
             Ok(()) => String::new(),
             Err(error) => {

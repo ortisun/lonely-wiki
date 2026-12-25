@@ -44,7 +44,8 @@ use crate::stories::{self, Stories, StoryResult};
 mod changes;
 
 pub use changes::{
-    Action, ChangeView, Does, EditInput, EditReport, EditView, News, NewsDocument, Saved, Submit, may_publish, protected_among,
+    Action, ChangeView, Does, EditInput, EditReport, EditView, News, NewsDocument, Saved, Submit, key, key_in_sql, may_publish,
+    protected_among,
 };
 
 /// Whether whoever asks may see a path.
@@ -639,16 +640,33 @@ impl Wiki {
         resolver: &Resolver,
         find: &(dyn Fn(i32) -> Option<Drawn<'d>> + Sync),
     ) -> Result<StoryResult> {
-        let mut files: HashMap<String, Vec<u8>> = HashMap::new();
+        // The documents that the story names, and then their contents, the kept ones in one statement.
+        let mut named: Vec<(String, Drawn<'d>)> = Vec::new();
         for name in files_of_story(content) {
             let Some(document) = resolver.resolve(&name, path).and_then(find) else { continue };
-            if extension_of(document.path()) != extension_of(&name) {
-                continue;
+            if extension_of(document.path()) == extension_of(&name) {
+                named.push((name, document));
             }
+        }
+        let kept: Vec<i32> = named
+            .iter()
+            .filter_map(|(_, document)| match document {
+                Drawn::Kept { revision, .. } => Some(*revision),
+                Drawn::Written { .. } => None,
+            })
+            .collect();
+        let mut contents: HashMap<i32, String> = HashMap::with_capacity(kept.len());
+        if !kept.is_empty() {
+            for row in db.query("select id, content from revisions where id = any($1)", &[&kept]).await? {
+                contents.insert(row.try_get("id")?, row.try_get("content")?);
+            }
+        }
+        let mut files: HashMap<String, Vec<u8>> = HashMap::with_capacity(named.len());
+        for (name, document) in named {
             let text: Cow<'_, str> = match document {
                 Drawn::Written { content, .. } => Cow::Borrowed(content),
-                Drawn::Kept { revision, .. } => match db.first("select content from revisions where id = $1", &[&revision]).await? {
-                    Some(row) => Cow::Owned(row.try_get("content")?),
+                Drawn::Kept { revision, .. } => match contents.get(&revision) {
+                    Some(content) => Cow::Borrowed(content.as_str()),
                     None => continue,
                 },
             };

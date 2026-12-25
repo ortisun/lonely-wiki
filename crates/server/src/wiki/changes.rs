@@ -6,15 +6,17 @@
 //! the transaction that publishes it. One lock makes the publications wait for one another.
 
 use std::borrow::Cow;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use futures_util::future::join_all;
 use lonely_wiki_core::js::{len16, slice16, trim};
-use lonely_wiki_core::{Extraction, Kind, Resolvable, Resolver, check_path, extract, fold, folder_of, is_bytes, kind_of};
+use lonely_wiki_core::{
+    Extraction, Kind, Link, Resolvable, Resolver, Sought, check_path, extract, files_of_story, fold, folder_of, is_bytes, kind_of,
+};
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Map, Value};
 
-use super::{Drawn, LiveDocument, Sees, Wiki, former_paths, kind_named};
+use super::{Drawn, LiveDocument, Sees, Wiki, kind_named};
 use crate::db::{Day, Moment, Queries, int};
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
@@ -25,6 +27,11 @@ use crate::mermaid::mermaid_problem;
 use crate::principals::{self, Principal, Role, at_least, covers, require_role};
 use crate::state::AppState;
 use crate::stories::StoryResult;
+
+mod near;
+
+use near::{Asked, Near};
+pub use near::{key, key_in_sql};
 
 /// The lock that one publication holds while it reads the wiki and writes to it.
 const LOCK: i64 = 727_002;
@@ -314,35 +321,6 @@ struct Live {
     path_key: String,
 }
 
-/// The documents as they will be after a change, in the order of a `Map` of JavaScript: a
-/// document keeps its place when it is set again, and a new one goes last.
-#[derive(Default)]
-struct After {
-    order: Vec<Option<Resolvable>>,
-    place: HashMap<i32, usize>,
-}
-
-impl After {
-    fn set(&mut self, document: Resolvable) {
-        if let Some(place) = self.place.get(&document.id) {
-            self.order[*place] = Some(document);
-        } else {
-            self.place.insert(document.id, self.order.len());
-            self.order.push(Some(document));
-        }
-    }
-
-    fn delete(&mut self, id: i32) {
-        if let Some(place) = self.place.remove(&id) {
-            self.order[place] = None;
-        }
-    }
-
-    fn values(self) -> impl Iterator<Item = Resolvable> {
-        self.order.into_iter().flatten()
-    }
-}
-
 impl Wiki {
     // Writing
 
@@ -352,7 +330,7 @@ impl Wiki {
     /// 400 when the edits are none or more than 100, when a path is not one, when two edits
     /// are of one document, and when a write has neither content nor a new path.
     pub async fn check(&self, inputs: Vec<EditInput>, sees: Sees<'_>) -> Result<Vec<EditReport>> {
-        Ok(self.examine(self.db(), normalize(inputs)?, sees).await?.into_iter().map(|result| result.report).collect())
+        Ok(self.examine(self.db(), normalize(inputs)?, sees).await?.1.into_iter().map(|result| result.report).collect())
     }
 
     /// Save a change: published now, or proposed for a review.
@@ -367,7 +345,9 @@ impl Wiki {
         if message.is_empty() || len16(message) > 2000 {
             return Err(Error::wiki(400, "A change needs a message of 1 to 2,000 characters."));
         }
-        let results = self.examine(self.db(), normalize(input.edits)?, sees).await?;
+        // The wiki as it is before the examination: no publication after it means that the
+        // examination is still right when this change has the lock.
+        let (before, mut results) = self.examine(self.db(), normalize(input.edits)?, sees).await?;
         let edits: Vec<&Edit> = results.iter().filter(|result| result.report.does != Does::Nothing).map(|result| &result.edit).collect();
         if edits.is_empty() {
             return Err(Error::wiki(409, "Nothing changes: the wiki already has this content."));
@@ -377,21 +357,20 @@ impl Wiki {
         }
         refuse(results.iter().map(|result| &result.report))?;
         let merged = results.iter().filter(|result| result.report.merged).map(|result| result.report.path.clone()).collect();
+        // An edit that does nothing is not of the change.
+        results.retain(|result| result.report.does != Does::Nothing);
         let tx = self.db().begin().await?;
         tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
-        let id: i32 = tx
-            .one("insert into changes (status, author_id, message) values ('proposed', $1, $2) returning id", &[&author.id, &message])
-            .await?
-            .try_get("id")?;
-        for edit in edits {
-            tx.execute(
-                "insert into edits (change_id, action, path, new_path, content, base_revision_id) values ($1, $2, $3, $4, $5, $6)",
-                &[&id, &edit.action.as_str(), &edit.path, &edit.new_path, &edit.content, &edit.base_revision_id],
-            )
-            .await?;
-        }
+        let (id, now) = save(&tx, author, message, &mut results, input.publish).await?;
         if input.publish {
-            self.apply(&tx, id, author, "", sees).await?;
+            // Every publication writes a revision, under the lock that this one holds now. So
+            // the same last revision as before the examination says that the wiki is as the
+            // examination read it, and the edits are examined again only when it is not.
+            if now != before {
+                let edits = results.into_iter().map(|result| result.edit).collect();
+                results = self.examine(&tx, edits, sees).await?.1;
+            }
+            self.apply(&tx, id, author, &results).await?;
         }
         tx.commit().await?;
         if input.publish {
@@ -411,7 +390,24 @@ impl Wiki {
         require_reviewer(person)?;
         let tx = self.db().begin().await?;
         tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
-        self.apply(&tx, id, person, note, sees).await?;
+        decide(&tx, id, person, note).await?;
+        let edits = tx
+            .query("select * from edits where change_id = $1 order by id", &[&id])
+            .await?
+            .iter()
+            .map(|row| {
+                Ok(Edit {
+                    id: Some(row.try_get("id")?),
+                    action: Action::named(row.try_get("action")?)?,
+                    path: row.try_get("path")?,
+                    new_path: row.try_get("new_path")?,
+                    content: row.try_get("content")?,
+                    base_revision_id: row.try_get("base_revision_id")?,
+                })
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let (_, results) = self.examine(&tx, edits, sees).await?;
+        self.apply(&tx, id, person, &results).await?;
         tx.commit().await?;
         self.published();
         self.tell(id, What::Published).await;
@@ -461,22 +457,29 @@ impl Wiki {
     /// 404 when the wiki has no such revision. 400 when the revision is a deletion. What
     /// [`Wiki::submit`] refuses.
     pub async fn restore(&self, author: &Principal, revision_id: i32, sees: Sees<'_>) -> Result<Saved> {
-        let mut revision = self.revision(revision_id).await?;
-        if revision["action"] == "delete" {
+        // The version and where its document is now, in one statement.
+        let row = self
+            .db()
+            .first(
+                "select r.action, r.kind, r.content, d.path, d.deleted, d.current_revision_id
+       from revisions r join documents d on d.id = r.document_id where r.id = $1",
+                &[&revision_id],
+            )
+            .await?;
+        let Some(document) = row else { return Err(Error::wiki(404, format!("There is no revision {revision_id}."))) };
+        // The bytes of an image or a file come back from the storage, as for whoever reads the version.
+        let kind = document.try_get::<_, &str>("kind")?.parse::<Kind>().ok();
+        let content: String = document.try_get("content")?;
+        let content = if is_bytes(kind) { self.files().whole(kind, &content).await? } else { content };
+        if document.try_get::<_, &str>("action")? == "delete" {
             return Err(Error::wiki(400, "This revision is a deletion. Restore the one before it."));
         }
-        let document_id: i32 = revision["document_id"].as_i64().and_then(|id| i32::try_from(id).ok()).unwrap_or_default();
-        let document = self.db().one("select path, deleted, current_revision_id from documents where id = $1", &[&document_id]).await?;
         let base: Option<i32> = if document.try_get("deleted")? { None } else { document.try_get("current_revision_id")? };
-        let content = match revision["content"].take() {
-            Value::String(content) => Some(content),
-            _ => None,
-        };
         let edit = EditInput {
             action: Action::Write,
             path: document.try_get("path")?,
             new_path: None,
-            content,
+            content: Some(content),
             base_revision: base.map(i64::from),
         };
         self.submit(author, Submit { message: format!("Restore revision {revision_id}"), publish: true, edits: vec![edit] }, sees).await
@@ -657,7 +660,7 @@ impl Wiki {
         let proposed = change.get("status").and_then(Value::as_str) == Some("proposed");
         // A proposal is looked at against the wiki as it is now, with all of its edits.
         let looked: Vec<(Edit, Option<Looked>)> = if proposed {
-            let results = self.examine(self.db(), all, sees).await?;
+            let (_, results) = self.examine(self.db(), all, sees).await?;
             results
                 .into_iter()
                 .map(|result| (result.edit, Some(Looked { current: result.current, joined: result.joined, report: result.report })))
@@ -700,37 +703,65 @@ impl Wiki {
         Ok(ChangeView { change, closed, edits: views })
     }
 
-    /// Look at each edit against the wiki as it is now, with the other edits of the change applied.
-    async fn examine(&self, db: &impl Queries, edits: Vec<Edit>, sees: Sees<'_>) -> Result<Vec<Examined>> {
-        let rows = db.query("select id, path, path_key, title, kind, current_revision_id from documents where not deleted", &[]).await?;
-        let live = rows
+    /// Look at each edit against the wiki as it is now, with the other edits of the change
+    /// applied. The first value is the last revision of the wiki as the examination read it.
+    ///
+    /// The TypeScript reads every live document and every former path. What an edit is
+    /// compared with is less: the documents at the paths of the edits, and the documents that
+    /// the links and the files of the stories of the change can find. Those are read, as
+    /// `near` says, and the edits are looked at as before.
+    async fn examine(&self, db: &impl Queries, edits: Vec<Edit>, sees: Sees<'_>) -> Result<(i32, Vec<Examined>)> {
+        // The documents at the paths that the edits name and at the paths that they write to.
+        let named: HashSet<String> = edits.iter().map(|edit| fold(&edit.path)).collect();
+        let places: Vec<String> = named
             .iter()
-            .map(|row| {
-                Ok(Live {
-                    document: LiveDocument {
-                        id: row.try_get("id")?,
-                        path: row.try_get("path")?,
-                        title: row.try_get("title")?,
-                        kind: row.try_get("kind")?,
-                        current_revision_id: row.try_get("current_revision_id")?,
-                    },
-                    path_key: row.try_get("path_key")?,
-                })
-            })
-            .collect::<Result<Vec<_>>>()?;
-        drop(rows);
+            .cloned()
+            .chain(edits.iter().filter_map(|edit| edit.new_path.as_deref().map(fold)))
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let rows = db
+            .query(
+                "select s.last, d.id, d.path, d.path_key, d.title, d.kind, d.current_revision_id, r.kind as kept_as, r.content
+       from (select coalesce(max(id), 0) as last from revisions) s
+       left join (documents d join revisions r on r.id = d.current_revision_id) on not d.deleted and d.path_key = any($1)",
+                &[&places],
+            )
+            .await?;
+        let stamp: i32 = rows.first().map(|row| row.try_get("last")).transpose()?.unwrap_or_default();
+        let mut live: Vec<Live> = Vec::with_capacity(rows.len());
+        let mut contents: HashMap<i32, String> = HashMap::with_capacity(edits.len());
+        for row in rows {
+            let Some(id) = row.try_get::<_, Option<i32>>("id")? else { continue };
+            let one = Live {
+                document: LiveDocument {
+                    id,
+                    path: row.try_get("path")?,
+                    title: row.try_get("title")?,
+                    kind: row.try_get("kind")?,
+                    current_revision_id: row.try_get("current_revision_id")?,
+                },
+                path_key: row.try_get("path_key")?,
+            };
+            // The content is read of the documents that the edits name. One at a path that an edit moves to is only counted.
+            if named.contains(&one.path_key) {
+                contents.insert(one.document.current_revision_id, self.whole(row.try_get("kept_as")?, row.try_get("content")?).await?);
+            }
+            live.push(one);
+        }
         let by_key: HashMap<&str, &LiveDocument> = live.iter().map(|one| (one.path_key.as_str(), &one.document)).collect();
-        let read: Vec<i32> =
-            edits.iter().filter_map(|edit| by_key.get(fold(&edit.path).as_str())).map(|one| one.current_revision_id).collect();
-        let mut contents: HashMap<i32, String> = HashMap::with_capacity(read.len());
-        for row in db.query("select id, kind, content from revisions where id = any($1)", &[&read]).await? {
-            contents.insert(row.try_get("id")?, self.whole(row.try_get("kind")?, row.try_get("content")?).await?);
-        }
-        let mut after = After::default();
-        for one in &live {
-            after.set(Resolvable { id: one.document.id, path: one.document.path.clone(), title: one.document.title.clone() });
-        }
-        let bases = self.bases(db, &edits).await?;
+        // The version that an author read is compared with the document only when it is not the current one.
+        let read: Vec<i32> = edits
+            .iter()
+            .filter_map(|edit| {
+                let current = by_key.get(fold(&edit.path).as_str()).map(|document| document.current_revision_id);
+                edit.base_revision_id.filter(|base| current != Some(*base))
+            })
+            .collect();
+        let bases = if read.is_empty() { HashMap::new() } else { self.bases(db, &read).await? };
+        // What the change does to the documents: the ones it deletes, and the ones it writes, as they will be.
+        let mut gone: HashSet<i32> = HashSet::new();
+        let mut set: Vec<Resolvable> = Vec::with_capacity(edits.len());
         let mut results: Vec<Examined> = Vec::with_capacity(edits.len());
         for (index, edit) in edits.into_iter().enumerate() {
             let path = edit.new_path.as_deref().unwrap_or(&edit.path).to_owned();
@@ -799,47 +830,34 @@ impl Wiki {
             }
             if edit.action == Action::Delete {
                 if let Some(document) = document {
-                    after.delete(document.id);
+                    gone.insert(document.id);
                 }
                 results.push(result);
                 continue;
             }
-            let extraction = extract(kind, &result.report.path, result.content());
+            let mut extraction = extract(kind, &result.report.path, result.content());
+            // The search reads the start of the text of a document. The rest of a long one is not held until the change is written.
+            if let Cow::Owned(start) = searchable(&extraction.text) {
+                extraction.text = start;
+            }
             result.report.problems.extend(extraction.problems.iter().cloned());
             // A new document has no id yet; a negative one stands for it while the links are read.
             let id = document.map_or(new_id(index), |document| document.id);
-            after.set(Resolvable { id, path: result.report.path.clone(), title: extraction.title.clone() });
+            set.push(Resolvable { id, path: result.report.path.clone(), title: extraction.title.clone() });
             result.extraction = Some(extraction);
             results.push(result);
         }
+        // How many documents are at each path that the change writes to: the ones it writes, and the ones that stay there.
+        let written: HashSet<i32> = set.iter().map(|document| document.id).collect();
+        let stays = |id: i32| !gone.contains(&id) && !written.contains(&id);
         let mut paths: HashMap<String, usize> = HashMap::new();
-        let mut kept: HashSet<i32> = HashSet::new();
-        let mut seen: Vec<Resolvable> = Vec::new();
-        for document in after.values() {
-            *paths.entry(fold(&document.path)).or_default() += 1;
-            kept.insert(document.id);
-            if sees(&document.path) {
-                seen.push(document);
-            }
-        }
-        let resolver = Resolver::new(&seen, &former_paths(db).await?);
-        drop(seen);
-        let live_by_id: HashMap<i32, &LiveDocument> = live.iter().map(|one| (one.document.id, &one.document)).collect();
-        let edited: HashMap<i32, &Examined> = results
+        for key in set
             .iter()
-            .enumerate()
-            .filter(|(_, result)| result.edit.action == Action::Write)
-            .map(|(index, result)| (result.document.as_ref().map_or(new_id(index), |document| document.id), result))
-            .collect();
-        let find = |id: i32| {
-            if !kept.contains(&id) {
-                return None;
-            }
-            match edited.get(&id) {
-                Some(result) => Some(Drawn::Written { path: &result.report.path, content: result.content() }),
-                None => live_by_id.get(&id).map(|document| Drawn::Kept { path: &document.path, revision: document.current_revision_id }),
-            }
-        };
+            .map(|document| fold(&document.path))
+            .chain(live.iter().filter(|one| stays(one.document.id)).map(|one| fold(&one.document.path)))
+        {
+            *paths.entry(key).or_default() += 1;
+        }
         // A drawing that changes or goes away can stop a story that shows it, in another document.
         let drawn: Vec<i32> = results
             .iter()
@@ -856,9 +874,65 @@ impl Wiki {
             )
             .await?
         };
+        // What the links of the edits and the files of the stories can find, as the wiki is now.
+        let mut asked = Asked::default();
+        for result in &results {
+            let (Action::Write, Some(extraction)) = (result.edit.action, &result.extraction) else { continue };
+            for link in &extraction.links {
+                asked.link(&link.target, &result.report.path);
+            }
+            if result.kind == Kind::LonelyChart && extraction.problems.is_empty() {
+                for name in files_of_story(result.content()) {
+                    asked.link(&name, &result.report.path);
+                }
+            }
+        }
+        for story in &shown {
+            let path: &str = story.try_get("path")?;
+            for name in files_of_story(story.try_get("content")?) {
+                asked.link(&name, path);
+            }
+        }
+        let near = Near::read(db, &asked).await?;
+        // The documents as they will be after the change: the ones that stay, in the order of
+        // their numbers, and then the ones that the change writes, in the order of its edits.
+        let seen: Vec<Resolvable> = near
+            .documents
+            .iter()
+            .filter(|document| stays(document.id))
+            .map(|document| Resolvable { id: document.id, path: document.path.clone(), title: document.title.clone() })
+            .chain(set)
+            .filter(|document| sees(&document.path))
+            .collect();
+        let resolver = Resolver::new(&seen, &near.former);
+        drop(seen);
+        // A document is kept when the change does not delete it: what a link finds is live, or written by the change.
+        let kept = |id: i32| !gone.contains(&id);
+        let live_by_id: HashMap<i32, &LiveDocument> = near
+            .moved
+            .iter()
+            .chain(&near.documents)
+            .chain(live.iter().map(|one| &one.document))
+            .map(|document| (document.id, document))
+            .collect();
+        let edited: HashMap<i32, &Examined> = results
+            .iter()
+            .enumerate()
+            .filter(|(_, result)| result.edit.action == Action::Write)
+            .map(|(index, result)| (result.document.as_ref().map_or(new_id(index), |document| document.id), result))
+            .collect();
+        let find = |id: i32| {
+            if !kept(id) {
+                return None;
+            }
+            match edited.get(&id) {
+                Some(result) => Some(Drawn::Written { path: &result.report.path, content: result.content() }),
+                None => live_by_id.get(&id).map(|document| Drawn::Kept { path: &document.path, revision: document.current_revision_id }),
+            }
+        };
         let stopped = join_all(shown.iter().map(async |story| -> Result<Option<(i32, String)>> {
             let (id, path, content): (i32, &str, &str) = (story.try_get("id")?, story.try_get("path")?, story.try_get("content")?);
-            if edited.contains_key(&id) || !kept.contains(&id) || !sees(path) {
+            if edited.contains_key(&id) || !kept(id) || !sees(path) {
                 return Ok(None);
             }
             let StoryResult::Refused { diagnostics } = self.play(db, path, content, &resolver, &find).await? else { return Ok(None) };
@@ -876,7 +950,7 @@ impl Wiki {
                 problems.push(format!("Another document is at `{}`.", report.path));
             }
             for link in &extraction.links {
-                if resolver.resolve(&link.target, &report.path).is_none_or(|id| !kept.contains(&id)) {
+                if resolver.resolve(&link.target, &report.path).is_none_or(|id| !kept(id)) {
                     warnings.push(format!("`[[{}]]` names no document, or more than one.", link.target));
                 }
             }
@@ -912,7 +986,7 @@ impl Wiki {
             result.report.problems.extend(problems);
             result.report.warnings.extend(warnings);
         }
-        Ok(results)
+        Ok((stamp, results))
     }
 
     /// What `mermaidProblem` of `mermaid` says of each diagram of a document: of the document
@@ -923,7 +997,8 @@ impl Wiki {
     async fn mermaid_problems(&self, kind: Kind, content: &str) -> Vec<String> {
         let diagrams = match kind {
             Kind::Mermaid => vec![content.to_owned()],
-            Kind::Page => mermaid_of(content),
+            // A page is read as Markdown to find its diagrams, and only when it can have one.
+            Kind::Page if may_draw(content) => mermaid_of(content),
             _ => return Vec::new(),
         };
         let engine = self.told.as_ref().map_or_else(Engine::shared, AppState::part::<Engine>);
@@ -941,8 +1016,7 @@ impl Wiki {
     }
 
     /// The versions that the authors of some edits had read.
-    async fn bases(&self, db: &impl Queries, edits: &[Edit]) -> Result<HashMap<i32, Base>> {
-        let ids: Vec<i32> = edits.iter().filter_map(|edit| edit.base_revision_id).collect();
+    async fn bases(&self, db: &impl Queries, ids: &[i32]) -> Result<HashMap<i32, Base>> {
         let mut bases = HashMap::with_capacity(ids.len());
         for row in db.query("select id, document_id, action, kind, content from revisions where id = any($1)", &[&ids]).await? {
             let content = self.whole(row.try_get("kind")?, row.try_get("content")?).await?;
@@ -951,33 +1025,15 @@ impl Wiki {
         Ok(bases)
     }
 
-    async fn apply(&self, tx: &impl Queries, id: i32, decider: &Principal, note: &str, sees: Sees<'_>) -> Result<()> {
-        let change = tx
-            .first(
-                "update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3
-       where id = $1 and status = 'proposed' returning id",
-                &[&id, &decider.id, &trim(note)],
-            )
-            .await?;
-        if change.is_none() {
-            return Err(Error::wiki(409, format!("The change {id} is not waiting for a decision.")));
-        }
-        let edits = tx
-            .query("select * from edits where change_id = $1 order by id", &[&id])
-            .await?
-            .iter()
-            .map(|row| {
-                Ok(Edit {
-                    id: Some(row.try_get("id")?),
-                    action: Action::named(row.try_get("action")?)?,
-                    path: row.try_get("path")?,
-                    new_path: row.try_get("new_path")?,
-                    content: row.try_get("content")?,
-                    base_revision_id: row.try_get("base_revision_id")?,
-                })
-            })
-            .collect::<Result<Vec<_>>>()?;
-        let results = self.examine(tx, edits, sees).await?;
+    /// Write what the edits of a change do, as they were examined in the transaction that holds
+    /// the lock, or before it when the wiki did not change since.
+    ///
+    /// The TypeScript writes one edit after the other: a document, a revision, the edit, the
+    /// links. Here the rows of each table go together, in the order of the edits, so the
+    /// numbers that PostgreSQL gives are the same. One kind of change is still written one
+    /// edit after the other, because there the order decides what is written: see
+    /// [`entangled`].
+    async fn apply(&self, tx: &impl Queries, id: i32, decider: &Principal, results: &[Examined]) -> Result<()> {
         // Whoever publishes or approves is one of those who change every document of it, where it is now too.
         let touched = results.iter().flat_map(|result| {
             let edit = &result.edit;
@@ -997,9 +1053,100 @@ impl Wiki {
             .filter(|result| result.edit.new_path.is_some())
             .filter_map(|result| result.document.as_ref().map(|document| document.id))
             .collect();
-        tx.execute("update documents set path_key = chr(1) || id where id = any($1)", &[&moving]).await?;
-        for result in &results {
-            let Examined { edit, document, extraction, kind, report, .. } = result;
+        if !moving.is_empty() {
+            tx.execute("update documents set path_key = chr(1) || id where id = any($1)", &[&moving]).await?;
+        }
+        let written =
+            if entangled(results) { self.write_in_turn(tx, id, results).await? } else { self.write_together(tx, id, results).await? };
+        link(tx, results, &written).await
+    }
+
+    /// The documents, the revisions and the edits of a change, each table in one statement or
+    /// a few. The answer has the document that each edit wrote, or nothing for an edit that
+    /// does nothing.
+    async fn write_together(&self, tx: &impl Queries, id: i32, results: &[Examined]) -> Result<Vec<Option<i32>>> {
+        let mut written: Vec<Option<i32>> = results
+            .iter()
+            .map(|result| result.document.as_ref().filter(|_| result.report.does != Does::Nothing).map(|document| document.id))
+            .collect();
+        // A path that was deleted continues its history, and any other new path is a new document.
+        let new: Vec<usize> =
+            (0..results.len()).filter(|index| results[*index].document.is_none() && results[*index].report.does != Does::Nothing).collect();
+        if !new.is_empty() {
+            let keys: Vec<String> = new.iter().map(|index| fold(&results[*index].report.path)).collect();
+            let mut gone: HashMap<String, i32> = HashMap::new();
+            for row in tx
+                .query("select distinct on (path_key) path_key, id from documents where deleted and path_key = any($1) order by path_key, id desc", &[&keys])
+                .await?
+            {
+                gone.insert(row.try_get("path_key")?, row.try_get("id")?);
+            }
+            let fresh: Vec<usize> = new.iter().zip(&keys).filter(|(_, key)| !gone.contains_key(*key)).map(|(index, _)| *index).collect();
+            for (index, key) in new.iter().zip(&keys) {
+                written[*index] = gone.get(key).copied();
+            }
+            if !fresh.is_empty() {
+                let paths: Vec<&str> = fresh.iter().map(|index| results[*index].report.path.as_str()).collect();
+                let keys: Vec<String> = paths.iter().map(|path| fold(path)).collect();
+                let kinds: Vec<&str> = fresh.iter().map(|index| results[*index].kind.as_str()).collect();
+                let rows = tx
+                    .query(
+                        "insert into documents (path, path_key, kind, title, deleted)
+           select v.path, v.path_key, v.kind, v.path, true from unnest($1::text[], $2::text[], $3::text[]) with ordinality as v (path, path_key, kind, place)
+           order by v.place returning id",
+                        &[&paths, &keys, &kinds],
+                    )
+                    .await?;
+                if rows.len() != fresh.len() {
+                    return Err(Error::internal("The database did not answer one document for each new path."));
+                }
+                for (index, row) in fresh.iter().zip(&rows) {
+                    written[*index] = Some(row.try_get("id")?);
+                }
+            }
+        }
+        // The revision that each edit leaves: the one it writes, or the current one when it does nothing.
+        let mut revisions: Vec<Option<i32>> = results
+            .iter()
+            .map(|result| {
+                result.document.as_ref().filter(|_| result.report.does == Does::Nothing).map(|document| document.current_revision_id)
+            })
+            .collect();
+        // What each edit writes, in runs: a statement carries the contents of a run, and a large content goes alone.
+        let mut run: Vec<Writing<'_>> = Vec::new();
+        let mut carried = 0;
+        for (index, result) in results.iter().enumerate() {
+            let Some(document) = written[index] else { continue };
+            let one = Writing::of(self, index, document, result).await?;
+            if !run.is_empty() && carried + one.size() > MOST_TOGETHER {
+                write_run(tx, id, &run, &mut revisions).await?;
+                run.clear();
+                carried = 0;
+            }
+            carried += one.size();
+            run.push(one);
+        }
+        if !run.is_empty() {
+            write_run(tx, id, &run, &mut revisions).await?;
+        }
+        drop(run);
+        // The revision now holds the content; the edit keeps only where it went.
+        let (edits, revisions): (Vec<i32>, Vec<Option<i32>>) =
+            results.iter().zip(revisions).filter_map(|(result, revision)| result.edit.id.map(|edit| (edit, revision))).unzip();
+        tx.execute(
+            "update edits set content = null, revision_id = v.revision from unnest($1::int[], $2::int[]) as v (id, revision) where edits.id = v.id",
+            &[&edits, &revisions],
+        )
+        .await?;
+        Ok(written)
+    }
+
+    /// The documents, the revisions and the edits of a change, one edit after the other, with
+    /// the statements of the TypeScript. The answer is the one of [`Wiki::write_together`].
+    async fn write_in_turn(&self, tx: &impl Queries, id: i32, results: &[Examined]) -> Result<Vec<Option<i32>>> {
+        let mut written: Vec<Option<i32>> = Vec::with_capacity(results.len());
+        for result in results {
+            let Examined { edit, document, kind, report, .. } = result;
             let (path, kind) = (report.path.as_str(), kind.as_str());
             if report.does == Does::Nothing {
                 tx.execute(
@@ -1007,6 +1154,7 @@ impl Wiki {
                     &[&document.as_ref().map(|document| document.current_revision_id), &edit.id],
                 )
                 .await?;
+                written.push(None);
                 continue;
             }
             let document_id = match document {
@@ -1028,37 +1176,18 @@ impl Wiki {
                     }
                 }
             };
-            let title: &str = match (extraction, document) {
-                (Some(found), _) => &found.title,
-                (None, Some(document)) => &document.title,
-                (None, None) => path,
-            };
-            // An image or a file goes to the storage, when the wiki has one. Any other content is saved as it is.
-            let stored =
-                if is_bytes(Some(result.kind)) { Some(self.files().keep(Some(result.kind), result.content()).await?) } else { None };
+            written.push(Some(document_id));
+            let one = Writing::of(self, 0, document_id, result).await?;
             let revision: i32 = tx
                 .one(
                     "insert into revisions (document_id, change_id, action, path, kind, title, content)
          values ($1, $2, $3, $4, $5, $6, $7) returning id",
-                    &[
-                        &document_id,
-                        &id,
-                        &edit.action.as_str(),
-                        &path,
-                        &kind,
-                        &title,
-                        &stored.as_deref().unwrap_or_else(|| result.content()),
-                    ],
+                    &[&document_id, &id, &edit.action.as_str(), &path, &kind, &one.title, &one.stored.as_ref()],
                 )
                 .await?
                 .try_get("id")?;
             // The revision now holds the content; the edit keeps only where it went.
             tx.execute("update edits set content = null, revision_id = $1 where id = $2", &[&revision, &edit.id]).await?;
-            tx.execute("delete from links where from_id = $1", &[&document_id]).await?;
-            let tags: &[String] = extraction.as_ref().map_or(&[][..], |found| found.tags.as_slice());
-            let text = searchable(extraction.as_ref().map_or("", |found| &found.text));
-            let text: &str = &text;
-            let review = extraction.as_ref().and_then(|found| found.review.clone()).map(Day);
             tx.execute(
                 "update documents set path = $2, path_key = $3, kind = $4, title = $5, tags = $6, deleted = $7, current_revision_id = $8, review_on = $12::date,
            search = setweight(to_tsvector('simple', $9), 'A') || setweight(to_tsvector('portuguese', $5), 'A')
@@ -1069,57 +1198,369 @@ impl Wiki {
                     &path,
                     &fold(path),
                     &kind,
-                    &title,
-                    &tags,
+                    &one.title,
+                    &one.tags,
                     &(edit.action == Action::Delete),
                     &revision,
-                    &fold(&format!("{title} {}", tags.join(" "))),
-                    &text,
-                    &fold(text),
-                    &review,
+                    &one.names,
+                    &one.words.as_ref(),
+                    &one.folded,
+                    &one.review,
                 ],
             )
             .await?;
-            for link in extraction.iter().flat_map(|found| &found.links) {
-                tx.execute(
-                    "insert into links (from_id, target, relation) values ($1, $2, $3)",
-                    &[&document_id, &link.target, &link.relation],
-                )
-                .await?;
-            }
         }
-        self.relink(tx).await
+        Ok(written)
+    }
+}
+
+/// The most bytes of contents and of words that one statement carries to the database. A
+/// change of many small edits goes in one statement for each table, and a content larger
+/// than this goes alone, so the server never holds a second copy of a whole large change.
+const MOST_TOGETHER: usize = 1 << 20;
+
+/// Whether the order of the edits decides what is written, so that they are written one
+/// after the other as the TypeScript writes them: a change that deletes a document and
+/// writes another at its path. When the deletion is first, a new page there continues the
+/// document that was just deleted. When it is last, the database refuses the two documents
+/// at one path.
+fn entangled(results: &[Examined]) -> bool {
+    let deleted: HashSet<String> = results
+        .iter()
+        .filter(|result| result.edit.action == Action::Delete && result.document.is_some())
+        .map(|result| fold(&result.edit.path))
+        .collect();
+    !deleted.is_empty()
+        && results.iter().any(|result| {
+            result.edit.action == Action::Write && result.report.does != Does::Nothing && deleted.contains(&fold(&result.report.path))
+        })
+}
+
+/// What an edit writes in `revisions` and in `documents`.
+struct Writing<'r> {
+    /// The place of the edit in its change.
+    index: usize,
+    document: i32,
+    action: Action,
+    path: &'r str,
+    kind: &'r str,
+    title: &'r str,
+    /// The content as the revision keeps it: the name of the file in the storage, for an
+    /// image or a file of a wiki that has one.
+    stored: Cow<'r, str>,
+    tags: &'r [String],
+    /// The title and the tags, folded, for the search.
+    names: String,
+    /// The words that the search reads, and the same words folded.
+    words: Cow<'r, str>,
+    folded: String,
+    review: Option<Day>,
+}
+
+impl<'r> Writing<'r> {
+    async fn of(wiki: &Wiki, index: usize, document: i32, result: &'r Examined) -> Result<Self> {
+        let Examined { edit, extraction, report, .. } = result;
+        let title: &str = match (extraction, &result.document) {
+            (Some(found), _) => &found.title,
+            (None, Some(document)) => &document.title,
+            (None, None) => &report.path,
+        };
+        // An image or a file goes to the storage, when the wiki has one. Any other content is saved as it is.
+        let stored = if is_bytes(Some(result.kind)) {
+            Cow::Owned(wiki.files().keep(Some(result.kind), result.content()).await?)
+        } else {
+            Cow::Borrowed(result.content())
+        };
+        let tags: &[String] = extraction.as_ref().map_or(&[][..], |found| found.tags.as_slice());
+        let words = searchable(extraction.as_ref().map_or("", |found| &found.text));
+        Ok(Self {
+            index,
+            document,
+            action: edit.action,
+            path: &report.path,
+            kind: result.kind.as_str(),
+            title,
+            stored,
+            tags,
+            names: fold(&format!("{title} {}", tags.join(" "))),
+            folded: fold(&words),
+            words,
+            review: extraction.as_ref().and_then(|found| found.review.clone()).map(Day),
+        })
     }
 
-    /// Find again what every link names: a new page can answer a link that was waiting for it.
-    async fn relink(&self, tx: &impl Queries) -> Result<()> {
-        let (resolver, by_id) = self.resolver_on(tx, &super::everything).await?;
-        let links = tx.query("select id, from_id, target, to_id from links", &[]).await?;
-        let mut ids: Vec<i32> = Vec::new();
-        let mut targets: Vec<Option<i32>> = Vec::new();
-        for link in &links {
-            let (from, target, was): (i32, &str, Option<i32>) = (link.try_get("from_id")?, link.try_get("target")?, link.try_get("to_id")?);
-            let to = resolver.resolve(target, by_id.get(&from).map_or("", |document| &document.path));
-            if to == was {
-                continue;
-            }
-            ids.push(link.try_get("id")?);
+    /// The bytes that the statements of this edit carry.
+    fn size(&self) -> usize {
+        self.stored.len() + self.words.len() + self.folded.len()
+    }
+}
+
+/// Write the revisions of some edits and what their documents become, in the order of the
+/// edits, and keep the number of each revision at the place of its edit.
+async fn write_run(tx: &impl Queries, change: i32, run: &[Writing<'_>], revisions: &mut [Option<i32>]) -> Result<()> {
+    let documents: Vec<i32> = run.iter().map(|one| one.document).collect();
+    let actions: Vec<&str> = run.iter().map(|one| one.action.as_str()).collect();
+    let paths: Vec<&str> = run.iter().map(|one| one.path).collect();
+    let kinds: Vec<&str> = run.iter().map(|one| one.kind).collect();
+    let titles: Vec<&str> = run.iter().map(|one| one.title).collect();
+    let contents: Vec<&str> = run.iter().map(|one| one.stored.as_ref()).collect();
+    let rows = tx
+        .query(
+            "insert into revisions (document_id, change_id, action, path, kind, title, content)
+       select v.document_id, $1, v.action, v.path, v.kind, v.title, v.content
+       from unnest($2::int[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[]) with ordinality
+         as v (document_id, action, path, kind, title, content, place)
+       order by v.place returning id",
+            &[&change, &documents, &actions, &paths, &kinds, &titles, &contents],
+        )
+        .await?;
+    if rows.len() != run.len() {
+        return Err(Error::internal("The database did not answer one revision for each edit."));
+    }
+    let mut written: Vec<i32> = Vec::with_capacity(run.len());
+    for (one, row) in run.iter().zip(&rows) {
+        let revision: i32 = row.try_get("id")?;
+        revisions[one.index] = Some(revision);
+        written.push(revision);
+    }
+    drop(contents);
+    let keys: Vec<String> = run.iter().map(|one| fold(one.path)).collect();
+    let deleted: Vec<bool> = run.iter().map(|one| one.action == Action::Delete).collect();
+    let reviews: Vec<Option<&Day>> = run.iter().map(|one| one.review.as_ref()).collect();
+    let names: Vec<&str> = run.iter().map(|one| one.names.as_str()).collect();
+    let words: Vec<&str> = run.iter().map(|one| one.words.as_ref()).collect();
+    let folded: Vec<&str> = run.iter().map(|one| one.folded.as_str()).collect();
+    // The tags of all the documents in one list, each with the place of its document in the run.
+    let (tags, of): (Vec<&str>, Vec<i32>) =
+        run.iter().zip(1..).flat_map(|(one, place)| one.tags.iter().map(move |tag| (tag.as_str(), place))).unzip();
+    tx.execute(
+        "update documents d set path = v.path, path_key = v.path_key, kind = v.kind, title = v.title,
+         tags = coalesce((select array_agg(t.tag order by t.place) from unnest($12::text[], $13::int[]) with ordinality as t (tag, of, place)
+           where t.of = v.place), '{}'),
+         deleted = v.deleted, current_revision_id = v.revision, review_on = v.review,
+         search = setweight(to_tsvector('simple', v.names), 'A') || setweight(to_tsvector('portuguese', v.title), 'A')
+           || to_tsvector('portuguese', v.words) || to_tsvector('english', v.words) || to_tsvector('simple', v.folded)
+       from unnest($1::int[], $2::text[], $3::text[], $4::text[], $5::text[], $6::boolean[], $7::int[], $8::date[], $9::text[], $10::text[], $11::text[])
+         with ordinality as v (id, path, path_key, kind, title, deleted, revision, review, names, words, folded, place)
+       where d.id = v.id",
+        &[&documents, &paths, &keys, &kinds, &titles, &deleted, &written, &reviews, &names, &words, &folded, &tags, &of],
+    )
+    .await?;
+    Ok(())
+}
+
+/// Write the links of the documents of a change, and find again what the links of other
+/// documents name where this change can move it. A link finds a document by a path, by a
+/// path it had, or by a name that only one document has. So the other links are the ones
+/// whose target is a path that a document of the change took or left, a path that one of
+/// them ever had when it moved, was deleted or came back, or a name or a title that one of
+/// them took or left.
+///
+/// The TypeScript writes each link with nothing found, and then finds every link of the wiki
+/// again. Here a link of the change is written with what it finds, and a link that is not
+/// read would find the same document, since nothing that it can name changed: the rows are
+/// the same, with the same numbers.
+async fn link(tx: &impl Queries, results: &[Examined], written: &[Option<i32>]) -> Result<()> {
+    let mut own: Vec<i32> = Vec::new();
+    // The folded paths whose document changed, the names that a document took or left, and
+    // the documents whose former paths answer or stop answering.
+    let (mut paths, mut wanted): (BTreeSet<String>, BTreeSet<String>) = (BTreeSet::new(), BTreeSet::new());
+    let mut histories: Vec<i32> = Vec::new();
+    // The links that the change writes: the document, the path it has now, and the link.
+    let mut new: Vec<(i32, &str, &Link)> = Vec::new();
+    let mut asked = Asked::default();
+    for (result, id) in results.iter().zip(written) {
+        let Some(id) = *id else { continue };
+        own.push(id);
+        let before = result.document.as_ref().map(|document| Resolvable { id, path: document.path.clone(), title: document.title.clone() });
+        let after = result.extraction.as_ref().filter(|_| result.edit.action == Action::Write).map(|found| Resolvable {
+            id,
+            path: result.report.path.clone(),
+            title: found.title.clone(),
+        });
+        let (was_at, is_at) = (before.as_ref().map(|document| fold(&document.path)), after.as_ref().map(|document| fold(&document.path)));
+        if was_at != is_at {
+            paths.extend(was_at);
+            paths.extend(is_at);
+        }
+        let (had, has) =
+            (before.as_ref().map(Resolvable::names).unwrap_or_default(), after.as_ref().map(Resolvable::names).unwrap_or_default());
+        wanted.extend(had.iter().filter(|name| !has.contains(name)).cloned());
+        wanted.extend(has.iter().filter(|name| !had.contains(name)).cloned());
+        // The paths that a document had answer for it while it is live and at another path.
+        if before.as_ref().map(|document| &document.path) != after.as_ref().map(|document| &document.path) {
+            histories.push(id);
+        }
+        for link in result.extraction.iter().flat_map(|found| &found.links) {
+            asked.link(&link.target, &result.report.path);
+            new.push((id, &result.report.path, link));
+        }
+    }
+    tx.execute("delete from links where from_id = any($1)", &[&own]).await?;
+    if !histories.is_empty() {
+        for row in tx.query("select distinct path from revisions where document_id = any($1)", &[&histories]).await? {
+            paths.insert(fold(row.try_get("path")?));
+        }
+    }
+    for path in &paths {
+        near::ends_of(path, &mut wanted);
+    }
+    // The links of the other documents whose target is one of those. What is asked by its
+    // key brings more than what is asked: the target is compared here.
+    let links = if wanted.is_empty() {
+        Vec::new()
+    } else {
+        let keys: Vec<String> = wanted.iter().map(|name| key(name)).collect::<BTreeSet<_>>().into_iter().collect();
+        tx.query(
+            concat!(
+                "select l.id, l.target, l.to_id, d.path, d.deleted from links l join documents d on d.id = l.from_id where ",
+                near::key_of!("l.target"),
+                " = any($1)"
+            ),
+            &[&keys],
+        )
+        .await?
+    };
+    let mut moved: Vec<(i32, &str, &str, Option<i32>)> = Vec::with_capacity(links.len());
+    for link in &links {
+        let target: &str = link.try_get("target")?;
+        if Sought::of(target, "").is_none_or(|sought| !wanted.contains(&sought.wanted)) {
+            continue;
+        }
+        let source: &str = if link.try_get("deleted")? { "" } else { link.try_get("path")? };
+        asked.link(target, source);
+        moved.push((link.try_get("id")?, target, source, link.try_get("to_id")?));
+    }
+    let resolver = Near::read(tx, &asked).await?.resolver();
+    if !new.is_empty() {
+        let from: Vec<i32> = new.iter().map(|(id, ..)| *id).collect();
+        let targets: Vec<&str> = new.iter().map(|(.., link)| link.target.as_str()).collect();
+        let relations: Vec<&str> = new.iter().map(|(.., link)| link.relation.as_str()).collect();
+        let found: Vec<Option<i32>> = new.iter().map(|(_, path, link)| resolver.resolve(&link.target, path)).collect();
+        tx.execute(
+            "insert into links (from_id, target, relation, to_id)
+       select v.from_id, v.target, v.relation, v.to_id from unnest($1::int[], $2::text[], $3::text[], $4::int[]) with ordinality
+         as v (from_id, target, relation, to_id, place)
+       order by v.place",
+            &[&from, &targets, &relations, &found],
+        )
+        .await?;
+    }
+    let (mut ids, mut targets): (Vec<i32>, Vec<Option<i32>>) = (Vec::new(), Vec::new());
+    for (id, target, source, was) in moved {
+        let to = resolver.resolve(target, source);
+        if to != was {
+            ids.push(id);
             targets.push(to);
         }
-        if !ids.is_empty() {
-            tx.execute(
-                "update links set to_id = v.to_id from unnest($1::int[], $2::int[]) as v (id, to_id) where links.id = v.id",
-                &[&ids, &targets],
-            )
-            .await?;
-        }
-        Ok(())
     }
+    if !ids.is_empty() {
+        tx.execute(
+            "update links set to_id = v.to_id from unnest($1::int[], $2::int[]) as v (id, to_id) where links.id = v.id",
+            &[&ids, &targets],
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+/// Keep a change and its edits, and give each edit its number. The answer is the number of
+/// the change and the last revision that the wiki has, which a publication always moves.
+///
+/// The TypeScript keeps a change as a proposal, each edit with its content, and then, to
+/// publish it, says that it is published and takes the content out of each edit. A change
+/// that is published at once is kept here as it ends: published by its author at the moment
+/// of the transaction, its edits without content, which goes to the revisions alone. The
+/// rows are the same, and a large content goes to the database once and not twice.
+async fn save(tx: &impl Queries, author: &Principal, message: &str, results: &mut [Examined], publish: bool) -> Result<(i32, i32)> {
+    let (mut change, mut last): (Option<i32>, i32) = (None, 0);
+    let mut start = 0;
+    while start < results.len() {
+        // A statement carries the edits of a run: a proposal with large contents takes more than one.
+        let size = |result: &Examined| if publish { 0 } else { result.edit.content.as_ref().map_or(0, String::len) };
+        let (mut end, mut carried) = (start + 1, size(&results[start]));
+        while end < results.len() && carried + size(&results[end]) <= MOST_TOGETHER {
+            carried += size(&results[end]);
+            end += 1;
+        }
+        let run = &mut results[start..end];
+        let actions: Vec<&str> = run.iter().map(|result| result.edit.action.as_str()).collect();
+        let paths: Vec<&str> = run.iter().map(|result| result.edit.path.as_str()).collect();
+        let moved: Vec<Option<&str>> = run.iter().map(|result| result.edit.new_path.as_deref()).collect();
+        let contents: Vec<Option<&str>> = run.iter().map(|result| result.edit.content.as_deref().filter(|_| !publish)).collect();
+        let bases: Vec<Option<i32>> = run.iter().map(|result| result.edit.base_revision_id).collect();
+        let rows = match change {
+            None => {
+                tx.query(
+                    "with change as (
+             insert into changes (status, author_id, message, decided_by, decided_at)
+             values (case when $1::boolean then 'published' else 'proposed' end, $2::int, $3::text, case when $1::boolean then $2::int end,
+               case when $1::boolean then now() end)
+             returning id)
+           insert into edits (change_id, action, path, new_path, content, base_revision_id)
+           select change.id, v.action, v.path, v.new_path, v.content, v.base
+           from change, unnest($4::text[], $5::text[], $6::text[], $7::text[], $8::int[]) with ordinality
+             as v (action, path, new_path, content, base, place)
+           order by v.place
+           returning id, change_id, (select coalesce(max(id), 0) from revisions) as last",
+                    &[&publish, &author.id, &message, &actions, &paths, &moved, &contents, &bases],
+                )
+                .await?
+            }
+            Some(change) => {
+                tx.query(
+                    "insert into edits (change_id, action, path, new_path, content, base_revision_id)
+           select $1, v.action, v.path, v.new_path, v.content, v.base
+           from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[]) with ordinality
+             as v (action, path, new_path, content, base, place)
+           order by v.place
+           returning id, change_id, 0 as last",
+                    &[&change, &actions, &paths, &moved, &contents, &bases],
+                )
+                .await?
+            }
+        };
+        if rows.len() != run.len() {
+            return Err(Error::internal("The database did not answer one row for each edit."));
+        }
+        drop((actions, paths, moved, contents));
+        if let (None, Some(first)) = (change, rows.first()) {
+            (change, last) = (Some(first.try_get("change_id")?), first.try_get("last")?);
+        }
+        for (result, row) in run.iter_mut().zip(&rows) {
+            result.edit.id = Some(row.try_get("id")?);
+        }
+        start = end;
+    }
+    let change = change.ok_or_else(|| Error::internal("A change has an edit."))?;
+    Ok((change, last))
+}
+
+/// Say that a proposal is published, by whom and with which note.
+async fn decide(tx: &impl Queries, id: i32, decider: &Principal, note: &str) -> Result<()> {
+    let change = tx
+        .first(
+            "update changes set status = 'published', decided_by = $2, decided_at = now(), note = $3
+       where id = $1 and status = 'proposed' returning id",
+            &[&id, &decider.id, &trim(note)],
+        )
+        .await?;
+    if change.is_none() {
+        return Err(Error::wiki(409, format!("The change {id} is not waiting for a decision.")));
+    }
+    Ok(())
 }
 
 /// The number that stands for a new document while the links of a change are read.
 fn new_id(index: usize) -> i32 {
     -1 - i32::try_from(index).unwrap_or(i32::MAX - 1)
+}
+
+/// Whether a page can have a Mermaid diagram: it has a line of three backticks or tildes, which
+/// starts a block of code, and the word `mermaid`, which names the block. Without both,
+/// `mermaid_of` finds no diagram, and the page is not read as Markdown to learn it.
+fn may_draw(content: &str) -> bool {
+    (content.contains("```") || content.contains("~~~")) && content.as_bytes().windows(7).any(|word| word.eq_ignore_ascii_case(b"mermaid"))
 }
 
 /// Two edits of one document that started from the same version. A move goes with any content.
@@ -1250,4 +1691,44 @@ fn require_publish(author: &Principal, edits: &[&Edit]) -> Result<()> {
         format!("only under {}", author.publish_under.join(", "))
     };
     Err(Error::wiki(403, format!("{} may publish {place}. Propose the change instead.", author.name)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::may_draw;
+    use crate::markdown::mermaid_of;
+
+    #[test]
+    fn a_page_that_cannot_have_a_diagram_has_none() {
+        let pages = [
+            "Text\n\n```mermaid\nflowchart LR\n  a --> b\n```\n",
+            "~~~Mermaid\nflowchart LR\n~~~\n",
+            "~~~~  MERMAID  \nflowchart LR\n",
+            "- a list\n\n  ```mermaid\n  graph TD\n  ```\n",
+            "> quoted\n> ```mermaid\n> graph TD\n> ```\n",
+            "   ```mermaid extra words\ngraph TD\n```\n",
+            "```mermaid\n",
+            "---\ntitle: A page\n---\n```mermaid\ngraph TD\n```\n",
+            // What is not a diagram, with and without the two signs.
+            "```mermaidx\ngraph TD\n```\n",
+            "```&#109;ermaid\ngraph TD\n```\n",
+            "``` js\nmermaid\n```\n",
+            "    ```mermaid\n    graph TD\n",
+            "``mermaid``\n",
+            "The word mermaid and no block of code.\n",
+            "```js\nlet a = 1;\n```\n",
+            "~~struck~~ and `code`\n",
+            "",
+        ];
+        let mut with = 0;
+        for page in pages {
+            let diagrams = mermaid_of(page);
+            assert!(diagrams.is_empty() || may_draw(page), "{page:?} has a diagram that the quick look does not expect");
+            with += usize::from(!diagrams.is_empty());
+        }
+        assert_eq!(with, 8);
+        assert!(!may_draw("The word mermaid and no block of code.\n"));
+        assert!(!may_draw("```js\nlet a = 1;\n```\n"));
+        assert!(may_draw("~~~\nMERMAID\n~~~\n"));
+    }
 }

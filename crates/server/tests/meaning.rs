@@ -178,6 +178,37 @@ async fn finds_a_document_without_its_words_and_reads_only_what_is_new() {
 }
 
 #[tokio::test]
+async fn starts_one_reading_for_a_burst_of_publications() {
+    let (model, url) = Model::open().await;
+    let wiki = Filled::open().await;
+    let meaning = Arc::new(wiki.meaning(&url, "m", None, fetch::sender()));
+    for at in 0..5 {
+        wiki.publish("a.md", &format!("# Refunds\n\nThe cash goes back, {at}.")).await;
+        wiki.publish(&format!("b{at}.md"), "# Dogs\n\nA pet.").await;
+    }
+    for _ in 0..10 {
+        meaning.follow();
+    }
+    // One task holds the search beside this test: the nine other calls started nothing.
+    assert_eq!(Arc::strong_count(&meaning), 2);
+    // The reading that was asked takes its turn, and this call waits for it.
+    tokio::task::yield_now().await;
+    meaning.sync().await;
+    assert_eq!(meaning.problem(), "");
+    // The page that changed five times is sent to the model once, as it is now.
+    assert_eq!(model.asked(), 6);
+    assert_eq!(paths(&meaning, "payment").await[0], "a.md");
+    // A publication after the reading took its turn asks for another.
+    let before = model.asked();
+    wiki.publish("a.md", "# Sun\n\nThe weather.").await;
+    meaning.follow();
+    tokio::task::yield_now().await;
+    meaning.sync().await;
+    assert_eq!(model.asked(), before + 1);
+    assert_eq!(paths(&meaning, "rain").await[0], "a.md");
+}
+
+#[tokio::test]
 async fn reads_everything_again_for_another_model_and_after_the_model_was_off() {
     let (model, url) = Model::open().await;
     let wiki = Filled::open().await;
