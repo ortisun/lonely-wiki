@@ -4,7 +4,7 @@ The wiki is a web server. On your machine it serves only you. This page puts it 
 
 ## What you need
 
-*   A server with Linux and Docker with Compose, x86-64 or ARM. At rest the five services held 490 MiB of memory when they were measured: draw.io 283, PostgreSQL 91, Caddy 53 and the wiki 63. The wiki itself reached 171 MiB with fifty sessions of writing together open ([what it costs on Linux](server-in-rust.md#what-it-costs-on-linux)). So 2 GiB is comfortable. Building the image needs more: see [Build somewhere else](#build-somewhere-else).
+*   A server with Linux and Docker with Compose, x86-64 or ARM. At rest the five services held 490 MiB of memory when they were measured: draw.io 283, PostgreSQL 91, Caddy 53 and the wiki 63. Under load the wiki itself reached 123 MiB, with fifty sessions of writing together open, and its PostgreSQL 296 MiB with the files it holds in memory ([what a small server needs](server-in-rust.md#what-a-small-server-needs)). So 2 GiB is comfortable, and one processor is enough for a team. The wiki and its PostgreSQL alone ran in 480 MiB with one processor, which a server of 512 MiB has, but not with draw.io beside them: it held 283 MiB at rest. Building the image needs more: see [Build somewhere else](#build-somewhere-else).
 *   Two names that point to that server, such as `wiki.example.com` and `drawio.example.com`. The second one is for the draw.io of the wiki. It is apart so that draw.io never gets the cookie of a session.
 *   The ports 80 and 443 open. Caddy uses them to get the certificates and to renew them.
 

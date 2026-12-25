@@ -439,7 +439,7 @@ Resident memory of a program that draws pages, after each step:
 | The first check of a diagram | 43.9 MB | 62 MB |
 | The page of 128 kB, 100 times | 65 MB | 340 MB |
 
-The last row is the reading of a long page, not the interpreter: its tokens take about 10 MB while it is drawn. Linux gives that memory back. The allocator of macOS kept 260 MB of it after a hundred draws, and no more after six hundred. In the server itself on Linux the same page leaves 8 MiB ([memory that is held, and the C library](#memory-that-is-held-and-the-c-library)).
+The last row is the reading of a long page, not the interpreter: its tokens take about 10 MB while it is drawn. Linux gives that memory back. The allocator of macOS kept 260 MB of it after a hundred draws, and no more after six hundred. In the server itself on Linux the same page leaves about 4 MiB, drawn once and kept ([memory that is held, and the C library](#memory-that-is-held-and-the-c-library)).
 
 The program `lonely-wiki` itself, built for release and asked at its addresses on macOS, held 9.9 MB when it started, 13.1 MB after the pages of `examples/` without code or formulas were drawn 50 times at `POST /api/preview`, 22.5 MB after the ones with code or formulas, and 65.1 MB after the first diagram was checked at `POST /api/check`, which took 181 ms; a second diagram took 4.5 ms. `docs/architecture.md` drawn 100 times at the address took 2.7 ms each, with the search for its links in the database, and left 66.7 MB. A page of 134 kB drawn 100 times left 80.6 MB.
 
@@ -772,9 +772,9 @@ What the figures say, and what keeps them from saying more:
 *   **The larger the wiki, the more it gains.** Before, a publication read every document and every link. Now a change of one edit costs the same on 15 documents and on 2,001.
 *   **A proposal and an approval are a little slower on the wiki of 15 documents,** by about half a millisecond for each examination. Three statements that ask for what the edits name cost more there than two that read 15 rows. On 2,001 documents the proposal takes half the time it took.
 *   **The machine was not idle.** Other agents built and tested on it, with a load of 5 to 7 on 16 cores. Runs that a build disturbed were made again.
-*   **The database is in a container on macOS,** reached through a virtual machine, so each statement costs a trip there. A server beside its database on Linux pays less for a statement, and gains less from making fewer.
+*   **The database is in a container on macOS,** reached through a virtual machine, so each statement costs a trip there. On Linux, with the database in a container beside the server, a statement costs less: a change of one edit on the larger wiki takes 4.2 to 6.2 ms there where it takes 10.1 to 11.8 here ([the publications on Linux](#the-publications)).
 *   **The program that sends the requests is one process of Node on the same machine.** With eight writers it is part of what is measured.
-*   **Not measured on Linux,** and not with the PostgreSQL 18 of the installation. The test of the key runs on the PostgreSQL 17 of the tests.
+*   **The three servers were compared on macOS only.** On Linux, and with the PostgreSQL 18 of the installation, this server alone was measured, after this work ([the publications on Linux](#the-publications)). The test of the key runs on the PostgreSQL 17 of the tests.
 *   **The model answered at once,** so the reading was seldom behind and few questions were saved. A model that takes a second for each page would show more. That was not run.
 *   **There is no `POST /api/import`.** The row of the 500 documents sends them as five changes of 100 edits, which is the most that a change holds.
 
@@ -917,7 +917,7 @@ A word that every document has gains nothing. PostgreSQL then ranks every docume
 
 ### What it costs
 
-All of it was measured on 2026-12-25 on **macOS arm64**, an Apple M3 Max with 16 cores, with the release build and Node 26.13.1, against PostgreSQL 17 in a container on the same machine. Nothing here was measured on Linux: the figures of Linux are in [On Linux](#what-it-costs-on-linux), and are of the server before this work. `ab` sent each address requests for two seconds, 32 at a time. "Before" is the Rust server of `develop` at `fa5f71e`. The Node server is the one of that day, on the same database.
+All of it was measured on 2026-12-25 on **macOS arm64**, an Apple M3 Max with 16 cores, with the release build and Node 26.13.1, against PostgreSQL 17 in a container on the same machine. Nothing here was measured on Linux: the figures of this server on Linux, after this work, are in [what it costs on Linux](#what-it-costs-on-linux). `ab` sent each address requests for two seconds, 32 at a time. "Before" is the Rust server of `develop` at `fa5f71e`. The Node server is the one of that day, on the same database.
 
 Two wikis: the example, 15 documents, and a wiki of 2,003 documents and 14,724 links that a program wrote, with a page of 100 KB, a page with 201 versions, a logo of 77 KB, and a folder that is closed to the reader of the tables. Every page of the larger wiki has the same common words, so its row of the search for a common word is the worst case.
 
@@ -1017,7 +1017,7 @@ The wiki of 2,003 documents:
 
 What the figures say, and what keeps them from saying more:
 
-*   **The gain is in the waiting, not in the processor.** On macOS a statement costs about half a millisecond of travel to the container. Before, `/api/document` waited for a free connection for each of its ten statements while 32 requests asked at once. Now it waits three times. A server beside its database on Linux pays less for the travel, and should gain less from this part. That was not measured.
+*   **The gain is in the waiting, not in the processor.** On macOS a statement costs about half a millisecond of travel to the container. Before, `/api/document` waited for a free connection for each of its ten statements while 32 requests asked at once. Now it waits three times. On Linux, with the database in a container beside the server, the travel costs less and this part gains less: `/api/document` of the example went from 3,731 to 5,444 a second to 6,145 to 9,460 there, where it went from 1,438 to 1,623 to 4,999 to 6,570 here ([the example on Linux](#the-example)).
 *   **The larger the wiki, the more it gains,** where a request read every document: `/api/document`, `/api/comments`, `/api/highlights`, a public page, `/api/graph`, `/api/documents`, the sitemap, the first page. Those cost the same now on 15 documents and on 2,003, while no document changes.
 *   **After a change to any document, the next request reads the catalog again,** the next `/api/graph` the graph, and the next list the documents of the list: two statements, two and one, once each, whatever the number of readers. A wiki that is written many times a second reads them that often. What that costs under a burst of writes was not measured.
 *   **A search for a common word gains little.** PostgreSQL is most of its time, and the server asks the same of it as before.
@@ -1025,7 +1025,7 @@ What the figures say, and what keeps them from saying more:
 *   **Memory.** At rest the server holds 9 to 12 MiB, before and after this work: nothing is kept until something is read. After the requests of every address of the larger wiki it holds 90 to 99 MiB where it held 148 to 244 MiB, and after those of the example 32 to 34 MiB where it held 22 to 33 MiB, because it now keeps what it drew. What it holds for the larger wiki is the interpreter with its three libraries, at most 32 MiB of drawings and 32 MiB of sights, one catalog, one graph and one list, which are about 1.5 MiB together for that wiki by the count of their texts, and what the allocator holds of the answers of 400 and 800 KB that 32 requests asked at once. What each part takes was not measured apart. The step that stopped making an answer as a tree was measured alone at 232 MiB before and 104 MiB after.
 *   **`ab` is one thread on the same machine.** For `/health` and for a page of the screens the figure is what `ab` can send.
 *   **The load of the machine** is the largest doubt. The runs of one server differ among themselves by more than some steps gain, so a step whose gain is small (the page of the screens, the restore, the feed) is shown by the processor time of the server, or by its own runs side by side, and not by the last tables.
-*   **Not measured:** on Linux; on a musl build; with PostgreSQL 18; with more than one server on the database under load; with a wiki of more than 2,003 documents; with a storage of files. The observation that the lists answered half as often on a musl build was not looked into on such a build. What the lists cost in this server was the tree of the answer, built from many small pieces of memory, which this work took out, so the difference should be smaller now. That is reasoned, not run.
+*   **Not measured:** the server of before this work on Linux, but for the example; on a musl build; with more than one server on the database under load; with a wiki of more than 2,003 documents; with a storage of files. This server, after this work, was measured on Linux with PostgreSQL 18 ([what it costs on Linux](#what-it-costs-on-linux)). The observation that the lists answered half as often on a musl build was not looked into on such a build. What the lists cost in this server was the tree of the answer, built from many small pieces of memory, which this work took out, so the difference should be smaller now. That is reasoned, not run.
 
 ### What was tried or weighed, and left out
 
@@ -1128,51 +1128,243 @@ Once, `cargo` stopped under the imitation with nothing running for twenty minute
 
 ### What it costs on Linux
 
-Measured on 2026-12-25 on `linux/arm64`, each server in a container limited to 2 processors and 2 GiB with no swap (`--cpus 2 --memory 2g --memory-swap 2g`), as a small rented server has, with the disk closed to writing as in the installation. PostgreSQL 18 ran in a container of its own with 2 processors and 1 GiB, and `ab` in a third, on the same network of Docker, with no limit. Both servers got a copy of the same database: the example, filled by the Rust server with `--example`. The Node server was not started with `--example`, so it used that PostgreSQL too.
+Measured on 2026-12-25 on `linux/arm64`, in containers of Docker 29.10.2 on an Apple M3 Max, where Docker has 16 processors, 7.7 GiB and Linux 7.0.14. The server is the image of `Dockerfile`, built from `develop` at `95a1008`, which has the work of [what a reading costs](#what-a-reading-costs) and of [what a publication writes](#what-a-publication-writes). Three containers on one network of Docker:
 
-The memory is the resident memory of the process of the server, read in `/proc`. The requests are those of [what the two servers cost](#what-the-two-servers-cost): `ab` with 32 at a time and the token of the owner, 5,000 for `/health`, 3,000 for the document, 2,000 for the search, the list and the history, 1,000 for the graph, each sent twice. The Rust server was run three times and the Node server once: where there are two figures they are the lowest and the highest.
+*   **The server,** limited to 2 processors and 2 GiB with no swap (`--cpus 2 --memory 2g --memory-swap 2g`), with the disk closed to writing and no capability, as in the installation. With that limit its process has four threads.
+*   **PostgreSQL 18.6,** limited to 2 processors and 1 GiB, with the settings of its image and its data on a volume.
+*   **The programs that ask:** `ab` 2.3, of Apache 2.4.72, and Node 24.24.0, limited to 1 GiB and to no number of processors. A request goes from Linux to Linux and does not pass through macOS.
 
-| What | Rust server | Node server |
+How each figure is taken:
+
+*   **The start** is the time from the moment `docker run` returns to the first answer of `/health`, asked every 10 ms from the Mac through a port of `127.0.0.1`. It is the only figure that passes through macOS.
+*   **The memory** is the resident memory of the process of the server, `VmRSS` in `/proc`, and "the most" is `VmHWM`, the highest it reached. At rest it is 8.4 MiB, of which 1.1 MiB is the server's own and 7.3 MiB are pages of the file of the program, which the system takes back when it needs memory: a server that did nothing was once read at 7.3 MiB.
+*   **The requests** are sent by `ab`, 32 at once, each on a connection of its own, for 3 seconds an address, after 1 second of each to open the pool and fill what is kept. Each run starts a new server on a new copy of the database. Three runs of each wiki, one wiki after the other in turn. A cell has the lowest and the highest requests a second of the three runs, and then the median and the 99th percentile of a request in the best run, in milliseconds.
+*   **The publications** are sent by the program of [what a publication costs](#what-it-costs-3), from the container of `ab`, one request after the other but for the eight writers. Three runs, each on a new copy: the lowest and the highest median.
+*   **The machine was not idle.** Other work held it at a load of 6 to 21 on 16 cores during the runs that are told here. Two runs began or ran at a load of 25 and 26: one of them answered `/api/documents` of the example 3,592 times a second where the others answered 14,444 to 22,979. Both were thrown away and made again.
+
+Two columns are of the same day and of servers that are gone. **The Node server** was measured that morning, before it was removed, under the same limits: once, with `ab` sending each address a fixed number of requests, 1,000 to 5,000, twice. It cannot be measured again. **"This server that morning"** is this server as it was before the work on the readings and the publications, measured three times in that same way. Their rows of memory were read in another order: 100 pages, a diagram, the requests of `ab`, the long page.
+
+#### The example
+
+15 documents and 49 links, filled by `--example`, and open to visitors.
+
+| What | This server | This server that morning | Node server |
+|---|---|---|---|
+| From the start of the container to the first answer of `/health`, on a database that is ready | 30 to 33 ms, and 29 to 48 ms in the fifteen starts of both wikis | 27 to 30 ms | 613 ms |
+| The same, on an empty database: the migrations and the example, in four starts | 308 to 335 ms | 282 to 302 ms | not measured |
+| Memory at rest | 8.4 MiB | 8.2 MiB | 147 MiB |
+| Memory of the server that just filled the example | 42.0 to 42.1 MiB | 42.1 MiB | not measured |
+| After the requests of `ab` below: before any diagram in this server, after the diagram in the other two | 14.7 to 15.2 MiB | 51.2 MiB | 233 MiB |
+| After 100 pages were then read at `/api/document`, one at a time | 22.3 to 22.7 MiB | 19.1 MiB | 160 MiB |
+| After the first check of a Mermaid diagram at `/api/check`, which took | 52.3 to 53.0 MiB, 195 to 206 ms, and 3 to 4 ms for the next | 49.2 to 49.4 MiB, 196 to 200 ms, and 3 to 5 ms | 187 MiB, 131 ms, and 27 ms |
+| After a page of 128 kB was asked 100 times at `/api/preview`, each taking | 56.4 to 56.8 MiB, 2.2 to 2.4 ms | 59.3 to 59.4 MiB, 6.3 to 6.7 ms | 251 MiB, 8.6 ms |
+| The same, 60 seconds later | 55.5 to 56.5 MiB | 59.0 to 59.4 MiB | 136 MiB |
+| The most that the process held in all of that | 56.4 to 56.9 MiB | not read | not read |
+| With 50 sessions of writing together open | 116.5 MiB, on a server that had done nothing else, one run | 156 MiB, after all the rows above | 351 MiB |
+| 90 seconds after their connections closed | 105.4 MiB | 156 MiB | 278 MiB |
+| With 50 new sessions after that, and 90 seconds after they closed | 123.4 MiB, and the same | 171 MiB, the second not read | 353 MiB |
+| The most that the container was charged | 134 MiB in the run of the sessions, and 54 to 60 MiB in the runs of the readings | 177 MiB, and 244 MiB in the run where the 50 new sessions came before the first 50 had ended | 466 MiB |
+| The 250,000 edits of the 50 sessions, through 100 connections | 6.9 and 7.0 seconds | 6.8 to 7.1 seconds | 5.3 to 5.5 seconds |
+| `/health` | 20,724 to 24,971 a second; 1.2; 2.1 | 24,542 to 26,973 | 6,173 to 11,370 |
+| `/api/document?path=concepts/Settlement.md`, as the owner | 6,145 to 9,460; 2.8; 21.4 | 3,731 to 5,444, 6 to 8 ms median | 1,757 to 2,054, 14 to 16 ms |
+| The same, as a visitor | 6,060 to 10,967; 2.3; 23.0 | not measured | not measured |
+| `/api/me`, as the owner | 9,053 to 18,126; 1.4; 20.9 | not measured | not measured |
+| `/api/me`, as a visitor | 11,772 to 21,798; 1.4; 4.2 | not measured | not measured |
+| `/api/search?q=settlement`, a word that most documents have | 4,040 to 5,011; 1.7; 77.4 | 3,974 to 4,894, 2 to 3 ms | 3,095 to 3,321, 4 to 5 ms |
+| `/api/search?q=mermaid`, a word that few have | 9,075 to 13,880; 1.2; 47.2 | not measured | not measured |
+| `/api/documents` | 14,444 to 22,979; 1.2; 10.0 | 9,132 to 14,713, 2 to 3 ms | 5,198 to 5,271, 5 ms |
+| `/api/graph` | 22,802 to 24,957; 1.2; 4.5 | 9,763 to 12,983, 2 to 3 ms | 5,634 to 5,681, 5 ms |
+| `/api/history?path=concepts/Settlement.md` | 12,148 to 17,652; 1.4; 23.0 | 13,436 to 19,644, 2 ms | 4,520 to 4,564, 5 ms |
+| `GET /w/concepts/Settlement.md`, without scripts | 6,896 to 11,432; 2.5; 9.9 | not measured | not measured |
+| `GET /`, without scripts | 6,794 to 9,330; 3.0; 10.1 | not measured | not measured |
+| A page of the screens alone, `GET /documents` | 13,824 to 25,082; 1.2; 1.8 | not measured | not measured |
+
+The page of 128 kB is drawn once now: the server keeps the drawing, and gives it again to the 99 requests that follow ([what the server keeps in memory](#what-the-server-keeps-in-memory)). The first request took 17.8 to 18.1 ms.
+
+The 50 sessions are those of [writing together](#what-it-costs-1): each a page of about 51,000 characters reached by 5,000 edits, with two connections. The program that sends the edits is one process of Node 26.13.1 on the Mac, outside Docker. A session whose connections dropped is kept 60 seconds, so the row after it is read when the sessions are gone. This server ran them once, on a server that had done nothing else: the 50 sessions added 108 MiB to its rest, where they added 97 MiB to the 59 MiB of the server of that morning.
+
+#### A wiki of 2,002 documents
+
+2,002 documents and 19,987 links: the wiki of [what a publication costs](#what-it-costs-3), which a program wrote, with a first page added and open to visitors. Its pages are prose of about 1,500 bytes with ten links each, and no code, formula or diagram. All but five documents have the common word of the search, and 14 have the rare one.
+
+| What | This server |
+|---|---|
+| From the start of the container to the first answer of `/health` | 29 to 43 ms |
+| `/api/document` of a page, as the owner | 3,886 to 4,239 a second; 4.0; 55.3 |
+| The same, as a visitor | 4,084 to 4,847; 3.2; 57.0 |
+| `/api/me`, as the owner | 14,939 to 18,028; 1.4; 21.3 |
+| `/api/me`, as a visitor | 18,135 to 21,680; 1.4; 5.3 |
+| `/api/search`, the common word | 144 to 147; 206; 380 |
+| `/api/search`, the rare word | 780 to 871; 11.0; 90.2 |
+| `/api/documents`, an answer of 383 kB | 4,151 to 4,859; 6.4; 10.9 |
+| `/api/graph`, an answer of 983 kB | 1,494 to 1,534; 20.6; 31.8 |
+| `/api/history` of a page | 6,091 to 6,642; 1.5; 69.8 |
+| `GET /w/<path>`, without scripts | 5,310 to 5,845; 3.0; 50.0 |
+| `GET /`, without scripts | 5,362 to 6,033; 2.8; 51.5 |
+| A page of the screens alone | 22,586 to 24,341; 1.3; 2.3 |
+| `/health` | 23,824 to 25,097; 1.2; 1.7 |
+
+#### The publications
+
+The requests of [what a publication costs](#what-it-costs-3), on the two wikis: the median of a request in milliseconds, the lowest and the highest of three runs, at a load of 9 to 10. The last column is the figure of that section for the larger wiki, on macOS with PostgreSQL in a container that is reached through a virtual machine.
+
+| What | The example | The wiki of 2,002 documents | The same wiki on macOS |
+|---|---|---|---|
+| A change of one edit | 2.4 to 5.0 | 4.2 to 6.2 | 10.1 to 11.8 |
+| A change of 50 edits | 12.2 to 13.7 | 13.6 to 16.1 | 20.7 to 22.0 |
+| A move of a page, which 380 pages link to in the larger wiki | 2.6 to 5.7 | 3.8 to 5.5 | 10.3 to 12.2 |
+| A proposal | 1.8 to 4.4 | 1.8 to 2.9 | 5.6 to 6.3 |
+| An approval | 3.2 to 6.5 | 4.7 to 7.6 | 14.1 to 15.3 |
+| A restore | 3.1 to 5.2 | 3.8 to 6.4 | 10.9 to 13.5 |
+| 500 new documents in five changes of 100, all five | 179 to 217 | 188 to 221 | 246 to 343 |
+| Eight writers at once, 160 changes: changes a second | 454 to 826 | 196 to 221 | 115 to 123 |
+| The same: the median of a change, and what nine in ten took less than | 7.8 to 14.3, and 9.8 to 19.0 | 21.6 to 26.6, and 69.8 to 82.7 | not told there |
+| Memory of the process after the run, and the most it held | 50.8 to 51.0 MiB, and the same | 13.8 to 13.9 MiB, and 16.1 to 16.4 MiB | 23 to 28 MiB, the most not read |
+
+No change was refused. The example ends at 51 MiB because its pages have Mermaid diagrams, which a publication checks, and the first check loads Mermaid.
+
+**One change of 20 MiB,** sent once to a server on the example: four pages of 5 MiB were published in 1.14 seconds, and the process held 76 MiB at its most, from 11 MiB before. Four files of 5 MiB after them took 0.17 seconds, and the most was 106 MiB. Thirty seconds later the process held 61 MiB.
+
+#### The memory
+
+What the process of the server held, in MiB, and in parentheses the most it had held up to then. Three runs, but for the rows that say one.
+
+| When | The example | The wiki of 2,002 documents |
 |---|---|---|
-| From the start of the container to the first answer of `/health`, on a database that is ready | 27 to 30 ms | 613 ms |
-| The same, on an empty database: the migrations and the example | 282 to 302 ms | not measured |
-| Memory at rest | 8.2 MiB | 147 MiB |
-| Memory of the server that just filled the example | 42.1 MiB | not measured |
-| After 100 pages were read at `/api/document` | 19.1 MiB | 160 MiB |
-| After the first check of a Mermaid diagram at `/api/check`, which took | 49.2 to 49.4 MiB, 196 to 200 ms, and 3 to 5 ms for the next | 187 MiB, 131 ms, and 27 ms for the next |
-| After the requests of `ab` | 51.2 MiB | 233 MiB |
-| After a page of 128 kB was drawn 100 times at `/api/preview`, each taking | 59.3 to 59.4 MiB, 6.3 to 6.7 ms | 251 MiB, 8.6 ms |
-| The same, 60 seconds later | 59.0 to 59.4 MiB | 136 MiB |
-| With 50 sessions of writing together open | 156 MiB | 351 MiB |
-| 90 seconds after their connections closed | 156 MiB | 278 MiB |
-| With 50 new sessions after that | 171 MiB | 353 MiB |
-| The most that the container was charged | 177 MiB, and 244 MiB in the run where the 50 new sessions came before the first 50 had ended | 466 MiB |
-| `/health` | 24,542 to 26,973 a second | 6,173 to 11,370 |
-| `/api/document?path=concepts/Settlement.md` | 3,731 to 5,444, 6 to 8 ms median | 1,757 to 2,054, 14 to 16 ms |
-| `/api/search?q=settlement` | 3,974 to 4,894, 2 to 3 ms | 3,095 to 3,321, 4 to 5 ms |
-| `/api/documents` | 9,132 to 14,713, 2 to 3 ms | 5,198 to 5,271, 5 ms |
-| `/api/graph` | 9,763 to 12,983, 2 to 3 ms | 5,634 to 5,681, 5 ms |
-| `/api/history?path=concepts/Settlement.md` | 13,436 to 19,644, 2 ms | 4,520 to 4,564, 5 ms |
-| The 250,000 edits of the 50 sessions, through 100 connections | 6.8 to 7.1 seconds | 5.3 to 5.5 seconds |
+| At rest, 3 seconds after the start | 8.4 | 8.4 |
+| 2 seconds after the readings, 32 at once | 14.7 to 15.2 (14.7 to 15.2) | 15.5 to 24.8 (32.9 to 38.3) |
+| After the first check of a Mermaid diagram | 52.3 to 53.0 (56.0 to 56.9) | 47.6 to 55.8 (51.7 to 59.8) |
+| After the page of 128 kB, 100 times, and 60 seconds later | 56.4 to 56.8, and 55.5 to 56.5 | 51.6 to 55.9, and 51.5 to 55.7 |
+| After the publications, on a server that read nothing before | 50.8 to 51.0 (50.8 to 51.0) | 13.8 to 13.9 (16.1 to 16.4) |
+| After one change of 20 MiB of pages and one of 20 MiB of files, one run | 61 (106) | not run |
+| With 50 sessions of writing together open, and 90 seconds after their connections closed, one run | 116.5, and 105.4 | not run |
+| With 50 new sessions, and 90 seconds after they closed | 123.4, and 123.4 | not run |
+| The most that the container was charged in the runs of the readings, the files it holds in memory counted | 54 to 60 | 52 to 68 |
 
-The 50 sessions are those of [writing together](#what-it-costs-1): each a page of about 51,000 characters reached by 5,000 edits, with two connections. A session whose connections dropped is kept 60 seconds, so the row after it is read when the sessions are gone.
+**PostgreSQL** was charged 138 to 229 MiB at the end of the runs and 256 MiB at its most, the files it holds in memory counted: 13 to 66 MiB of its own, and 89 MiB that its processes share.
 
-What the figures say, and what keeps them from saying more:
+**What the kept things hold** was read in the larger wiki by asking for each of them alone, one request at a time, on a server that had just started. The program does not count what it keeps, so each figure is the growth of the resident memory, with what the allocator took for the answer and did not give back.
 
-*   **The server fits a small server with room to spare.** With everything of the table done to it, it held 171 MiB of 2 GiB. The whole of [the installation](#the-installation), at rest after a page with a diagram, held 490 MiB: draw.io 283, PostgreSQL 91, Caddy 53, the wiki 63, the backup 1.
-*   **The Node server took the edits of a session faster,** 5.4 seconds where this server took 6.9. The program that sends them is one process of Node on the machine, outside Docker, and the steps that read pages are sent from there too: only `ab` runs beside the server. Why the Node server was faster here was not looked into.
-*   **The search had a slow hundredth in both servers:** one answer in a hundred took 65 to 74 ms, where the median took 2 to 5. It was the same in both, so it is not of this server alone. It was not looked into.
-*   **The machine was not idle,** with a load of 5 to 10 on 16 cores from other work, and Docker on macOS is a virtual machine. The requests a second say which server is faster and by about how much, not what a rented server will do.
-*   **One run of the Node server.** Its figures have no range.
+| The step | The process then held | More than before |
+|---|---|---|
+| At rest | 8.4 MiB | |
+| `/api/me`: the first connection of the pool and its statements | 9.3 MiB | 0.9 MiB |
+| `/api/documents` once: the list, and an answer of 383 kB | 10.9 MiB | 1.6 MiB |
+| `/api/graph` once: the graph, and an answer of 983 kB | 15.8 MiB | 4.9 MiB |
+| One page as the owner: the catalog, a sight, the interpreter, a drawing | 18.1 MiB | 2.3 MiB |
+| The same page as a visitor: a second sight | 18.1 MiB | 0.0 MiB |
+| Each of the 2,002 pages once, as the owner: 2.9 MiB of Markdown that became 4.0 MiB of HTML, 1.1 ms a page | 27.9 MiB | 9.8 MiB |
+| All of them again, then all of them as a visitor, then the list and the graph again | 28.9 MiB | 1.0 MiB |
+| 2 seconds after the readings of the table above, 32 at once, and the most during them | 35.2 MiB, and 47.7 MiB | 6.3 MiB |
+| The same readings again, and 60 seconds later | 33.3 MiB, and 33.1 MiB | 1.9 MiB less |
+
+So what the server keeps for a wiki of 2,002 small pages is about 20 MiB above its rest, with every page drawn, and none of its stores is near its bound of 32 MiB. Asked by 32 at once it went 19 MiB above that for a moment, which is the answers on their way: 32 graphs of 983 kB are 30 MiB. On the example the same steps ended at 19.6 MiB, and at 22.8 MiB after the readings of 32 at once.
+
+#### One processor and 512 MiB
+
+The same server limited to 1 processor and 512 MiB (`--cpus 1 --memory 512m --memory-swap 512m`), with PostgreSQL and the programs that ask as above. **It starts, and it answered every address and published every change.** No request failed, no change was refused, and the container never reached its limit: the count of the kernel stayed at 0. Three runs of each wiki, at a load of 6 to 21.
+
+| What | The example | The wiki of 2,002 documents |
+|---|---|---|
+| From the start of the container to the first answer of `/health` | 30 to 32 ms | 31 to 42 ms |
+| Memory at rest | 8.3 MiB | 8.3 MiB |
+| 2 seconds after the readings, 32 at once, and the most up to then | 13.6 to 13.8 MiB, and the same | 18.2 to 19.2 MiB, and 33.0 to 38.6 MiB |
+| After the first check of a Mermaid diagram, and the most | 51.1 to 51.3 MiB, and 55.2 to 55.4 MiB | 49.4 to 50.1 MiB, and 53.3 to 54.1 MiB |
+| After the page of 128 kB, 100 times, and 60 seconds later | 54.9 to 55.1 MiB, and 54.7 to 55.0 MiB | 52.5 to 53.4 MiB, and 52.2 to 53.4 MiB |
+| `/api/document` of a page, as the owner | 7,071 to 8,847 a second; 3.3; 11.4 | 4,307 to 4,431; 5.0; 39.6 |
+| The same, as a visitor | 6,967 to 8,433; 3.4; 12.0 | 4,452 to 4,827; 4.5; 41.9 |
+| `/api/me`, as the owner | 10,791 to 12,770; 2.2; 12.1 | 11,621 to 13,888; 2.1; 12.0 |
+| `/api/me`, as a visitor | 10,168 to 13,433; 2.1; 11.5 | 10,190 to 14,117; 2.0; 11.4 |
+| `/api/search`, the common word | 4,295 to 4,777; 2.0; 74.1 | 144 to 148; 207; 304 |
+| `/api/search`, the rare word | 10,559 to 13,663; 1.6; 31.6 | 868 to 875; 11.0; 90.7 |
+| `/api/documents` | 10,986 to 15,931; 1.7; 11.5 | 2,448 to 2,505; 12.8; 19.5 |
+| `/api/graph` | 11,213 to 16,900; 1.6; 11.9 | 756 to 810; 38.8; 60.4 |
+| `/api/history` of a page | 9,124 to 14,357; 2.0; 11.1 | 5,015 to 6,853; 2.0; 61.1 |
+| `GET /w/<path>`, without scripts | 4,636 to 7,696; 3.5; 20.6 | 2,687 to 5,755; 4.2; 30.2 |
+| `GET /`, without scripts | 4,430 to 5,662; 4.9; 19.1 | 1,993 to 5,893; 3.7; 38.7 |
+| A page of the screens alone | 13,155 to 18,672; 1.2; 26.9 | 14,199 to 18,513; 1.2; 28.1 |
+| `/health` | 14,734 to 23,056; 1.2; 11.4 | 22,636 to 22,707; 1.2; 12.6 |
+| A change of one edit, median | not run | 4.4 to 5.5 ms |
+| A change of 50 edits, median | not run | 14.2 to 16.0 ms |
+| Eight writers at once, 160 changes | not run | 191 to 223 changes a second |
+| Memory after the publications, and the most | not run | 12.8 MiB, and 15.2 to 15.7 MiB |
+
+With one processor the answers that are large take twice the time: the list and the graph of the larger wiki are answered half as often as with two. What asks PostgreSQL much does not change, because PostgreSQL kept its two processors here.
+
+**The change of 20 MiB,** once: the four pages took 1.14 seconds and the process held 76 MiB at its most, and the four files took 0.18 seconds with 87 MiB at the most. Thirty seconds later the process held 26 MiB, where the server with two processors held 61 MiB and the one of [the whole of a server of 512 MiB](#the-whole-of-a-server-of-512-mib) held 84 MiB. **What is kept,** read step by step as above, ended at 27.2 MiB, then 32.5 MiB after the readings of 32 at once, with 44.4 MiB at the most.
+
+#### The server and PostgreSQL on the same processors
+
+The limits above give two processors to the server and two more to PostgreSQL. A rented server with two processors gives the same two to everything it runs. So the readings and the publications were run again with both containers held to the same two processors of the machine (`--cpuset-cpus 2,3`, with no limit of time on them), and then to the same one (`--cpuset-cpus 2`, the server with 512 MiB). The programs that ask were kept off those processors, and the containers of other projects were not. Three runs of each, at a load of 7 to 20.
+
+| What | The example, two processors for both | The larger wiki, two for both | The example, one for both | The larger wiki, one for both |
+|---|---|---|---|---|
+| `/api/document` of a page, as the owner | 6,043 to 6,669 a second; 4.7; 11.5 | 1,857 to 3,340; 9.2; 21.6 | 3,166 to 3,633; 8.5; 18.0 | 1,560 to 1,723; 17.9; 37.1 |
+| The same, as a visitor | 6,897 to 7,322; 4.1; 10.3 | 2,503 to 3,439; 9.0; 18.0 | 3,747 to 4,347; 7.2; 13.6 | 1,646 to 1,818; 16.9; 35.2 |
+| `/api/me`, as the owner | 10,720 to 12,334; 2.2; 7.8 | 10,123 to 11,735; 2.5; 8.0 | 6,481 to 7,224; 4.2; 9.0 | 6,230 to 7,256; 4.3; 8.1 |
+| `/api/me`, as a visitor | 13,874 to 18,880; 1.5; 5.0 | 12,392 to 14,778; 2.1; 4.0 | 8,658 to 9,180; 3.3; 7.1 | 8,623 to 9,412; 3.2; 7.0 |
+| `/api/search`, the common word | 3,628 to 4,275; 6.4; 20.8 | 146 to 161; 189; 306 | 2,002 to 2,173; 14.3; 28.0 | 80 to 86; 364; 492 |
+| `/api/search`, the rare word | 9,245 to 11,385; 2.7; 6.2 | 768 to 837; 36.1; 77.3 | 5,261 to 5,670; 5.5; 11.0 | 383 to 403; 77.4; 222 |
+| `/api/documents` | 15,719 to 17,888; 1.6; 4.7 | 3,525 to 4,181; 7.5; 12.5 | 8,906 to 9,619; 3.2; 6.4 | 2,053 to 2,274; 13.8; 23.0 |
+| `/api/graph` | 18,936 to 22,888; 1.3; 3.0 | 1,404 to 1,461; 21.6; 33.9 | 10,671 to 11,612; 2.7; 4.5 | 733 to 833; 37.9; 60.2 |
+| `/api/history` of a page | 11,340 to 14,536; 2.0; 7.1 | 4,476 to 5,755; 5.3; 15.2 | 6,764 to 7,423; 4.2; 7.4 | 2,569 to 2,865; 10.7; 22.5 |
+| `GET /w/<path>`, without scripts | 6,916 to 9,166; 2.9; 14.8 | 3,425 to 4,430; 6.9; 16.0 | 4,720 to 5,743; 5.4; 8.8 | 1,883 to 2,355; 13.0; 28.6 |
+| `GET /`, without scripts | 7,133 to 9,234; 3.0; 12.3 | 3,867 to 4,341; 6.9; 17.2 | 4,356 to 4,804; 6.4; 11.5 | 1,872 to 2,538; 12.2; 24.5 |
+| A page of the screens alone | 26,374 to 30,211; 1.0; 1.4 | 26,162 to 29,040; 1.0; 2.6 | 29,409 to 32,512; 0.9; 1.6 | 29,184 to 31,512; 1.0; 2.1 |
+| `/health` | 26,715 to 32,033; 1.0; 1.5 | 26,345 to 30,350; 1.0; 2.4 | 24,955 to 28,497; 1.1; 2.4 | 21,290 to 28,834; 1.1; 2.3 |
+| A change of one edit, median | not run | 3.8 to 7.3 ms | not run | 2.9 to 3.5 ms |
+| A change of 50 edits, median | not run | 13.9 to 16.9 ms | not run | 11.5 to 13.5 ms |
+| Eight writers at once, 160 changes: changes a second, and what nine in ten took less than | not run | 153 to 206, and 46.6 to 57.8 ms | not run | 206 to 226, and 37.0 to 45.0 ms |
+| Memory 2 seconds after the readings, and the most | 15.2 to 15.3 MiB, and the same | 19.6 to 22.8 MiB, and 37.1 to 41.9 MiB | 13.9 to 14.0 MiB, and the same | 18.5 to 20.5 MiB, and 31.9 to 35.6 MiB |
+
+*   **Two processors for both answer about as much as two for each** where the server is most of the work, and less where PostgreSQL is: a page of the larger wiki 1,857 to 3,340 times a second where it was 3,886 to 4,239.
+*   **The slow hundredth is gone:** the 99th percentile of the search of the example is 20.8 ms where it was 77.4, and of a page of the larger wiki 21.6 ms where it was 55.3. Why is told [below](#what-the-figures-say).
+*   **One processor for both** answers a page of the example 3,166 to 3,633 times a second and a page of the larger wiki 1,560 to 1,723 times, and publishes as fast as two.
+
+#### The whole of a server of 512 MiB
+
+A rented server of 1 processor and 512 MiB holds the server and its PostgreSQL together. So both were held to the same one processor, the server limited to 160 MiB and PostgreSQL to 320 MiB, with no swap, and the larger wiki was read and written once, at a load of 9 to 14.
+
+*   **It starts and it answers.** The first answer came 29 ms after the start. No request failed, no change was refused, and neither container reached its limit: the count of the kernel stayed at 0 in both.
+*   **The readings** are close to those of one processor for both in the table above: a page 1,470 times a second, the list 2,140, the graph 775, the search of the common word 79.
+*   **The publications:** a change of one edit 3.5 ms, of 50 edits 13.6 ms, 500 new documents 189 ms, and eight writers 205 changes a second.
+*   **The memory:** the process held 22.4 MiB after the readings, 53.5 MiB after a diagram and the long page, and 58.3 MiB at its most. A change of 20 MiB of pages and one of 20 MiB of files, on the example, took it to 88.9 MiB, and 83.9 MiB were still held 30 seconds later. PostgreSQL was charged 137 to 205 MiB at the end of the three runs.
+*   **Not run under these limits:** the 50 sessions of writing together, which held 116 to 123 MiB with 2 GiB, and Caddy and draw.io, which the installation also runs.
+
+#### What a small server needs
+
+*   **Memory: 2 GiB is enough, with more than half of it free.** In everything told here the process of the server held 123 MiB at its most, with 50 sessions of writing together open for the second time, and 106 MiB in a change of 20 MiB. PostgreSQL was charged 296 MiB at its most under its limit of 1 GiB, the files it holds in memory counted, and the system takes those back. Caddy held 53 MiB and draw.io 283 MiB at rest in [the installation](#the-installation), which was measured before and not again: the whole of it held 490 MiB at rest then. The four highest figures, taken at different moments, add up to 755 MiB.
+*   **A server of 1 processor and 512 MiB runs the wiki and its PostgreSQL,** as the section above shows, with a wiki of 2,002 documents. It does not hold the installation as it is: draw.io alone held 283 MiB at rest. The server alone, with 512 MiB for itself, never went above 87 MiB there.
+*   **Processor: one is enough for a team.** With one processor for the server and PostgreSQL together, and 32 asking at once, a page of the larger wiki is answered 1,560 to 1,723 times a second and a change is published in 2.9 to 3.5 ms. What a processor limits first is the search of a word that most documents have: 80 to 86 a second on one processor and 146 to 161 on two, in a wiki of 2,002 documents, which is about 12 ms of a processor for each answer, by division.
+*   **Disk:** the image is 385 MB, and travels as 93.3 MB ([the image](#the-image)). The database of the example is 9.3 MB and that of the larger wiki 25 MB, as PostgreSQL counts them.
+*   **The build needs more than the wiki does** ([the image](#the-image)).
+
+#### What the figures say
+
+*   **The work on the readings shows on Linux too.** A page of the example is answered 6,145 to 9,460 times a second where it was 3,731 to 5,444 that morning, the list 14,444 to 22,979 where it was 9,132 to 14,713, and the graph 22,802 to 24,957 where it was 9,763 to 12,983. The search and the history did not change: PostgreSQL does their work.
+*   **A publication takes half the time it takes on macOS,** where each statement travels to a virtual machine: 4.2 to 6.2 ms for a change of one edit on the larger wiki, where it is 10.1 to 11.8 there.
+*   **The slow hundredth was the limit on PostgreSQL, and not the server.** `--cpus 2` gives a container two tenths of a second of processor time in each tenth of a second, and stops it until the next when it has used them. PostgreSQL answers each connection of the pool with a process of its own, on the 16 processors of Docker, and uses its share up early. In the 3 seconds of the search of the example the kernel stopped PostgreSQL in 30 of 32 such periods, while the server used half a processor. In the 3 seconds of `/api/document` it stopped PostgreSQL in 29 of 32. So one answer in a hundred waits for the next period: 21 to 77 ms at the document, the search and the history of the example, where the median is 1 to 3. Held to two processors with no limit of time, as a rented server holds them, the same addresses have a 99th percentile of 6 to 21 ms. This was the "slow hundredth of the search" of that morning, 65 to 74 ms in both servers.
+*   **The larger answers are bound by the processors of the server.** The graph of the larger wiki is 983 kB, and two processors send it 1,494 to 1,534 times a second, one processor 756 to 810 times.
+*   **The server holds about 55 MiB once a diagram was checked,** and most of that is Mermaid in its interpreter, loaded at the first diagram and kept. Before that it holds 15 to 25 MiB. What it keeps of a wiki of 2,002 documents is about 20 MiB.
+*   **The Node server took the edits of a session faster,** 5.3 to 5.5 seconds where this server took 6.9 and 7.0. The program that sends them is one process of Node on the machine, outside Docker. Why the Node server was faster here was not looked into.
+*   **What stays after a large change varies.** Thirty seconds after the change of 20 MiB the process held 61, 26 and 84 MiB in three runs of three kinds. It is what the C library keeps ([below](#memory-that-is-held-and-the-c-library)).
+
+What keeps the figures from saying more:
+
+*   **The machine was not idle,** and Docker on macOS is a virtual machine. A rented server has other processors. The requests a second say what costs more than what, and by about how much, not what a rented server will do.
 *   **Not measured on x86-64.** The imitation is not a processor to measure.
+*   **The Node server has one run,** of that morning, and no figure for what was not asked of it then.
+*   **One run each:** the sessions of writing together, the change of 20 MiB, what the kept things hold, and the whole of a server of 512 MiB.
+*   **The runs with the same processors for both were made on a second PostgreSQL.** Something outside the measurement removed the containers of the machine in the middle of them. The larger wiki was written again by the same program and has the same counts of documents and links, with 15 documents for the rare word in place of 14.
+*   **Not measured:** the installation with Caddy and draw.io under load; a wiki of more than 2,002 documents, or one whose pages have code, formulas or diagrams; the search asked by one person at a time.
 
 #### Memory that is held, and the C library
 
-The page of 128 kB was the open question of [what it costs](#what-it-costs): drawn 100 times in a program of tests, it left 340 MB on macOS and 65 MB on Linux. **In the real server on Linux it leaves 8 MiB**: 51.2 MiB before and 59.4 after, at `POST /api/preview`. The 340 MB are of the allocator of macOS and do not happen here.
+The page of 128 kB was the open question of [what it costs](#what-it-costs): drawn 100 times in a program of tests, it left 340 MB on macOS and 65 MB on Linux. **In the real server on Linux it leaves about 4 MiB**: 52.3 to 53.0 MiB before and 56.4 to 56.8 after, at `POST /api/preview`. The server keeps the drawing, so the page is drawn once. The server of that morning drew it 100 times, and went from 51.2 to 59.4 MiB. The 340 MB are of the allocator of macOS and do not happen here.
 
-**The server does not give memory back to the system, and it does use it again.** The 8 MiB of the long page were still held 60 seconds later. The 105 MiB of the 50 sessions were still held 90 seconds after the connections closed, when the sessions were gone. 50 new sessions then added 15 MiB and not 105: the memory that was free inside the process was used again. So the server holds about its highest need, and that is not a leak. It is how the C library of Debian, glibc, keeps memory that a program frees in small pieces.
+**The server gives little memory back to the system, and it does use it again.** The 4 MiB of the long page were still held 60 seconds later. Of the 108 MiB that 50 sessions added to a server at rest, 97 were still held 90 seconds after the connections closed, when the sessions were gone. 50 new sessions then added 18 MiB and not 108: the memory that was free inside the process was used again. After a change of 20 MiB, which took the process to 87 to 106 MiB, it still held 26, 61 and 84 MiB thirty seconds later, in three runs. So the server holds about its highest need, and that is not a leak. It is how the C library of Debian, glibc, keeps memory that a program frees in small pieces.
 
-The same program was built for musl, the C library of Alpine, and for glibc with `MALLOC_ARENA_MAX=2`, and run once each through the same steps:
+The server of that morning was built for musl, the C library of Alpine, and for glibc with `MALLOC_ARENA_MAX=2`, and run once each through the steps of that morning. The trial was not made again with the server of today, so the figures of this table are of that server:
 
 | What | glibc, the image | glibc, `MALLOC_ARENA_MAX=2` | musl |
 |---|---|---|---|
@@ -1191,7 +1383,7 @@ The same program was built for musl, the C library of Alpine, and for glibc with
 *   **For memory, musl is the better base.** It gives back what the server frees: 46 MiB after the sessions where glibc holds 156, and nothing kept of the long page. It also starts lower.
 *   **It costs speed where an answer is many small pieces:** the list of the documents and the graph were answered about half as often, in one run. The other addresses did not change.
 *   **`MALLOC_ARENA_MAX=2` saves about a tenth** and gives nothing back. It is not set.
-*   **The image stays on Debian and glibc for now.** A server of 2 GiB has ten times what the wiki held at its highest, so the memory that musl gives back buys nothing there today, and the speed it costs is paid on every list. Every test of the suite ran on glibc, and the musl build ran only this measurement: the command line of lonely-chart was not built for it, and the image of the trial had no stories. The trial is not in the repository. It says what an Alpine image would be: the program is 13.8 MB and links nothing, and with `git`, which needs no Perl there, the image was 78 MB on the disk without lonely-chart, where the Debian one is 353 MB without it.
+*   **The image stays on Debian and glibc for now.** A server of 2 GiB has sixteen times the 123 MiB that the wiki held at its highest, so the memory that musl gives back buys nothing there today, and the speed it costs is paid on every list. Every test of the suite ran on glibc, and the musl build ran only this measurement: the command line of lonely-chart was not built for it, and the image of the trial had no stories. The trial is not in the repository. It says what an Alpine image would be: the program is 13.8 MB and links nothing, and with `git`, which needs no Perl there, the image was 78 MB on the disk without lonely-chart, where the Debian one is 353 MB without it.
 
 ### What only Linux shows
 
@@ -1339,8 +1531,8 @@ What is known to be missing, wrong, slow or never run, in one place. It is the l
 **Slow**
 
 *   [What is still slow](#what-is-still-slow) in a publication, and [what is still slow](#what-is-still-slow-1) in a reading.
-*   **The edits of a session of writing together** took 6.9 seconds where the Node server took 5.4, for 250,000 edits through 100 connections. Why was not looked into ([what it costs on Linux](#what-it-costs-on-linux)).
-*   **One search in a hundred** took 65 to 74 ms on Linux where the median took 2 to 5. It was the same in the Node server, and was not looked into.
+*   **The edits of a session of writing together** took 6.9 and 7.0 seconds where the Node server took 5.3 to 5.5, for 250,000 edits through 100 connections. Why was not looked into ([what it costs on Linux](#what-it-costs-on-linux)).
+*   **One answer in a hundred is slow where PostgreSQL has a limit of processor time.** In a container of PostgreSQL limited with `--cpus 2`, one search in a hundred took 70 to 77 ms on Linux where the median took 2 to 3, and it was the same in the Node server. The kernel stops PostgreSQL when it has used its share of a period. On the same two processors without that limit it took 14 to 25 ms ([what the figures say](#what-the-figures-say)).
 *   **`recent_changes` with `since`** reads the last 100 changes and then keeps the newer ones. A batch at `/mcp` runs up to 100 tools at once, each with a connection of the pool. A message is checked more than once on its way ([what it costs](#what-it-costs-2)).
 
 ## How it replaced the Node server
