@@ -11,8 +11,8 @@
 //! a visitor of a public wiki, and a reader whose folder was closed. Then the limits, and each
 //! refusal with its words.
 //!
-//! One test of `http.test.ts` asks the tool `highlighted` of `/mcp`, which is not built: here
-//! it asks `Highlights::shared`, which is what the tool asks. `docs/server-in-rust.md` lists it.
+//! One test of `http.test.ts` asks the tool `highlighted` of `/mcp`: here it asks
+//! `Highlights::shared`, which is what the tool asks, and `tests/mcp.rs` asks the tool.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
