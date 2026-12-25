@@ -2,7 +2,7 @@
 //! note are for the person alone. What everyone sees is only how many people highlighted the
 //! same words, once they are enough, and never who.
 //!
-//! Ports `apps/server/src/highlights.ts`, and its four addresses of `apps/server/src/app.ts`:
+//! The addresses that this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -27,8 +27,8 @@
 //! [`Highlights::shared`] is what the tools for agents say of a page. That address belongs to
 //! `mcp`.
 //!
-//! Its tests: `crates/server/tests/highlights.rs`, which is
-//! `apps/server/test/highlights.test.ts`, and the cases of `fixtures/server/highlights.json`.
+//! Its tests: `crates/server/tests/highlights.rs`, and the cases of
+//! `fixtures/server/highlights.json`.
 
 use std::sync::Arc;
 
@@ -153,8 +153,8 @@ pub struct Highlighted {
 }
 
 impl Serialize for Highlighted {
-    /// The keys in the order of the TypeScript, which is not the same for a page and for a
-    /// document that is not one.
+    /// The keys in the order in which the Node server wrote them, which is not the same for a
+    /// page and for a document that is not one.
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
         let mut answer = serializer.serialize_struct("Highlighted", 3)?;
         answer.serialize_field("mine", &self.mine)?;
@@ -251,9 +251,9 @@ pub(crate) fn english(number: usize) -> String {
 }
 
 /// The character of a name of HTML that a page of the wiki writes, among the six that are
-/// read. `constructor` is here because the TypeScript looks the name up in an object of
+/// read. `constructor` is here because the Node server looked the name up in an object of
 /// JavaScript, and every object has a member of that name: the answer is what JavaScript
-/// writes for it.
+/// wrote for it.
 fn named(name: &str) -> Option<&'static str> {
     Some(match name.to_ascii_lowercase().as_str() {
         "amp" => "&",
@@ -467,7 +467,7 @@ fn marks(text: &str, rows: &[Row]) -> Result<Vec<Marked>> {
     Ok(marks)
 }
 
-/// What people highlight: `Highlights` of the TypeScript.
+/// What people highlight.
 #[derive(Debug, Clone)]
 pub struct Highlights {
     db: Db,

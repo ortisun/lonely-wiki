@@ -1,6 +1,5 @@
-//! The addresses that gather what several modules know, for the shell of the screens. In
-//! `apps/server/src/app.ts` each of them reads from many classes at once, so none belongs to
-//! one module.
+//! The addresses that gather what several modules know, for the shell of the screens. Each of
+//! them reads from many modules at once, so none belongs to one.
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -22,11 +21,10 @@
 //! in a cookie that `oidc` sets for this address alone, so that no link can put words on the
 //! screen. It is answered once and the cookie is taken away.
 //!
-//! The answers say nothing of writing together or of `/mcp`: the TypeScript says nothing of
-//! them either, so these addresses are the same with and without those two modules.
+//! The answers say nothing of writing together or of `/mcp`.
 //!
-//! Its tests: `crates/server/tests/shell.rs`, and the tests of the TypeScript that ask these
-//! addresses, each in the file of its module.
+//! Its tests: `crates/server/tests/shell.rs`, and the tests that ask these addresses in the
+//! file of each module.
 
 use axum::Router;
 use axum::extract::{RawQuery, State};
@@ -47,7 +45,7 @@ use crate::wiki::may_publish;
 use crate::{comments, mail, meaning, mirror, notices, oidc, reads, settings, sources};
 
 /// The cookie that says why the last sign-in with the identity provider failed. `oidc` sets it
-/// for the path of `/api/sign-in` alone: `REFUSED` of `app.ts`.
+/// for the path of `/api/sign-in` alone.
 const REFUSED: &str = "lonely_wiki_refused";
 
 /// The addresses of this module.
@@ -59,9 +57,9 @@ pub fn routes() -> Router<AppState> {
         .route("/api/upkeep", get(upkeep))
 }
 
-/// An object of JSON as its keys and values, to put together an answer as the TypeScript does
+/// An object of JSON as its keys and values, to put together an answer as JavaScript does
 /// with `{ ...one, ...other }`. A key that comes again keeps its first place and takes the new
-/// value, as in JavaScript.
+/// value, so the keys of an answer are in the order in which the Node server wrote them.
 fn spread(into: &mut Map<String, Value>, value: impl serde::Serialize) -> Result<()> {
     if let Value::Object(more) = serde_json::to_value(value)? {
         into.extend(more);

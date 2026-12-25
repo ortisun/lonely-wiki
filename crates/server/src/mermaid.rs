@@ -1,8 +1,8 @@
 //! Mermaid reads a diagram here only to say what is wrong with it. The browser draws it.
 //!
-//! This file is the place of `apps/server/src/mermaid.ts` in the Rust server. The parser of
-//! Mermaid is JavaScript, so it runs in the interpreter of [`crate::engine`], the same
-//! version of Mermaid that the screens draw with: what the server accepts, the browser draws.
+//! The parser of Mermaid is JavaScript, so it runs in the interpreter of [`crate::engine`],
+//! the same version of Mermaid that the screens draw with: what the server accepts, the
+//! browser draws.
 //!
 //! It has no address of its own. `wiki` asks it when a diagram or a page is saved.
 

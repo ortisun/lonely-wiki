@@ -1,10 +1,9 @@
 //! The documents that some links can find, read for those links alone.
 //!
-//! A link finds its document by a path or by a name ([`lonely_wiki_core::Resolver`]). The
-//! TypeScript reads every live document and every former path to answer any link. A change
-//! names a few links, so this module asks the database for what those links can find, and
-//! builds the same `Resolver` over those documents: it answers those links as the one over
-//! the whole wiki does.
+//! A link finds its document by a path or by a name ([`lonely_wiki_core::Resolver`]). Reading
+//! every live document and every former path answers any link. A change names a few links, so
+//! this module asks the database for what those links can find, and builds the same `Resolver`
+//! over those documents: it answers those links as the one over the whole wiki does.
 //!
 //! The database cannot fold a text as [`fold`] does. It can give a shorter key of it, the
 //! letters `a` to `z` and the digits of the folded text, which [`key`] gives here and

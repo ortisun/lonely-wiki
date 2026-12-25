@@ -153,8 +153,8 @@ impl Engine {
     }
 
     /// The one engine of the program, for whoever has no server to ask for its engine: a
-    /// `Wiki` made without one, as a test makes it. The modules of JavaScript are loaded once
-    /// for the whole program in the Node server, and this is the same.
+    /// `Wiki` made without one, as a test makes it. The libraries are loaded once for the whole
+    /// program.
     #[must_use]
     pub fn shared() -> Arc<Self> {
         Arc::clone(&SHARED)

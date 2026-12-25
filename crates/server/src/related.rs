@@ -2,9 +2,9 @@
 //! documents close to what a person writes. No model reads the text. The words that are in
 //! every text are left out, and the ones written most come first.
 //!
-//! Ports `apps/server/src/related.ts`. [`keywords`] is built, and `wiki` searches with it.
+//! [`keywords`] gives the words, and `wiki` searches with them.
 //!
-//! The address that this module owns, as `apps/server/src/app.ts` declares it:
+//! The address that this module owns:
 //!
 //! *   `POST /api/related`, for a proposer: the documents close to a text that is being written
 //!     at a path, among those that who asks may read. It is a POST because a paragraph does not

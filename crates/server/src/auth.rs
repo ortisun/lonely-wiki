@@ -1,11 +1,10 @@
-//! Who a request comes from. Ports the part of `apps/server/src/app.ts` that stands before
-//! its addresses: the check that a request that writes comes from the screens, the middleware
-//! `signedIn`, the cookies, the helpers `number`, `person` and `overHttps`, and [`query`], which
-//! reads a value of the question of an address as `c.req.query` of Hono does, for every module.
+//! Who a request comes from: what stands before the addresses. The check that a request that
+//! writes comes from the screens, the sign-in ([`guard`]), the cookies, the helpers `number`,
+//! `person` and `over_https`, and [`query`], which reads a value of the question of an address
+//! for every module, as `c.req.query` of Hono read it for the Node server.
 //!
 //! Every address under `/api/`, `/render/` and `/raw/` asks for a sign-in, but the few that
-//! [`OPEN`] lists, which are the ones that `app.ts` declares before `signedIn`. An address that
-//! a later module adds is closed without a line here.
+//! [`OPEN`] lists. An address that a module adds is closed without a line here.
 
 use axum::extract::{FromRequestParts, Request, State};
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE, COOKIE, HOST, ORIGIN, SET_COOKIE};
@@ -35,7 +34,7 @@ fn under(path: &str, folder: &str) -> bool {
 }
 
 /// What a visitor of a public wiki may ask for with GET. Anything else answers as it does to
-/// a stranger: `FOR_VISITORS` of the TypeScript.
+/// a stranger.
 fn for_visitors(path: &str) -> bool {
     let one = |rest: &str| !rest.is_empty() && !rest.contains('/');
     matches!(path, "/api/me" | "/api/documents" | "/api/document" | "/api/search" | "/api/graph" | "/api/story")
@@ -189,8 +188,7 @@ async fn signed_in(state: &AppState, method: &Method, path: &str, headers: &Head
     Err(Error::wiki(401, "Sign in first."))
 }
 
-/// Who the request comes from: a person, an agent, or the visitor of a public wiki. It is
-/// `c.get("user")` of the TypeScript.
+/// Who the request comes from: a person, an agent, or the visitor of a public wiki.
 #[derive(Debug, Clone)]
 pub struct User(pub Principal);
 
@@ -317,7 +315,7 @@ mod tests {
 
     #[test]
     fn reads_the_number_of_an_address_as_javascript_does() {
-        // What `number` of `app.ts` answers for the same texts.
+        // A whole number above zero, written in any way that `Number` of JavaScript reads.
         for (text, read) in
             [("1", 1), ("2147483647", 2_147_483_647), (" 7 ", 7), ("7.0", 7), ("1e3", 1000), ("0x10", 16), ("+5", 5), ("007", 7)]
         {
@@ -391,7 +389,7 @@ mod tests {
             let refused = from_the_wiki(&post, &wrong).unwrap_err();
             assert_eq!((refused.status(), refused.to_string().as_str()), (403, "The request does not come from the wiki."));
         }
-        // HEAD is not GET, as in the TypeScript.
+        // HEAD is not GET.
         assert_eq!(from_the_wiki(&Method::HEAD, &headers(&[])).unwrap_err().status(), 403);
         assert_eq!(from_the_wiki(&post, &headers(&[("content-type", "application/json"), ("origin", "null")])).unwrap_err().status(), 500);
     }

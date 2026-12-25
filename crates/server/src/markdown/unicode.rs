@@ -3,9 +3,11 @@
 //! are of another version of Unicode, and one character of difference changes where an
 //! emphasis opens or an address ends, so the lists of the package are kept here.
 //!
-//! **Generated** by `node tools/fixtures/links.mjs --tables`. Do not edit: run it again. A
-//! test reads `fixtures/markdown/links-unicode.json` and fails when this file and the package
-//! differ.
+//! The lists were written from the package by a script that is gone with the Node server.
+//! They are kept as they are: one character of difference changes where an emphasis opens or
+//! an address ends in pages that exist. The test `the_tables_are_those_of_the_package`, at the
+//! end of this file, reads `fixtures/markdown/links-unicode.json`, which holds the lists of the
+//! package, and fails when this file differs from them.
 
 /// Punctuation, the general category P.
 #[rustfmt::skip]

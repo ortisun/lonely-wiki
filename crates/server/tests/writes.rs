@@ -122,7 +122,7 @@ impl World {
     ///
     /// The links are what reading the whole wiki again would write: each one names what
     /// `Resolver`, built from every live document and every former path, finds for it. That is
-    /// what the Node server writes after each publication. The links of a document are the
+    /// what the Node server wrote after each publication. The links of a document are the
     /// ones of its current content, in the order of the content. And each live document is at
     /// its last revision.
     async fn whole(&self) {

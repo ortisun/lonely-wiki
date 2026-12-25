@@ -1,19 +1,20 @@
 //! The storage of files outside the database: the signature of S3 compared with what
-//! `aws4fetch` signs in the Node server, and the five tests of
-//! `apps/server/test/store.test.ts` at the level of the module.
+//! `aws4fetch` signed in the Node server, and the five tests that the Node server had for the
+//! storage.
 //!
-//! Each of the five is here twice. First at the level of the module, with the name of its
-//! TypeScript test: what goes to the bucket, what the database is given to hold, and what
-//! comes back. Then in full, through a wiki that keeps its files in the bucket, with
-//! `_through_the_wiki` after the name: when the wiki keeps, where it reads, and `moveToStorage`.
+//! Each of the five is here twice. First at the level of the module, with the name that the
+//! test had: what goes to the bucket, what the database is given to hold, and what comes
+//! back. Then in full, through a wiki that keeps its files in the bucket, with
+//! `_through_the_wiki` after the name: when the wiki keeps, where it reads, and
+//! `move_to_storage`.
 //!
 //! The bucket is a listener on this machine, in memory, that answers as S3 does and refuses a
 //! request that is not signed. No test reaches another machine.
 //!
-//! The signatures of `tests/node/store.json` were made by `node crates/server/tests/node/fixtures.mjs`:
-//! `s3()` of `apps/server/src/store.ts`, which signs with `aws4fetch` 1.0.20, wrote and read
-//! one key in eight buckets with the clock stopped at `2026-12-24T12:34:56.789Z`, and the script
-//! kept the method, the address and the headers of each request.
+//! The signatures of `tests/node/store.json` were made by the Node server that this server
+//! replaced: its storage, which signed with `aws4fetch` 1.0.20, wrote and read one key in
+//! eight buckets with the clock stopped at `2026-12-24T12:34:56.789Z`, and a script kept the
+//! method, the address and the headers of each request. Nothing writes the file again.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -262,8 +263,8 @@ async fn says_what_the_storage_answered_when_it_refuses_the_key() {
 // The five tests in full, through a wiki that keeps its files in the bucket
 // ---------------------------------------------------------------------------------------------
 
-/// `beforeEach` of `store.test.ts`: the bucket, a wiki that keeps its files there, its owner
-/// and an agent that proposes.
+/// What the tests through the wiki start from: the bucket, a wiki that keeps its files there,
+/// its owner and an agent that proposes.
 struct Kept {
     kit: Kit,
     bucket: Bucket,

@@ -50,14 +50,14 @@ pub fn string(document: &Doc) -> String {
     words.get_string(&document.transact())
 }
 
-/// The text of a revision as a document of Yjs, always the same bytes for the same revision:
-/// `seeded` of `together.ts`. So a browser that comes back with a text that started from this
-/// revision joins a session that started from it too, and the page is not written twice.
+/// The text of a revision as a document of Yjs, always the same bytes for the same revision.
+/// So a browser that comes back with a text that started from this revision joins a session
+/// that started from it too, and the page is not written twice.
 ///
 /// ```
 /// use lonely_wiki_server::together::text::seeded;
 ///
-/// // What `seeded(41, "Olá")` of the TypeScript writes: one piece of text, by the client 41.
+/// // What `yjs` writes for the same text: one piece of text, by the client 41.
 /// assert_eq!(seeded(41, "Olá"), [1, 1, 41, 0, 4, 1, 4, b't', b'e', b'x', b't', 4, b'O', b'l', 0xc3, 0xa1, 0]);
 /// assert_eq!(seeded(41, ""), [0, 0]);
 /// ```
@@ -93,7 +93,7 @@ fn lacking(document: &Doc, held: &StateVector) -> Vec<u8> {
 /// An update with the deletions at its end in the order in which `yjs` writes them: the
 /// clients from the largest number to the smallest. `yrs` writes them from the smallest to
 /// the largest, which says the same and is other bytes. With this the answer to a new browser
-/// and what everyone is sent are the bytes that the Node server sends.
+/// and what everyone is sent are the bytes that the Node server sent, with `yjs`.
 ///
 /// `deleted` is what the update says was deleted. An update that does not end with it, as
 /// `yrs` writes it, is left as it is.
@@ -250,9 +250,8 @@ pub fn guarded<T>(work: impl FnOnce() -> T) -> std::result::Result<T, Broken> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).map_err(|_| Broken("The document did not take the bytes"))
 }
 
-/// Make a text say `to` where it says `from`, changing only what differs between the two:
-/// `rewrite` of `together.ts`. The places are counted in UTF-16 units, and a character of two
-/// units is changed whole.
+/// Make a text say `to` where it says `from`, changing only what differs between the two.
+/// The places are counted in UTF-16 units, and a character of two units is changed whole.
 ///
 /// `yrs` panics on a deletion that runs past the end of a text, where `yjs` throws an error,
 /// so the place is checked first.

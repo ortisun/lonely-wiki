@@ -4,7 +4,7 @@
 //! document of the wiki, and it is public only as a visitor would see it: never from a closed
 //! folder, never a deleted one, never a version before the current one.
 //!
-//! Ports `apps/server/src/settings.ts`, and its three addresses of `apps/server/src/app.ts`:
+//! The addresses that this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -32,8 +32,7 @@
 //! [`Settings::brand`] is what `GET /api/sign-in` says of the wiki, and [`Settings::shown`]
 //! what `GET /api/me` and the tools for agents say. Those belong to `shell` and to `mcp`.
 //!
-//! Its tests: `crates/server/tests/settings.rs`, which holds the name, the logo and the menu of
-//! `apps/server/test/own.test.ts`.
+//! Its tests: `crates/server/tests/settings.rs`.
 
 use std::collections::HashMap;
 
@@ -80,7 +79,7 @@ pub fn of(state: &AppState) -> Settings {
 }
 
 /// The wiki as a visitor sees it, which is how the name and the logo are public: no closed
-/// folder. It is `open()` of `app.ts`.
+/// folder.
 ///
 /// # Errors
 /// When the database does not answer.
@@ -208,7 +207,7 @@ pub struct Link {
     pub to: String,
 }
 
-/// What the owner saves: the `input` of `save` in the TypeScript.
+/// What the owner saves.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct Saved {
     /// The name of the wiki.
@@ -305,7 +304,7 @@ fn outside(input: &str, which: &str) -> Result<String> {
     Ok(address.into())
 }
 
-/// The name, the logo and the menu of a wiki: `Settings` of the TypeScript.
+/// The name, the logo and the menu of a wiki.
 #[derive(Debug, Clone)]
 pub struct Settings {
     db: Db,
@@ -426,7 +425,7 @@ impl Settings {
     /// The logo of [`Settings::logo_version`], with its bytes.
     async fn logo_of(&self, kind: &'static str, revision: i32, open: &View) -> Option<Logo> {
         // Read as a visitor reads: the view refuses a closed folder and any version but the
-        // current one. Whatever fails here, there is no logo to show, as in the TypeScript.
+        // current one. Whatever fails here, there is no logo to show.
         let found = open.revision(revision).await.ok()?;
         let bytes = content_of(Some(Kind::Image), found["content"].as_str().unwrap_or_default());
         Some(Logo { kind, bytes, revision })
@@ -441,9 +440,8 @@ impl Settings {
         self.shown_of(self.kept().await?, view, open).await
     }
 
-    /// [`Settings::shown`], from what was read already. The TypeScript reads what is kept
-    /// twice, once for the brand and once for the menu; it is read once here, and the logo and
-    /// the documents of the menu are asked together.
+    /// [`Settings::shown`], from what was read already. What is kept is read once, for the
+    /// brand and for the menu, and the logo and the documents of the menu are asked together.
     async fn shown_of(&self, kept: Kept, view: &View, open: &View) -> Result<Shown> {
         let Kept { name, logo, menu } = kept;
         let ids = linked(&menu);
@@ -696,11 +694,12 @@ mod tests {
                 "{text:?}"
             );
         }
-        // Where the two servers differ: a name of the host that starts with `xn--` and is not
-        // the Punycode of a name that a host may have. Node 26 keeps these addresses as they
-        // are written, and `url` refuses them. In 61,575 addresses with hostile hosts, ports,
-        // paths and users, run through both on 2026-12-24, these were the only ones that the
-        // two read differently (docs/server-in-rust.md, "Where the two servers differ today").
+        // Where this server differs from the Node server: a name of the host that starts with
+        // `xn--` and is not the Punycode of a name that a host may have. Node 26 keeps these
+        // addresses as they are written, and `url` refuses them. In 61,575 addresses with
+        // hostile hosts, ports, paths and users, run through both on 2026-12-24, these were the
+        // only ones that the two read differently (docs/server-in-rust.md lists what changed
+        // from the Node server).
         for text in ["https://xn--a.com/", "https://xn--.com/", "https://a.xn--zz/x", "https://xn--abc-def.com:8443/"] {
             assert_eq!(words(text), (400, format!("Link 1, x: `{text}` is not an address.")), "{text:?}");
         }

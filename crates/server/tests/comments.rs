@@ -1,12 +1,11 @@
-//! The comments of a document: `apps/server/test/comments.test.ts`, one test for one, and
-//! then what the TypeScript tests leave out, through the addresses that a browser calls.
+//! The comments of a document: the tests that the Node server had for them, one for one, and
+//! then what those tests left out, through the addresses that a browser calls.
 //!
-//! The tests of the TypeScript ask the module with a wiki that tells nobody, and so do the
-//! first three here. The others ask the four addresses: what each one answers, with its keys
-//! in their order, each refusal with its words, who may resolve and remove, a text that is
-//! made to break out of the page, and that a comment made through an address tells the
-//! notices. The comments on a passage and the mentions are in `tests/highlights.rs`, as in the
-//! TypeScript.
+//! The first three ask the module, with a wiki that tells nobody. The others ask the four
+//! addresses: what each one answers, with its keys in their order, each refusal with its
+//! words, who may resolve and remove, a text that is made to break out of the page, and that
+//! a comment made through an address tells the notices. The comments on a passage and the
+//! mentions are in `tests/highlights.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -24,7 +23,7 @@ use lonely_wiki_server::wiki::{EditInput, Submit};
 use serde_json::{Value, json};
 use written::{Written, page_with};
 
-/// What `beforeEach` of `comments.test.ts` makes.
+/// What every test starts from.
 struct World {
     /// Dropping it closes the database of the test.
     kit: Kit,
@@ -488,7 +487,7 @@ async fn refuses_each_wrong_request_with_its_words() {
         post(CAIO, json!({ "path": "Home.md", "text": "x", "reply_to": first, "passage": { "quote": "not in the page" } })).await.status,
         200
     );
-    // A number that the database does not hold fails as it does in the TypeScript.
+    // A number that the database does not hold fails in the database.
     let failed = post(CAIO, json!({ "path": "Home.md", "text": "x", "reply_to": 10_000_000_000_i64 })).await;
     assert_eq!((failed.status, failed.error().as_str()), (500, "The wiki failed to answer. The error is in its log."));
     // A document that was deleted keeps its comments, and takes no more.

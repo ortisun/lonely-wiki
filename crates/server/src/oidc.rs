@@ -1,8 +1,7 @@
 //! Sign-in with an identity provider, by `OpenID` Connect: the authorization code flow with PKCE.
 //! The provider says who someone is. The wiki says what they may do, in Access, as before.
 //!
-//! Ports `apps/server/src/oidc.ts`, and the two addresses that `apps/server/src/app.ts`
-//! declares for it, both open without a sign-in:
+//! The addresses that this module owns, both open without a sign-in:
 //!
 //! | Address | What |
 //! |---|---|
@@ -11,9 +10,9 @@
 //!
 //! # The token of the provider
 //!
-//! The TypeScript gives the token to `jwtVerify` of `jose`, with the keys that the provider
-//! publishes. Here the same rules are written out, in [`verified`], and the signature is
-//! checked by `aws-lc-rs`, which the connections of the wiki already use:
+//! The Node server gave the token to `jwtVerify` of the package `jose`, with the keys that the
+//! provider publishes. Here the same rules are written out, in [`verified`], and the signature
+//! is checked by `aws-lc-rs`, which the connections of the wiki already use:
 //!
 //! *   **Algorithms.** `RS256`, `RS384`, `RS512`, `PS256`, `PS384`, `PS512` with a key of RSA of
 //!     2048 bits or more, `ES256`, `ES384`, `ES512` with a key of their curve, `EdDSA` and
@@ -41,7 +40,7 @@
 //! Its description at `<issuer>/.well-known/openid-configuration` (15 seconds, kept once it is
 //! read), its keys (5 seconds, no answer that sends elsewhere), and the token for a code (15
 //! seconds, no answer that sends elsewhere). At most [`MOST_ANSWER`] bytes of each answer are
-//! read, where the Node server reads without a limit.
+//! read, where the Node server read without a limit.
 //!
 //! The secret of the client goes to the provider and nowhere else: no error and no line of the
 //! log has it, nor the code, the token, or what the cookie of a sign-in holds.
@@ -450,7 +449,7 @@ impl Oidc {
     ///
     /// # Errors
     /// When the provider does not describe itself: the reason goes to the log. A description
-    /// that is not JSON is [`Error::NotJson`], as in the Node server.
+    /// that is not JSON is [`Error::NotJson`].
     pub async fn start(&self) -> Result<(String, String)> {
         let provider = self.provider().await?;
         let (state, nonce, verifier) = (random()?, random()?, random()?);
@@ -641,8 +640,8 @@ impl Oidc {
         if !response.ok() {
             return Err(Error::internal(format!("The identity provider {issuer} answered {}.", response.status)));
         }
-        // The Node server reads the answer with `response.json()`, whose failure is the one
-        // of a request that is not JSON: `/api/oidc/start` then answers 400 with those words.
+        // An answer that is not JSON fails as a request that is not JSON does:
+        // `/api/oidc/start` then answers 400 with those words.
         let found = response.json().ok_or(Error::NotJson)?;
         let says = match &found {
             Value::Null => return Err(Error::internal("Cannot read properties of null (reading 'issuer')")),

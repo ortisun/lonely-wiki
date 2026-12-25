@@ -1,20 +1,20 @@
-//! The mirror in git: the three tests of "the mirror in git" of
-//! `apps/server/test/files.test.ts`, and what no TypeScript test asks of `mirror.ts`: every
-//! command of git with its arguments, its input and its environment, in order; the day of a
-//! commit; a restore, an image, a file and a path outside ASCII; a push; calls that wait for
-//! each other; git that is absent, that fails, that takes too long and that says too much.
+//! The mirror in git: the three tests that the Node server had for it, and what those tests
+//! did not ask: every command of git with its arguments, its input and its environment, in
+//! order; the day of a commit; a restore, an image, a file and a path outside ASCII; a push;
+//! calls that wait for each other; git that is absent, that fails, that takes too long and
+//! that says too much.
 //!
 //! One test lives the changes of `tests/node/example.json` again, at the same moments, and
-//! expects the commits that `mirror.ts` wrote for them, down to their names.
-//! `node crates/server/tests/node/example.mjs` writes the file.
+//! expects the commits that the Node server wrote for them, down to their names. Nothing
+//! writes the file again.
 //!
-//! The last tests are of what stops the mirror of the Node server, which this one ports as it
-//! is. `node tools/compare/mirror.mjs` runs the same through both servers.
+//! The last tests are of what stopped the mirror of the Node server, which this one stops at
+//! too: a mirror that an installation of that time started must go on as it was.
 //!
-//! The folder of a mirror is in the folder of temporary files of the system, as in the
-//! TypeScript tests, and never under `target`: that one is inside a checkout, and a command
-//! of git that finds no repository where it runs looks for one above. No test runs git in a
-//! folder that has a repository above it.
+//! The folder of a mirror is in the folder of temporary files of the system, and never under
+//! `target`: that one is inside a checkout, and a command of git that finds no repository
+//! where it runs looks for one above. No test runs git in a folder that has a repository
+//! above it.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -194,7 +194,7 @@ fn git_whole(folder: &Path, args: &[&str]) -> String {
     String::from_utf8(ran.stdout).unwrap()
 }
 
-/// Every file of the folder outside `.git`, in order: `files()` of `files.test.ts`.
+/// Every file of the folder outside `.git`, in order.
 fn files(folder: &Path) -> Vec<String> {
     fn walk(at: &Path, found: &mut Vec<PathBuf>) {
         for entry in std::fs::read_dir(at).unwrap() {
@@ -212,7 +212,7 @@ fn files(folder: &Path) -> Vec<String> {
     names
 }
 
-/// `beforeEach` of `files.test.ts`: a wiki, its owner Ana Lima and the agent claude.
+/// What every test starts from: a wiki, its owner Ana Lima and the agent claude.
 async fn filled() -> (Kit, Wiki, Principal, Principal) {
     let kit = Kit::new().await;
     let wiki =
@@ -320,7 +320,7 @@ async fn leaves_a_repository_with_other_commits_alone() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// What no TypeScript test asks: the commands, as `mirror.ts` writes them.
+// The commands, as the mirror writes them.
 
 /// The moment of the first revision of each change, as the wiki writes it, by the number of
 /// the change.
@@ -516,7 +516,7 @@ async fn keeps_the_commits_when_the_push_fails_and_says_so_until_the_next_copy()
     // The folder has no remote: what git says is the problem.
     assert!(mirror.problem().starts_with("git push: fatal: 'origin' does not appear to be a git repository"), "{}", mirror.problem());
     assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "1");
-    // As the Node server: with nothing new to copy there is nothing to push, and no problem.
+    // With nothing new to copy there is nothing to push, and no problem.
     mirror.sync().await;
     assert_eq!(mirror.problem(), "");
 }
@@ -620,7 +620,7 @@ async fn says_what_git_says_when_a_command_fails() {
     let mirror = Mirror::new(wiki.clone(), scratch.at("another"), false).with_program(&silent);
     mirror.sync().await;
     assert_eq!(mirror.problem(), format!("git init: Command failed: {} {ALWAYS} init --quiet --initial-branch=main\n", silent.display()));
-    // What it says is trimmed, as the TypeScript trims it.
+    // What it says is trimmed.
     let loud = scratch.program("complains", "#!/bin/sh\nprintf '\\n  fatal: no \\n\\n' >&2\nexit 3\n");
     let mirror = Mirror::new(wiki.clone(), scratch.at("a third"), false).with_program(&loud);
     mirror.sync().await;
@@ -715,10 +715,10 @@ async fn refuses_a_command_that_says_more_than_64_mib() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The commits of the Node server, for the same changes at the same moments.
+// The commits that the Node server wrote, for the same changes at the same moments.
 
 /// Every commit of the folder, the first one first, and every file that git holds in the last
-/// one: `history()` of `tests/node/example.mjs`.
+/// one, as `tests/node/example.json` holds them.
 fn history(folder: &Path) -> Value {
     let log = git_whole(folder, &["log", "--reverse", "--format=%H%x01%T%x01%an <%ae>%x01%at%x01%cn <%ce>%x01%ct%x01%B%x00"]);
     let commits: Vec<Value> = log
@@ -815,8 +815,8 @@ async fn writes_the_commits_that_the_node_server_writes_for_the_same_changes() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The mirror of a server: `main.ts` makes one when `WIKI_MIRROR` names a folder, and a change
-// that is published calls it.
+// The mirror of a server: there is one when `WIKI_MIRROR` names a folder, and a change that
+// is published calls it.
 
 #[tokio::test]
 async fn copies_what_a_server_publishes_and_keeps_its_problem_for_the_upkeep() {
@@ -871,13 +871,13 @@ async fn copies_what_a_server_publishes_and_keeps_its_problem_for_the_upkeep() {
     mirror::of(&kit.state).unwrap().sync().await;
     let problem = format!("{} is a git repository with other commits. Give the mirror a folder of its own.", other.display());
     assert_eq!(mirror::problem(&kit.state), problem);
-    // `/api/upkeep` shows it, as `mirror?.problem ?? ""` of the Node server.
+    // `/api/upkeep` shows it.
     assert_eq!(kit.bearer(&kit.owner_token().await, "/api/upkeep", None).await.json()["mirror"], json!(problem));
 }
 
 // ---------------------------------------------------------------------------------------------
-// What stops the mirror of the Node server, ported as it is. Each was run with `mirror.ts`
-// first. A message and a name are written by a person, and reach the commit as they are.
+// What stopped the mirror of the Node server, kept as it was. Each was run with the Node
+// server first. A message and a name are written by a person, and reach the commit as they are.
 
 #[tokio::test]
 async fn stops_after_a_message_that_holds_the_cut_line_of_git_as_the_node_server_does() {

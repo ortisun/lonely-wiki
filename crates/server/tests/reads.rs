@@ -1,11 +1,11 @@
-//! How many times each document was opened, and the day a page is reviewed by:
-//! `apps/server/test/reading.test.ts`, one test for one, and then a test for each refusal of
-//! `reads.ts` and of `POST /api/read` that the TypeScript tests leave out, and for what the
-//! wiki keeps of a reading and what it does not.
+//! How many times each document was opened, and the day a page is reviewed by: the tests
+//! that the Node server had for the readings, one for one, and then a test for each refusal
+//! of the module and of `POST /api/read` that those tests left out, and for what the wiki
+//! keeps of a reading and what it does not.
 //!
-//! The tests of the TypeScript ask `Reads` with a clock of their own, and so do these: the
-//! clock starts at noon of 2026-12-23, and a test moves it. The last test of the TypeScript
-//! asks `POST /api/read`, `/api/document` and `/api/upkeep`, and so does it here.
+//! The first tests ask `Reads` with a clock of their own: the clock starts at noon of
+//! 2026-12-23, and a test moves it. The last of them asks `POST /api/read`, `/api/document`
+//! and `/api/upkeep`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -24,13 +24,13 @@ use lonely_wiki_server::view::View;
 use lonely_wiki_server::wiki::{Action, EditInput, Submit, Wiki, everything};
 use serde_json::{Value, json};
 
-/// Noon of 2026-12-23 in UTC: `now` of `reading.test.ts`.
+/// Noon of 2026-12-23 in UTC.
 const NOON: i64 = 1_798_027_200_000;
 const MINUTE: i64 = 60_000;
 const DAY: i64 = 24 * 60 * MINUTE;
 
-/// What `beforeEach` of `reading.test.ts` makes: the owner "Ana", the reader "Bia", the agent
-/// "claude", and the readings with a clock that the test moves.
+/// What every test starts from: the owner "Ana", the reader "Bia", the agent "claude", and
+/// the readings with a clock that the test moves.
 struct World {
     kit: Kit,
     wiki: Wiki,
@@ -55,13 +55,13 @@ async fn world() -> World {
     World { kit, wiki, reads, now, ana, bia, agent, ana_token }
 }
 
-/// `page(path, content)` of `reading.test.ts`.
+/// The edit that writes a page.
 fn page(path: &str, content: &str) -> EditInput {
     EditInput::write(path, content, None)
 }
 
-/// `day(offset)` of `reading.test.ts`: the day that is some days from today, by the clock of
-/// the machine, which is the one the database reads.
+/// The day that is some days from today, by the clock of the machine, which is the one the
+/// database reads.
 fn day(offset: i64) -> String {
     Day::of(Moment(Moment::now().0 + offset * DAY)).0
 }
@@ -71,28 +71,27 @@ fn number(value: &Value) -> i32 {
 }
 
 impl World {
-    /// `write(message, ...edits)` of `reading.test.ts`: the owner publishes.
+    /// The owner publishes some edits.
     async fn write(&self, message: &str, edits: Vec<EditInput>) {
         self.wiki.submit(&self.ana, Submit { message: message.to_owned(), publish: true, edits }, &everything).await.unwrap();
     }
 
-    /// `view(person)` of `reading.test.ts`.
+    /// What a person sees of the wiki.
     async fn view(&self, person: &Principal) -> View {
         View::new(self.wiki.clone(), person.clone(), self.kit.principals().hidden(person).await.unwrap())
     }
 
-    /// A visitor who reads everything: `new View(wiki, VISITOR, [])`.
+    /// A visitor who reads everything.
     fn visitor(&self) -> View {
         View::new(self.wiki.clone(), Principal::visitor(), Vec::new())
     }
 
-    /// `later(minutes)` of `reading.test.ts`.
+    /// Moves the clock of the readings some minutes ahead.
     fn later(&self, minutes: i64) {
         self.now.fetch_add(minutes * MINUTE, Ordering::SeqCst);
     }
 
-    /// `aged(path, days)` of `reading.test.ts`: the versions of a document were written some
-    /// days ago.
+    /// The versions of a document were written some days ago.
     async fn aged(&self, path: &str, days: i32) {
         self.kit
             .db()
@@ -112,7 +111,7 @@ impl World {
         number(&self.wiki.read(path).await.unwrap()["id"])
     }
 
-    /// `fees()` of `reading.test.ts`.
+    /// How many times `Fees.md` was opened.
     async fn fees(&self) -> i32 {
         self.reads.of(self.id("Fees.md").await).await.unwrap()
     }
@@ -138,7 +137,7 @@ impl World {
         counts
     }
 
-    /// `beforeEach` of "how many times a document was opened".
+    /// What the tests of "how many times a document was opened" start from.
     async fn filled(self) -> Self {
         self.write("Start", vec![page("Fees.md", "text"), page("Rates.md", "text"), page("board/Plan.md", "text")]).await;
         self
@@ -289,7 +288,8 @@ async fn does_not_count_a_document_that_the_reader_does_not_read_or_one_that_was
     assert_eq!(closed.to_string(), "There is no document at `board/Plan.md`.");
     let nothing = world.reads.opened(&world.view(&world.bia).await, "Nothing.md").await.unwrap_err();
     assert!(nothing.to_string().contains("There is no document"));
-    // The TypeScript test stops here. The rest is what its name says, and what its lines imply.
+    // The test of the Node server stopped here. The rest is what its name says, and what its
+    // lines imply.
     assert_eq!((closed.status(), nothing.status()), (404, 404));
     let rates = world.wiki.read("Rates.md").await.unwrap();
     let remove = EditInput {
@@ -364,7 +364,7 @@ async fn count_a_visitor_of_a_public_wiki_and_nobody_who_did_not_sign_in_to_a_pr
 }
 
 // ---------------------------------------------------------------------------------------------
-// What the tests of the TypeScript leave out.
+// What the tests of the Node server left out.
 
 #[tokio::test]
 async fn keeps_a_number_for_a_document_and_a_day_and_never_who_opened_it() {

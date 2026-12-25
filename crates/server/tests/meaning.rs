@@ -1,18 +1,19 @@
-//! The search by meaning: the three tests of `apps/server/test/meaning.test.ts`, and what the
-//! Node server asks a model, keeps in the database and answers for the documents of
+//! The search by meaning: the three tests that the Node server had for it, and what the Node
+//! server asked a model, kept in the database and answered for the documents of
 //! `tests/node/meaning.json`.
 //!
-//! The documents are published through `wiki`, as in the TypeScript, and the module is asked
-//! directly. The last two tests ask what the installation joins: a change that is published
-//! through `POST /api/changes` is read beside the request, and `GET /api/close` answers what
-//! the person who asks may read.
+//! The documents are published through `wiki`, and the module is asked directly. The last two
+//! tests ask what the installation joins: a change that is published through
+//! `POST /api/changes` is read beside the request, and `GET /api/close` answers what the
+//! person who asks may read.
 //!
-//! The model is a listener on this machine in the two first tests, as in the TypeScript, and a
-//! sender that asks no network in the others. No test reaches another machine.
+//! The model is a listener on this machine in the two first tests, and a sender that asks no
+//! network in the others. No test reaches another machine.
 //!
-//! `tests/node/meaning.json` was made by `node crates/server/tests/node/fixtures.mjs`: the
-//! `Meaning` and the `Wiki` of the Node server, on a database inside that process (PGlite), with
-//! a `fetch` that stands for the model.
+//! `tests/node/meaning.json` was made by the Node server that this server replaced: its
+//! search by meaning and its wiki, on a database inside that process, with a `fetch` that
+//! stood for the model. Nothing writes the file again; a change that is meant is made in the
+//! file.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -70,7 +71,7 @@ fn vectors(input: &[Value]) -> Value {
 /// One question to the model: the model, the texts and the key.
 type Question = (String, Vec<Value>, Option<String>);
 
-/// The model of `meaning.test.ts`, on this machine.
+/// A model on this machine, for the first two tests.
 #[derive(Clone, Default)]
 struct Model {
     asked: Arc<Mutex<Vec<Question>>>,

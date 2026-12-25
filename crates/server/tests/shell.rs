@@ -1,9 +1,9 @@
 //! The four addresses that gather what several modules know: `GET /api/sign-in`, `GET /api/me`,
-//! `GET /api/document` and `GET /api/upkeep` of `apps/server/src/app.ts`.
+//! `GET /api/document` and `GET /api/upkeep`.
 //!
-//! The tests of the TypeScript that ask these addresses are each in the file of their module
+//! The tests that the Node server had for these addresses are each in the file of their module
 //! (`tests/accounts.rs`, `tests/settings.rs`, `tests/view.rs`, `tests/groups.rs` and the
-//! others). The tests here are the ones that no TypeScript test asks. `/api/sign-in` and
+//! others). The tests here are the ones that those tests did not ask. `/api/sign-in` and
 //! `/api/me` are the first things that a browser asks, the first without a sign-in, so each
 //! value of each answer has a test with the lowest role that gets it, the next lower one that
 //! does not, and a visitor. Then the keys of each answer in their order, each refusal with its
@@ -699,7 +699,7 @@ async fn a_question_that_is_wrong_is_no_document() {
         ("?path=%ZZ", 404, "There is no document at `%ZZ`."),
         ("?path=..%2F..%2Fetc%2Fpasswd", 404, "There is no document at `../../etc/passwd`."),
         ("?path=nothing.md&path=Home.md", 404, "There is no document at `nothing.md`."),
-        // PostgreSQL refuses the character zero in a text, in both servers.
+        // PostgreSQL refuses the character zero in a text.
         ("?path=Home.md%00", 500, "The wiki failed to answer. The error is in its log."),
     ] {
         let answer = world.get("Rui", &format!("/api/document{question}")).await;
@@ -798,8 +798,8 @@ async fn the_upkeep_says_why_the_mirror_failed_to_whoever_signed_in_as_the_node_
         tokio::time::sleep(Duration::from_millis(20)).await;
     };
     assert!(problem.contains("mirror"), "{problem}");
-    // The TypeScript shows the problem to everyone who signed in, with the folder of the
-    // server in it, and so does this server.
+    // The problem is shown to everyone who signed in, with the folder of the server in it,
+    // as the Node server showed it.
     for who in ["Rui", "spy"] {
         assert_eq!(world.get(who, "/api/upkeep").await.json()["mirror"], problem.as_str(), "{who}");
     }

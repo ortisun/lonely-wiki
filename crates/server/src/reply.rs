@@ -1,5 +1,5 @@
-//! The answers of the handlers, written as Hono writes them for `apps/server/src/app.ts`:
-//! `c.json`, `c.text` and `c.html`, with the same header `Content-Type`.
+//! The answers of the handlers: JSON, text and HTML, each with the header `Content-Type` that
+//! Hono wrote for the Node server, letter for letter.
 
 use axum::http::header::CONTENT_TYPE;
 use axum::http::{HeaderValue, StatusCode};

@@ -1,7 +1,7 @@
 //! The text inside a block: `src/parser_inline.ts` and `src/rules_inline/` of markdown-it
 //! 15.1.0, the notes of markdown-it-footnote 4.1.0, the formulas of
-//! `@vscode/markdown-it-katex` 1.1.2 and the `[[link]]` of the wiki, in the order that
-//! `markdown.ts` gives the rules.
+//! `@vscode/markdown-it-katex` 1.1.2 and the `[[link]]` of the wiki, in the order in which the
+//! Node server gave the rules to markdown-it.
 //!
 //! Each function is the JavaScript one, line for line. A place is a byte where the JavaScript
 //! has a UTF-16 unit; where the JavaScript counts units, the comment says how the same count
@@ -1164,7 +1164,7 @@ impl Inline<'_> {
         true
     }
 
-    /// The rule `wikilink` of `markdown.ts`: `[[target#heading|words]]`, and `![[target]]` to
+    /// The rule `wikilink` of the wiki: `[[target#heading|words]]`, and `![[target]]` to
     /// embed. The JavaScript looks at the next thousand UTF-16 units, so a link longer than
     /// that is not one.
     fn wikilink(&mut self, silent: bool) -> bool {

@@ -1,7 +1,7 @@
 //! How many times each document was opened, day by day. The wiki keeps a number for a document
 //! and a day, and never who opened it: nobody can ask the wiki what a colleague read.
 //!
-//! Ports `apps/server/src/reads.ts`, and its address of `apps/server/src/app.ts`:
+//! The address that this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -18,7 +18,7 @@
 //! [`Reads::of`] and [`Reads::summary`] are what `GET /api/document` and `GET /api/upkeep`
 //! say of the readings. Those two addresses join several modules and belong to `shell`.
 //!
-//! Its tests: `crates/server/tests/reads.rs`, which is `apps/server/test/reading.test.ts`.
+//! Its tests: `crates/server/tests/reads.rs`.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -48,7 +48,7 @@ const RECENT: i64 = 30;
 /// The days after which a document that nobody opened is listed.
 const QUIET: i64 = 90;
 
-/// The day of a moment, or of some days before it: `dayOf` of the TypeScript.
+/// The day of a moment, or of some days before it.
 fn day_of(at: i64, back: i64) -> Day {
     Day::of(Moment(at - back * 86_400_000))
 }
@@ -98,7 +98,7 @@ pub struct Unopened {
     pub title: String,
 }
 
-/// What the upkeep says about reading: `Reading` of the TypeScript.
+/// What the upkeep says about reading.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Reading {
     /// The day of the first count that the wiki holds, or nothing when it counted nothing yet.
@@ -118,7 +118,7 @@ struct Remembered {
     pruned: String,
 }
 
-/// How many times each document was opened: `Reads` of the TypeScript.
+/// How many times each document was opened.
 pub struct Reads {
     db: Db,
     now: Clock,
@@ -228,7 +228,7 @@ impl Reads {
         }
         let since: Option<String> = first.map(|row| row.try_get("since")).transpose()?.flatten();
         let quiet = day_of(at, QUIET);
-        // Two days written as `2026-12-24` compare as their texts do, as in the TypeScript.
+        // Two days written as `2026-12-24` compare as their texts do.
         let counted = since.as_ref().is_some_and(|since| *since <= quiet.0);
         let unopened = if counted {
             let rows = self

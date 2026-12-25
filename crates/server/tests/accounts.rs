@@ -1,9 +1,9 @@
-//! The account of a person and what a visitor reads: the tests of
-//! `apps/server/test/accounts.test.ts` that the built modules answer. The two tests of
-//! `passwords` are beside the code, in `src/passwords.rs`. The webhooks of that file are in
-//! `tests/webhooks.rs`, its following in `tests/notices.rs` and its email in `tests/mail.rs`.
+//! The account of a person and what a visitor reads: the tests that the Node server had for
+//! the accounts. The two tests of the passwords are beside the code, in `src/passwords.rs`.
+//! The webhooks are in `tests/webhooks.rs`, the following in `tests/notices.rs` and the email
+//! in `tests/mail.rs`.
 //!
-//! Everything is asked through the addresses that a browser calls, as in the TypeScript:
+//! Everything is asked through the addresses that a browser calls:
 //! `/api/me` for who a session signs in, `/api/sign-in` for what the sign-in page is told, and
 //! `/api/document` for a document and its revision, and `POST /mcp` for what a visitor is
 //! refused by the layer for agents.
@@ -275,7 +275,7 @@ async fn a_visitor_gets_the_published_story_without_sending_one() {
     assert_eq!(kit.ask("GET", "/api/story?path=flow.mmd", "", None).await.status, 404);
 }
 
-/// The command line of lonely-chart, as `config.lonelyChart` of the TypeScript finds it.
+/// The command line of lonely-chart, where the configuration of the server finds it.
 fn compiler() -> Option<PathBuf> {
     if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
         return Some(PathBuf::from(named));
@@ -287,8 +287,7 @@ fn compiler() -> Option<PathBuf> {
 
 #[tokio::test]
 async fn the_owner_gives_access_and_reads_who_has_it() {
-    // Not in the TypeScript tests as one test: the shape of what `/api/access` answers and
-    // takes, which the screens of Access read.
+    // The shape of what `/api/access` answers and takes, which the screens of Access read.
     let kit = Kit::new().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let made = kit
@@ -425,7 +424,7 @@ async fn a_person_sets_the_mail_and_the_language_of_the_account() {
 
 #[tokio::test]
 async fn an_address_for_a_forgotten_password_signs_in_once() {
-    // What `mail.forgot` of the TypeScript asks of the principals: `reset`, then `useReset`
+    // What a forgotten password asks of the principals: `reset`, then the use of the address
     // through `/api/session`. The message itself, asked at `POST /api/forgot`, is in
     // `tests/mail.rs`.
     let kit = Kit::new().await;
@@ -454,7 +453,7 @@ async fn an_address_for_a_forgotten_password_signs_in_once() {
 
 #[tokio::test]
 async fn an_identity_of_the_provider_signs_in_whom_the_owner_named() {
-    // What `oidc.finish` of the TypeScript asks of the principals. The flow itself, with a
+    // What the end of a sign-in with a provider asks of the principals. The flow itself, with a
     // provider that the browser goes to and comes back from, is in `tests/oidc.rs`.
     use lonely_wiki_server::principals::Identity;
     let kit = Kit::new().await;

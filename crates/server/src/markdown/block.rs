@@ -1,6 +1,7 @@
 //! The blocks of a page: `src/parser_block.ts`, `src/rules_block/` of markdown-it 15.1.0, the
 //! definition of a note of markdown-it-footnote 4.1.0 and the block of a formula of
-//! `@vscode/markdown-it-katex` 1.1.2, in the order that `markdown.ts` gives the rules.
+//! `@vscode/markdown-it-katex` 1.1.2, in the order in which the Node server gave the rules
+//! to markdown-it.
 //!
 //! Each function is the JavaScript one, line for line, so that the two give the same tokens.
 //! A place is a byte where the JavaScript has a UTF-16 unit: the rules look for ASCII

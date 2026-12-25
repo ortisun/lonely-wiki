@@ -1,6 +1,5 @@
 //! What writes documents: a change that is checked, published, proposed, approved or rejected,
-//! a version that is restored, and the lists of the changes. The second half of
-//! `apps/server/src/wiki.ts`, from `// Writing` on.
+//! a version that is restored, and the lists of the changes. `mod.rs` holds what reads.
 //!
 //! A change is examined against the wiki as it is now before anything is saved, and again in
 //! the transaction that publishes it. One lock makes the publications wait for one another.
@@ -711,7 +710,7 @@ impl Wiki {
     /// Look at each edit against the wiki as it is now, with the other edits of the change
     /// applied. The first value is the last revision of the wiki as the examination read it.
     ///
-    /// The TypeScript reads every live document and every former path. What an edit is
+    /// The Node server read every live document and every former path. What an edit is
     /// compared with is less: the documents at the paths of the edits, and the documents that
     /// the links and the files of the stories of the change can find. Those are read, as
     /// `near` says, and the edits are looked at as before.
@@ -1088,7 +1087,7 @@ impl Wiki {
     /// Write what the edits of a change do, as they were examined in the transaction that holds
     /// the lock, or before it when the wiki did not change since.
     ///
-    /// The TypeScript writes one edit after the other: a document, a revision, the edit, the
+    /// The Node server wrote one edit after the other: a document, a revision, the edit, the
     /// links. Here the rows of each table go together, in the order of the edits, so the
     /// numbers that PostgreSQL gives are the same. One kind of change is still written one
     /// edit after the other, because there the order decides what is written: see
@@ -1202,7 +1201,8 @@ impl Wiki {
     }
 
     /// The documents, the revisions and the edits of a change, one edit after the other, with
-    /// the statements of the TypeScript. The answer is the one of [`Wiki::write_together`].
+    /// the statements that the Node server ran. The answer is the one of
+    /// [`Wiki::write_together`].
     async fn write_in_turn(&self, tx: &impl Queries, id: i32, results: &[Examined]) -> Result<Vec<Option<i32>>> {
         let mut written: Vec<Option<i32>> = Vec::with_capacity(results.len());
         for result in results {
@@ -1280,7 +1280,7 @@ impl Wiki {
 const MOST_TOGETHER: usize = 1 << 20;
 
 /// Whether the order of the edits decides what is written, so that they are written one
-/// after the other as the TypeScript writes them: a change that deletes a document and
+/// after the other, as the Node server wrote them: a change that deletes a document and
 /// writes another at its path. When the deletion is first, a new page there continues the
 /// document that was just deleted. When it is last, the database refuses the two documents
 /// at one path.
@@ -1416,7 +1416,7 @@ async fn write_run(tx: &impl Queries, change: i32, run: &[Writing<'_>], revision
 /// them ever had when it moved, was deleted or came back, or a name or a title that one of
 /// them took or left.
 ///
-/// The TypeScript writes each link with nothing found, and then finds every link of the wiki
+/// The Node server wrote each link with nothing found, and then found every link of the wiki
 /// again. Here a link of the change is written with what it finds, and a link that is not
 /// read would find the same document, since nothing that it can name changed: the rows are
 /// the same, with the same numbers.
@@ -1527,8 +1527,8 @@ async fn link(tx: &impl Queries, results: &[Examined], written: &[Option<i32>]) 
 /// Keep a change and its edits, and give each edit its number. The answer is the number of
 /// the change and the last revision that the wiki has, which a publication always moves.
 ///
-/// The TypeScript keeps a change as a proposal, each edit with its content, and then, to
-/// publish it, says that it is published and takes the content out of each edit. A change
+/// The Node server kept a change as a proposal, each edit with its content, and then, to
+/// publish it, said that it was published and took the content out of each edit. A change
 /// that is published at once is kept here as it ends: published by its author at the moment
 /// of the transaction, its edits without content, which goes to the revisions alone. The
 /// rows are the same, and a large content goes to the database once and not twice.
@@ -1706,8 +1706,8 @@ fn normalize(inputs: Vec<EditInput>) -> Result<Vec<Edit>> {
         });
         bases.push(input.base_revision);
     }
-    // A number that the database does not hold is refused by the database in the TypeScript,
-    // after every path was read.
+    // A number that the database does not hold was refused by the database in the Node
+    // server, after every path was read.
     for (edit, base) in edits.iter_mut().zip(bases) {
         edit.base_revision_id = base.map(int).transpose()?;
     }

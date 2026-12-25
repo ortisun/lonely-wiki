@@ -1,11 +1,12 @@
-//! The tools of the wiki, as `apps/server/src/mcp.ts` gives them to an agent: the same
-//! operations as the screens, through the view of whoever asks.
+//! The tools of the wiki, as an agent gets them: the same operations as the screens, through
+//! the view of whoever asks.
 //!
 //! Each tool is described once: its name, its words, and the schema of what it takes. The
 //! schema checks the arguments of a call and is also written as the JSON Schema that
 //! `tools/list` shows, so the two never say different things. What does not change from one
 //! agent to the next is built once, when the first agent asks: the list of an agent is then a
-//! few texts put together. `tests/mcp.rs` compares the lists with those of the Node server.
+//! few texts put together. `tests/mcp.rs` compares the lists with those that the Node server
+//! gave.
 //!
 //! A tool reads and writes through the [`View`] of the agent and nothing else, so it sees and
 //! changes what the agent may, and no more. What a document holds is given back as data: no
@@ -32,8 +33,7 @@ use crate::view::View;
 use crate::wiki::{EditInput, Submit, may_publish};
 use crate::{meaning, settings};
 
-/// The most of the text of a document that one answer holds, in UTF-16 code units:
-/// `MOST_TEXT` of `mcp.ts`.
+/// The most of the text of a document that one answer holds, in UTF-16 code units.
 const MOST_TEXT: usize = 200_000;
 
 /// What a tool does.
@@ -98,7 +98,7 @@ const SEARCH: &str = "Search the text of every page and diagram. Words match in 
 const SEARCH_BY_MEANING: &str =
     " Documents close in meaning come after those with the words, with found_by: meaning; they can be about something else.";
 
-/// Every tool, in the order of `mcp.ts`, which is the order of `tools/list`.
+/// Every tool, in the order of `tools/list`.
 static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
     let edits = || {
         zod::list(object([
@@ -335,10 +335,10 @@ pub(super) fn failed() -> String {
     said(FAILED, true)
 }
 
-/// Runs a tool and keeps the call: `handler` of `mcp.ts`. The answer is the result of
-/// `tools/call`, as JSON. A refusal of the wiki is told in its words, and anything else goes
-/// to the log of the server. `arguments` are those that the schema of the tool gave, so the
-/// call that is kept holds no key that the tool does not take.
+/// Runs a tool and keeps the call. The answer is the result of `tools/call`, as JSON. A
+/// refusal of the wiki is told in its words, and anything else goes to the log of the server.
+/// `arguments` are those that the schema of the tool gave, so the call that is kept holds no
+/// key that the tool does not take.
 pub(super) async fn call(layer: &Layer, tool: &Tool, arguments: &Value) -> String {
     let (mut text, mut failed) = match run(layer, tool.which, arguments).await {
         Ok(result) => (pretty(&result, 1), false),
@@ -350,7 +350,7 @@ pub(super) async fn call(layer: &Layer, tool: &Tool, arguments: &Value) -> Strin
     };
     if let Err(error) = layer.state.principals().log(layer.view.user(), tool.name, arguments, failed).await {
         // The call was not kept. The agent is told that the wiki failed, and not the words of
-        // the database, which the TypeScript tells here.
+        // the database, which the Node server told here.
         eprintln!("{error}");
         (text, failed) = (FAILED.to_owned(), true);
     }

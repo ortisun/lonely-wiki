@@ -225,7 +225,7 @@ fn is_kept_as_its_bytes_in_the_export() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The cases that both servers answer
+// The cases of the fixture
 
 #[test]
 fn reads_and_zips_every_case_as_the_typescript_does() {
@@ -300,10 +300,10 @@ fn opens_with_unzip() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The tests of `files.test.ts` with a wiki that was filled
+// The tests that the Node server had, with a wiki that was filled
 // ---------------------------------------------------------------------------------------------
 
-/// `beforeEach` of `files.test.ts`: a wiki, and its owner "Ana Lima".
+/// What every test starts from: a wiki, and its owner "Ana Lima".
 async fn filled() -> (Kit, Wiki, Principal) {
     let kit = Kit::new().await;
     let wiki =
@@ -327,7 +327,7 @@ async fn exported(wiki: &Wiki) -> Vec<Entry> {
 
 #[tokio::test]
 async fn holds_every_document_of_a_wiki_at_its_path_and_an_image_as_its_bytes() {
-    // The files of `examples/payments` are what `exampleEdits()` of the TypeScript gives.
+    // The files of `examples/payments` are what `example_edits` gives.
     let (_kit, wiki, owner) = filled().await;
     let example = example();
     let mut edits: Vec<EditInput> = example.iter().map(|one| EditInput::write(&one.path, &one.content, None)).collect();

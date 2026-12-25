@@ -1,10 +1,9 @@
-//! The papers that the wiki asks Crossref for: the five tests of
-//! `apps/server/test/sources.test.ts`, the half about papers of "gives the documents close to a
-//! text, and papers only where the installation asks for them" of `http.test.ts`, and what the
-//! Node server answers for the works of `tests/node/sources.json`.
+//! The papers that the wiki asks Crossref for: the five tests that the Node server had for
+//! them, the half about papers of "gives the documents close to a text, and papers only where
+//! the installation asks for them", and what the Node server answered for the works of
+//! `tests/node/sources.json`.
 //!
-//! No test asks Crossref: the module gets a sender that answers what the test says, as the
-//! TypeScript gives `Sources` a `fetch` of its own.
+//! No test asks Crossref: the module gets a sender that answers what the test says.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -21,8 +20,8 @@ use lonely_wiki_server::principals::{Kind, Role};
 use lonely_wiki_server::sources::Sources;
 use serde_json::{Value, json};
 
-/// What `tests/node/fixtures.mjs` wrote: works as Crossref could send them, and what the Node
-/// server made of them.
+/// Works as Crossref could send them, and what the Node server that this server replaced
+/// made of them. Nothing writes the file again; a change that is meant is made in the file.
 fn fixture() -> Value {
     serde_json::from_str(include_str!("node/sources.json")).unwrap()
 }
@@ -153,8 +152,8 @@ async fn says_so_when_crossref_does_not_answer_or_answers_something_else() {
     assert_eq!((refused.status(), refused.to_string().as_str()), (502, "Crossref answered something that is not a list of works."));
 }
 
-/// The papers of `http.test.ts`: only who writes asks, and only where the installation turned
-/// it on, and `/api/me` says whether the screens show the button.
+/// The papers over HTTP: only who writes asks, and only where the installation turned it on,
+/// and `/api/me` says whether the screens show the button.
 #[tokio::test]
 async fn gives_papers_only_where_the_installation_asks_for_them() {
     let kit = Kit::new().await;
@@ -205,7 +204,7 @@ async fn gives_papers_only_where_the_installation_asks_for_them() {
     }
 }
 
-/// What the Node server reads in works that Crossref could send, asked the same way.
+/// What the Node server read in works that Crossref could send, asked the same way.
 #[tokio::test]
 async fn reads_each_work_as_the_node_server_does() {
     let fixture = fixture();
@@ -224,7 +223,7 @@ async fn asks_the_address_that_the_node_server_asks() {
         let asked = Arc::new(Mutex::new(Vec::new()));
         let sources = Sources::new(crossref(&asked, 200, answer(&json!([])).text()));
         let words = case["words"].as_str().unwrap();
-        // Without a number the TypeScript asks for five.
+        // Without a number the caller of the Node server asked for five.
         let most = case["most"].as_u64().map_or(5, |most| usize::try_from(most).unwrap());
         sources.search(words, most).await.unwrap();
         let url = asked.lock().unwrap().first().map(|request| request.url.clone());

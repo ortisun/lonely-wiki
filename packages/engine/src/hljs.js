@@ -1,4 +1,4 @@
-// The colors of a block of code, as apps/server/src/markdown.ts asks highlight.js for them:
+// The colors of a block of code, as crates/server/src/markdown/ asks highlight.js for them:
 // the languages of highlight.js/lib/common, and nothing for a language it does not know.
 import highlighter from "highlight.js/lib/common";
 

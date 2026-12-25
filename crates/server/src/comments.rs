@@ -1,7 +1,7 @@
 //! What people and agents say about a document, beside it and outside its history. A comment
 //! opens a conversation, replies join it, and it stays open until someone resolves it.
 //!
-//! Ports `apps/server/src/comments.ts`, and its four addresses of `apps/server/src/app.ts`:
+//! The addresses that this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -20,8 +20,8 @@
 //! the email and the webhooks. [`Comments::open`] is what the upkeep of the wiki lists: that
 //! address belongs to `shell`.
 //!
-//! Its tests: `crates/server/tests/comments.rs`, which is `apps/server/test/comments.test.ts`,
-//! and the comments of `crates/server/tests/highlights.rs`.
+//! Its tests: `crates/server/tests/comments.rs`, and the comments of
+//! `crates/server/tests/highlights.rs`.
 
 use std::sync::Arc;
 
@@ -204,7 +204,7 @@ struct Found {
     author: i32,
 }
 
-/// The comments of a wiki: `Comments` of the TypeScript.
+/// The comments of a wiki.
 #[derive(Clone)]
 pub struct Comments {
     db: Db,

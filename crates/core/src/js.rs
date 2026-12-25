@@ -1,7 +1,8 @@
 //! The pieces of JavaScript that a port must answer as the TypeScript does.
 //!
-//! The TypeScript of `packages/core` and of `apps/server` is the specification of this server
-//! while both exist, and three habits of JavaScript show in what it answers:
+//! The TypeScript of `packages/core` is the specification of this crate while both exist, and
+//! the server took the place of one written for Node. Three habits of JavaScript show in what
+//! they answer:
 //!
 //! *   **A place in a text is counted in UTF-16 code units.** `"é".length` is 1 and
 //!     `"😀".length` is 2, where Rust counts 2 and 4 bytes. A place that goes to the browser,

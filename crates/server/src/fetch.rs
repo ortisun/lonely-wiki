@@ -1,6 +1,6 @@
 //! One way to ask another server, for the five modules that do: the storage of files, Crossref,
-//! the identity provider, the model of the search by meaning and the webhooks. It stands where
-//! the TypeScript calls the `fetch` of Node.
+//! the identity provider, the model of the search by meaning and the webhooks. It keeps the
+//! waits and the limits that the `fetch` of Node had for the Node server.
 //!
 //! A [`Request`] says everything about one question: the address, what is sent, how long the
 //! wiki waits, what it does when the answer sends it elsewhere, and how much of the answer it

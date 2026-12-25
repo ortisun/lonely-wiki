@@ -1,13 +1,13 @@
-//! The words that carry the subject of a text: the first group of
-//! `apps/server/test/related.test.ts`, and the cases of `fixtures/server/related.json`.
+//! The words that carry the subject of a text: the first group of the tests that the Node
+//! server had for them, and the cases of `fixtures/server/related.json`.
 //!
-//! The file was made by running `keywords` of `apps/server/src/related.ts` in Node on the
-//! pages of `examples/`, on the texts of the TypeScript test, and on 300 texts put together by
-//! chance from prose in several scripts, code, addresses and the marks of Markdown.
-//! `apps/server/test/fixtures.test.ts` writes it and says how. Then the second group, "the
-//! documents close to what a person writes", which asks a view, and the half about the
-//! documents of "gives the documents close to a text, and papers only where the installation
-//! asks for them" of `http.test.ts`, through `POST /api/related`.
+//! The file was made by the Node server that this server replaced: its `keywords` on the pages
+//! of `examples/`, on the texts of its own test, and on 300 texts put together by chance from
+//! prose in several scripts, code, addresses and the marks of Markdown. Nothing writes it
+//! again; a change that is meant is made in the file. Then the second group, "the documents
+//! close to what a person writes", which asks a view, and the half about the documents of
+//! "gives the documents close to a text, and papers only where the installation asks for
+//! them", through `POST /api/related`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -79,7 +79,7 @@ fn finds_the_words_of_every_case_as_the_typescript_does() {
 // the documents close to what a person writes
 // ---------------------------------------------------------------------------------------------
 
-/// `beforeEach` of the second group: a wiki with six pages, and the view of its owner.
+/// What the second group starts from: a wiki with six pages, and the view of its owner.
 async fn written() -> (Kit, Wiki, View) {
     let kit = Kit::new().await;
     let cache = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("related-{}", kit.state.config().data.display()).replace('/', "-"));
@@ -139,7 +139,7 @@ async fn leave_out_what_the_reader_may_not_read() {
 }
 
 /// The half about the documents of "gives the documents close to a text, and papers only
-/// where the installation asks for them" of `http.test.ts`. The papers are in `tests/sources.rs`.
+/// where the installation asks for them". The papers are in `tests/sources.rs`.
 #[tokio::test]
 async fn gives_the_documents_close_to_a_text() {
     let kit = Kit::new().await;

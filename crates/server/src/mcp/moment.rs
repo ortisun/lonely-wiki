@@ -1,9 +1,9 @@
-//! `Date.parse` of the JavaScript that runs the Node server (V8), for `since` of the tool
+//! `Date.parse` of the JavaScript that ran the Node server (V8), for `since` of the tool
 //! `recent_changes`: the moment that a text names, in milliseconds since 1970, or nothing.
 //!
 //! An agent is asked for ISO 8601, and V8 reads much more: `Dec 23 2026`, `12/23/2026 6pm`,
 //! `Wed, 23 Dec 2026 18:00:00 GMT`. This is the reader of V8 (`src/date/dateparser*`), step by
-//! step, so that the same text is the same moment in both servers, and the same refusal.
+//! step, so that a text is the moment that it was for the Node server, or the same refusal.
 //! `tests/mcp.rs` compares it with what Node answered for a few hundred texts.
 //!
 //! One thing is not the same. A moment written with a time and without a zone is in the zone

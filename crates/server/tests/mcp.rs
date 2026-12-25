@@ -1,19 +1,19 @@
-//! The layer for agents, `ALL /mcp`: the Model Context Protocol of `apps/server/src/mcp.ts`.
+//! The layer for agents, `ALL /mcp`: the tools of the wiki over the Model Context Protocol.
 //!
 //! Three kinds of test, in this order.
 //!
-//! *   **What the Node server answered.** `tests/node/mcp.json`, which
-//!     `node crates/server/tests/node/mcp.mjs` writes from the TypeScript server, holds the
-//!     list of tools for each kind of asker and some five hundred requests with their
-//!     answers. The Rust server is asked the same and must answer the same bytes. This is
-//!     the check that the schemas of the tools, which are typed once more in Rust, are the
-//!     ones of the TypeScript, and that the transport, the protocol and the words of every
-//!     refusal are those of the SDK.
-//! *   **The tests of the TypeScript**, one for one: the seven of "the layer for agents" in
-//!     `apps/server/test/http.test.ts`.
+//! *   **What the Node server answered.** `tests/node/mcp.json`, which a script wrote from
+//!     the Node server that this server replaced, holds the list of tools for each kind of
+//!     asker and some five hundred requests with their answers. The server is asked the same
+//!     and must answer the same bytes. This is the check that the schemas of the tools are
+//!     the ones that a client knew, and that the transport, the protocol and the words of
+//!     every refusal are those of the SDK that the Node server ran. Nothing writes the file
+//!     again: a change that is meant, such as a new sentence in a guide, is made in the file.
+//! *   **The tests that the Node server had**, one for one: the seven of "the layer for
+//!     agents".
 //! *   **Who reaches a tool**, one test for each way to try without the right to it, and the
-//!     limits. The TypeScript tests two of them elsewhere: a ticket in the place of a token
-//!     is in `tests/second_factor.rs`, and the visitor of a public wiki is also in
+//!     limits. Two of them are elsewhere: a ticket in the place of a token is in
+//!     `tests/second_factor.rs`, and the visitor of a public wiki is also in
 //!     `tests/accounts.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
@@ -216,7 +216,7 @@ async fn answers_every_request_as_the_node_server_does() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The tests of the TypeScript.
+// The tests that the Node server had.
 
 /// A client of the protocol, as `Client` of the SDK talks: it starts, says that it started,
 /// and then names the version of the protocol in each request.
@@ -256,7 +256,7 @@ impl<'k> Client<'k> {
         client
     }
 
-    /// The client of a new agent with a role: `connect` of `http.test.ts`.
+    /// The client of a new agent with a role.
     async fn of(kit: &'k Kit, role: Role) -> Self {
         let (_, token) = kit.create(&format!("bot-{}", role.as_str()), Kind::Agent, role, None).await;
         Self::connect(kit, &token).await
@@ -296,7 +296,7 @@ impl<'k> Client<'k> {
     }
 }
 
-/// The cookie of the owner, who signed in: `beforeEach` of `http.test.ts`.
+/// The cookie of the owner, who signed in.
 async fn owner(kit: &Kit) -> String {
     kit.enter(json!({ "token": kit.owner_token().await })).await.cookie()
 }
@@ -445,8 +445,8 @@ async fn offers_the_templates_of_a_kind_with_its_guide_and_says_how_an_image_and
     assert!(client.call("writing_guide", json!({ "kind": "file" })).await.json()["how"].as_str().unwrap().contains("base64"));
 }
 
-/// The tool `search` where the installation names a model. `mcp.ts` has no test of it: the
-/// answers here are those that `pnpm compare mcp-meaning` shows the Node server to give.
+/// The tool `search` where the installation names a model. The answers here are those that
+/// the Node server gave, when the two servers were asked the same.
 #[tokio::test]
 async fn searches_by_meaning_after_the_words_where_a_model_is_configured() {
     let kit = Kit::with(|config| {
@@ -549,7 +549,7 @@ async fn nothing_is_answered_without_a_token_whatever_the_method() {
     let usual = [("accept", ACCEPT), ("content-type", "application/json")];
     for method in ["POST", "GET", "DELETE", "PUT", "PATCH", "OPTIONS", "HEAD"] {
         let got = send(&kit, method, &usual, body(), Duration::from_secs(60)).await.unwrap();
-        // A HEAD has no body, in both servers.
+        // A HEAD has no body.
         let expected = if method == "HEAD" { "" } else { NO_TOKEN };
         assert_eq!((got.status, got.kind.as_deref(), got.text.as_deref()), (401, Some("application/json"), Some(expected)), "{method}");
     }
@@ -583,7 +583,7 @@ async fn nothing_is_answered_without_a_token_whatever_the_method() {
         .body(Body::from(json!({ "token": token }).to_string()))
         .unwrap();
     assert_eq!(kit.app.clone().oneshot(request).await.unwrap().status(), 401);
-    // Two headers are one that names no token, as for the Node server.
+    // Two headers are one that names no token.
     let twice = [
         ("accept", ACCEPT),
         ("content-type", "application/json"),
@@ -677,8 +677,8 @@ async fn a_cookie_opens_nothing_and_the_token_of_a_session_is_taken_as_the_node_
         ("sec-fetch-site", "same-origin"),
     ];
     assert_eq!(send(&kit, "POST", &from_the_screens, body(), Duration::from_secs(60)).await.unwrap().status, 401);
-    // `app.ts` asks `principals.byToken`, which knows the token of a session too: whoever
-    // holds the session of a person holds every tool of that person's role. Ported as it is.
+    // The token is looked up among the tokens of the sessions too: whoever holds the session
+    // of a person holds every tool of that person's role, as in the Node server.
     let session = cookie.split_once('=').unwrap().1;
     let mut client = Client::connect(&kit, session).await;
     assert_eq!(client.tools().await.len(), 15);
@@ -691,8 +691,8 @@ async fn a_cookie_opens_nothing_and_the_token_of_a_session_is_taken_as_the_node_
 
 #[tokio::test]
 async fn where_a_request_comes_from_is_not_asked_and_the_token_still_is() {
-    // Neither the SDK as `mcp.ts` sets it up nor `app.ts` reads `Origin` or `Host` here: the
-    // address is outside `/api/`, and a browser cannot add the token by itself. Ported as it is.
+    // Neither `Origin` nor `Host` is read here, as in the Node server: the address is outside
+    // `/api/`, and a browser cannot add the token by itself.
     let kit = Kit::new().await;
     let (_, token) = kit.create("bot", Kind::Agent, Role::Reader, None).await;
     let authorization = format!("Bearer {token}");

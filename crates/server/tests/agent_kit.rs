@@ -1,8 +1,7 @@
 //! The kit for agents is text that an agent follows. These tests keep it true against the
-//! Rust server: a skill names only tools that the wiki really offers, carries the rules that
-//! every skill carries, and the manifests say what the server answers to. They are the tests
-//! of `apps/server/test/kit.test.ts`, one for one. Where the TypeScript runs a test once for
-//! each skill, the Rust test goes through the skills.
+//! server: a skill names only tools that the wiki really offers, carries the rules that every
+//! skill carries, and the manifests say what the server answers to. A test goes through every
+//! skill.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -71,8 +70,8 @@ fn read(name: &str) -> Skill {
     Skill { fields, tools: listed("Tools"), outside: listed("Tools of lonely-chart"), body }
 }
 
-/// The names of the tools that the wiki offers an agent that proposes: `beforeAll` of
-/// `kit.test.ts`, with the requests that the client of the SDK sends.
+/// The names of the tools that the wiki offers an agent that proposes, asked with the
+/// requests that the client of the SDK sends.
 async fn offered() -> Vec<String> {
     let kit = Kit::new().await;
     let (_, token) = kit.create("kit", Kind::Agent, Role::Proposer, None).await;

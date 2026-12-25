@@ -3,8 +3,7 @@
 //! The owner names them. A message carries no content of a document and nothing of a closed
 //! folder, and is signed so that the other side knows it came from this wiki.
 //!
-//! Ports `apps/server/src/webhooks.ts`, and the four addresses that `apps/server/src/app.ts`
-//! declares for it:
+//! The addresses that this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -449,8 +448,8 @@ fn address_of(input: &str) -> Result<String> {
     Ok(url.into())
 }
 
-/// Tells the addresses that listen that a change was published, proposed or rejected:
-/// `hooks.changed` of the TypeScript, for [`crate::events::changed`].
+/// Tells the addresses that listen that a change was published, proposed or rejected, for
+/// [`crate::events::changed`].
 ///
 /// # Errors
 /// When the database refuses.
@@ -458,8 +457,7 @@ pub async fn changed(state: &AppState, change: i32, what: Change) -> Result<()> 
     state.part::<Webhooks>().changed(change, what).await
 }
 
-/// Tells the addresses that listen that someone commented: `hooks.commented` of the
-/// TypeScript, for [`crate::events::commented`].
+/// Tells the addresses that listen that someone commented, for [`crate::events::commented`].
 ///
 /// # Errors
 /// When the database refuses.

@@ -1,13 +1,11 @@
 //! The changes and the comments of the tests of `notices` and `mail`.
 //!
-//! A test of the TypeScript publishes a change with `wiki.submit` and comments with
-//! `comments.add`, and those tell the notices. Here [`Written`] sends the change to `wiki` and
-//! then tells the notices, as `wiki.onChange` of those tests does. A comment goes to
-//! `Comments::add` with the view of its author, and then the notices are told, as
-//! `comments.onAdded` of those tests does.
+//! [`Written`] sends a change to `wiki` and then tells the notices, which is what the server
+//! does beside a request. A comment goes to `Comments::add` with the view of its author, and
+//! then the notices are told.
 //!
-//! `fixtures/server/notices.json` holds the rows that the real `wiki.ts` and `comments.ts`
-//! wrote, and `tests/notices.rs` lives them again.
+//! `fixtures/server/notices.json` holds the rows that the wiki and the comments of the Node
+//! server wrote, and `tests/notices.rs` lives them again.
 #![allow(dead_code, clippy::missing_panics_doc, clippy::must_use_candidate)]
 
 use std::sync::Arc;
@@ -26,7 +24,7 @@ use lonely_wiki_server::wiki::{Action, EditInput, Submit, Wiki, everything};
 
 use crate::kit::Kit;
 
-/// One edit of a change: `EditInput` of `wiki.ts`.
+/// One edit of a change.
 #[derive(Debug, Clone)]
 pub struct Edit {
     /// `write` or `delete`.
@@ -39,12 +37,12 @@ pub struct Edit {
     pub content: Option<String>,
 }
 
-/// A page with the content `text`: `page(path)` of the tests of the TypeScript.
+/// A page with the content `text`.
 pub fn page(path: &str) -> Edit {
     page_with(path, "text")
 }
 
-/// A page with a content: `page(path, content)` of the tests of the TypeScript.
+/// A page with a content.
 pub fn page_with(path: &str, content: &str) -> Edit {
     Edit { action: "write", path: path.to_owned(), new_path: None, content: Some(content.to_owned()) }
 }
@@ -77,8 +75,7 @@ impl Written {
         Self { state }
     }
 
-    /// The wiki of the tests of the TypeScript: it tells nobody by itself, and the test tells
-    /// the notices, as `wiki.onChange` of those tests does.
+    /// The wiki of these tests: it tells nobody by itself, and the test tells the notices.
     pub fn wiki(&self) -> Wiki {
         let stories = Stories::new(None, self.state.config().data.join("stories"));
         Wiki::new(self.state.db().clone(), Arc::new(stories), Arc::new(Files::new(None)))
@@ -152,7 +149,7 @@ impl Written {
 // The tellings of `fixtures/server/notices.json`
 
 /// The tables that a telling keeps, in the order in which their rows go in, each with the
-/// columns that the file has: `TABLES` of `apps/server/test/fixtures.notices.ts`.
+/// columns that the file has.
 const TABLES: [(&str, &[&str]); 5] = [
     ("changes", &["id", "status", "author_id", "message", "created_at", "decided_by", "decided_at", "note"]),
     ("documents", &["id", "path", "path_key", "kind", "title", "tags", "deleted", "current_revision_id"]),
@@ -182,7 +179,7 @@ pub fn tellings() -> Vec<(String, Vec<serde_json::Value>)> {
     file.tellings.into_iter().map(|telling| (telling.name, telling.steps)).collect()
 }
 
-/// The folder of the files that the TypeScript wrote.
+/// The folder of the files that the Node server wrote.
 pub fn fixtures() -> std::path::PathBuf {
     std::env::var("SERVER_FIXTURES")
         .map_or_else(|_| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/server"), std::path::PathBuf::from)
@@ -192,15 +189,15 @@ pub fn fixtures() -> std::path::PathBuf {
 pub enum Asked<'s> {
     /// The step was lived here, and there is nothing to compare.
     Nothing,
-    /// A question to `notices`: what the Rust answered, and what the TypeScript answered.
+    /// A question to `notices`: what this server answered, and what the Node server answered.
     Answer(serde_json::Value, &'s serde_json::Value),
-    /// A turn of the email, with what the TypeScript sent. The test of `mail` runs it.
+    /// A turn of the email, with what the Node server sent. The test of `mail` runs it.
     Sync(&'s serde_json::Value),
 }
 
 /// A wiki that lives a telling of the file again: the people are given access, the rows that
-/// `wiki.ts` and `comments.ts` wrote go in the database as they are, and `notices` is told and
-/// asked what the TypeScript was told and asked.
+/// the Node server wrote go in the database as they are, and `notices` is told and asked what
+/// the Node server was told and asked.
 pub struct Lived<'a> {
     kit: &'a Kit,
     people: Vec<Principal>,

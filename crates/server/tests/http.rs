@@ -1,7 +1,7 @@
 //! What stands in front of every address: the headers, the limit of a body, the check that a
 //! write comes from the screens, the sign-in, and what answers when no address does. The first
-//! three tests are "the API" of `apps/server/test/http.test.ts`. The others test what
-//! `apps/server/src/app.ts` does and no test of the TypeScript asks.
+//! three tests are the ones that the Node server had for "the API". The others test what
+//! `src/app.rs` does and those tests did not ask.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -53,7 +53,7 @@ async fn the_api_asks_for_a_session_and_refuses_a_write_from_another_site() {
         post(&[("content-type", "application/json"), ("origin", "http://wiki.test"), ("sec-fetch-site", "same-origin")]).await.status,
         200
     );
-    // The check of where a write comes from is before the sign-in, as in the TypeScript.
+    // The check of where a write comes from is before the sign-in.
     assert_eq!(kit.send("POST", "/api/visitors", &[("content-type", "text/plain")], Some(body.clone())).await.status, 403);
     assert_eq!(kit.send("POST", "/api/visitors", &[("content-type", "application/json")], Some(body.clone())).await.status, 401);
 }
@@ -118,7 +118,7 @@ async fn every_answer_has_the_headers_that_keep_a_page_to_this_server() {
 async fn health_answers_when_the_database_does() {
     let kit = Kit::new().await;
     let answer = kit.send("GET", "/health", &[], None).await;
-    // The kind is written as the Node server writes it for this one answer, without a space.
+    // The kind is written as the Node server wrote it for this one answer, without a space.
     assert_eq!((answer.status, answer.text().as_str(), answer.header("content-type")), (200, "ok", "text/plain;charset=UTF-8"));
     // Only GET is an address: anything else is the 404 of an address that nothing answers.
     let post = kit.send("POST", "/health", &[], None).await;
@@ -194,7 +194,7 @@ async fn an_address_that_the_api_does_not_have_says_so_to_whoever_signed_in() {
         assert_eq!((signed.status, signed.json()), (404, json!({ "error": "There is no such address in the API." })), "{method} {path}");
         assert_eq!(signed.header("content-type"), "application/json");
     }
-    // An address written with escapes is the same address, as it is for the Node server.
+    // An address written with escapes is the same address.
     assert_eq!(kit.ask("GET", "/api/%61ccess", &cookie, None).await.status, 200);
     assert_eq!(kit.ask("GET", "/%61pi/access", &cookie, None).await.status, 200);
     assert_eq!(kit.ask("GET", "/%61pi/access", "", None).await.status, 401);

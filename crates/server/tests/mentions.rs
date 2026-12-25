@@ -1,12 +1,12 @@
-//! A person named with `@` in a comment: the first two tests of "a mention" in
-//! `apps/server/test/highlights.test.ts`, and the cases of `fixtures/server/mentions.json`.
+//! A person named with `@` in a comment: the first two tests that the Node server had for a
+//! mention, and the cases of `fixtures/server/mentions.json`.
 //!
-//! The file was made by running `mentioned` and `markMentions` of
-//! `apps/server/src/mentions.ts` in Node on 300 texts and 300 pieces of HTML put together by
-//! chance: names in every case, names inside others, the address of an email, spans of code,
-//! links, tags that are not closed, and letters that are two units for JavaScript.
-//! `apps/server/test/fixtures.test.ts` writes it and says how. The other two tests, which tell
-//! the person named, are in `tests/highlights.rs`.
+//! The file was made by the Node server that this server replaced: its `mentioned` and
+//! `markMentions` on 300 texts and 300 pieces of HTML put together by chance: names in every
+//! case, names inside others, the address of an email, spans of code, links, tags that are not
+//! closed, and letters that are two units for JavaScript. Nothing writes it again; a change
+//! that is meant is made in the file. The other two tests, which tell the person named, are in
+//! `tests/highlights.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 

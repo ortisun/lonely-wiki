@@ -29,7 +29,7 @@ use tokio::sync::OnceCell;
 use tokio_postgres::{Client, NoTls};
 use tower::ServiceExt as _;
 
-/// The address that the tests of the TypeScript give the wiki.
+/// The address that the tests give the wiki.
 pub const BASE: &str = "http://wiki.test";
 /// A password that the wiki takes.
 pub const GOOD: &str = "correct horse battery";
@@ -111,7 +111,7 @@ pub struct Kit {
 }
 
 /// A moment in the middle of a step of the second factor, so that a test decides when the step
-/// changes: `START` of `second-factor.test.ts`.
+/// changes.
 pub const START: i64 = 1_800_000_015_000;
 
 impl Kit {
@@ -199,8 +199,8 @@ impl Kit {
         Answer { status: parts.status.as_u16(), headers: parts.headers, bytes }
     }
 
-    /// A request as the screens send it, with a cookie: `ask` of `accounts.test.ts`. What is
-    /// not a GET sends JSON, `{}` when the test gives no body.
+    /// A request as the screens send it, with a cookie. What is not a GET sends JSON, `{}`
+    /// when the test gives no body.
     pub async fn ask(&self, method: &str, path: &str, cookie: &str, body: Option<Value>) -> Answer {
         self.ask_with(method, path, cookie, body, &[]).await
     }
@@ -218,8 +218,8 @@ impl Kit {
         self.send(method, path, &headers, Some(body.unwrap_or_else(|| json!({})).to_string())).await
     }
 
-    /// A request with a token, as an agent and the tests of `groups.test.ts` send it. With a
-    /// body it is a POST, without one a GET.
+    /// A request with a token, as an agent sends it. With a body it is a POST, without one a
+    /// GET.
     pub async fn bearer(&self, token: &str, path: &str, body: Option<Value>) -> Answer {
         let method = if body.is_some() { "POST" } else { "GET" };
         self.bearer_as(method, token, path, body).await
@@ -235,13 +235,12 @@ impl Kit {
         self.send(method, path, &headers, body.map(|body| body.to_string())).await
     }
 
-    /// Signs in: `enter` of the tests of the TypeScript.
+    /// Signs in.
     pub async fn enter(&self, body: Value) -> Answer {
         self.ask("POST", "/api/session", "", Some(body)).await
     }
 
-    /// Whether a cookie holds a session: the status of `/api/me`, which the tests of the
-    /// TypeScript ask for this.
+    /// Whether a cookie holds a session: the status of `/api/me`.
     pub async fn session(&self, cookie: &str) -> u16 {
         self.ask("GET", "/api/me", cookie, None).await.status
     }
@@ -310,14 +309,13 @@ impl Answer {
         self.headers.get_all("set-cookie").iter().filter_map(|value| value.to_str().ok()).map(str::to_owned).collect()
     }
 
-    /// The first cookie that the answer sets, as a browser sends it back: `cookieOf` of
-    /// `accounts.test.ts`.
+    /// The first cookie that the answer sets, as a browser sends it back.
     pub fn cookie(&self) -> String {
         self.set_cookies().first().and_then(|cookie| cookie.split(';').next()).unwrap_or("").to_owned()
     }
 
     /// The cookies that the answer sets, as a browser would send them back. One that is
-    /// deleted is left out: `cookiesOf` of `second-factor.test.ts`.
+    /// deleted is left out.
     pub fn cookies(&self) -> String {
         let kept: Vec<String> = self
             .set_cookies()

@@ -2,25 +2,25 @@
 //! a new person, and an address for who forgot the password. The installation names the server
 //! that sends them, and without one the wiki sends nothing.
 //!
-//! Ports `apps/server/src/mail.ts`. The words of every message, in both languages, are the
-//! ones of the TypeScript, byte for byte: `fixtures/server/mail.json` holds what Node wrote.
+//! The words of every message, in both languages, are the ones that the Node server sent,
+//! byte for byte: `fixtures/server/mail.json` holds what it wrote.
 //!
-//! The address that this module owns, as `apps/server/src/app.ts` declares it:
+//! The address that this module owns:
 //!
 //! *   `POST /api/forgot`, open without a sign-in
 //!
 //! # The seam
 //!
-//! The TypeScript takes the function that sends a message, `Send`, when a `Mail` is made, and a
-//! test gives its own. Here that function is a [`Sender`], and it lives in the [`Outbox`], which
-//! is a [`Part`]: the server makes it from `SMTP_URL` and `MAIL_FROM` the first time that it is
+//! The function that sends a message is a [`Sender`], and it lives in the [`Outbox`], which is
+//! a [`Part`]: the server makes it from `SMTP_URL` and `MAIL_FROM` the first time that it is
 //! asked for, and a test puts its own before, with [`AppState::put`], and reads what would be
 //! sent.
 //!
 //! # A message that leaves
 //!
-//! The TypeScript gives `SMTP_URL` to `nodemailer`. This module reads the same address and
-//! speaks to the server as `nodemailer` does, with `lettre` underneath:
+//! The Node server gave `SMTP_URL` to the package `nodemailer`. This module reads the same
+//! address and speaks to the server as `nodemailer` does, with `lettre` underneath, so the
+//! `SMTP_URL` of an installation of that time means the same:
 //!
 //! *   `smtps://` is TLS from the start, on port 465 unless the address names one.
 //! *   `smtp://` starts plain, on port 587 unless the address names one, and changes to TLS
@@ -81,7 +81,7 @@ use crate::principals::{Kind, Principal};
 use crate::reply;
 use crate::state::{AppState, Part};
 
-/// One message to one person: `Message` of the TypeScript.
+/// One message to one person.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Message {
     /// The email of the person.
@@ -96,8 +96,8 @@ pub struct Message {
 /// that a person reads and that hold no secret.
 pub type Sending<'a> = Pin<Box<dyn Future<Output = std::result::Result<(), String>> + Send + 'a>>;
 
-/// What sends a message: `Send` of the TypeScript. A function that takes a [`Message`] is one,
-/// which is how a test writes its own.
+/// What sends a message. A function that takes a [`Message`] is one, which is how a test
+/// writes its own.
 pub trait Sender: Send + Sync + 'static {
     /// Sends one message.
     fn send(&self, message: Message) -> Sending<'_>;
@@ -122,7 +122,6 @@ struct Turn {
 
 /// What the email keeps while the server runs: the sender, the address of the wiki that the
 /// messages name, how long a notice waits for others, and why the last message was not sent.
-/// It is the options and the fields of `Mail` in the TypeScript.
 pub struct Outbox {
     sender: Option<Arc<dyn Sender>>,
     address: String,
@@ -192,7 +191,7 @@ impl fmt::Debug for Outbox {
     }
 }
 
-/// The email of a wiki that sends some: `Mail` of the TypeScript.
+/// The email of a wiki that sends some.
 pub struct Mail {
     state: AppState,
     outbox: Arc<Outbox>,
@@ -204,16 +203,15 @@ impl fmt::Debug for Mail {
     }
 }
 
-/// The sender of email, when the installation named a server for it: `mail` of `app.ts`, which
-/// is `undefined` when `SMTP_URL` and `MAIL_FROM` are not both set.
+/// The sender of email, when the installation named a server for it: nothing when `SMTP_URL`
+/// and `MAIL_FROM` are not both set.
 #[must_use]
 pub fn of(state: &AppState) -> Option<Arc<Mail>> {
     let outbox = state.part::<Outbox>();
     outbox.sender.is_some().then(|| Arc::new(Mail { state: state.clone(), outbox }))
 }
 
-/// Send what gathered for who follows something, beside what the caller does:
-/// `void mail?.sync()` of the TypeScript.
+/// Send what gathered for who follows something, beside what the caller does.
 pub fn sync(state: &AppState) {
     if let Some(mail) = of(state) {
         tokio::spawn(async move {
@@ -222,8 +220,8 @@ pub fn sync(state: &AppState) {
     }
 }
 
-/// Start looking at the email every minute: the `setInterval` of `apps/server/src/main.ts`. A
-/// notice waits some minutes for others, so the email is looked at every minute.
+/// Start looking at the email every minute. A notice waits some minutes for others, so the
+/// email is looked at every minute.
 pub fn start(state: &AppState) {
     const MINUTE: Duration = Duration::from_secs(60);
     let Some(mail) = of(state) else { return };
@@ -374,9 +372,8 @@ impl Mail {
         Ok(())
     }
 
-    /// The address of a new person, or a new one for someone who lost theirs: `mail.invite` of
-    /// the TypeScript. Someone who is not a person with an email gets nothing, and that is not
-    /// a failure.
+    /// The address of a new person, or a new one for someone who lost theirs. Someone who is
+    /// not a person with an email gets nothing, and that is not a failure.
     ///
     /// # Errors
     /// When the message is not sent, with the reason, which the owner reads.
@@ -437,9 +434,9 @@ const WORDS: [(&str, &str, &str); 16] = [
     ),
 ];
 
-/// A sentence in a language, with its `{names}` filled in: `say` of the TypeScript. A key that
-/// has no sentence, or none in the language, is its own sentence. A name with no value is the
-/// empty text. A value is not read again, so braces in it stay as they are.
+/// A sentence in a language, with its `{names}` filled in. A key that has no sentence, or
+/// none in the language, is its own sentence. A name with no value is the empty text. A value
+/// is not read again, so braces in it stay as they are.
 fn say(key: &str, language: &str, values: &[(&str, &str)]) -> String {
     let sentence = WORDS
         .iter()
@@ -475,7 +472,7 @@ fn page_url(address: &str, path: &str) -> String {
 }
 
 /// The subject and the text of the message that gathers some notices, the oldest first, for a
-/// person of a language, in a wiki at `address`: `digest` of the TypeScript.
+/// person of a language, in a wiki at `address`.
 ///
 /// What JavaScript writes for a value that is missing is written here too: a refusal with a
 /// note and no message says `null. ` before the note, and a notice with neither a document nor
@@ -540,7 +537,7 @@ pub fn digest(notices: &[Notice], language: &str, address: &str) -> (String, Str
 }
 
 /// The subject and the text of the message that gives a new person the address that signs
-/// them in: the message of `mail.invite` of the TypeScript.
+/// them in.
 ///
 /// ```
 /// use lonely_wiki_server::mail::invitation;
@@ -554,8 +551,7 @@ pub fn invitation(name: &str, language: &str, by: &str, address: &str, token: &s
     (say("inviteSubject", language, &[("by", by)]), say("invite", language, &[("name", name), ("address", address), ("link", &link)]))
 }
 
-/// The subject and the text of the message for who forgot the password: the message of
-/// `mail.forgot` of the TypeScript.
+/// The subject and the text of the message for who forgot the password.
 ///
 /// ```
 /// use lonely_wiki_server::mail::forgotten;
@@ -570,7 +566,7 @@ pub fn forgotten(name: &str, language: &str, address: &str, token: &str) -> (Str
 }
 
 // ---------------------------------------------------------------------------------------------
-// A message that leaves: `smtp` of the TypeScript, which is `nodemailer`
+// A message that leaves, as `nodemailer` sent it for the Node server
 
 /// How long the connection may take to be made, and then the server to greet: `connectionTimeout`
 /// and `greetingTimeout` of `nodemailer`.

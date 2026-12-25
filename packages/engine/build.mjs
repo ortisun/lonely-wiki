@@ -19,8 +19,9 @@ import { rolldown } from "rolldown";
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const require = createRequire(import.meta.url);
 
-// Each library is the file that Node gives the server for the same words, so the script holds
-// what the Node server ran. KaTeX is the one that the plugin asks for with `require`.
+// Each library is the file that Node gives for the same words, so the script holds what
+// `tools/fixtures/engine.mjs` runs in Node. KaTeX is the one that the plugin asks for with
+// `require`.
 const plugin = require.resolve("@vscode/markdown-it-katex");
 const bundles = [
   { name: "hljs", alias: { "highlight.js/lib/common": fileURLToPath(import.meta.resolve("highlight.js/lib/common")) } },

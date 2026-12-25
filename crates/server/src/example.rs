@@ -1,15 +1,13 @@
 //! The documents of `examples/`, which fill a wiki that someone starts with `--example`.
 //!
-//! Ports `apps/server/src/example.ts`. With the flag `--example`, `main.rs` calls
-//! `fill(&wiki::of(&state), state.principals())` after the owner has a token and before the
-//! server listens, on a wiki that has a folder of data of its own and no mirror, as `main.ts`
-//! does. The database is the one of `DATABASE_URL`, which whoever starts the example names for
-//! it alone, now that PGlite is gone (`docs/server-in-rust.md`).
+//! With the flag `--example`, `main.rs` calls `fill(&wiki::of(&state), state.principals())`
+//! after the owner has a token and before the server listens, on a wiki that has a folder of
+//! data of its own and no mirror. The database is the one of `DATABASE_URL`, which whoever
+//! starts the example names for it alone (`docs/server-in-rust.md`).
 //!
-//! The TypeScript reads the folder `examples/payments` beside its own file each time. A
-//! compiled program has no such file, so the files of the example are part of the program:
-//! they are named below, in the order in which `exampleEdits()` gives them, and a test fails
-//! when the list is not the folder. The example is 15 files and 17 KiB.
+//! A compiled program has no folder `examples/payments` beside it, so the files of the example
+//! are part of the program: they are named below, in the order in which the example writes
+//! them, and a test fails when the list is not the folder. The example is 15 files and 17 KiB.
 //!
 //! It has no address of its own.
 
@@ -56,7 +54,7 @@ const FILES: [(&str, &[u8]); 15] = [
     file!("templates/Decision.md"),
 ];
 
-/// The example as edits that write each of its files: `exampleEdits()`.
+/// The example as edits that write each of its files.
 ///
 /// ```
 /// use lonely_wiki_server::example::example_edits;
@@ -101,7 +99,7 @@ pub async fn fill(wiki: &Wiki, principals: &Principals) -> Result<()> {
         })
         .await?
         .principal;
-    // `main.ts` gives the owner a token before it fills the wiki, which makes the owner.
+    // `main.rs` gives the owner a token before it fills the wiki, which makes the owner.
     let Some(owner) = owner else { return Err(Error::internal("The example needs the owner of the wiki, and the wiki has none.")) };
     let (kind, role): (String, String) = (owner.try_get("kind")?, owner.try_get("role")?);
     let owner = Principal {

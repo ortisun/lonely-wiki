@@ -1,7 +1,7 @@
 //! The second factor of a person who signs in with a password: the codes that an authenticator
 //! app shows (TOTP, RFC 6238), the address that ties the app to the account, and the recovery
-//! codes for when the phone is lost. Ports `apps/server/src/second-factor.ts`. Nothing here
-//! reads the database: [`crate::principals`] keeps what these functions make and check.
+//! codes for when the phone is lost. Nothing here reads the database: [`crate::principals`]
+//! keeps what these functions make and check.
 
 use hmac::{Hmac, KeyInit as _, Mac as _};
 use lonely_wiki_core::js::{encode_uri_component, is_space};
@@ -213,7 +213,7 @@ pub fn typed(code: &str) -> Typed {
 mod tests {
     use super::*;
 
-    // The tests of `base32` and of `the codes` in `apps/server/test/second-factor.test.ts`.
+    // The tests that the Node server had for `base32` and for the codes.
 
     const VECTORS: [(&str, &str); 7] = [
         ("", ""),
@@ -279,7 +279,7 @@ mod tests {
 
     #[test]
     fn the_codes_go_to_an_app_as_an_address_that_says_the_wiki_the_person_and_the_parameters() {
-        // The text is what `otpauth` of the TypeScript answers for the same three values.
+        // The text is what the Node server answered for the same three values.
         assert_eq!(
             otpauth(SECRET, "bia@x.test", "wiki.example.com"),
             "otpauth://totp/wiki.example.com:bia%40x.test?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=wiki.example.com&algorithm=SHA1&digits=6&period=30"

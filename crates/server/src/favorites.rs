@@ -1,7 +1,7 @@
 //! The documents that a person marked as favorites, for the list at the top of their sidebar. A
 //! favorite is a mark of one person on one document. Visitors and agents have none.
 //!
-//! Ports `apps/server/src/favorites.ts`, and its two addresses of `apps/server/src/app.ts`:
+//! The addresses that this module owns:
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -11,8 +11,7 @@
 //! The document is found through the view of who asks, so a document in a folder that is
 //! closed to the person is answered as one that does not exist, and is never marked.
 //!
-//! Its tests: `crates/server/tests/favorites.rs`, which holds the favorites of
-//! `apps/server/test/own.test.ts`.
+//! Its tests: `crates/server/tests/favorites.rs`.
 
 use axum::Router;
 use axum::extract::State;
@@ -54,7 +53,7 @@ struct Mark {
 }
 
 async fn set(State(state): State<AppState>, User(user): User, input: Input) -> Result<Response> {
-    // The body is read before the person is looked at, as `app.ts` does.
+    // The body is read before the person is looked at, so a wrong body is refused first.
     let Mark { path, on } = input.read(&object([("path", string()), ("on", boolean())]))?;
     let user = person(&user)?;
     let document = view::of(&state, user.clone()).await?.read(&path).await?;
@@ -62,7 +61,7 @@ async fn set(State(state): State<AppState>, User(user): User, input: Input) -> R
     Ok(json_answer(&json!({})))
 }
 
-/// The favorites of every person: `Favorites` of the TypeScript.
+/// The favorites of every person.
 #[derive(Debug, Clone)]
 pub struct Favorites {
     db: Db,

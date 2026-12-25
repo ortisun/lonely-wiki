@@ -1,7 +1,7 @@
 //! Who may do what. A person and an agent are both principals, each with its own token, so the
-//! history always says which one wrote. Ports `apps/server/src/principals.ts`: the same
-//! statements, the same refusals, and tokens and sessions kept by the same fingerprint, so a
-//! token that the Node server gave opens this one.
+//! history always says which one wrote. The statements and the refusals are those of the Node
+//! server, and tokens and sessions are kept by the same fingerprint, so a token that the Node
+//! server gave opens this one.
 //!
 //! The addresses that a browser calls for all of this are in [`routes`].
 
@@ -109,7 +109,7 @@ pub struct Principal {
 
 impl Principal {
     /// Whoever opens a public wiki without signing in. It is nobody in the database, so it
-    /// writes nothing: `VISITOR` of the TypeScript.
+    /// writes nothing.
     #[must_use]
     pub fn visitor() -> Self {
         Self { id: 0, name: "Visitor".to_owned(), kind: Kind::Person, role: Role::Reader, publish_under: Vec::new(), protected: Vec::new() }

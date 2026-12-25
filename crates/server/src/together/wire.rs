@@ -5,7 +5,7 @@
 //! JavaScript number, so what it reads is a double: exact up to 2^53, rounded after that, and
 //! `Infinity` or `NaN` for a number of 148 bytes or more. [`Reader::uint`] adds them up the same
 //! way, so that a message which only a broken or hostile browser sends is read here as the
-//! Node server reads it. One case is not ported on purpose, and [`finite`] says why.
+//! Node server read it. One case is not kept, on purpose, and [`finite`] says why.
 
 /// The kind of a frame that carries the text: `messageSync` of `y-protocols`.
 pub const SYNC: f64 = 0.0;
@@ -76,8 +76,8 @@ impl<'a> Reader<'a> {
     ///
     /// # Errors
     /// When the length is not read, and when the message has fewer bytes than it says. The
-    /// Node server reads past the end of a message when the memory that holds it goes on, and
-    /// fails only at the end of that memory: here the message ends where it ends.
+    /// Node server read past the end of a message when the memory that held it went on, and
+    /// failed only at the end of that memory: here the message ends where it ends.
     pub fn buffer(&mut self) -> Result<&'a [u8], Broken> {
         let length = self.uint()?;
         let at = self.at.ok_or(Broken("Unexpected end of array"))?;
@@ -109,8 +109,8 @@ impl<'a> Reader<'a> {
 
 /// A number that the wiki sends back. `lib0` writes `Infinity` for ever: the loop of
 /// `encoding.writeVarUint` divides it by 128 until it is under 128, which never comes, and the
-/// Node server stops answering everyone while its memory fills. So this one number is refused
-/// here where the Node server takes it: the connection that sent it is closed as broken.
+/// Node server stopped answering everyone while its memory filled. So this one number is
+/// refused here where the Node server took it: the connection that sent it is closed as broken.
 ///
 /// # Errors
 /// When the number is `Infinity`.
@@ -152,8 +152,8 @@ pub fn put_buffer(out: &mut Vec<u8>, bytes: &[u8]) {
     out.extend_from_slice(bytes);
 }
 
-/// A frame of the text: the kind, the step, and the bytes of the step. It is
-/// `frame(SYNC, writeSyncStep1)`, `writeSyncStep2` and `writeUpdate` of `together.ts`.
+/// A frame of the text: the kind, the step, and the bytes of the step, as `writeSyncStep1`,
+/// `writeSyncStep2` and `writeUpdate` of `y-protocols` write them.
 #[must_use]
 pub fn sync_frame(step: u64, payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(payload.len() + 8);

@@ -1,4 +1,4 @@
-//! `lonely-wiki` starts the wiki. Ports `apps/server/src/main.ts`.
+//! `lonely-wiki` starts the wiki.
 //!
 //! *   `--sign-in` also prints a new address for the owner to sign in, and forgets the
 //!     password, the second factor and the sessions of before.
@@ -8,23 +8,21 @@
 //! *   `--example` runs a wiki apart, filled with the documents of `examples/`: its data are
 //!     in the folder `example` of the data, and it has no mirror.
 //! *   `--health` asks the server that listens on this machine for `/health`, and ends with 0
-//!     when it answers `ok` and with 1 when it does not. The Node server has no such flag: the
-//!     image of the Rust server has no other program that could ask.
+//!     when it answers `ok` and with 1 when it does not. The image has no other program that
+//!     could ask.
 //!
-//! The flags are read in that order, as in the TypeScript: with `--new-owner-address` the
-//! program does only that, whatever else it is given. `--health` is read before all of them,
-//! and opens no database.
+//! The flags are read in that order: with `--new-owner-address` the program does only that,
+//! whatever else it is given. `--health` is read before all of them, and opens no database.
 //!
-//! The database is always the PostgreSQL of `DATABASE_URL`. The Node server keeps the example
-//! in a database of its own, inside `data/example`, and does not read `DATABASE_URL` for it.
-//! This one has no database inside it, so whoever starts it with `--example` names in
-//! `DATABASE_URL` a database that is only the example's. The program holds that rule itself:
+//! The database is always the PostgreSQL of `DATABASE_URL`. The program has no database
+//! inside it, so whoever starts it with `--example` names in `DATABASE_URL` a database that is
+//! only the example's, as `pnpm example` does. The program holds that rule itself:
 //! with `--example` it starts only on a database that holds nothing yet or that holds the
 //! example, and changes nothing of any other ([`the_example_may_use`]).
 //! `docs/server-in-rust.md` says how.
 //!
-//! What the program prints when it starts is what `main.ts` prints, in its order. The address
-//! of the owner holds a token: it goes to the standard output once and to no log.
+//! The address of the owner, which the program prints when it starts, holds a token: it goes
+//! to the standard output once and to no log.
 //!
 //! It ends with 0 when it is asked to stop, by SIGINT or SIGTERM, and after a flag that does
 //! one thing. It stops listening at once, lets the requests that it is answering end, and
@@ -170,8 +168,8 @@ async fn run() -> Result<ExitCode> {
 /// `--files-to-storage`: moves the images and files that the database still holds to the
 /// bucket, and answers the line that says how many.
 ///
-/// The Node server does not start with a `FILES_URL` that is not an address. This one says so
-/// here, before it moves anything, in the words that every reading and writing of a file says.
+/// A `FILES_URL` that is not an address is said here, before anything is moved, in the words
+/// that every reading and writing of a file says.
 async fn to_storage(state: &AppState) -> Result<String> {
     let files = store::of(state);
     if let Some(named) = &state.config().files
@@ -185,10 +183,10 @@ async fn to_storage(state: &AppState) -> Result<String> {
 }
 
 /// What `--example` says of a database that holds another wiki.
-const NOT_THE_EXAMPLE: &str = "The database of DATABASE_URL holds a wiki that is not the example, so --example changes nothing in it and does not start. Give the example a database of its own: `pnpm example:rust` starts one, and docs/server-in-rust.md says how to name another.";
+const NOT_THE_EXAMPLE: &str = "The database of DATABASE_URL holds a wiki that is not the example, so --example changes nothing in it and does not start. Give the example a database of its own: `pnpm example` starts one, and docs/server-in-rust.md says how to name another.";
 
-/// The message of the change that fills the example, as `example::fill` and `example.ts` write
-/// it. A test fails when the example is filled under another one.
+/// The message of the change that fills the example, as `example::fill` writes it. A test
+/// fails when the example is filled under another one.
 const FIRST_MESSAGE: &str = "Add the example about card payments";
 
 /// Whether `--example` may use this database: it holds no wiki yet, or it holds the example.
@@ -200,8 +198,9 @@ const FIRST_MESSAGE: &str = "Add the example about card payments";
 /// reads or writes. The mark is written here, and only in two cases: the database has no
 /// person and no agent, which is a database that nobody used, or its first change is the one
 /// that the example makes and its agent is there, which is an example that was filled before
-/// the mark existed or by the Node server and then copied to PostgreSQL. A wiki with an owner
-/// and no document yet is not the example: it is refused, where it would have been filled.
+/// the mark existed, or by the Node server of before and then copied to PostgreSQL. A wiki
+/// with an owner and no document yet is not the example: it is refused, where it would have
+/// been filled.
 async fn the_example_may_use(db: &Db) -> Result<bool> {
     if db.first("select 1 from settings where key = 'example'", &[]).await?.is_some() {
         return Ok(true);
@@ -256,8 +255,8 @@ async fn health(config: &Config) -> ExitCode {
 }
 
 /// Whether `PORT` names a port: a whole number from 0 to 65535, as `Number` of JavaScript reads
-/// it. The Node server does not start with another one. With 0, and with an empty `PORT`,
-/// both servers listen on a port that the system chooses.
+/// it, which is what the Node server took. With 0, and with an empty `PORT`, the server listens
+/// on a port that the system chooses.
 fn is_port(text: &str) -> bool {
     let text = text.trim();
     text.is_empty() || text.parse::<f64>().is_ok_and(|port| port.fract() == 0.0 && (0.0..=65535.0).contains(&port))

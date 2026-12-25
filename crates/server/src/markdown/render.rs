@@ -1,5 +1,5 @@
 //! From the tokens of a page to its HTML: `src/renderer.ts` of markdown-it 15.1.0, the rules of
-//! markdown-it-footnote 4.1.0, and the rules that `markdown.ts` adds or replaces: the box of
+//! markdown-it-footnote 4.1.0, and the rules that the wiki adds or replaces: the box of
 //! a task, the `[[link]]`, the block of code named `mermaid`, the block that is a diagram of
 //! another kind, and the link to another site.
 
@@ -9,7 +9,7 @@ use super::common::{escape_html, push_escaped, unescape_all};
 use super::token::{Meta, Token};
 use super::{Find, Still, Target, page_url, slug};
 
-/// What the rules of `markdown.ts` read from `env` while a page is written.
+/// What the rules of the wiki read while a page is written.
 pub(crate) struct Renderer<'a> {
     /// Finds the document that a `[[link]]` names.
     pub find: Find<'a>,
@@ -19,7 +19,7 @@ pub(crate) struct Renderer<'a> {
     pub doc_id: Option<&'a str>,
 }
 
-/// Whether a token is a block of code named `mermaid`: `isMermaid` of `markdown.ts`.
+/// Whether a token is a block of code named `mermaid`.
 pub(crate) fn is_mermaid(token: &Token) -> bool {
     if token.kind != "fence" {
         return false;
@@ -192,7 +192,7 @@ impl Renderer<'_> {
         id
     }
 
-    /// The rule `fence` of `markdown.ts`, and under it the one of markdown-it.
+    /// The rule `fence` of the wiki, and under it the one of markdown-it.
     fn fence(&self, token: &Token, out: &mut String) {
         if is_mermaid(token) {
             // The screens draw the diagram. Without a script its text is shown as written.
@@ -254,7 +254,7 @@ impl Renderer<'_> {
         out.push_str("</code></pre>\n");
     }
 
-    /// The rule `wikilink` of `markdown.ts`.
+    /// The rule `wikilink` of the wiki.
     fn wikilink(&self, token: &Token, out: &mut String) {
         let Meta::Wikilink { target, heading, label, embed } = &token.meta else { return };
         let anchor = if heading.is_empty() { String::new() } else { format!("#{}", slug(heading)) };
@@ -307,9 +307,9 @@ fn footnote_number(token: &Token) -> usize {
     }
 }
 
-/// `embedded` of `markdown.ts`: what stands in the place of an embed when no script fills
-/// it, in the shapes that the screens draw there. An image loads, a file is saved, and a
-/// diagram, which a script draws, is a link to its document with its title.
+/// What stands in the place of an embed when no script fills it, in the shapes that the
+/// screens draw there. An image loads, a file is saved, and a diagram, which a script draws,
+/// is a link to its document with its title.
 fn embedded(found: &Target, still: &Still<'_>) -> String {
     use lonely_wiki_core::Kind;
     let url = escape_html(&page_url(&found.path));
@@ -345,7 +345,7 @@ fn bare(address: &str) -> &str {
     address.strip_suffix('/').unwrap_or(address)
 }
 
-/// The rule `link_open` of `markdown.ts`: a link to another site tells the browser to say
+/// The rule `link_open` of the wiki: a link to another site tells the browser to say
 /// nothing of this one, and a link whose words are its own address is marked, so that paper
 /// does not print the address twice.
 fn link_open(tokens: &[Token], index: usize, out: &mut String) {

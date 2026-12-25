@@ -2,20 +2,18 @@
 //! plays with no network; the wiki shows that page in an isolated frame. The pages are a cache,
 //! named by their content, so the folder can be deleted at any time.
 //!
-//! Ports `apps/server/src/stories.ts`. [`Stories`] is built, with every limit of the
-//! TypeScript: the command line runs with nothing in its environment, for 15 seconds at the
-//! most, may say 4 MiB on each of its two outputs, and four run at once. `wiki` asks it to
-//! build a story with the files that the story names.
+//! [`Stories`] runs the command line with nothing in its environment, for 15 seconds at the
+//! most. The command may say 4 MiB on each of its two outputs, and four run at once. `wiki`
+//! asks it to build a story with the files that the story names.
 //!
 //! A page is named by the SHA-256 of the story, of its files, and of the size and the time of
-//! writing of the command line, each written as the TypeScript writes it. So both servers give
-//! a story the same name, and a cache that one of them filled serves the other.
+//! writing of the command line, each written as the Node server wrote it. So a story has the
+//! name that it had there, and a cache that an installation of that time filled still serves.
 //!
-//! The addresses that this module owns, as `apps/server/src/app.ts` declares them:
+//! The addresses that this module owns:
 //!
-//! *   `GET /render/{hash}`, which is built: it sends the page that a build kept, to whoever
-//!     signed in and to a visitor of a public wiki, with the headers that give the page an
-//!     origin of its own.
+//! *   `GET /render/{hash}`: it sends the page that a build kept, to whoever signed in and to
+//!     a visitor of a public wiki, with the headers that give the page an origin of its own.
 //! *   `GET /api/story?path=`, for whoever reads, a visitor included: the story of a document as
 //!     it is published, built with the documents that it names and that who asks may read.
 //!     With `&block=`, the story written in a page, named by the number of its block among
@@ -91,7 +89,7 @@ async fn render(State(state): State<AppState>, address: Uri) -> Result<Response>
 }
 
 /// What the server says when it starts, when the command line of lonely-chart was not found:
-/// the line of `main.ts` about `LONELY_CHART_BIN`.
+/// the line about `LONELY_CHART_BIN`.
 #[must_use]
 pub fn note(state: &AppState) -> Option<String> {
     (!of(state).available()).then(|| {
@@ -113,7 +111,7 @@ impl Part for Stories {
 }
 
 /// What came of building a story. As JSON it is `{"state": ..., "hash": ..., "diagnostics":
-/// ...}`, as the TypeScript writes it, with `hash` only for a story that is ready.
+/// ...}`, with `hash` only for a story that is ready.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "state", rename_all = "lowercase")]
 pub enum StoryResult {
@@ -354,9 +352,8 @@ struct Ran {
     output: String,
 }
 
-/// Runs the command line on a story, as `execFile` of Node runs it for the TypeScript: with
-/// nothing in its environment, with a limit of time and a limit on each output. Past a limit
-/// it is ended, and what it said until then is kept.
+/// Runs the command line on a story: with nothing in its environment, with a limit of time
+/// and a limit on each output. Past a limit it is ended, and what it said until then is kept.
 async fn run(command: &Path, source: &Path, limit: Duration) -> Ran {
     let started = Command::new(command)
         .args(["build", "--html", "--play-only"])

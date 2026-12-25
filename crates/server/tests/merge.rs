@@ -1,12 +1,12 @@
-//! Two edits of one text, joined: the merges of `apps/server/test/wiki.test.ts`, and the cases
-//! of `fixtures/server/merge.json`.
+//! Two edits of one text, joined: the merges that the tests of the Node server asked, and the
+//! cases of `fixtures/server/merge.json`.
 //!
-//! The file was made by running `merge` of `apps/server/src/merge.ts` in Node on a thousand
+//! The file was made by the Node server that this server replaced: its `merge` on a thousand
 //! bases with two edits each: pages of `examples/`, whole and in parts, and texts of a few
 //! lines that repeat, with edits far apart, side by side and at the same lines, bases that are
-//! empty, that end without a new line, and that have the line ends of Windows.
-//! `apps/server/test/fixtures.test.ts` writes it and says how. The tests that publish a
-//! proposal over what a person changed are in `tests/wiki.rs`.
+//! empty, that end without a new line, and that have the line ends of Windows. Nothing writes
+//! it again; a change that is meant is made in the file. The tests that publish a proposal
+//! over what a person changed are in `tests/wiki.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 

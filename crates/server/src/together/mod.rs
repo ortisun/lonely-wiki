@@ -3,8 +3,8 @@
 //! in the session keeps a copy of and which the connections keep the same. Nothing of a session
 //! is in the database. Saving is still a change of the wiki, made by a person, with a base.
 //!
-//! It is `apps/server/src/together.ts`, with `yrs` in the place of `yjs`. The addresses that
-//! this module owns:
+//! The Node server held the sessions with `yjs`, which the browsers still run. This server
+//! holds them with `yrs`. The addresses that this module owns:
 //!
 //! *   `GET /api/together?path=...&seed=...`, which a browser opens as a WebSocket and speaks
 //!     the protocol of Yjs on (`y-protocols`): the text in [`text`], the cursors in
@@ -74,7 +74,7 @@ pub const COLORS: usize = 6;
 /// The largest message that a connection may send: a page of a megabyte and what surrounds it.
 pub const MOST_BYTES: usize = 2 * 1024 * 1024;
 /// How many bytes may wait for a browser that does not read them. Past it the connection is
-/// dropped: the Node server keeps them without an end.
+/// dropped: the Node server kept them without an end.
 pub const MOST_WAITING: usize = 32 * MOST_BYTES;
 /// The codes that close a connection, for the screens to say why.
 pub const CLOSED: Closed = Closed { broken: 4400, refused: 4403, ended: 4409, full: 4429 };
@@ -102,7 +102,7 @@ pub struct Closed {
     pub full: u16,
 }
 
-/// The times of the sessions, in milliseconds: `TogetherOptions` of the TypeScript.
+/// The times of the sessions, in milliseconds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Options {
     /// How long a session with nobody in it is kept, for someone whose connection dropped.
@@ -294,7 +294,7 @@ struct Rooms {
     ticking: bool,
 }
 
-/// The sessions of a server: `Together` of the TypeScript.
+/// The sessions of a server.
 pub struct Together {
     options: Options,
     now: Clock,
@@ -414,8 +414,8 @@ impl Together {
         room
     }
 
-    /// A connection that passed [`admit`] comes in: `enter` of the TypeScript. Answers the
-    /// session and the key of the connection in it, or nothing when it was told to leave.
+    /// A connection that passed [`admit`] comes in. Answers the session and the key of the
+    /// connection in it, or nothing when it was told to leave.
     fn enter(self: &Arc<Self>, state: &AppState, entry: &Entry, mailbox: &Mailbox) -> Option<(Arc<Room>, u64)> {
         let mut rooms = locked(&self.rooms);
         let room = match rooms.rooms.get(&entry.id) {
@@ -463,7 +463,7 @@ impl Together {
         Some((room, key))
     }
 
-    /// A connection ended: the `close` of its socket in the TypeScript.
+    /// A connection ended.
     fn leave(&self, room: &Arc<Room>, key: u64) {
         let mut rooms = locked(&self.rooms);
         let mut inner = locked(&room.inner);
@@ -502,7 +502,7 @@ impl Together {
         }
     }
 
-    /// One message of a browser, in bytes: `take` of the TypeScript.
+    /// One message of a browser, in bytes.
     ///
     /// # Errors
     /// When the message is not of the protocol, for the connection to be closed as broken.
@@ -732,8 +732,8 @@ impl Together {
             let (document, revision, by): (i32, i32, String) = (row.try_get("document_id")?, row.try_get("revision")?, row.try_get("by")?);
             let Some(room) = locked(&self.rooms).rooms.get(&document).cloned() else { continue };
             let inner = locked(&room.inner);
-            // A save of the session itself is not from outside. The Node server knows it only
-            // while the save is being written, and this one also after.
+            // A save of the session itself is not from outside. It is known while the save
+            // is being written, and also after, which the Node server did not know.
             if inner.saving == 0 && !inner.saved.contains(&change) {
                 inner.tell(&json!({ "type": "outside", "revision": revision, "by": by }));
             }
@@ -819,14 +819,14 @@ fn joined(room: &Doc, frozen: &[u8], content: &str, published: &str) -> Result<(
 }
 
 /// Whether a connection speaks only for itself: the cursors it shows carry the name of who
-/// signed in, and none of them is the cursor of another connection. `honest` of the
-/// TypeScript, which looks at each cursor before it reads the next.
+/// signed in, and none of them is the cursor of another connection. Each cursor is looked at
+/// before the next is read.
 ///
 /// Answers the cursors when it does, and nothing when it does not.
 ///
 /// # Errors
 /// What `lib0` and `JSON.parse` throw for the update, and a client or a clock that is
-/// `Infinity`, which the Node server never finishes writing ([`wire::finite`]).
+/// `Infinity`, which the Node server never finished writing ([`wire::finite`]).
 fn honest(inner: &mut Inner, place: usize, update: &[u8]) -> std::result::Result<Option<Vec<awareness::Entry>>, Broken> {
     let name: Vec<u16> = inner.members[place].user.name.encode_utf16().collect();
     let others: Vec<f64> = inner
@@ -890,7 +890,7 @@ fn search(query: Option<&str>, name: &str) -> Option<String> {
     })
 }
 
-/// A header as Node gives it to the TypeScript: each byte a character.
+/// A header as Node gave it to the Node server: each byte a character.
 fn latin1(headers: &HeaderMap, name: impl axum::http::header::AsHeaderName) -> Option<String> {
     headers.get(name).map(|value| value.as_bytes().iter().map(|byte| char::from(*byte)).collect())
 }
@@ -904,7 +904,7 @@ fn host_of(origin: &str) -> String {
         .unwrap_or_default()
 }
 
-/// The token of the cookie of the session: `(?:^|;\s*)lonely_wiki=([^;]+)` of the TypeScript.
+/// The token of the cookie of the session: what `(?:^|;\s*)lonely_wiki=([^;]+)` finds.
 fn kept(cookie: &str) -> Option<&str> {
     let starts = std::iter::once(0).chain(cookie.match_indices(';').map(|(at, _)| at + 1));
     starts.into_iter().find_map(|at| {
@@ -916,8 +916,7 @@ fn kept(cookie: &str) -> Option<&str> {
 
 /// Who asks, and for which document. A connection is not a request of the API, so it is
 /// checked here by the same rules: a session of a person, from the screens of this wiki and
-/// no other site, for a document that the person reads and may write. `admit` of the
-/// TypeScript.
+/// no other site, for a document that the person reads and may write.
 async fn admit(state: &AppState, headers: &HeaderMap, query: Option<&str>) -> Result<Entry> {
     let host = latin1(headers, HOST).unwrap_or_default();
     let from = host_of(&latin1(headers, ORIGIN).unwrap_or_default());
@@ -973,8 +972,8 @@ async fn admit(state: &AppState, headers: &HeaderMap, query: Option<&str>) -> Re
     })
 }
 
-/// The answer to a connection that is not let in: the status, and no words. The Node server
-/// writes `HTTP/1.1 <status> Refused`.
+/// The answer to a connection that is not let in: the status, and no words. Its first line
+/// is `HTTP/1.1 <status> Refused`, as the Node server wrote it.
 fn refused(error: &Error) -> Response {
     if error.status() >= 500 {
         eprintln!("A session of writing together did not open: {error}");
@@ -990,7 +989,7 @@ fn refused(error: &Error) -> Response {
 /// that does not ask for another protocol is one more address that the API does not have.
 async fn connect(State(state): State<AppState>, request: Request) -> Response {
     let (mut parts, _) = request.into_parts();
-    // Node gives the request to `together.ts` when it asks to change protocol.
+    // A request for a session is one that asks to change protocol.
     let asks = parts
         .headers
         .get(CONNECTION)
@@ -1145,8 +1144,8 @@ async fn save(State(state): State<AppState>, view: View, input: Input) -> Result
     Ok(reply::json(&of(&state).save(&state, &view, input).await?))
 }
 
-/// Tell the open sessions that a document changed outside them: `together.changed` of the
-/// TypeScript, which the wiki calls after each change.
+/// Tell the open sessions that a document changed outside them. The wiki calls it after each
+/// change.
 ///
 /// # Errors
 /// When the database does not answer.
@@ -1154,7 +1153,7 @@ pub async fn changed(state: &AppState, change: i32, what: Change) -> Result<()> 
     of(state).changed(state, change, what).await
 }
 
-/// End every session, when the server stops: `together.close` of the TypeScript.
+/// End every session, when the server stops.
 pub fn close(state: &AppState) {
     of(state).close();
 }

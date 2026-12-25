@@ -1,6 +1,5 @@
 //! What every handler shares: the configuration, the database, the principals, and the parts
-//! that the other modules keep. It stands where `apps/server/src/app.ts` and
-//! `apps/server/src/main.ts` build each class once and pass it around.
+//! that the other modules keep. Each is made once and passed around.
 //!
 //! A module that keeps something between requests, such as a cache or a sender of email,
 //! makes it a [`Part`] in its own file and reads it with [`AppState::part`]. Nothing is added

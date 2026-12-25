@@ -1,16 +1,16 @@
-//! What a public wiki gives to whoever runs no script: the sixteen tests of
-//! `apps/server/test/public.test.ts` that ask the server, one test for one, the cases of
-//! `fixtures/server/public.json`, and then what the TypeScript tests leave out. The four tests
-//! of "the text of a page, for whoever runs no script" are in `tests/markdown.rs`.
+//! What a public wiki gives to whoever runs no script: the sixteen tests that the Node server
+//! had for it and that ask the server, one test for one, the cases of
+//! `fixtures/server/public.json`, and then what those tests left out. The four tests of "the
+//! text of a page, for whoever runs no script" are in `tests/markdown.rs`.
 //!
-//! The page of the screens is `apps/web/index.html`, as in the TypeScript, and the revision
-//! of a document is read from `/api/document`. The TypeScript reads a feed and a sitemap with
-//! an XML parser, and the few lines at the end of this file read them the same way, and refuse
-//! what is not XML.
+//! The page of the screens is `apps/web/index.html`, and the revision of a document is read
+//! from `/api/document`. A feed and a sitemap are read as XML by the few lines at the end of
+//! this file, which refuse what is not XML.
 //!
-//! `public.json` holds a wiki that lived in Node, with titles, paths and names made to break
-//! out of the page, and the bytes that the Node server answered for every address of it. The
-//! test puts the same rows in its database and asks for the same bytes.
+//! `public.json` holds a wiki that lived in the Node server that this server replaced, with
+//! titles, paths and names made to break out of the page, and the bytes that the Node server
+//! answered for every address of it. The test puts the same rows in its database and asks for
+//! the same bytes. Nothing writes the file again; a change that is meant is made in the file.
 //!
 //! After that, one test writes a title, a path, a name and a text that close a title, an
 //! attribute and a script, and looks at each place where the server writes them.
@@ -57,7 +57,7 @@ fn found(pattern: &str, text: &str) -> bool {
 
 static FOLDERS: AtomicU32 = AtomicU32::new(0);
 
-/// A wiki whose screens are one page, at the address of the tests of the TypeScript.
+/// A wiki whose screens are one page, at the address of the fixture.
 async fn kit_with(shell: &str) -> Kit {
     let web = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!(
         "public-web-{}-{}",
@@ -73,7 +73,7 @@ async fn kit_with(shell: &str) -> Kit {
     .await
 }
 
-/// What `beforeEach` of `public.test.ts` makes.
+/// What every test starts from.
 struct World {
     kit: Kit,
     wiki: Written,
@@ -109,7 +109,7 @@ impl World {
         response.json()["id"].as_i64().unwrap()
     }
 
-    /// `revisionOf` of the TypeScript, which asks `/api/document` as the owner.
+    /// The current revision of a document, asked of `/api/document` as the owner.
     async fn revision_of(&self, path: &str) -> i32 {
         let answer = self.ask("GET", &format!("/api/document?path={}", encode_uri_component(path)), &self.owner, None).await;
         assert_eq!(answer.status, 200, "{}", answer.text());
@@ -622,7 +622,7 @@ async fn stops_at_50_changes_and_is_a_valid_feed_with_none() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The cases of `fixtures/server/public.json`, which the TypeScript wrote
+// The cases of `fixtures/server/public.json`, which the Node server wrote
 
 #[derive(Deserialize)]
 struct Escaped {
@@ -705,7 +705,7 @@ fn writes_a_day_as_node_does() {
 }
 
 /// The tables that the file keeps, in the order in which their rows go in, each with its
-/// columns: `TABLES` of `apps/server/test/fixtures.public.test.ts`.
+/// columns.
 const TABLES: [(&str, &[&str]); 4] = [
     ("changes", &["id", "status", "author_id", "message", "created_at", "decided_by", "decided_at", "note"]),
     ("documents", &["id", "path", "path_key", "kind", "title", "tags", "deleted", "current_revision_id"]),
@@ -713,7 +713,7 @@ const TABLES: [(&str, &[&str]); 4] = [
     ("edits", &["id", "change_id", "action", "path", "new_path", "content", "base_revision_id", "revision_id"]),
 ];
 
-/// Puts in the database the rows that the wiki of the TypeScript wrote, as they are.
+/// Puts in the database the rows that the wiki of the Node server wrote, as they are.
 async fn put(kit: &Kit, rows: &Value) {
     for (table, columns) in TABLES {
         let list = columns.join(", ");
@@ -733,7 +733,7 @@ async fn answers_every_address_of_a_wiki_that_lived_as_the_typescript_does() {
     assert_eq!(fixture.shell, shell(), "the page of the screens changed: write the file again");
     assert_eq!(fixture.address, ADDRESS);
     let kit = kit_with(&fixture.shell).await;
-    // The owner is the first access, as in the TypeScript.
+    // The owner is the first access, as in the wiki of the fixture.
     kit.owner_token().await;
     let (mut asked, mut drawn, mut wrong) = (0, 0, Vec::new());
     for step in &fixture.steps {
@@ -787,7 +787,7 @@ async fn answers_every_address_of_a_wiki_that_lived_as_the_typescript_does() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// What the TypeScript tests leave out
+// What the tests of the Node server left out
 
 /// What closes a title, an attribute, a script and a line of JavaScript, and the two marks
 /// that HTML reads.
@@ -1052,7 +1052,7 @@ fn tags(html: &str) -> Vec<(String, Vec<(String, String)>)> {
 // XML, as far as a feed and a sitemap write it
 
 /// An element of XML: its name, its attributes, its elements, and its own text without the
-/// spaces around it, which is how the parser of the TypeScript tests gives it.
+/// spaces around it.
 #[derive(Debug, Default)]
 struct Node {
     name: String,
@@ -1108,8 +1108,7 @@ fn plain(escaped: &str) -> String {
     out
 }
 
-/// Reads a document of XML, and fails the test when it is not well formed: what
-/// `XMLValidator.validate` and `XMLParser.parse` do in the tests of the TypeScript.
+/// Reads a document of XML, and fails the test when it is not well formed.
 fn parse(xml: &str) -> Node {
     let rest = xml.strip_prefix("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n").expect("the document starts with its declaration");
     let mut open: Vec<Node> = vec![Node::default()];

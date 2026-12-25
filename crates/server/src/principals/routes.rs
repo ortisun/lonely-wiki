@@ -1,6 +1,6 @@
-//! The addresses of the people and their rights, as `apps/server/src/app.ts` declares them:
-//! the session, the account, the second factor, the access that the owner gives, the visitors,
-//! the rules of the closed folders and the groups.
+//! The addresses of the people and their rights: the session, the account, the second factor,
+//! the access that the owner gives, the visitors, the rules of the closed folders and the
+//! groups.
 //!
 //! | Address | Who | What |
 //! |---|---|---|
@@ -366,7 +366,7 @@ async fn new_group(State(state): State<AppState>, User(user): User, input: Input
 
 async fn change_group(State(state): State<AppState>, User(user): User, Path(id): Path<String>, input: Input) -> Result<Response> {
     require_role(&user, Role::Owner)?;
-    // The number is read before the body, as the TypeScript does.
+    // The number is read before the body, so a wrong number is refused first.
     let id = number(&id)?;
     let group = group_of(&input)?;
     Ok(answer(&json!({ "id": state.principals().keep_group(Some(id), &group.name, &ints(&group.members)?).await? })))

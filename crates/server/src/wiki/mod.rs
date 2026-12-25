@@ -2,35 +2,34 @@
 //! and a message, published at once or proposed for a review. Publishing adds revisions and
 //! never alters one, so any version can be read, compared and restored.
 //!
-//! Ports `apps/server/src/wiki.ts`, the only module that writes documents. This file holds
-//! what reads: the list, a document, its links, its history, the search, the graph, the upkeep
-//! and the stories. `changes.rs` holds what writes: a change that is checked, published,
-//! proposed, approved or rejected, and a version that is restored. The statements are the ones
-//! of the TypeScript.
+//! This is the only module that writes documents. This file holds what reads: the list, a
+//! document, its links, its history, the search, the graph, the upkeep and the stories.
+//! `changes.rs` holds what writes: a change that is checked, published, proposed, approved or
+//! rejected, and a version that is restored. The rows that a change writes are the ones that
+//! the Node server wrote, so a database of that time reads as one of today.
 //!
-//! [`Wiki::new`] is `new Wiki(db, stories, files)`: it tells nobody of a change, as a `Wiki`
-//! whose `onChange` and `onPublished` nobody set. [`of`] is the wiki of a server, which calls
-//! [`crate::events::changed`] and [`crate::events::published`] where the TypeScript calls
-//! `onChange` and `onPublished`.
+//! [`Wiki::new`] makes a wiki that tells nobody of a change, which is what a test wants.
+//! [`of`] is the wiki of a server, which calls [`crate::events::changed`] and
+//! [`crate::events::published`] after a change.
 //!
 //! It has no address of its own: the addresses that read and write documents are in `view`,
 //! which is how one person or agent sees this wiki.
 //!
-//! A Mermaid diagram is checked before it is saved, with `mermaidOf` of `markdown` and
-//! `mermaidProblem` of `mermaid`, in one function of `changes.rs`, `mermaid_problems`. Mermaid
+//! A Mermaid diagram is checked before it is saved, with `mermaid_of` of `markdown` and
+//! `mermaid_problem` of `mermaid`, in one function of `changes.rs`, `mermaid_problems`. Mermaid
 //! runs in the interpreter of the server (`engine`), or of the whole program for a wiki that
 //! was made without a server.
 //!
 //! **What is kept between requests.** Finding what a link names needs the path and the title of
 //! every live document and every path that one had. They are kept in memory ([`Catalog`]),
 //! under the number of the last revision of the wiki ([`Stamp`]), which is read from the
-//! database each time: a publication by this server, by another server on the same database or
-//! by the Node server adds a revision, and the next request reads the documents again. The
-//! links of the graph are kept the same way. `docs/server-in-rust.md` has the list of what the
-//! server keeps and what each thing depends on.
+//! database each time: a publication by this server or by another server on the same database
+//! adds a revision, and the next request reads the documents again. The links of the graph are
+//! kept the same way. `docs/server-in-rust.md` has the list of what the server keeps and what
+//! each thing depends on.
 //!
-//! Its tests: `crates/server/tests/wiki.rs`, which is `apps/server/test/wiki.test.ts`, and
-//! `crates/server/tests/kept.rs` for what is kept.
+//! Its tests: `crates/server/tests/wiki.rs`, and `crates/server/tests/kept.rs` for what is
+//! kept.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -132,8 +131,8 @@ pub struct LiveDocument {
 /// What the documents of the wiki are now, as one value: it changes whenever a document is
 /// written, moved, deleted or restored, and what is kept in memory is kept under it.
 ///
-/// It is the number of the last revision. Every change to a document adds a revision, in this
-/// server and in the Node server, inside a transaction that holds the lock of the publications
+/// It is the number of the last revision. Every change to a document adds a revision, inside
+/// a transaction that holds the lock of the publications
 /// (`pg_advisory_xact_lock(727002)`), so revisions are committed in the order of their numbers
 /// and the last number names one state of the documents and no other. With it comes the
 /// number that PostgreSQL gives the table, which changes when a database is restored over
@@ -194,7 +193,7 @@ impl Catalog {
 }
 
 /// The most that a catalog may hold and still be kept: about 200,000 documents. A larger wiki
-/// reads its documents at each request that follows a link, as the Node server does.
+/// reads its documents at each request that follows a link.
 const MOST_CATALOG: usize = 32 * 1024 * 1024;
 
 /// What a server keeps of the documents: the catalog and the graph of the last state it saw.
@@ -569,7 +568,7 @@ impl Wiki {
         }
         let listing = Listing { read, only: None, names };
         if cfg!(debug_assertions) {
-            // A program built for tests asks the list as the Node server does, and stops when
+            // A program built for tests also asks the database for the list, and stops when
             // what is kept is not it. A change that lands meanwhile is no difference.
             let asked: Vec<Value> = self.db.query(LIST, &[]).await?.iter().map(row_to_json).collect::<Result<_>>()?;
             if self.stamp().await? == stamp {
