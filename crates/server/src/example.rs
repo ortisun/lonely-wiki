@@ -1,11 +1,10 @@
 //! The documents of `examples/`, which fill a wiki that someone starts with `--example`.
 //!
-//! Ports `apps/server/src/example.ts`. [`example_edits`] and [`fill`] are built. The flag
-//! `--example` of `main.rs` is not: it waits for the decision on where the example wiki lives
-//! now that PGlite is gone (`docs/server-in-rust.md`). When it is decided, `main.rs` calls
+//! Ports `apps/server/src/example.ts`. With the flag `--example`, `main.rs` calls
 //! `fill(&wiki::of(&state), state.principals())` after the owner has a token and before the
-//! server listens, on a wiki that has a database and a folder of data of its own and no
-//! mirror, as `main.ts` does.
+//! server listens, on a wiki that has a folder of data of its own and no mirror, as `main.ts`
+//! does. The database is the one of `DATABASE_URL`, which whoever starts the example names for
+//! it alone, now that PGlite is gone (`docs/server-in-rust.md`).
 //!
 //! The TypeScript reads the folder `examples/payments` beside its own file each time. A
 //! compiled program has no such file, so the files of the example are part of the program:
