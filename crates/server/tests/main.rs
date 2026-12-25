@@ -482,6 +482,43 @@ async fn knows_the_example_by_its_mark_and_an_example_of_before_the_mark_by_what
     assert!(!kit.bearer(&token, "/api/settings", None).await.text().contains("example"));
 }
 
+// ---------------------------------------------------------------------------------------------
+// `--health`
+
+#[tokio::test]
+async fn says_with_health_whether_the_server_of_this_machine_answers() {
+    let (kit, scratch) = (Kit::new().await, Scratch::new());
+    let url = database(&kit).await;
+    let mut program = Program::start(&scratch, &[], &[("DATABASE_URL", &url)]);
+    program.answers().await;
+    let port = program.port.to_string();
+    // It needs no database of its own, and reads no other flag: nothing is filled or reset.
+    let before = held(&kit).await;
+    for host in ["0.0.0.0", "127.0.0.1"] {
+        let ended = Program::start(&scratch, &["--health", "--example", "--sign-in"], &[("PORT", &port), ("HOST", host)]).ended().await;
+        assert_eq!((ended.code, ended.out.len(), ended.err.as_str()), (Some(0), 0, ""), "{host}");
+    }
+    assert_eq!(held(&kit).await, before);
+    program.signal(Signal::SIGTERM);
+    assert_eq!(program.ended().await.code, Some(0));
+
+    // Nobody listens.
+    let ended = Program::start(&scratch, &["--health"], &[("PORT", &port)]).ended().await;
+    assert_eq!((ended.code, ended.out.len()), (Some(1), 0));
+    assert!(ended.err.starts_with(&format!("The wiki at 127.0.0.1:{port} is not well: ")), "{}", ended.err);
+
+    // A server whose database is gone answers 500, which is not well.
+    let app = Router::new().route("/health", axum::routing::get(|| async { StatusCode::INTERNAL_SERVER_ERROR }));
+    let address = network::listen(app).await;
+    let port = address.rsplit(':').next().unwrap().to_owned();
+    let ended = Program::start(&scratch, &["--health"], &[("PORT", &port)]).ended().await;
+    assert_eq!(ended.code, Some(1));
+    assert_eq!(
+        ended.err.trim_end(),
+        format!("The wiki at 127.0.0.1:{port} is not well: it answered `HTTP/1.1 500 Internal Server Error`.")
+    );
+}
+
 /// The command line of lonely-chart, as `config.lonelyChart` of the TypeScript finds it.
 fn compiler() -> Option<PathBuf> {
     let named = std::env::var("LONELY_CHART_BIN").ok().map(PathBuf::from);

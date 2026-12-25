@@ -7,9 +7,13 @@
 //!     database still holds, says how many, and ends.
 //! *   `--example` runs a wiki apart, filled with the documents of `examples/`: its data are
 //!     in the folder `example` of the data, and it has no mirror.
+//! *   `--health` asks the server that listens on this machine for `/health`, and ends with 0
+//!     when it answers `ok` and with 1 when it does not. The Node server has no such flag: the
+//!     image of the Rust server has no other program that could ask.
 //!
 //! The flags are read in that order, as in the TypeScript: with `--new-owner-address` the
-//! program does only that, whatever else it is given.
+//! program does only that, whatever else it is given. `--health` is read before all of them,
+//! and opens no database.
 //!
 //! The database is always the PostgreSQL of `DATABASE_URL`. The Node server keeps the example
 //! in a database of its own, inside `data/example`, and does not read `DATABASE_URL` for it.
@@ -57,6 +61,9 @@ async fn run() -> Result<ExitCode> {
         return Ok(ExitCode::FAILURE);
     }
     let mut config = Config::from_env();
+    if asked("--health") {
+        return Ok(health(&config).await);
+    }
     if example {
         // A wiki apart: its own folder, and nothing of it in the mirror of the installation.
         config.data = config.data.join("example");
@@ -184,6 +191,40 @@ async fn the_example_may_use(db: &Db) -> Result<bool> {
         db.execute("insert into settings (key, value) values ('example', 'yes') on conflict (key) do nothing", &[]).await?;
     }
     Ok(nobody || filled)
+}
+
+/// `--health`: whether the server that listens on this machine answers `/health` with `ok`,
+/// which it does only when its database answers. It is what the image asks every few seconds.
+///
+/// The server is asked at `HOST` and `PORT`, as the server reads them, and at this machine
+/// itself when `HOST` is every address of the machine. Nothing is printed when it answers.
+async fn health(config: &Config) -> ExitCode {
+    let host = match config.host.as_str() {
+        "" | "0.0.0.0" => "127.0.0.1",
+        "::" | "[::]" => "::1",
+        host => host,
+    };
+    let asked = tokio::time::timeout(Duration::from_secs(3), async {
+        use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+        let mut stream = tokio::net::TcpStream::connect((host, config.port)).await?;
+        stream.write_all(format!("GET /health HTTP/1.1\r\nhost: {host}\r\nconnection: close\r\n\r\n").as_bytes()).await?;
+        let mut answer = Vec::new();
+        // The answer is a status, a few headers and two letters.
+        stream.take(4096).read_to_end(&mut answer).await?;
+        Ok::<_, std::io::Error>(answer)
+    })
+    .await;
+    let problem = match asked {
+        Ok(Ok(answer)) if answer.starts_with(b"HTTP/1.1 200 ") => return ExitCode::SUCCESS,
+        Ok(Ok(answer)) => {
+            let first = String::from_utf8_lossy(answer.split(|byte| *byte == b'\r').next().unwrap_or_default()).into_owned();
+            if first.is_empty() { "it closed the connection without an answer".to_owned() } else { format!("it answered `{first}`") }
+        }
+        Ok(Err(error)) => error.to_string(),
+        Err(_) => "it did not answer in 3 seconds".to_owned(),
+    };
+    eprintln!("The wiki at {host}:{} is not well: {problem}.", config.port);
+    ExitCode::FAILURE
 }
 
 /// Whether `PORT` names a port: a whole number from 0 to 65535, as `Number` of JavaScript reads
