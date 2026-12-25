@@ -24,10 +24,18 @@
 //! A handler takes a [`View`] as it takes [`crate::auth::User`]: it is `c.get("view")` of the
 //! TypeScript, and it asks the principals what is hidden from who asks.
 //!
-//! Its tests: `crates/server/tests/view.rs`, which is `apps/server/test/view.test.ts`, and the
-//! closed folders of `crates/server/tests/groups.rs`.
+//! **What a view keeps.** What finds the documents that the links of a page name, among those
+//! that a reader may see, is kept under the state of the documents and the list of what is
+//! closed to the reader ([`Sight`]). Both are read from the database in the request that uses
+//! it. Two people share one only when exactly the same folders and pages are closed to both,
+//! and then they see the same documents.
+//!
+//! Its tests: `crates/server/tests/view.rs`, which is `apps/server/test/view.test.ts`, the
+//! closed folders of `crates/server/tests/groups.rs`, and `crates/server/tests/kept.rs` for
+//! what is kept.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use axum::Router;
 use axum::extract::{FromRequestParts, Path, RawQuery};
@@ -42,16 +50,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::auth::{User, number, query};
+use crate::db::Kept;
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::input::{Input, Schema, array, boolean, int, object, one_of, string};
 use crate::principals::{Principal, Role, covers, require_role};
 use crate::reply;
-use crate::state::AppState;
+use crate::state::{AppState, Part};
 use crate::stories::StoryResult;
 use crate::wiki::{
-    self, ChangeView, Content, EditInput, EditReport, Graph, LiveDocument, Neighbors, News, Saved, Submit, Upkeep, Wiki, protected_among,
-    walk,
+    self, Catalog, ChangeView, Content, EditInput, EditReport, Graph, LiveDocument, Neighbors, News, Saved, Stamp, Submit, Upkeep, Wiki,
+    protected_among, walk,
 };
 
 /// The addresses of this module.
@@ -90,11 +99,31 @@ pub struct SeenChange {
     pub protected: Option<String>,
 }
 
+/// The documents that a reader may see, as links find them: what [`Finder`] asks. It is made
+/// from the catalog of the wiki with [`View::sees`], and holds no document that is closed to
+/// the reader.
+#[derive(Debug)]
+struct Sight {
+    catalog: Arc<Catalog>,
+    resolver: Resolver,
+    /// Where each document that the reader sees is in the catalog, by its number.
+    places: HashMap<i32, usize>,
+}
+
+/// The sights that a server keeps, each under the state of the documents and what is closed
+/// to its reader: at most 32 MiB of them, the ones used longest ago leaving first.
+struct Sights(Kept<(Stamp, Vec<String>), Arc<Sight>>);
+
+impl Part for Sights {
+    fn open(_state: &AppState) -> Self {
+        Self(Kept::new(32 * 1024 * 1024))
+    }
+}
+
 /// What finds the document that a link of a page names, among those that a reader may see.
 #[derive(Debug)]
 pub struct Finder {
-    resolver: Resolver,
-    by_id: HashMap<i32, LiveDocument>,
+    sight: Arc<Sight>,
     path: String,
 }
 
@@ -102,7 +131,8 @@ impl Finder {
     /// The document that a target names, as the page at the path of this finder writes it.
     #[must_use]
     pub fn find(&self, target: &str) -> Option<&LiveDocument> {
-        self.by_id.get(&self.resolver.resolve(target, &self.path)?)
+        let place = self.sight.places.get(&self.sight.resolver.resolve(target, &self.path)?)?;
+        self.sight.catalog.documents().get(*place)
     }
 }
 
@@ -326,8 +356,30 @@ impl View {
     /// # Errors
     /// When the database does not answer.
     pub async fn finder(&self, path: &str) -> Result<Finder> {
-        let (resolver, by_id) = self.wiki.resolver(&|path| self.sees(path)).await?;
-        Ok(Finder { resolver, by_id, path: path.to_owned() })
+        let catalog = self.wiki.catalog().await?;
+        let make = || {
+            let (resolver, places) = catalog.resolver(&|path| self.sees(path));
+            Arc::new(Sight { catalog: Arc::clone(&catalog), resolver, places })
+        };
+        let Some(state) = self.wiki.state() else { return Ok(Finder { sight: make(), path: path.to_owned() }) };
+        // What is closed to the reader, in one order whatever order the database gave it in.
+        let mut closed = self.hidden.clone();
+        closed.sort_unstable();
+        let key = (catalog.stamp(), closed);
+        let sights = state.part::<Sights>();
+        let sight = match sights.0.get(&key) {
+            Some(sight) => sight,
+            None => {
+                let sight = make();
+                // The names by which links find a document take about three times its path and title.
+                let bytes = 4 * catalog.bytes() + key.1.iter().map(String::len).sum::<usize>();
+                // The sights of a state of the documents that is gone are never asked for again.
+                sights.0.keep_only(|(stamp, _)| *stamp == key.0);
+                sights.0.put(key, Arc::clone(&sight), bytes);
+                sight
+            }
+        };
+        Ok(Finder { sight, path: path.to_owned() })
     }
 
     /// The story as it is published, for whoever may not ask to build another text.

@@ -21,11 +21,20 @@
 //! runs in the interpreter of the server (`engine`), or of the whole program for a wiki that
 //! was made without a server.
 //!
-//! Its tests: `crates/server/tests/wiki.rs`, which is `apps/server/test/wiki.test.ts`.
+//! **What is kept between requests.** Finding what a link names needs the path and the title of
+//! every live document and every path that one had. They are kept in memory ([`Catalog`]),
+//! under the number of the last revision of the wiki ([`Stamp`]), which is read from the
+//! database each time: a publication by this server, by another server on the same database or
+//! by the Node server adds a revision, and the next request reads the documents again. The
+//! links of the graph are kept the same way. `docs/server-in-rust.md` has the list of what the
+//! server keeps and what each thing depends on.
+//!
+//! Its tests: `crates/server/tests/wiki.rs`, which is `apps/server/test/wiki.test.ts`, and
+//! `crates/server/tests/kept.rs` for what is kept.
 
 use std::borrow::Cow;
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use axum::Router;
 use lonely_wiki_core::js::{Pattern, trim};
@@ -37,7 +46,7 @@ use crate::db::{Db, Moment, Queries};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
 use crate::related::keywords;
-use crate::state::AppState;
+use crate::state::{AppState, Part};
 use crate::store::{self, Files};
 use crate::stories::{self, Stories, StoryResult};
 
@@ -94,6 +103,95 @@ pub struct LiveDocument {
     pub kind: String,
     /// The number of its current revision.
     pub current_revision_id: i32,
+}
+
+/// What the documents of the wiki are now, as one value: it changes whenever a document is
+/// written, moved, deleted or restored, and what is kept in memory is kept under it.
+///
+/// It is the number of the last revision. Every change to a document adds a revision, in this
+/// server and in the Node server, inside a transaction that holds the lock of the publications
+/// (`pg_advisory_xact_lock(727002)`), so revisions are committed in the order of their numbers
+/// and the last number names one state of the documents and no other. With it comes the
+/// number that PostgreSQL gives the table, which changes when a database is restored over
+/// this one. A program that writes documents without that lock, or changes a row of
+/// `documents` without adding a revision, is not seen: neither server does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Stamp {
+    table: u32,
+    last: i32,
+}
+
+/// The live documents and the paths that they had: everything that finds what a link names.
+/// It holds the documents of every folder, the closed ones too, so it never leaves the server:
+/// a view takes from it what its reader may see ([`Catalog::resolver`]).
+#[derive(Debug)]
+pub struct Catalog {
+    stamp: Stamp,
+    documents: Vec<LiveDocument>,
+    former: Vec<Former>,
+    bytes: usize,
+}
+
+impl Catalog {
+    /// The state of the documents that this catalog was read at, or after.
+    #[must_use]
+    pub fn stamp(&self) -> Stamp {
+        self.stamp
+    }
+
+    /// The live documents, in no order.
+    #[must_use]
+    pub fn documents(&self) -> &[LiveDocument] {
+        &self.documents
+    }
+
+    /// About how many bytes the catalog holds.
+    #[must_use]
+    pub fn bytes(&self) -> usize {
+        self.bytes
+    }
+
+    /// What finds the document that a link names, among the documents that `sees` allows, and
+    /// where each of those is in [`Catalog::documents`], by its number.
+    #[must_use]
+    pub fn resolver(&self, sees: Sees<'_>) -> (Resolver, HashMap<i32, usize>) {
+        let mut seen = Vec::new();
+        let mut places = HashMap::new();
+        for (place, document) in self.documents.iter().enumerate() {
+            if sees(&document.path) {
+                seen.push(Resolvable { id: document.id, path: document.path.clone(), title: document.title.clone() });
+                places.insert(document.id, place);
+            }
+        }
+        // The former paths of every document, as before: one that leads to a document that the
+        // reader does not see finds nothing, and no other document takes its place.
+        (Resolver::new(&seen, &self.former), places)
+    }
+}
+
+/// The most that a catalog may hold and still be kept: about 200,000 documents. A larger wiki
+/// reads its documents at each request that follows a link, as the Node server does.
+const MOST_CATALOG: usize = 32 * 1024 * 1024;
+
+/// What a server keeps of the documents: the catalog and the graph of the last state it saw.
+#[derive(Default)]
+struct Shelf {
+    catalog: Mutex<Option<Arc<Catalog>>>,
+    /// Held by the one request that reads the documents again after a change: the others wait
+    /// for what it read.
+    reading: tokio::sync::Mutex<()>,
+}
+
+impl Part for Shelf {
+    fn open(_state: &AppState) -> Self {
+        Self::default()
+    }
+}
+
+impl Shelf {
+    fn catalog(&self, stamp: Stamp) -> Option<Arc<Catalog>> {
+        self.catalog.lock().unwrap_or_else(PoisonError::into_inner).clone().filter(|kept| kept.stamp == stamp)
+    }
 }
 
 /// A live document with its content, to leave as a file.
@@ -585,13 +683,77 @@ impl Wiki {
         Ok(Upkeep { missing, unlinked, review, old })
     }
 
+    /// The server whose modules are told of each change, which is also where this wiki keeps
+    /// what it read. A wiki that was made without one keeps nothing.
+    pub(crate) fn state(&self) -> Option<&AppState> {
+        self.told.as_ref()
+    }
+
+    /// What the documents are now, as one value. It is one short statement, and what is kept
+    /// under it is always read after it: so what is found under a stamp is never older than
+    /// the moment at which the stamp was read.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn stamp(&self) -> Result<Stamp> {
+        let row = self.db.one("select coalesce(max(id), 0) as last, 'revisions'::regclass::oid as home from revisions", &[]).await?;
+        Ok(Stamp { table: row.try_get("home")?, last: row.try_get("last")? })
+    }
+
+    /// The live documents and their former paths. The wiki of a server keeps them for as long
+    /// as no document changes: a request then asks the database for the stamp only.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn catalog(&self) -> Result<Arc<Catalog>> {
+        let Some(state) = self.state() else { return Ok(Arc::new(self.read_catalog(self.stamp().await?).await?)) };
+        let shelf = state.part::<Shelf>();
+        if let Some(kept) = shelf.catalog(self.stamp().await?) {
+            return Ok(kept);
+        }
+        let _one = shelf.reading.lock().await;
+        // Another request may have read them while this one waited. The stamp is read before
+        // the documents, never after: a change between the two is then seen by the next request.
+        let stamp = self.stamp().await?;
+        if let Some(kept) = shelf.catalog(stamp) {
+            return Ok(kept);
+        }
+        let catalog = Arc::new(self.read_catalog(stamp).await?);
+        let keep = (catalog.bytes <= MOST_CATALOG).then(|| Arc::clone(&catalog));
+        *shelf.catalog.lock().unwrap_or_else(PoisonError::into_inner) = keep;
+        Ok(catalog)
+    }
+
+    /// Reads the catalog from the database, with the two statements of [`Wiki::resolver_on`].
+    async fn read_catalog(&self, stamp: Stamp) -> Result<Catalog> {
+        let (rows, former) = tokio::try_join!(
+            self.db.query("select id, path, title, kind, current_revision_id from documents where not deleted", &[]),
+            former_paths(&self.db)
+        )?;
+        let mut documents = Vec::with_capacity(rows.len());
+        for row in &rows {
+            documents.push(LiveDocument {
+                id: row.try_get("id")?,
+                path: row.try_get("path")?,
+                title: row.try_get("title")?,
+                kind: row.try_get("kind")?,
+                current_revision_id: row.try_get("current_revision_id")?,
+            });
+        }
+        let bytes = documents.iter().map(|one| one.path.len() + one.title.len() + one.kind.len() + 96).sum::<usize>()
+            + former.iter().map(|one| one.path.len() + 32).sum::<usize>();
+        Ok(Catalog { stamp, documents, former, bytes })
+    }
+
     /// What finds the document that a link names, among the documents that `sees` allows, and
     /// those documents by their number.
     ///
     /// # Errors
     /// When the database does not answer.
     pub async fn resolver(&self, sees: Sees<'_>) -> Result<(Resolver, HashMap<i32, LiveDocument>)> {
-        self.resolver_on(&self.db, sees).await
+        let catalog = self.catalog().await?;
+        let (resolver, places) = catalog.resolver(sees);
+        Ok((resolver, places.into_iter().map(|(id, place)| (id, catalog.documents[place].clone())).collect()))
     }
 
     /// [`Wiki::resolver`] asked of the database or of a transaction.

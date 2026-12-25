@@ -16,6 +16,10 @@
 //! touch the others. A transaction never shares: it has a connection of its own, and the
 //! statements leave it room ([`Db::of`]).
 //!
+//! [`Kept`] is where a module keeps what it read or drew, bounded in bytes. What is kept is
+//! named by what it depends on, and that is read from the database in the request that uses
+//! it, so a change made by another server on the same database is seen at once.
+//!
 //! The statements are the ones of the TypeScript, with `$1`, `$2` for what is given. One thing
 //! differs from the driver of Node: a value has the Rust type of what PostgreSQL expects. An
 //! `int` takes an `i32`, an `int[]` a `Vec<i32>` or a `&[i32]`, a `text` a `&str` or a
@@ -23,8 +27,10 @@
 //! `Option`. A value of another type is refused when the statement runs, with an error that
 //! names both types.
 
+use std::collections::HashMap;
 use std::error::Error as StdError;
 use std::future::Future;
+use std::hash::Hash;
 use std::ops::Deref;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -579,9 +585,164 @@ pub fn int(number: i64) -> Result<i32> {
     i32::try_from(number).map_err(|_| Error::internal(format!("value \"{number}\" is out of range for type integer")))
 }
 
+/// What one entry of [`Kept`] costs beyond what it holds: its fields and its place in the map.
+const ENTRY: usize = 128;
+
+struct Entry<V> {
+    value: V,
+    bytes: usize,
+    /// When it was last read, as a count of the reads and writes of the store.
+    used: u64,
+}
+
+struct Shelf<K, V> {
+    entries: HashMap<K, Entry<V>>,
+    bytes: usize,
+    turn: u64,
+}
+
+/// What a module keeps between two requests so that it is not read or drawn again, bounded in
+/// bytes. When the store is full, what was read longest ago leaves, until a quarter of the
+/// room is free. A value larger than a quarter of the room is not kept: it would push out
+/// everything else.
+///
+/// The store knows nothing of when a value stops being true. **The key says it:** a value is
+/// kept under everything that it was made from, such as the text of a page, or the number of
+/// the last revision of the wiki, read from the database in the same request. Then a change
+/// that this server did not see, made by another server on the same database, gives another
+/// key, and the old value is never found again.
+///
+/// ```
+/// use lonely_wiki_server::db::Kept;
+/// let kept: Kept<(i32, &str), String> = Kept::new(4096);
+/// kept.put((7, "en"), "drawn".to_owned(), 5);
+/// assert_eq!(kept.get(&(7, "en")).as_deref(), Some("drawn"));
+/// assert_eq!(kept.get(&(8, "en")), None);
+/// assert_eq!(kept.size(), (133, 1));
+/// ```
+pub struct Kept<K, V> {
+    most: usize,
+    shelf: Mutex<Shelf<K, V>>,
+}
+
+impl<K, V> std::fmt::Debug for Kept<K, V> {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("Kept").field("most", &self.most).finish_non_exhaustive()
+    }
+}
+
+impl<K: Eq + Hash + Clone, V: Clone> Kept<K, V> {
+    /// A store that holds `most` bytes at most.
+    #[must_use]
+    pub fn new(most: usize) -> Self {
+        Self { most, shelf: Mutex::new(Shelf { entries: HashMap::new(), bytes: 0, turn: 0 }) }
+    }
+
+    /// What was kept under a key.
+    pub fn get(&self, key: &K) -> Option<V> {
+        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        shelf.turn += 1;
+        let turn = shelf.turn;
+        let entry = shelf.entries.get_mut(key)?;
+        entry.used = turn;
+        Some(entry.value.clone())
+    }
+
+    /// Keeps a value under a key, in the place of what was there. `bytes` is what the value
+    /// and its key hold.
+    pub fn put(&self, key: K, value: V, bytes: usize) {
+        let bytes = bytes + ENTRY;
+        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        let shelf = &mut *shelf;
+        if bytes > self.most / 4 {
+            // What was there is no longer the value of this key.
+            if let Some(old) = shelf.entries.remove(&key) {
+                shelf.bytes -= old.bytes;
+            }
+            return;
+        }
+        shelf.turn += 1;
+        if let Some(old) = shelf.entries.insert(key, Entry { value, bytes, used: shelf.turn }) {
+            shelf.bytes -= old.bytes;
+        }
+        shelf.bytes += bytes;
+        if shelf.bytes <= self.most {
+            return;
+        }
+        let mut oldest: Vec<(u64, K)> = shelf.entries.iter().map(|(key, entry)| (entry.used, key.clone())).collect();
+        oldest.sort_unstable_by_key(|(used, _)| *used);
+        for (_, key) in oldest {
+            if shelf.bytes <= self.most / 4 * 3 {
+                break;
+            }
+            if let Some(entry) = shelf.entries.remove(&key) {
+                shelf.bytes -= entry.bytes;
+            }
+        }
+    }
+
+    /// Forgets what was kept under a key.
+    pub fn forget(&self, key: &K) {
+        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(old) = shelf.entries.remove(key) {
+            shelf.bytes -= old.bytes;
+        }
+    }
+
+    /// Forgets every value whose key `keep` does not want: the ones that were made from
+    /// something that is no longer so, and that no request will ask for again.
+    pub fn keep_only(&self, keep: impl Fn(&K) -> bool) {
+        let mut shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        let shelf = &mut *shelf;
+        shelf.entries.retain(|key, _| keep(key));
+        shelf.bytes = shelf.entries.values().map(|entry| entry.bytes).sum();
+    }
+
+    /// How many bytes the store holds now, and how many values.
+    pub fn size(&self) -> (usize, usize) {
+        let shelf = self.shelf.lock().unwrap_or_else(PoisonError::into_inner);
+        (shelf.bytes, shelf.entries.len())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_within_its_bytes_and_drops_what_was_read_longest_ago() {
+        let kept: Kept<usize, String> = Kept::new(10_000);
+        for number in 0..200 {
+            kept.put(number, "x".repeat(872), 872);
+            // The first value is read at every turn, so it is never the oldest.
+            assert_eq!(kept.get(&0).map(|text| text.len()), Some(872));
+            assert!(kept.size().0 <= 10_000, "{:?}", kept.size());
+        }
+        assert!(kept.get(&1).is_none() && kept.get(&150).is_none());
+        assert!(kept.get(&199).is_some());
+        // When it is full, it makes room for a quarter, and not for one value at each write.
+        let (bytes, values) = kept.size();
+        assert!((7..=10).contains(&values) && bytes == values * 1000, "{bytes} {values}");
+    }
+
+    #[test]
+    fn does_not_keep_a_value_that_would_push_out_the_others() {
+        let kept: Kept<&str, String> = Kept::new(10_000);
+        kept.put("a", "x".repeat(2_000), 2_000);
+        assert_eq!(kept.size(), (2_128, 1));
+        // The same key again counts once, and a value that is too large takes the old one away.
+        kept.put("a", "x".repeat(1_000), 1_000);
+        assert_eq!(kept.size(), (1_128, 1));
+        kept.put("a", "x".repeat(2_500), 2_500);
+        assert_eq!((kept.size(), kept.get(&"a")), ((0, 0), None));
+        kept.put("b", "y".to_owned(), 1);
+        kept.forget(&"b");
+        assert_eq!((kept.size(), kept.get(&"b")), ((0, 0), None));
+        kept.put("c", "z".to_owned(), 1);
+        kept.put("d", "z".to_owned(), 2);
+        kept.keep_only(|key| *key == "d");
+        assert_eq!((kept.size(), kept.get(&"c"), kept.get(&"d").as_deref()), ((130, 1), None, Some("z")));
+    }
 
     #[test]
     fn writes_a_moment_as_javascript_does() {
