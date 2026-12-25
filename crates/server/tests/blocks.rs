@@ -214,10 +214,25 @@ async fn a_page_links_to_what_its_diagrams_link_to_and_is_found_by_their_words()
     assert_eq!(saved.status, 200, "{}", saved.text());
 
     // The page is found by a word of each diagram, and not by a word of their JSON or XML.
+    // The passage under the result is words of the page, and never the JSON or the XML of a drawing.
+    let source = ["\"type\"", "\"elements\"", "mxCell", "mxGraphModel", "bpmn:", "<definitions", "fontFamily"];
+    let passage_of = |found: &Value| -> String {
+        let all = found.as_array().unwrap();
+        all.iter().find(|one| one["path"] == "flows/Flows.md").unwrap()["snippet"].as_str().unwrap().to_owned()
+    };
     for words in ["Authorize", "Acquirer", "Card read", "Issuer", "asks"] {
         let found = kit.ask("GET", &format!("/api/search?q={}", words.replace(' ', "%20")), &cookie, None).await.json();
         assert!(paths(&found).contains(&"flows/Flows.md"), "{words}: {found}");
+        let passage = passage_of(&found);
+        assert!(!source.iter().any(|part| passage.contains(part)), "{words}: {passage}");
     }
+    // A word of the prose is still shown where it is written, and so is a word of a Mermaid diagram.
+    let found = kit.ask("GET", "/api/search?q=Before", &cookie, None).await.json();
+    assert!(passage_of(&found).contains("\u{1}Before\u{2}"), "{found}");
+    let close = json!({ "path": "Other.md", "text": "The acquirer asks the issuer, and the issuer approves the card that was read." });
+    let related = kit.ask("POST", "/api/related", &cookie, Some(close)).await.json();
+    let passage = passage_of(&related);
+    assert!(!passage.is_empty() && !source.iter().any(|part| passage.contains(part)), "{passage}");
     for words in ["mxGeometry", "fontFamily", "bpmndi", "sequenceFlow", "appearances"] {
         let found = kit.ask("GET", &format!("/api/search?q={words}"), &cookie, None).await.json();
         assert_eq!(found, json!([]), "{words}");

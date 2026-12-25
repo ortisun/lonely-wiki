@@ -60,6 +60,20 @@ pub fn everything(_path: &str) -> bool {
 /// `tag:name` in what a person searches for, with the name in its group.
 static TAG: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"(?:^|\s)tag:(\S+)", "g"));
 
+/// The SQL of a text without the drawings written in it: the blocks of a page named
+/// `excalidraw`, `drawio` or `bpmn`. The passage that a search shows is read from the text of
+/// the page, and the JSON or the XML of a drawing is not words that a reader wrote. The search
+/// itself finds the page by the labels of the drawing, which the index holds.
+///
+/// The pattern follows the rule of `lonely_wiki_core::diagram_blocks` for the three kinds: a
+/// fence at the first column, the kind as its first word, and the block up to a closing fence
+/// or the end of the text. It is a pattern of PostgreSQL and not that rule, so what it decides
+/// is only what a passage shows. `{1,1}?` makes the whole pattern take the shortest text.
+fn without_drawings(text: &str) -> String {
+    const DRAWING: &str = r"(?:^(`{3,}|~{3,})[ \t]*(?:excalidraw|drawio|bpmn)(?:[ \t][^\n]*)?\n.*?(?:^\1[`~]*[ \t]*$|\Z)){1,1}?";
+    format!("regexp_replace({text}, '{DRAWING}', '', 'giw')")
+}
+
 /// The addresses of this module: none. The documents are read and written through `view`.
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -455,14 +469,14 @@ impl Wiki {
         // Three readings of the words: as Portuguese, as English, and as written without accents.
         self.db
             .json(
-                r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
+                &[r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
-         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', left(r.content, 100000), q.query,
+         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', "#, &without_drawings("left(r.content, 100000)"), r#", q.query,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.tags @> $3::text[] and ($1 = '' or d.search @@ q.query)
          and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
-       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#,
+       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#].concat(),
                 &[&words, &fold(words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden],
             )
             .await
@@ -485,10 +499,15 @@ impl Wiki {
         // A document with four of the words is closer than one whose title is one of them.
         self.db
             .json(
-                "with q as (select to_tsquery('portuguese', $1) || to_tsquery('english', $1) || to_tsquery('simple', $2) as query)
+                &[
+                    "with q as (select to_tsquery('portuguese', $1) || to_tsquery('english', $1) || to_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
          case when d.kind <> 'page' then '' else ts_headline('portuguese',
-           left(regexp_replace(r.content, '^---' || chr(10) || '.*?' || chr(10) || '---' || chr(10), ''), 100000), q.query,
+           left(",
+                    &without_drawings(
+                        "regexp_replace(left(r.content, 200000), '^---' || chr(10) || '.*?' || chr(10) || '---' || chr(10), '')",
+                    ),
+                    ", 100000), q.query,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=1, MaxWords=24, MinWords=8') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.search @@ q.query and d.path_key <> $3 and not starts_with(d.path_key, 'templates/')
@@ -496,6 +515,8 @@ impl Wiki {
        order by (select count(*) from unnest($6::text[], $7::text[]) as w(word, plain)
            where d.search @@ (to_tsquery('portuguese', w.word) || to_tsquery('english', w.word) || to_tsquery('simple', w.plain))) desc,
          ts_rank(d.search, q.query) desc, d.title limit $4",
+                ]
+                .concat(),
                 &[&words.join(" | "), &plain.join(" | "), &fold(except), &limit.unwrap_or(6).clamp(1, 20), &hidden, &words, &plain],
             )
             .await
