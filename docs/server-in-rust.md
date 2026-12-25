@@ -81,6 +81,15 @@ Three modules of group D are built on `view`. A person marks the documents to ke
 
 Four answers of these modules have no address yet, and are tested as functions: `Reads::of` and `Reads::summary`, which `/api/document` and `/api/upkeep` ask, and `Settings::brand` and `Settings::shown`, which `/api/sign-in` and `/api/me` ask. Those addresses belong to `shell`.
 
+Two modules that need only `wiki`. Neither answers an address.
+
+| File of `crates/server/src` | What it ports | What it holds |
+|---|---|---|
+| `mirror.rs` | `mirror.ts` | With `WIKI_MIRROR`, each published change as a commit of git in a folder of its own, by its author, on its day, and a push with `WIKI_MIRROR_PUSH=1`. It runs the program `git`, never through a shell, with what a person wrote on the input of the command. `mirror::problem` is what `GET /api/upkeep` will show |
+| `example.rs` | `example.ts` | The 15 files of `examples/payments`, kept in the program, and `fill`, which writes them into an empty wiki and leaves one proposal of an agent. The flag `--example` is not built: it waits for [the decision](#open-questions-decided-when-the-module-is-reached) on where the example wiki lives |
+
+The same changes give the same commits in both servers, down to the names that git gives them. Two things show it. `crates/server/tests/mirror.rs` lives the changes of `tests/node/example.json` again and expects the commits that `mirror.ts` wrote. And `node tools/compare/mirror.mjs` sends 35 changes to both servers, each with a mirror folder of its own, and compares the commits, every command of git that each server ran, and what each says when its mirror fails ([the tests](#the-tests)).
+
 Every other module has its file already, with a comment that names the TypeScript file, the addresses it owns, what it needs and its tests. Its `routes()` returns no address. [The modules](#the-modules) lists them.
 
 ## Build, run and test
@@ -101,7 +110,7 @@ The server reads the same variables as the Node one ([the table](../README.md#st
 *   **`WIKI_DATA` and the screens are found from the folder where the server is started.** The Node server finds the root of the repository from its own file. A compiled program has no such file, so `data` and `apps/web/dist` are looked for in the current folder. Start it at the root of the repository, or name the folders.
 *   **`WIKI_WEB` is new.** It names the folder of the built screens, for a server that does not run from the repository.
 
-The flags are those of `main.ts`. `--sign-in` and `--new-owner-address` work. `--example` and `--files-to-storage` need modules that are not ported: the server says so and ends with an error.
+The flags are those of `main.ts`. `--sign-in` and `--new-owner-address` work. `--example` and `--files-to-storage` are not built: the server says so and ends with an error. What they call is built, `example::fill` and `Wiki::move_to_storage`, and the flags are added to `main.rs` at the last stage.
 
 The connection to PostgreSQL has no TLS yet. In `deploy/compose.yml` the database is on a private network beside the wiki, so nothing changes there. A database on another machine waits for it.
 
@@ -121,17 +130,18 @@ TEST_DATABASE_URL="$(tools/test-db.sh)" cargo test -p lonely-wiki-server --test 
 
 Each test has a database of its own. The first test migrates a template database, named after the migrations, so a new migration makes a new template. Every test then asks PostgreSQL for a copy of it, which is much faster than migrating again, and drops the copy at the end.
 
-The tests of the stories run a script for `/bin/sh` in the place of the command line of lonely-chart. Four of them need the real one. They find it as the TypeScript tests do, in `LONELY_CHART_BIN`, then in `data/bin/lonely-chart`, then in a checkout of lonely-chart beside this one, and without it they are skipped and say so. Two tests of the export open the archive with `unzip` and with Node, and are skipped on a machine that has neither. The tests of the email that leaves start a server of email inside the test, on `127.0.0.1` and without TLS, and read the message that arrives: no test asks another machine.
+The tests of the stories run a script for `/bin/sh` in the place of the command line of lonely-chart. Four of them need the real one. They find it as the TypeScript tests do, in `LONELY_CHART_BIN`, then in `data/bin/lonely-chart`, then in a checkout of lonely-chart beside this one, and without it they are skipped and say so. Two tests of the export open the archive with `unzip` and with Node, and are skipped on a machine that has neither. The tests of the email that leaves start a server of email inside the test, on `127.0.0.1` and without TLS, and read the message that arrives: no test asks another machine. The tests of the mirror need `git`. Each makes its folder in the folder of temporary files of the system and not under `target`, which is inside a checkout: a command of git that finds no repository where it runs looks for one above. They refuse to run when a variable such as `GIT_DIR` would send git to another repository.
 
-Seven things keep the two servers the same while both exist:
+Eight things keep the two servers the same while both exist:
 
 *   **`fixtures/core/`** holds the cases that both languages must agree on. `crates/core/tests/fixtures.rs` and `packages/core/test/fixtures.test.ts` read the same files, so `packages/core` and `crates/core` cannot come apart without a test failing.
 *   **`fixtures/server/`** holds the cases of the modules of the server that take a text and give a text: `merge`, `related`, `mentions`, `files` and `stories`, and those of `notices` and `mail`: `follows.json` (the folder of a path), `mail.json` (the subject and the text of 369 messages, in both languages) and `notices.json`. That last file is not made of calls. The TypeScript lives twelve short stories through the real `wiki.ts`, `comments.ts`, `notices.ts` and `mail.ts`, and the file keeps the rows that were written, what `notices` was told, every answer it gave and every message that went out. The Rust tests put the same rows in a database, tell the Rust the same, and compare each answer. `apps/server/test/fixtures.notices.ts` holds these cases. The TypeScript writes them all: `apps/server/test/fixtures.test.ts` runs each function of `apps/server/src` on the inputs of `fixtures.cases.ts`, a few written by hand and most made by chance from a seed, and keeps what it answers. The same test then fails when the TypeScript answers something else, and the tests of `crates/server` fail when the Rust does. `TZ=UTC UPDATE_FIXTURES=1 pnpm vitest run apps/server/test/fixtures.test.ts` writes them again. The texts of `guides` are not cases: `node tools/guides.mjs` writes `crates/server/src/guides/texts.rs` from `guides.ts`, and the same TypeScript test fails when the file is not what the script would write.
 *   **`crates/server/tests/migrations.rs`** reads `apps/server/src/db.ts` and fails when the list of migrations in Rust is not the same statements in the same order.
-*   **`crates/server/tests/node/`** holds what the Node code itself answers, for the modules whose other side is another server: the signatures of `aws4fetch`, what `jose` says of 164 tokens, the passages and the vectors of the search by meaning, the papers of Crossref. `node crates/server/tests/node/fixtures.mjs` writes the files again, from the TypeScript of `apps/server/src`, with a `fetch` that asks no network. The Rust tests read them and expect the same.
+*   **`crates/server/tests/node/`** holds what the Node code itself answers, for the modules whose other side is another server: the signatures of `aws4fetch`, what `jose` says of 164 tokens, the passages and the vectors of the search by meaning, the papers of Crossref. `node crates/server/tests/node/fixtures.mjs` writes the files again, from the TypeScript of `apps/server/src`, with a `fetch` that asks no network. The Rust tests read them and expect the same. `example.json` has a script of its own, `node crates/server/tests/node/example.mjs`: the edits of `exampleEdits()`, the rows of a wiki after `fill()`, and the commits that `mirror.ts` writes for that wiki and for three changes after it, with the clock of the revisions fixed.
 *   **`fixtures/markdown/`** holds what the Node server answers for 6,605 pages, and for the libraries that read an address in a text. `apps/server/test/pages-fixtures.test.ts` reads the pages in TypeScript, and `crates/server/tests/markdown.rs` and the tests beside `markdown/linkify.rs`, `mdurl.rs`, `punycode.rs` and `unicode.rs` ask the Rust server the same. [The pages](#the-pages) says what is in them.
 *   **`fixtures/engine/`** holds what highlight.js, KaTeX and Mermaid answer in Node for 6,985 inputs. `tests/engine.rs` and `tests/mermaid.rs` ask the interpreter the same.
 *   **`pnpm compare`** starts both servers, each on a new database, sends them the requests of `tools/compare/requests/`, and prints every answer that differs: the status, the body, the headers that matter and the cookies. It is not part of `pnpm check`. `LONELY_CHART_BIN=... pnpm compare story` gives both servers the command line of lonely-chart, so that each builds the stories of that file. Without it both keep a story unchecked.
+*   **`node tools/compare/mirror.mjs`** is the same idea for the mirror, which has no address to ask. It starts both servers with a mirror folder each, fixes the clock of the table `revisions` in both databases, since the date of a commit is the moment of a revision, and sends both the same changes: a folder that starts late, moves, a swap, a deletion, a restore, an image, a file, paths outside ASCII and paths that start with a dash, a proposal that a person approves, a push, a push that fails, and three things that stop the mirror. A program named `git`, first in the `PATH` of both servers, writes down each command with its arguments, its input and who it says the author is. The script prints where the commits, the files, the commands or the log differ, and ends with an error when they do. It is not part of `pnpm compare`.
 
 ## The crates
 
@@ -163,6 +173,7 @@ Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with 
 | `lettre` 0.11 | MIT | server | Speaks SMTP to the server of email, over the `rustls` and the `aws-lc-rs` of the rows above. Only its features `smtp-transport`, `tokio1-rustls`, `aws-lc-rs`, `webpki-roots` and `hostname`: no writer of messages, no file or `sendmail` transport, no pool, no native TLS |
 | `rquickjs` 0.15.0 | MIT; it carries QuickJS-NG, MIT | server | The interpreter of JavaScript of `engine/`. It gave the same bytes as Node for the three libraries, stops a call at a limit of time or memory, and goes on afterward ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)) |
 | `entities` 1.0.1 | MIT | server | The table of the names of HTML entities, `&amp;` and 2,124 more, for the Markdown |
+| `nix` 0.32 | MIT | server, on Unix | SIGTERM for a command of git that takes too long, as Node sends it: git then removes its lock, where one that is killed leaves `index.lock` and every command after it fails. The standard library and `tokio` only kill. Only its `signal` feature. It brings `cfg_aliases` (MIT) |
 | `futures-util` 0.3 | MIT or Apache-2.0 | server | `join_all`, to check the edits of a change and build its stories side by side, as `Promise.all` does in `wiki.ts`. Only its `alloc` feature. It was in the tree already, under `hyper-util` |
 | `tower` 0.5, `http-body-util` 0.1 | MIT | the tests of the server | Call the application without a socket, and read a body |
 
@@ -445,6 +456,8 @@ One row for each TypeScript file of `apps/server/src`. The modules of one group 
 | `favorites.ts` | `favorites.rs` | `tests/favorites.rs`: the three of "favorites" in `own.test.ts`, and each refusal |
 | `reads.ts` | `reads.rs` | `tests/reads.rs`: `reading.test.ts`, what the table keeps and what it does not, and each refusal |
 | `settings.ts` | `settings.rs` | `tests/settings.rs`, and beside the code: the fifteen of the name, the logo and the menu in `own.test.ts`, each refusal in its order, the headers of the logo, and outside addresses as Node reads them |
+| `mirror.ts` | `mirror.rs` | `tests/mirror.rs`: the three of "the mirror in git" of `files.test.ts`, each command of git, the limits, the failures, and the commits that `mirror.ts` wrote for the same changes |
+| `example.ts`, without the flag `--example` | `example.rs` | `tests/example.rs`: the example of `http.test.ts`, the files of `examples/payments`, and the rows that `fill()` of the Node code leaves |
 
 **Group A, first: needs only the foundation**
 
@@ -456,12 +469,9 @@ Five modules own an address that reads documents through a view, and the five ar
 
 `wiki.ts` and `view.ts` are built, and `wiki` reaches `markdown` and `mermaid` through one function, `Wiki::mermaid_problems` in `wiki/changes.rs` ([what is built](#what-is-built)). Whoever next edits `notices.rs` adds the half of `POST /api/follow` that takes the path of a document. The tests of `tests/notices.rs` and `tests/mail.rs` publish through `wiki` already, and `tests/written/mod.rs` still writes the row of a comment by hand, until `comments` exists.
 
-**Group C: needs `wiki`**
+**Group C: built**
 
-| TypeScript | Rust | What it needs | Its tests |
-|---|---|---|---|
-| `mirror.ts` | `mirror.rs` | `wiki`, `files` | The mirror of `files.test.ts` |
-| `example.ts` | `example.rs` | `wiki`, and the flag `--example` | The example of `kit.test.ts` and `http.test.ts` |
+`mirror.ts` and `example.ts` are built. Whoever ports `shell` shows `mirror::problem(&state)` in `GET /api/upkeep`, where the TypeScript writes `mirror?.problem ?? ""`. Whoever adds `--example` to `main.rs` calls `example::fill(&wiki::of(&state), state.principals())` after the owner has a token and before the server listens, with a configuration that has no `mirror`, a folder of data of its own and a database of its own, as `main.ts` does.
 
 **Group D: needs `view`**
 
@@ -542,7 +552,7 @@ The tests of the TypeScript files that the built modules touch, and where each o
 | "is false for a visitor" | `shell` |
 | The same 30 tests, with `/api/me` and `/mcp` as the TypeScript asks them | `shell`, `mcp` |
 
-**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "never runs what a page writes", "draws links, embeds, missing targets and headings" and "colors code, draws formulas, numbers the notes and shows the tasks of a page" in `tests/markdown.rs`, and for the versions of the libraries in `tests/engine.rs`; "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" and "draws a Mermaid diagram written in a page, and warns when it is wrong" in `tests/mermaid.rs` and `tests/markdown.rs`, through `wiki.check` and `POST /api/changes`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, without what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML". They wait:
+**`http.test.ts`** (22 tests). Ported: the three of "the API" in `tests/http.rs`; "never runs what a page writes", "draws links, embeds, missing targets and headings" and "colors code, draws formulas, numbers the notes and shows the tasks of a page" in `tests/markdown.rs`, and for the versions of the libraries in `tests/engine.rs`; "takes a Mermaid diagram of any kind, and says where a wrong one is wrong" and "draws a Mermaid diagram written in a page, and warns when it is wrong" in `tests/mermaid.rs` and `tests/markdown.rs`, through `wiki.check` and `POST /api/changes`; "gives the documents close to a text, and papers only where the installation asks for them", the documents in `tests/related.rs` and the papers in `tests/sources.rs`, without what `/api/me` says of the papers; "ships an example without problems, with one page left to write" and "gives a valid example of every kind", through `wiki.check`, in `tests/wiki.rs`, and the first again in `tests/example.rs`, with the edits that `example.rs` gives; and four of the stories in `tests/stories.rs`, through `POST /api/story`, `GET /render/{hash}` and a change that is published: "plays a story in an origin of its own, and refuses one with an error", "draws the documents a story names, also from the same change and after they move", "builds again when a drawing changes, and warns when the change stops a story" and "plays a story written in XML". They wait:
 
 | Test | Waits for |
 |---|---|
@@ -554,11 +564,7 @@ The tests of the TypeScript files that the built modules touch, and where each o
 
 **`related.test.ts`** (5 tests). Ported: the five, in `tests/related.rs`.
 
-**`files.test.ts`** (7 tests). Ported: the four that need no mirror, in `tests/files.rs`, with a wiki that was filled with the files of `examples/payments`, which is what `exampleEdits()` gives. The same file keeps the tests that ask `files` alone. They wait:
-
-| Test | Waits for |
-|---|---|
-| The three of "the mirror in git" | `mirror` |
+**`files.test.ts`** (10 tests). Ported: the ten. The four that need no mirror are in `tests/files.rs`, with a wiki that was filled with the files of `examples/payments`, which is what `exampleEdits()` gives. The same file keeps the tests that ask `files` alone. The three of "the mirror in git" are in `tests/mirror.rs`, with the two that were added to both servers: a path that would leave the folder, and what git gets of the environment.
 
 **`highlights.test.ts`** (19 tests). Ported: "is the longest name after an @, whatever its case" and "is marked in the text that is shown, outside code and links" of "a mention", in `tests/mentions.rs`. The third of that group, "tells the person named, once, even one who does not follow the page", waits for `comments`: what `notices` does with a name in a comment is in `tests/notices.rs` and in the stories of `fixtures/server/notices.json`. The other 16 belong to `highlights` and `comments`.
 
@@ -599,6 +605,8 @@ The tests of the TypeScript files that the built modules touch, and where each o
 **`public.test.ts`** (20 tests). Ported in full, in `tests/markdown.rs`: the four of "the text of a page, for whoever runs no script". The other 16 wait for `public`.
 
 `tests/notices.rs` and `tests/mail.rs` also test what no TypeScript test asks: what each address answers to a body that is wrong and to who may not ask, every message of `mail.json` and every answer of `notices.json`, a message that leaves over SMTP and arrives as it was written, the sign-in to the server of email, and sixteen ways for a message to fail, none of which may say the password of `SMTP_URL`, the address itself or a token that the message carried.
+
+`tests/mirror.rs` and `tests/example.rs` also test what no TypeScript test asks, since `fill` has no test in TypeScript and `kit.test.ts` asks nothing of the example: every command of git with its arguments, its input and its environment, in order; the two dates of a commit; a restore, an image, a file, a path outside ASCII and one that starts with a dash; a push, and a push that fails; six calls at once; git that is absent, that fails, that says more than 64 MiB and that takes too long, with the lock that it must not leave; the mirror of a server after `POST /api/changes`; the commits and the rows of `tests/node/example.json`; and three things that stop the mirror of both servers ([below](#where-the-two-servers-differ-today)).
 
 `tests/favorites.rs`, `tests/reads.rs` and `tests/settings.rs` also test what no TypeScript test asks: each refusal with its words (a role, a visitor, an agent, a body of the wrong shape, a name, a label and an address that are too long, a logo that is not an image, a menu that is too long), that a body is read before or after the role as in `app.ts`, the keys of an answer in their order, the headers of the logo and each form of `If-None-Match`, a favorite and a logo that follow a document that moves, the columns of `reads` and that no other table changes when a document is opened, the half hour document by document, and what the list of the unopened leaves out.
 
@@ -656,6 +664,17 @@ The email and the notices add these. The first is about a secret.
 *   **What the server of email sees.** The same sender, the same person, and the same headers in the same order. The `Message-ID` has the same form and other letters. The Rust server says `QUIT` before it hangs up, and Node hangs up. The text is the same when it is read, and how it travels (7bit, quoted-printable or base64, and where a long subject is cut) may differ for a text outside ASCII: `pnpm compare mail` compares the text as it is read, in English and in Portuguese.
 *   **An email that is not ASCII, or that `lettre` does not take as an address.** The message fails in the Rust server with a sentence that says so. `nodemailer` writes the domain in Punycode and tries. This was read, not run.
 *   **Not compared:** a notice that a comment writes, since `comments` is not built. The notices that changes write are compared: `pnpm compare wiki` has people who follow the wiki, a folder and a closed folder from its first request, and asks what each was told at the end. `pnpm compare stories` asks for a page that the file itself put in the folder of data of both servers, and `pnpm compare story` for pages that each server builds.
+
+The mirror in git adds these. The commits are the same, and so is every command of git.
+
+*   **The words of a failure of the disk.** When a folder cannot be made or a file cannot be written or removed, the problem of the mirror has the words of Node in one server, such as `EEXIST: file already exists, mkdir '...'`, and `The mirror in ... could not make the folder ...: File exists (os error 17)` in the other. What git says is the same in both, and so are the sentences of the mirror itself. Found by `node tools/compare/mirror.mjs`.
+*   **A command of git that does not end when asked.** Both ask a command that passed 60 seconds to end with SIGTERM. The Node server then waits for it without a limit, and every copy after it waits too. The Rust server kills it after 5 seconds. On Windows, where there is no SIGTERM, the Rust server kills at once, which is what Node does there. The first was run, the second was not.
+*   **The limit of what git says** is 64 MiB of bytes in Rust. Node counts the units of the text as JavaScript holds it, so the two limits are the same for ASCII and not for a text outside it. Not compared: git says a few lines.
+*   **`WIKI_MIRROR` that is set and empty** is no mirror in both. The Rust configuration keeps the empty path, and `mirror.rs` leaves it aside.
+*   **A program that cannot be started for another reason than absent or forbidden** is named with the words of Rust after `spawn git`, where Node writes a code such as `EMFILE`. Not run.
+*   **The same in both, and ported as it is.** The mirror trusts what the database holds. Three things that the wiki accepts stop it, and then no change is copied until someone repairs the folder by hand: a message of a change that holds the cut line of git, `# ------------------------ >8 ------------------------`, after which git reads no `Wiki-Revision:` in that commit; an approval by a person whose name has a new line followed by `Wiki-Revision:`; and a document whose path is under the path of another, such as `a.md/b.md` beside `a.md`, which a disk cannot hold. Each was run with `mirror.ts` first, and `tests/mirror.rs` and `node tools/compare/mirror.mjs` hold the three.
+*   **Two protections, the same in both.** `wiki` refuses a path that climbs or that starts with a dot. The mirror checks again before it writes: a row with a part `..` or `.git`, which could only come from outside `wiki`, stops the copy with "The mirror does not write ...", and nothing is written outside the folder or inside the repository. Git gets the environment of the server without `DATABASE_URL`, `SMTP_URL`, `FILES_SECRET`, `OIDC_CLIENT_SECRET` and `EMBEDDINGS_KEY`, which a hook or a helper of git has no use for, and without `GIT_DIR`, `GIT_WORK_TREE` and the other variables that name another repository. `tests/mirror.rs`, the tests beside `mirror.rs` and `files.test.ts` hold both.
+*   **Not compared:** what `GET /api/upkeep` says of the mirror, since the address belongs to `shell`. The tests ask `mirror::problem`, which it will show. The flag `--example` is not built, so `fill` was compared by its rows in a test, and not through two servers that start with the flag.
 
 The documents add these.
 
