@@ -1,11 +1,15 @@
-// Writes `fixtures/engine/`: what the libraries of the Node server answer for formulas, blocks
-// of code and Mermaid diagrams, asked exactly as `apps/server/src/markdown.ts` and
-// `apps/server/src/mermaid.ts` ask them. The tests of the Rust server
-// (`crates/server/tests/engine.rs` and `mermaid.rs`) ask its interpreter the same and must get
-// the same bytes. The files are committed: when the Node server is removed they are what is
-// left of it, and this script can no longer make them.
+// Writes `fixtures/engine/`: what the three libraries of `packages/engine` answer in Node for
+// formulas, blocks of code and Mermaid diagrams, asked as the scripts of `packages/engine/src`
+// ask them. The server runs the same libraries in an interpreter inside itself, and its tests
+// (`crates/server/tests/engine.rs` and `mermaid.rs`) ask the interpreter the same and must get
+// the same bytes. So the files say what another engine of JavaScript answers, and a test that
+// fails shows where the interpreter differs from it.
 //
 //   node tools/fixtures/engine.mjs
+//
+// Run it after the version of a library changes in `packages/engine/package.json`, and read
+// the difference. The diagrams of `docs/`, `examples/` and `agent-kit/` are cases, so the
+// file of the diagrams also changes when one of them does.
 //
 // An answer of more than 20,000 characters, and every answer of a family made by rule, is kept
 // as its SHA-256 and its length, so that the files stay small. The comparison is still byte
@@ -19,28 +23,39 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { code as samples, formulas, longFlowchart, longLabelledFlowchart, longSequence, longTypeScript, other, valid } from "./engine-cases.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const server = createRequire(join(root, "apps/server/package.json"));
-const versionOf = (name, from = server) => JSON.parse(readFileSync(from.resolve(`${name}/package.json`), "utf8")).version;
+const engine = createRequire(join(root, "packages/engine/package.json"));
+const versionOf = (name, from = engine) => JSON.parse(readFileSync(from.resolve(`${name}/package.json`), "utf8")).version;
 
-// --- The libraries, loaded as the server loads them, with the options of markdown.ts.
-const MarkdownIt = server("markdown-it");
-const katexPlugin = server("@vscode/markdown-it-katex");
-const { default: highlighter } = await import(pathToFileURL(join(dirname(server.resolve("highlight.js/package.json")), "es/common.js")).href);
-const markdown = new MarkdownIt({
-  html: false,
-  linkify: true,
-  highlight: (code, language) => (highlighter.getLanguage(language) ? highlighter.highlight(code, { language, ignoreIllegals: true }).value : ""),
-});
-markdown.use(katexPlugin.default ?? katexPlugin, { throwOnError: false, trust: false, strict: "ignore", maxExpand: 500, maxSize: 20 });
-const { mermaidProblem } = await import(pathToFileURL(join(root, "apps/server/src/mermaid.ts")).href);
+// --- The libraries, loaded and asked as the scripts of packages/engine/src load and ask them.
+// The plugin is given something that only keeps its renderers (src/katex.js).
+const katexPlugin = engine("@vscode/markdown-it-katex");
+const rules = {};
+const ruler = { after() {}, before() {}, push() {} };
+(katexPlugin.default ?? katexPlugin)({ inline: { ruler }, block: { ruler }, core: { ruler }, renderer: { rules } }, { throwOnError: false, trust: false, strict: "ignore", maxExpand: 500, maxSize: 20 });
+// The languages of highlight.js/lib/common, and nothing for a language it does not know (src/hljs.js).
+const { default: highlighter } = await import(pathToFileURL(join(dirname(engine.resolve("highlight.js/package.json")), "es/common.js")).href);
+const { default: mermaid } = await import(pathToFileURL(engine.resolve("mermaid")).href);
+
+/** What stops a Mermaid diagram from being drawn, or null, in the words that the server says (crates/server/src/mermaid.rs). */
+async function mermaidProblem(text) {
+  try {
+    await mermaid.parse(text);
+    return null;
+  } catch (error) {
+    if (error?.code === "UNSUPPORTED_DIAGRAM") {
+      return "Mermaid does not know this diagram. The first line names the kind of diagram, such as `flowchart LR`, `sequenceDiagram` or `stateDiagram-v2`.";
+    }
+    return error instanceof Error ? error.message : String(error);
+  }
+}
 
 // An answer may hold half of a character: KaTeX quotes a formula cut at a number of UTF-16
-// units. Node writes U+FFFD for the half when it sends the page as UTF-8, and the fixtures
-// hold the answers that way (`toWellFormed`), since a text in Rust holds no half.
-/** A formula as the renderer of the plugin writes it: what `renderPage` puts in the page. */
-const formula = (tex, block) => (block ? markdown.renderer.rules.math_block : markdown.renderer.rules.math_inline)([{ content: tex }], 0).toWellFormed();
-/** The colors of a block of code: what markdown-it is given for a fence. */
-const color = (code, language) => markdown.options.highlight(code, language, "").toWellFormed();
+// units. The fixtures hold U+FFFD for the half (`toWellFormed`), as the scripts of the
+// interpreter answer it, since a text in Rust holds no half.
+/** A formula as the renderer of the plugin writes it: what the server puts in the page. */
+const formula = (tex, block) => (block ? rules.math_block : rules.math_inline)([{ content: tex }], 0).toWellFormed();
+/** The colors of a block of code, or nothing for a language that highlight.js does not know. */
+const color = (code, language) => (highlighter.getLanguage(language) ? highlighter.highlight(code, { language, ignoreIllegals: true }).value : "").toWellFormed();
 
 const sha256 = (text) => createHash("sha256").update(text, "utf8").digest("hex");
 const bytes = (text) => Buffer.byteLength(text, "utf8");
@@ -56,7 +71,7 @@ if (process.argv[2] === "--deep") {
 }
 
 const made = (what) =>
-  `Made by \`node tools/fixtures/engine.mjs\` from ${what}, on Node ${process.version}. Do not edit: the tests of the Rust server compare its interpreter with these answers, byte for byte.`;
+  `Made by \`node tools/fixtures/engine.mjs\` from ${what}, on Node ${process.version}. Do not edit: the tests of the server compare its interpreter with these answers, byte for byte.`;
 
 /** Writes a fixture with one case on each line, so that a change shows as the lines it changes. */
 function write(name, head, cases) {
@@ -72,7 +87,7 @@ function write(name, head, cases) {
 // ---------------------------------------------------------------------------------------------
 {
   const cases = [];
-  // What a formula writes to the console of Node. The interpreter of the Rust server has no
+  // What a formula writes to the console of Node. The interpreter of the server has no
   // console, so there it is dropped.
   const log = console.log;
   const error = console.error;
@@ -119,13 +134,13 @@ function write(name, head, cases) {
 
   // How deep a formula nests is the stack of whoever runs KaTeX, not KaTeX. Node's own limit
   // moves from one run to the next (1056 to 1149 roots were measured in one process), and the
-  // interpreter of the Rust server has another (796 roots, 3822 braces, 682 fractions on an
+  // interpreter of the server has another (796 roots, 3822 braces, 682 fractions on an
   // Apple M3). So each case holds the two answers that exist, the formula drawn and the
-  // formula stopped, and says which one the Rust server must give. `either` is the stretch
-  // where the two servers differ or the machine decides. `limit` is a formula that Node gives
-  // up on in a quarter of a second, when its stack ends, and that the interpreter, which is
-  // slower, is still reading when the limit of time of the Rust server stops it: there the
-  // Rust server says that the formula is too large to draw.
+  // formula stopped, and says which one the server must give. `either` is the stretch where
+  // Node and the interpreter differ or the machine decides. `limit` is a formula that Node
+  // gives up on in a quarter of a second, when its stack ends, and that the interpreter, which
+  // is slower, is still reading when the limit of time of the server stops it: there the
+  // server says that the formula is too large to draw.
   const nest = (open, close, depth) => open.repeat(depth) + "x" + close.repeat(depth);
   const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
   const depths = [
@@ -155,7 +170,7 @@ function write(name, head, cases) {
   }
 
   // Every command and every environment that KaTeX names in its own text, in a few shapes.
-  const source = readFileSync(createRequire(server.resolve("@vscode/markdown-it-katex")).resolve("katex"), "utf8");
+  const source = readFileSync(createRequire(engine.resolve("@vscode/markdown-it-katex")).resolve("katex"), "utf8");
   const commands = [...new Set([...source.matchAll(/"(\\\\[a-zA-Z]+\*?)"/g)].map((match) => match[1].replace("\\\\", "\\")))].sort();
   const environments = [...new Set([...source.matchAll(/names: \[((?:"[a-zA-Z*]+",?\s*)+)\]/g)].flatMap((match) => [...match[1].matchAll(/"([a-zA-Z*]+)"/g)].map((name) => name[1])))].sort();
   if (commands.length < 500 || environments.length < 30) throw new Error(`Only ${commands.length} commands and ${environments.length} environments were found in the text of KaTeX.`);
@@ -171,7 +186,7 @@ function write(name, head, cases) {
   }
   console.log = log;
   console.error = error;
-  write("formulas", { made: made(`katex ${versionOf("katex", createRequire(server.resolve("@vscode/markdown-it-katex")))} behind @vscode/markdown-it-katex ${versionOf("@vscode/markdown-it-katex")}`) }, cases);
+  write("formulas", { made: made(`katex ${versionOf("katex", createRequire(engine.resolve("@vscode/markdown-it-katex")))} behind @vscode/markdown-it-katex ${versionOf("@vscode/markdown-it-katex")}`) }, cases);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -233,7 +248,7 @@ function write(name, head, cases) {
     if (cases.at(-1).problem !== null) throw new Error(`The diagram of kind ${kind} was meant to be right: ${cases.at(-1).problem}`);
   }
   for (const [name, text] of Object.entries(other)) await add(name, text);
-  // The diagrams of the tests of the Node server.
+  // The diagrams that the tests of the Node server asked about, when there was one.
   await add("test: wrong arrow", "flowchart LR\n a --> \n");
   await add("test: no kind", "a drawing of something\n");
   await add("test: pie", 'pie title Outcomes\n "Approved" : 92\n "Declined" : 8\n');
@@ -276,5 +291,5 @@ function write(name, head, cases) {
       if (text.includes(from)) await add(`by rule: ${kind} with ${JSON.stringify(from)} as ${JSON.stringify(to)}`, text.replaceAll(from, to));
     }
   }
-  write("diagrams", { made: made(`mermaid ${versionOf("mermaid")}, through \`mermaidProblem\` of apps/server/src/mermaid.ts`) }, cases);
+  write("diagrams", { made: made(`mermaid ${versionOf("mermaid")}, through \`mermaid.parse\``) }, cases);
 }
