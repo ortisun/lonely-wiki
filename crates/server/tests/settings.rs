@@ -3,9 +3,8 @@
 //! then a test for each refusal of `settings.ts` and of its three addresses that the
 //! TypeScript tests leave out.
 //!
-//! Everything is asked through the addresses that a browser calls, but for two that belong to
-//! `shell`: where the TypeScript asks `/api/me` and `/api/sign-in`, these tests ask `settings`
-//! what those addresses ask it (`tests/own/mod.rs`).
+//! Everything is asked through the addresses that a browser calls, `/api/me` and
+//! `/api/sign-in` among them (`tests/own/mod.rs`).
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -70,7 +69,7 @@ fn pixel() -> Vec<u8> {
 #[tokio::test]
 async fn has_no_name_and_no_logo_until_the_owner_gives_them() {
     let world = branded().await;
-    assert_eq!(world.sign_in().await, json!({ "name": "", "logo": null }));
+    assert_eq!(world.brand().await, json!({ "name": "", "logo": null }));
     assert_eq!(world.wiki_of(&world.owner).await, json!({ "name": "", "logo": null, "menu": [] }));
     assert_eq!(world.ask("", "/logo", None).await.status, 404);
 }
@@ -79,7 +78,7 @@ async fn has_no_name_and_no_logo_until_the_owner_gives_them() {
 async fn shows_the_name_to_whoever_is_not_signed_in_and_to_everyone_who_is() {
     let world = branded().await;
     assert_eq!(world.settings(json!({ "name": "  Payments   handbook " })).await.status, 200);
-    assert_eq!(world.sign_in().await, json!({ "name": "Payments handbook", "logo": null }));
+    assert_eq!(world.brand().await, json!({ "name": "Payments handbook", "logo": null }));
     assert_eq!(world.wiki_of(&world.eva).await["name"], "Payments handbook");
     let kept = world.for_owner().await;
     assert_eq!((&kept["name"], &kept["logo"], &kept["menu"]), (&json!("Payments handbook"), &Value::Null, &json!([])));
@@ -168,7 +167,7 @@ async fn shows_no_logo_once_its_folder_is_closed_even_to_who_reads_the_folder_an
     world.close("staff", &[world.eva_id]).await;
     assert_eq!(world.ask("", "/logo", None).await.status, 404);
     assert_eq!(world.ask(&world.eva, "/logo", None).await.status, 404);
-    assert_eq!(world.sign_in().await, json!({ "name": "Payments", "logo": null }));
+    assert_eq!(world.brand().await, json!({ "name": "Payments", "logo": null }));
     assert_eq!(world.wiki_of(&world.eva).await["logo"], Value::Null);
     assert_eq!(world.for_owner().await["logo"], json!({ "path": "staff/seal.png", "problem": "closed" }));
 }
@@ -332,7 +331,7 @@ async fn refuses_who_is_not_the_owner_before_it_reads_the_body() {
     let plain =
         world.kit.send("POST", "/api/settings", &[("content-type", "text/plain"), ("authorization", &authorization)], Some(body)).await;
     assert_eq!(plain.status, 403);
-    assert_eq!(world.sign_in().await, json!({ "name": "", "logo": null }));
+    assert_eq!(world.brand().await, json!({ "name": "", "logo": null }));
 }
 
 #[tokio::test]
@@ -702,5 +701,8 @@ async fn answers_the_owner_with_the_keys_in_the_order_of_the_node_server() {
             "{{\"name\":\"Payments\",\"logo\":\"/logo?v={logo}\",\"menu\":[{{\"label\":\"Start here\",\"path\":\"guides/Start here.md\",\"kind\":\"page\"}},{{\"label\":\"Status\",\"url\":\"https://status.example.com/now?x=1\"}},{{\"label\":\"The map\",\"path\":\"map.mmd\",\"kind\":\"mermaid\"}}]}}"
         )
     );
-    assert_eq!(serde_json::to_string(&world.sign_in().await).unwrap(), format!("{{\"name\":\"Payments\",\"logo\":\"/logo?v={logo}\"}}"));
+    assert_eq!(
+        serde_json::to_string(&world.sign_in().await).unwrap(),
+        format!("{{\"provider\":false,\"mail\":false,\"refused\":\"\",\"name\":\"Payments\",\"logo\":\"/logo?v={logo}\"}}")
+    );
 }

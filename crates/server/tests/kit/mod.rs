@@ -240,25 +240,17 @@ impl Kit {
         self.ask("POST", "/api/session", "", Some(body)).await
     }
 
-    /// Whether a cookie holds a session of a person: the status of an address that only a
-    /// person who signed in reads. The tests of the TypeScript ask `/api/me` for this, which
-    /// is not built yet.
+    /// Whether a cookie holds a session: the status of `/api/me`, which the tests of the
+    /// TypeScript ask for this.
     pub async fn session(&self, cookie: &str) -> u16 {
-        self.ask("GET", "/api/people", cookie, None).await.status
+        self.ask("GET", "/api/me", cookie, None).await.status
     }
 
-    /// Who a cookie signs in and their account, as `/api/me` of the TypeScript answers them:
-    /// the principal, then the account. The address is not built yet, so this asks the
-    /// principals what the address asks them.
+    /// Who a cookie signs in and their account: what `/api/me` answers.
     pub async fn me(&self, cookie: &str) -> Value {
-        let token = cookie.split_once('=').map_or("", |(_, token)| token);
-        let user = self.principals().by_token(token).await.expect("the database answers").expect("the cookie holds a session");
-        let account = self.principals().account(user.id).await.expect("the database answers");
-        let (Value::Object(mut me), Value::Object(account)) = (json!(user), json!(account)) else {
-            panic!("a principal and an account are objects")
-        };
-        me.extend(account);
-        Value::Object(me)
+        let answer = self.ask("GET", "/api/me", cookie, None).await;
+        assert_eq!(answer.status, 200, "the cookie holds a session: {}", answer.text());
+        answer.json()
     }
 }
 

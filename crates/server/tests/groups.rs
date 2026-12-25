@@ -3,9 +3,7 @@
 //! answer of the same rules.
 //!
 //! As in the tests of the closed folders, everything goes through the addresses that a browser
-//! calls. `/api/document` is not built, since it joins modules that are not: where the
-//! TypeScript asks it, these tests ask the view of the same person, the principals and
-//! `may_publish` what the address asks them.
+//! calls, `/api/document` among them: the document, and what it says of who changes it.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -16,8 +14,6 @@ use std::collections::HashMap;
 use kit::Kit;
 use lonely_wiki_core::js::encode_uri_component;
 use lonely_wiki_server::principals::{Kind, Limits, Mode, NewPrincipal, Principal, Role};
-use lonely_wiki_server::view;
-use lonely_wiki_server::wiki::may_publish;
 use serde_json::{Value, json};
 
 fn write(path: &str, content: &str, base: Option<i64>) -> Value {
@@ -79,18 +75,21 @@ impl People {
         self.ask("Ana", &format!("/api/history?path={}", encode_uri_component(path)), None).await.json()[0]["id"].as_i64().unwrap()
     }
 
-    /// What `/api/document` answers of the document itself: the status, and the document.
+    /// What `/api/document` answers someone: the status, and the document or the refusal.
     async fn document(&self, who: &str, path: &str) -> (u16, Value) {
-        let view = view::of(&self.kit.state, self.now(who).await).await.unwrap();
-        match view.read(path).await {
-            Ok(document) => (200, document),
-            Err(refused) => (refused.status(), refused.body()),
-        }
+        let answer = self.ask(who, &format!("/api/document?path={}", encode_uri_component(path)), None).await;
+        (answer.status, answer.json())
     }
 
     /// What `/api/document` says of who changes a document: `may_publish` and `limits`.
     async fn rights(&self, who: &str, path: &str) -> (bool, Limits) {
-        (may_publish(&self.now(who).await, &[path]), self.kit.principals().limits(path).await.unwrap())
+        let (status, document) = self.document(who, path).await;
+        assert_eq!(status, 200, "{document}");
+        let limits = &document["limits"];
+        (
+            document["may_publish"].as_bool().unwrap(),
+            Limits { read: limits["read"].as_bool().unwrap(), write: limits["write"].as_bool().unwrap() },
+        )
     }
 
     async fn rules(&self) -> Value {
@@ -324,10 +323,8 @@ async fn a_rule_for_one_page_closes_that_page_and_no_other_in_every_answer() {
     assert!(archive.contains("People/Team.md") && archive.contains("People/Salaries.md.md") && !archive.contains("People/Salaries.mdPK"));
     // `/api/document?path=open.md`, with what it says of the link to the closed page.
     let (status, open) = people.document("Eva", "open.md").await;
-    let eva = view::of(&people.kit.state, people.now("Eva").await).await.unwrap();
-    let links = eva.outgoing(i32::try_from(open["id"].as_i64().unwrap()).unwrap()).await.unwrap();
     assert_eq!(status, 200);
-    assert!(!secret(&json!([open, links]).to_string()));
+    assert!(!secret(&open.to_string()));
     assert_eq!(people.document("Eva", "People/Salaries.md").await.0, 404);
     assert_eq!(people.document("Eva", "People/Team.md").await.0, 200);
     assert_eq!(people.document("Eva", "People/Salaries.md.md").await.0, 200);

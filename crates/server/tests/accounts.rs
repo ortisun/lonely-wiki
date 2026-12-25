@@ -3,10 +3,10 @@
 //! `passwords` are beside the code, in `src/passwords.rs`. `docs/server-in-rust.md` lists the
 //! tests of that file that wait.
 //!
-//! Where the TypeScript asks `/api/me` to know whether a session is open, these ask
-//! `/api/people`, which only a person who signed in reads: `/api/me` is not built yet. Where it
-//! asks `/api/document`, which is not built either, these ask the history of the document for
-//! its revision, and the view of a visitor for what the visitor reads.
+//! Everything is asked through the addresses that a browser calls, as in the TypeScript:
+//! `/api/me` for who a session signs in, `/api/sign-in` for what the sign-in page is told, and
+//! `/api/document` for a document and its revision. One line of the TypeScript waits: the last
+//! test of a visitor also asks `POST /mcp`, which belongs to `mcp`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -18,15 +18,15 @@ use kit::{Answer, GOOD, Kit};
 use lonely_wiki_core::Kind as DocumentKind;
 use lonely_wiki_core::js::encode_uri_component;
 use lonely_wiki_server::guides::guide;
-use lonely_wiki_server::principals::{Kind, Principal, Role};
-use lonely_wiki_server::view;
+use lonely_wiki_server::principals::{Kind, Role};
 use serde_json::{Value, json};
 
 #[tokio::test]
 async fn sending_email_is_refused_when_the_installation_named_no_server() {
-    // The part of "says that it sends no email when the installation named no server" that
-    // the principals answer. `/api/forgot` and `/api/sign-in` wait for `mail` and `shell`.
+    // "says that it sends no email when the installation named no server".
     let kit = Kit::new().await;
+    assert_eq!(kit.ask("POST", "/api/forgot", "", Some(json!({ "email": "bia@x.test" }))).await.status, 404);
+    assert_eq!(kit.ask("GET", "/api/sign-in", "", None).await.json()["mail"], json!(false));
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let refused = kit
         .ask(
@@ -57,7 +57,10 @@ async fn an_account_starts_from_the_address_in_the_log_which_then_opens_nothing(
     let again = kit.enter(json!({ "email": " ana@x.test", "password": GOOD })).await;
     assert_eq!(again.status, 200);
     let me = kit.me(&again.cookie()).await;
-    assert_eq!((&me["role"], &me["email"], &me["has_password"]), (&json!("owner"), &json!("ana@x.test"), &json!(true)));
+    assert_eq!(
+        (&me["role"], &me["email"], &me["has_password"], &me["visitor"]),
+        (&json!("owner"), &json!("ana@x.test"), &json!(true), &json!(false))
+    );
     assert_eq!(kit.ask("POST", "/api/account", &again.cookie(), Some(json!({ "password": "another long password" }))).await.status, 403);
     assert_eq!(
         kit.ask("POST", "/api/account", &again.cookie(), Some(json!({ "current": GOOD, "password": "another long password" })))
@@ -131,12 +134,14 @@ async fn an_account_is_never_an_agents_and_ends_when_it_is_revoked() {
 
 #[tokio::test]
 async fn a_visitor_reads_nothing_until_the_owner_opens_the_wiki_and_nothing_after_it_closes() {
-    // `/api/me` is not built: a visitor who passes is known by the documents that it lists.
     let kit = Kit::new().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     assert_eq!(kit.ask("GET", "/api/documents", "", None).await.status, 401);
     assert_eq!(kit.ask("POST", "/api/visitors", "", Some(json!({ "on": true }))).await.status, 401);
     assert_eq!(kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": true }))).await.status, 200);
+    let me = kit.me("").await;
+    assert_eq!((&me["visitor"], &me["role"], &me["email"]), (&json!(true), &json!("reader"), &Value::Null));
+    assert_eq!(me["can"], json!({ "propose": false, "publish": false, "manage": false, "comment": false }));
     let passed = kit.ask("GET", "/api/documents", "", None).await;
     assert_eq!((passed.status, passed.text().as_str()), (200, "[]"));
     // A visitor only reads: what is not in the list for visitors still asks for a sign-in.
@@ -146,11 +151,7 @@ async fn a_visitor_reads_nothing_until_the_owner_opens_the_wiki_and_nothing_afte
     assert_eq!(kit.ask("GET", "/api/access", &owner, None).await.json()["visitors"], json!(true));
     kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": false }))).await;
     assert_eq!(kit.ask("GET", "/api/documents", "", None).await.status, 401);
-    let nobody = kit.principals().account(0).await.unwrap();
-    assert_eq!(
-        json!(nobody),
-        json!({ "email": null, "has_password": false, "mail": "off", "language": "en", "second_factor": false, "recovery_codes": 0 })
-    );
+    assert_eq!(kit.session("").await, 401);
 }
 
 /// `write` of "a visitor": the owner publishes some edits.
@@ -158,11 +159,14 @@ async fn write(kit: &Kit, cookie: &str, edits: Value) -> Answer {
     kit.ask("POST", "/api/changes", cookie, Some(json!({ "message": "x", "publish": true, "edits": edits }))).await
 }
 
-/// The number of the current revision of a document, which `/api/document` of the TypeScript
-/// tests answers: the first of its history.
+/// `read` of "a visitor": a document as `/api/document` answers it to someone.
+async fn read(kit: &Kit, cookie: &str, path: &str) -> Answer {
+    kit.ask("GET", &format!("/api/document?path={}", encode_uri_component(path)), cookie, None).await
+}
+
+/// The number of the current revision of a document, as `/api/document` says it.
 async fn revision(kit: &Kit, cookie: &str, path: &str) -> i64 {
-    let history = kit.ask("GET", &format!("/api/history?path={}", encode_uri_component(path)), cookie, None).await.json();
-    history[0]["id"].as_i64().unwrap()
+    read(kit, cookie, path).await.json()["revision"].as_i64().unwrap()
 }
 
 const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -187,8 +191,7 @@ async fn a_visitor_gives_a_file_as_a_download_never_as_a_page_of_the_wiki() {
 
 #[tokio::test]
 async fn a_visitor_reads_what_is_published_now_outside_the_closed_folders_and_only_that() {
-    // Where the TypeScript asks `/api/document`, which is not built, this asks the view of a
-    // visitor what the address asks it. `POST /mcp` waits for `mcp`.
+    // `POST /mcp`, which the TypeScript asks at the end, waits for `mcp`.
     let kit = Kit::new().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let first = json!([
@@ -208,15 +211,13 @@ async fn a_visitor_reads_what_is_published_now_outside_the_closed_folders_and_on
     kit.ask("POST", "/api/closed", &owner, Some(json!({ "folder": "staff", "readers": [] }))).await;
     kit.ask("POST", "/api/visitors", &owner, Some(json!({ "on": true }))).await;
 
-    let visitor = view::of(&kit.state, Principal::visitor()).await.unwrap();
-    let shown = visitor.read("Home.md").await.unwrap();
+    let shown = read(&kit, "", "Home.md").await.json();
     assert!(shown["content"].as_str().unwrap().contains("open"));
-    let links = visitor.outgoing(i32::try_from(shown["id"].as_i64().unwrap()).unwrap()).await.unwrap();
-    assert_eq!(links[0]["path"], Value::Null);
+    assert_eq!(shown["links"][0]["path"], Value::Null);
     let documents = kit.ask("GET", "/api/documents", "", None).await.json();
     assert_eq!(documents.as_array().unwrap().iter().map(|one| one["path"].as_str().unwrap()).collect::<Vec<_>>(), ["a.png", "Home.md"]);
     for path in ["staff/Pay.md", "Gone.md"] {
-        assert_eq!(visitor.read(path).await.unwrap_err().status(), 404, "{path}");
+        assert_eq!(read(&kit, "", path).await.status, 404, "{path}");
     }
     assert_eq!(kit.ask("GET", "/api/search?q=salary", "", None).await.json(), json!([]));
     assert_eq!(kit.ask("GET", &format!("/raw/{image}"), "", None).await.status, 200);

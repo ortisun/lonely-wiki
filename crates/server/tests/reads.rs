@@ -5,8 +5,7 @@
 //!
 //! The tests of the TypeScript ask `Reads` with a clock of their own, and so do these: the
 //! clock starts at noon of 2026-12-23, and a test moves it. The last test of the TypeScript
-//! asks `/api/document` and `/api/upkeep`, which belong to `shell`: here it asks `reads` and
-//! the view what those addresses ask them.
+//! asks `POST /api/read`, `/api/document` and `/api/upkeep`, and so does it here.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -18,7 +17,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use kit::{Answer, BASE, Kit};
 use lonely_wiki_server::db::{Day, Moment, Queries as _};
 use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
-use lonely_wiki_server::reads::{self, Reads};
+use lonely_wiki_server::reads::Reads;
 use lonely_wiki_server::store::Files;
 use lonely_wiki_server::stories::Stories;
 use lonely_wiki_server::view::View;
@@ -354,19 +353,14 @@ async fn count_a_visitor_of_a_public_wiki_and_nobody_who_did_not_sign_in_to_a_pr
     world.kit.principals().set_public(true).await.unwrap();
     assert_eq!(world.read("", "Fees.md").await.status, 200);
     assert_eq!(world.read(&world.ana_token, "Fees.md").await.status, 200);
-    // `/api/document` says `views: null` to a visitor and `views: 2` to Ana: the number is what
-    // `reads` answers of the document, and that a visitor is not told it is for `shell`.
-    let fees = world.wiki.read("Fees.md").await.unwrap();
-    assert_eq!(fees["review_on"], day(-3));
-    assert_eq!(reads::of(&world.kit.state).of(number(&fees["id"])).await.unwrap(), 2);
-    // `/api/upkeep`: what the view and `reads` say to Ana.
-    let ana = lonely_wiki_server::view::of(&world.kit.state, world.ana.clone()).await.unwrap();
-    assert_eq!(
-        json!(ana.upkeep().await.unwrap().review),
-        json!([{ "path": "Fees.md", "title": "Fees", "review_on": day(-3), "days": -3 }])
-    );
-    let reading = reads::of(&world.kit.state).summary(&ana).await.unwrap();
-    assert_eq!(json!(reading.most), json!([{ "path": "Fees.md", "title": "Fees", "views": 2 }]));
+    // A visitor is not told how many people read a page.
+    let visitor = world.kit.bearer("", "/api/document?path=Fees.md", None).await.json();
+    assert_eq!((&visitor["views"], &visitor["review_on"]), (&Value::Null, &json!(day(-3))));
+    let ana = world.kit.bearer(&world.ana_token, "/api/document?path=Fees.md", None).await.json();
+    assert_eq!((&ana["views"], &ana["review_on"]), (&json!(2), &json!(day(-3))));
+    let upkeep = world.kit.bearer(&world.ana_token, "/api/upkeep", None).await.json();
+    assert_eq!(upkeep["review"], json!([{ "path": "Fees.md", "title": "Fees", "review_on": day(-3), "days": -3 }]));
+    assert_eq!(upkeep["reading"]["most"], json!([{ "path": "Fees.md", "title": "Fees", "views": 2 }]));
 }
 
 // ---------------------------------------------------------------------------------------------

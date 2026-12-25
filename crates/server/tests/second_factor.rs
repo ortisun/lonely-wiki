@@ -2,10 +2,9 @@
 //! `apps/server/test/second-factor.test.ts` after its first two groups, which are beside the
 //! code in `src/second_factor.rs`.
 //!
-//! Three things stand in for what is not built yet, and `docs/server-in-rust.md` lists them:
-//! `Kit::me` asks the principals what `/api/me` asks them, `Kit::session` asks `/api/people`
-//! where the TypeScript asks `/api/me` or `/api/documents` only to know whether a session is
-//! open, and `forgot` asks the principals for the address that `mail` would send.
+//! `Kit::me` and `Kit::session` ask `/api/me`, as the TypeScript does. One thing stands in for
+//! what is not built yet: `forgot` asks the principals for the address that `mail` would send.
+//! One line waits for `mcp`: the ticket that opens nothing is also sent to `POST /mcp`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -228,7 +227,7 @@ async fn signing_in_gives_no_session_before_the_code_is_right() {
     // The ticket opens nothing. The TypeScript also asks `/mcp` with it, which waits for `mcp`.
     assert_eq!(kit.session(&first.cookies()).await, 401);
     assert_eq!(kit.session(&format!("lonely_wiki={ticket}")).await, 401);
-    assert_eq!(kit.bearer(&ticket, "/api/people", None).await.status, 401);
+    assert_eq!(kit.bearer(&ticket, "/api/me", None).await.status, 401);
     assert_eq!(kit.ask("GET", "/api/documents", &format!("lonely_wiki={ticket}"), None).await.status, 401);
     let sessions = "select count(*)::int as count from sessions where principal_id = $1";
     let before = count(&kit, sessions, bia.id).await;

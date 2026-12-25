@@ -3,10 +3,10 @@
 //! `fixtures/server/public.json`, and then what the TypeScript tests leave out. The four tests
 //! of "the text of a page, for whoever runs no script" are in `tests/markdown.rs`.
 //!
-//! The page of the screens is `apps/web/index.html`, as in the TypeScript. A test there reads
-//! the revision of a document from `/api/document`, which waits for `shell`: here it asks the
-//! wiki. The TypeScript reads a feed and a sitemap with an XML parser, and the few lines at
-//! the end of this file read them the same way, and refuse what is not XML.
+//! The page of the screens is `apps/web/index.html`, as in the TypeScript, and the revision
+//! of a document is read from `/api/document`. The TypeScript reads a feed and a sitemap with
+//! an XML parser, and the few lines at the end of this file read them the same way, and refuse
+//! what is not XML.
 //!
 //! `public.json` holds a wiki that lived in Node, with titles, paths and names made to break
 //! out of the page, and the bytes that the Node server answered for every address of it. The
@@ -27,7 +27,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kit::{Answer, Kit};
 use lonely_wiki_core::fold;
-use lonely_wiki_core::js::Pattern;
+use lonely_wiki_core::js::{Pattern, encode_uri_component};
 use lonely_wiki_server::db::{Moment, Queries as _};
 use lonely_wiki_server::principals::{Kind, Mode, NewPrincipal, Role};
 use lonely_wiki_server::public::{self, Language, PORTUGUESE, day, language_of, text};
@@ -109,10 +109,11 @@ impl World {
         response.json()["id"].as_i64().unwrap()
     }
 
-    /// `revisionOf` of the TypeScript, which asks `/api/document`. That address waits for
-    /// `shell`, so the wiki is asked.
+    /// `revisionOf` of the TypeScript, which asks `/api/document` as the owner.
     async fn revision_of(&self, path: &str) -> i32 {
-        self.wiki.read(path).await.revision
+        let answer = self.ask("GET", &format!("/api/document?path={}", encode_uri_component(path)), &self.owner, None).await;
+        assert_eq!(answer.status, 200, "{}", answer.text());
+        i32::try_from(answer.json()["revision"].as_i64().unwrap()).unwrap()
     }
 
     async fn open(&self) {

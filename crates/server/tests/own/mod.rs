@@ -1,15 +1,13 @@
 //! What the tests of `settings` and `favorites` share: the wiki of `beforeEach` in
 //! `apps/server/test/own.test.ts`, and its helpers under the names they have there.
 //!
-//! Everything is asked through the addresses that a browser calls, as in the TypeScript. Two
-//! addresses of those tests belong to `shell`, which is not built: where the TypeScript asks
-//! `/api/me` for the name, the logo and the menu, [`World::wiki_of`] asks `settings` what the
-//! address asks it, and where it asks `/api/sign-in`, [`World::sign_in`] does the same. Where
-//! it reads a document at `/api/document`, [`World::read`] asks the view of the owner.
+//! Everything is asked through the addresses that a browser calls, as in the TypeScript:
+//! [`World::wiki_of`] asks `/api/me` for the name, the logo and the menu, [`World::sign_in`]
+//! asks `/api/sign-in`, and [`World::read`] reads a document at `/api/document`.
 #![allow(dead_code, clippy::missing_panics_doc, clippy::must_use_candidate)]
 
+use lonely_wiki_core::js::encode_uri_component;
 use lonely_wiki_server::principals::{Kind, Principal, Role};
-use lonely_wiki_server::settings;
 use lonely_wiki_server::view::{self, View};
 use serde_json::{Map, Value, json};
 
@@ -84,10 +82,12 @@ impl World {
         self.view("").await
     }
 
-    /// `read` of `own.test.ts`: a document as the owner reads it, with its `id` and its
-    /// `revision`.
+    /// `read` of `own.test.ts`: a document as `/api/document` answers it to the owner, with
+    /// its `id` and its `revision`.
     pub async fn read(&self, path: &str) -> Value {
-        self.view(&self.owner).await.read(path).await.unwrap()
+        let answer = self.ask(&self.owner, &format!("/api/document?path={}", encode_uri_component(path)), None).await;
+        assert_eq!(answer.status, 200, "{}", answer.text());
+        answer.json()
     }
 
     /// The owner closes a folder to everyone but these readers.
@@ -125,13 +125,23 @@ impl World {
     /// `wikiOf(token)` of `own.test.ts`: the `wiki` of `/api/me`, which is what `settings`
     /// shows to one reader. The empty token is a visitor.
     pub async fn wiki_of(&self, token: &str) -> Value {
-        let shown = settings::of(&self.kit.state).shown(&self.view(token).await, &self.open().await).await.unwrap();
-        serde_json::to_value(shown).unwrap()
+        let answer = self.ask(token, "/api/me", None).await;
+        assert_eq!(answer.status, 200, "{}", answer.text());
+        answer.json()["wiki"].clone()
     }
 
-    /// What `/api/sign-in` says of whose wiki this is: its name and its logo, for anyone.
+    /// What `/api/sign-in` answers to whoever did not sign in.
     pub async fn sign_in(&self) -> Value {
-        serde_json::to_value(settings::of(&self.kit.state).brand(&self.open().await).await.unwrap()).unwrap()
+        let answer = self.ask("", "/api/sign-in", None).await;
+        assert_eq!(answer.status, 200, "{}", answer.text());
+        answer.json()
+    }
+
+    /// What `/api/sign-in` says of whose wiki this is: its name and its logo, which is what
+    /// `toMatchObject` of `own.test.ts` compares.
+    pub async fn brand(&self) -> Value {
+        let shown = self.sign_in().await;
+        json!({ "name": shown["name"], "logo": shown["logo"] })
     }
 
     /// The labels of the menu that someone is shown.

@@ -2,10 +2,8 @@
 //! then what the TypeScript tests leave out of `view.ts` and of its addresses.
 //!
 //! Everything goes through the addresses that a browser calls: a closed folder has to be
-//! closed in each of them, not in a function that one of them could forget. Two addresses of
-//! the TypeScript tests are not built, since each joins a module that is not: where the
-//! TypeScript asks `/api/document` and `/api/upkeep`, these tests ask the view of the same
-//! person what the address asks it (`read` and `origin`, `upkeep`).
+//! closed in each of them, not in a function that one of them could forget. `/api/document`
+//! and `/api/upkeep` are asked as the TypeScript asks them.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -14,6 +12,7 @@ mod kit;
 use std::path::PathBuf;
 
 use kit::{Answer, Kit};
+use lonely_wiki_core::js::encode_uri_component;
 use lonely_wiki_server::principals::{Kind, Principal, Role};
 use lonely_wiki_server::view::{self, View};
 use serde_json::{Value, json};
@@ -71,16 +70,18 @@ impl World {
         view::of(&self.kit.state, user).await.unwrap()
     }
 
-    /// What `/api/document` of the TypeScript answers of the view: the document, and who made it.
+    /// What `/api/document` answers someone, and a visitor for the empty token: the document,
+    /// or the refusal.
     async fn document(&self, token: &str, path: &str) -> lonely_wiki_server::errors::Result<Value> {
-        self.document_of(&self.view(token).await, path).await
+        let answer = self.ask(token, &format!("/api/document?path={}", encode_uri_component(path)), None).await;
+        if answer.status == 200 { Ok(answer.json()) } else { Err(lonely_wiki_server::errors::Error::wiki(answer.status, answer.error())) }
     }
 
-    async fn document_of(&self, view: &View, path: &str) -> lonely_wiki_server::errors::Result<Value> {
-        let mut document = view.read(path).await?;
-        let origin = view.origin(&document).await?;
-        document.as_object_mut().unwrap().extend(origin.as_object().unwrap().clone());
-        Ok(document)
+    /// What `/api/upkeep` answers someone.
+    async fn upkeep(&self, token: &str) -> Value {
+        let answer = self.ask(token, "/api/upkeep", None).await;
+        assert_eq!(answer.status, 200, "{}", answer.text());
+        answer.json()
     }
 
     async fn revision(&self, path: &str) -> i64 {
@@ -130,10 +131,12 @@ async fn is_in_no_answer_to_whoever_may_not_read_it() {
     // `/api/document?path=open.md`, with what it says of the links of the page.
     let view = world.view(eva).await;
     let open = world.document(eva, "open.md").await.unwrap();
-    let links = view.outgoing(i32::try_from(open["id"].as_i64().unwrap()).unwrap()).await.unwrap();
-    let backlinks = view.backlinks(i32::try_from(open["id"].as_i64().unwrap()).unwrap()).await.unwrap();
-    assert!(!names_the_secret(&json!([open, links, backlinks]).to_string()));
-    assert_eq!(links[0], json!({ "target": "Salaries", "relation": "links", "path": null, "title": null, "kind": null, "revision": null }));
+    assert!(!names_the_secret(&open.to_string()));
+    assert_eq!(
+        open["links"][0],
+        json!({ "target": "Salaries", "relation": "links", "path": null, "title": null, "kind": null, "revision": null })
+    );
+    assert_eq!(open["backlinks"], json!([]));
 
     assert_eq!(status(&world.document(eva, "people/salaries").await), 404);
     for path in ["/api/history?path=People/Salaries.md".to_owned(), format!("/api/revisions/{id}"), format!("/raw/{id}")] {
@@ -145,7 +148,7 @@ async fn is_in_no_answer_to_whoever_may_not_read_it() {
         (&change["closed"], change["edits"].as_array().unwrap().len(), &change["edits"][0]["path"]),
         (&json!(1), 1, &json!("open.md"))
     );
-    let upkeep = serde_json::to_value(view.upkeep().await.unwrap()).unwrap();
+    let upkeep = world.upkeep(eva).await;
     let mut missing: Vec<&str> = upkeep["missing"].as_array().unwrap().iter().map(|one| one["target"].as_str().unwrap()).collect();
     missing.sort_unstable();
     assert_eq!(missing, ["Nothing", "Salaries"]);
@@ -288,8 +291,7 @@ async fn is_told_to_a_visitor_without_the_number_of_revisions() {
     let world = world().await;
     world.publish(&world.owner, json!([write("a.md", "# A\n", None)])).await;
     world.ask(&world.owner, "/api/visitors", Some(json!({ "on": true }))).await;
-    let visitor = view::of(&world.kit.state, Principal::visitor()).await.unwrap();
-    let document = world.document_of(&visitor, "a.md").await.unwrap();
+    let document = world.document("", "a.md").await.unwrap();
     assert_eq!((&document["created_by"], &document["revisions"]), (&json!("Ana"), &Value::Null));
 }
 
@@ -428,8 +430,8 @@ async fn shows_a_visitor_only_what_is_published_now() {
     let older = visitor.revision(1).await.unwrap_err();
     assert_eq!((older.status(), older.to_string()), (404, "There is no revision 1.".to_owned()));
     // What was deleted is there for a person, and not for a visitor.
-    assert_eq!(world.view(owner).await.read("gone.md").await.unwrap()["deleted"], true);
-    assert_eq!(visitor.read("gone.md").await.unwrap_err().status(), 404);
+    assert_eq!(world.document(owner, "gone.md").await.unwrap()["deleted"], true);
+    assert_eq!(status(&world.document("", "gone.md").await), 404);
     assert_eq!(visitor.revision(4).await.unwrap_err().status(), 404);
     // Through the addresses: a visitor reads, and neither writes nor sees the changes.
     let nobody = |path: &'static str| world.kit.send("GET", path, &[], None);
@@ -472,7 +474,7 @@ async fn says_which_document_only_some_people_change() {
 }
 
 /// "a template is an ordinary document that upkeep does not ask anyone to link" of
-/// `own.test.ts`, which needs only the documents. `/api/upkeep` is asked of the view.
+/// `own.test.ts`, which needs only the documents.
 #[tokio::test]
 async fn a_template_is_an_ordinary_document_that_upkeep_does_not_ask_anyone_to_link() {
     let world = world().await;
@@ -487,6 +489,5 @@ async fn a_template_is_an_ordinary_document_that_upkeep_does_not_ask_anyone_to_l
     let paths = |answer: Value| answer.as_array().unwrap().iter().map(|one| one["path"].as_str().unwrap().to_owned()).collect::<Vec<_>>();
     assert!(paths(world.ask(eva, "/api/documents", None).await.json()).contains(&"Templates/Decision.md".to_owned()));
     assert_eq!(paths(world.ask(eva, "/api/search?q=author", None).await.json()), ["Templates/Decision.md"]);
-    let upkeep = serde_json::to_value(world.view(eva).await.upkeep().await.unwrap()).unwrap();
-    assert_eq!(paths(upkeep["unlinked"].clone()), ["Alone.md", "Home.md", "notes/templates/Old.md"]);
+    assert_eq!(paths(world.upkeep(eva).await["unlinked"].clone()), ["Alone.md", "Home.md", "notes/templates/Old.md"]);
 }

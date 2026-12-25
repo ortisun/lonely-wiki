@@ -154,12 +154,13 @@ async fn says_so_when_crossref_does_not_answer_or_answers_something_else() {
 }
 
 /// The papers of `http.test.ts`: only who writes asks, and only where the installation turned
-/// it on. `/api/me`, which says whether the screens show the button, waits for `shell`.
+/// it on, and `/api/me` says whether the screens show the button.
 #[tokio::test]
 async fn gives_papers_only_where_the_installation_asks_for_them() {
     let kit = Kit::new().await;
     let cookie = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let (_, reader) = kit.create("Eva", Kind::Person, Role::Reader, None).await;
+    assert_eq!(kit.me(&cookie).await["sources"], json!(false));
     let off = kit.ask("GET", "/api/sources?q=banks", &cookie, None).await;
     assert_eq!(
         (off.status, off.error().as_str()),
@@ -174,6 +175,9 @@ async fn gives_papers_only_where_the_installation_asks_for_them() {
         200,
         json!({ "message": { "items": [{ "DOI": "10.1000/a", "title": ["Netting"] }] } }).to_string(),
     )));
+    assert_eq!(kit.me(&cookie).await["sources"], json!(true));
+    // A reader writes nothing, so the screens of one show no button, on or off.
+    assert_eq!(kit.bearer(&reader, "/api/me", None).await.json()["sources"], json!(false));
     let papers = kit.ask("GET", "/api/sources?q=net%20settlement", &cookie, None).await;
     assert_eq!((papers.status, papers.header("content-type")), (200, "application/json"));
     assert_eq!(
