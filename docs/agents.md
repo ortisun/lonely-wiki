@@ -71,7 +71,7 @@ sequenceDiagram
 *   `read_document` gives the page with its blocks as they are written, so an agent changes a diagram by changing the text of the page.
 *   A diagram that several pages show, or that a story tells, is a document. One page, one small diagram: the block.
 
-The Rust server has this. The guide that `writing_guide` gives for a page does not speak of these blocks yet, so the kit's skill `write-in-the-wiki` says it.
+The guide that `writing_guide` gives for a page says the same in a few sentences, and its example carries a Mermaid block. The kit's skill `write-in-the-wiki` says it too.
 
 **Access** shows the last 100 calls: the agent, the tool, the start of what it asked, and whether it was refused. Revoking an access takes effect on the next request.
 
