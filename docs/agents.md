@@ -49,6 +49,30 @@ An agent is under the rules of **Access** as a person is: a folder or a page clo
 
 When a page changes while a proposal waits, the two are joined if they touch different lines, and the review shows the result as it would be published. When they touch the same lines, or the document is a drawing, the proposal can no longer be published, and the review says so. The agent reads the page again and proposes again. `propose_change` lists in `merged` the paths that were joined at once.
 
+### A diagram in the text of a page
+
+An agent writes a diagram in a document of its own or in the text of one page ([decision 14](decisions/0014-a-diagram-of-any-kind-is-written-in-the-text-of-a-page.md)). In a page it is a block of code named by its kind, with the diagram in the format of that kind, the one that `writing_guide` gives:
+
+````markdown
+The card is read, and the issuer answers.
+
+```mermaid
+sequenceDiagram
+  Shop->>Acquirer: authorization request
+  Acquirer->>Issuer: authorization request
+  %% [[Authorization]]
+```
+````
+
+*   The names are `mermaid`, `excalidraw`, `drawio`, `bpmn` and `lonely-chart`. The fence starts at the first column of a line. Inside a list or a quotation the block is code.
+*   The content is the text of the format: the JSON of Excalidraw, the XML of draw.io or BPMN, the LCL of a story. It is not encoded. A content with a line that starts with three backticks takes a longer fence.
+*   A `[[link]]` inside the diagram is a link of the page, and `search` finds the page by the labels of the diagram.
+*   `check` answers a warning, with the kind and the line, for a block that cannot be drawn, and the compiler's diagnostics for a story that cannot be played. A warning does not refuse the change, and `propose_change` does not repeat it, so the agent calls `check` first and corrects the block.
+*   `read_document` gives the page with its blocks as they are written, so an agent changes a diagram by changing the text of the page.
+*   A diagram that several pages show, or that a story tells, is a document. One page, one small diagram: the block.
+
+The Rust server has this. The guide that `writing_guide` gives for a page does not speak of these blocks yet, so the kit's skill `write-in-the-wiki` says it.
+
 **Access** shows the last 100 calls: the agent, the tool, the start of what it asked, and whether it was refused. Revoking an access takes effect on the next request.
 
 ## The kit

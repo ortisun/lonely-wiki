@@ -1,0 +1,55 @@
+# 14. A diagram of any kind is written in the text of a page
+
+Decided on 2026-12-25 by the agent that built it, under the delegation of the owner, who asked that diagrams be created in the text of a page as well as in documents of their own. The ten points under "Now" came with the request. The points under "What the agent decided" are the agent's, each with its reason. The owner is told in the report of that work and may reverse any of them. It extends [decision 4](0004-diagrams.md), which keeps each diagram in its own format with its own editor, and [decision 6](0006-mermaid-draws-its-own-diagrams.md), which already let a Mermaid diagram be a block of a page.
+
+**Before.** A diagram is a document: a file with a name, a folder, versions and a page of its own, which a page shows with `![[path]]`. Only Mermaid can also be written in the text of a page, in a block of code named `mermaid`. Whoever wants a small sketch inside one page has to name a document, choose its folder and save it apart from the page that needs it.
+
+**Now.** A diagram of every kind can be written in the text of a page, and created and edited from the page. The document stays, for a diagram that several pages show or that needs versions of its own.
+
+1.  **The block is named by the kind:** ` ```mermaid `, ` ```excalidraw `, ` ```drawio `, ` ```bpmn ` and ` ```lonely-chart `. The names are the kinds of `packages/core` and `crates/core`, so there is no second vocabulary.
+2.  **The block holds the diagram in its own format, as text:** the JSON of Excalidraw, the XML of draw.io and of BPMN, the LCL of a story. It is not encoded. So a person reads it, two versions of a page are compared, an agent reads and writes it, and it can be pasted into the tool it came from.
+3.  **One rule finds and writes a block,** in `packages/core/src/blocks.ts` and `crates/core/src/blocks.rs`: `diagramBlocks` answers the kind, the content and the place of each block of a page, and `diagramBlock` writes one with a fence longer than any fence inside it. The browser and the server use the same rule, and both read the same cases in `fixtures/core/blocks.json`.
+4.  **A wrong block is a warning, not a refusal.** The page is still a page. Each kind gets the check that its documents get, and the warning names the kind and the line.
+5.  **What a diagram links to and says belongs to the page.** A `[[link]]` inside it is a link of the page: it is listed in the links back, drawn in the graph and rewritten when its target moves. The search finds the page by the labels of the diagram, and does not index its JSON or XML.
+6.  **The server draws an empty place that carries the kind and the text,** as it does for Mermaid, and the screens draw the diagram there. The HTML of a Mermaid block is the same bytes as before. A reader without scripts gets one quiet line that names the kind. The words of the page that a highlight and a description read leave the block out.
+7.  **In the editor of a page, Insert a diagram asks where the diagram lives:** in this page, which is the first choice, or as a document of its own. In the page, the editor of the kind opens over the text, and **Done** writes the block where the caret is. Nothing is published until the page is. The visual mode shows a block as its figure with **Edit** and **Remove**, never as its source. The Markdown shows the text as it is saved, with a long block folded.
+8.  **Where the page is read, a diagram of the text has the line of an embedded one:** its kind, and **Edit** for whoever may propose. Saving publishes or proposes a change of the page with that block replaced, through the path of every change, with the version that the person started from.
+9.  **A story in a page is built as a story document is.** A person who is signed in sends its text. A visitor of a public wiki names the block by its number, and the server takes the text from the published page. The files that the story names are found from the folder of the page, and the rights are those of the page.
+10. **draw.io needs `DRAWIO_URL`.** Without it a draw.io diagram in a page is kept and searched and not drawn, as a draw.io document is, and the form says so before the person starts.
+
+**What the agent decided.**
+
+*   **A block starts at the first column of a line, outside every other block.** A fence inside a list or a quotation, or with spaces before it, stays code. The server draws a place only for a block of the page itself, the screens replace a block by its exact place in the text, and the content of an indented block carries the indentation of what holds it, which a canvas cannot write back. One rule that both sides can state in a sentence is worth more than a diagram inside a list.
+*   **`lcl` is not a second name of a story block.** A page that teaches LCL shows it in a block named `lcl`, as code. Drawing that block as a player would change pages that exist, and the kinds have one name each.
+*   **The Markdown folds a block of more than 20 lines or more than 2,000 characters.** A screen of the editor shows about 30 lines, so a block under 20 leaves the text around it in sight. The second number folds a drawing saved as one long line. Every block, folded or not, has a line over it with its kind, its lines and its size, **Edit**, and **Show the text** or **Hide the text**, so the keyboard reaches a folded block with Tab.
+*   **A comparison draws a diagram that changed, before and after, side by side.** In the lines under them, a drawing in JSON or XML is one line that names its kind and its lines, since nobody reads the structure of a drawing line by line. A Mermaid diagram and a story are text that people write, and stay as lines.
+*   **Make it a document is not built.** Moving a block to a document of its own needs a name, a folder, the rights of that folder and the handling of a name already taken, which is the whole flow of a new document. By hand: copy the block into a new document and write the embed in its place.
+*   **A diagram that is drawn in a page has 1 MiB at most.** The people who write a page together send each change in one message of 2 MiB at most, and a drawing is put in the text as one change. A larger one dropped the connection, and the page could not be saved. **Done** and the save of the reading page refuse a larger diagram and say to draw it as a document of its own, which takes 8 MiB. The limit is in the screens. A page written through the API keeps the limit of every page, 8 MiB.
+*   **Replacing a block is one change of the text,** so it is one change for the people who write the page together. The editor follows the block that is being drawn through what the others write meanwhile. When someone else changed that same block, **Done** writes nothing and asks: replace their diagram, or keep it and put this one after it. When the block was removed, the drawing goes where it stood.
+*   **Two edits of a page are joined as before, unless the joined text holds a drawing that neither version has.** A drawing of Excalidraw, draw.io or BPMN is one structure, and lines of two versions of it are not a drawing. Such a join is refused as a conflict. A Mermaid diagram and a story are joined as text and then checked.
+*   **A link in a comment of a Mermaid block, `%% [[Page]]`, is a link of the page,** as it is in a Mermaid document. Before, the page did not link what its diagram named. The text of a Mermaid block stays in what the search reads, as it was: it is words and arrows.
+*   **A comment under a page draws only Mermaid.** A comment is a few lines, and a canvas inside one would need an editor in the form of a comment.
+*   **An edit from the reading page keeps no draft in the browser.** A draft of a block would have to follow the block through every later version of the page. Escape does not close a dialog that holds something unsaved, and the button that closes it then says **Discard**.
+*   **A drawing that the canvas of its kind cannot open is edited as text,** with what the canvas said, so a block that an agent or a person wrote wrongly can still be corrected from the page.
+
+**What it costs.**
+
+*   **A page with a drawing is long.** A small sketch of Excalidraw is about 80 lines of JSON in the Markdown. The fold hides it, and the comparison names it in one line.
+*   **A diagram in a page has no versions of its own, no page of its own and no name.** Its history is the history of the page. A story cannot tell it, and another page cannot show it.
+*   **A drawing in a page is still edited by one person at a time.** Two people who draw the same block at once are asked which drawing stays.
+*   **Two rules have to stay equal.** The shared cases keep them so: 401 cases of blocks in `fixtures/core/blocks.json`, with pages and diagrams made at random among them, and 14 more of what a page with blocks links and says, are read by both.
+*   **The Node server does not have it.** The feature is built in the Rust server, which takes the place of the Node server ([decision 12](0012-the-server-is-written-in-rust.md)). In the Node server a block of a kind other than Mermaid is code. The shared rule changes one answer of the Node server: a page with a Mermaid block that names `%% [[Page]]` now links that page.
+
+**What stands between the text of a block and a script in the page of a reader.** Any author of a page writes any text in a block, so the text of a block is not trusted. Nothing here is new machinery: a block is drawn by the component that draws a document of its kind, which the same author could already write.
+
+*   The server writes the text into an attribute, with `&`, `<`, `>` and `"` escaped. The screens read the attribute as a string and never as HTML.
+*   Mermaid writes labels as text and keeps only links to a web address or a path. Excalidraw exports an SVG, and the wiki removes every link of it that is not a page or a web address. bpmn-js draws the XML as shapes and text. draw.io draws inside its own frame, on its own address, and gets the XML as a message. A story plays in an isolated frame with an origin of its own.
+*   The security policy of the wiki allows scripts only from the wiki itself and frames only from the wiki and from draw.io, so a script written in a diagram does not run even where a library lets it through.
+
+**What was considered and left out.**
+
+*   **The diagram encoded in the block,** as base64 or compressed. It would be shorter. Nobody could read it, a comparison would show noise, and an agent would need a tool to write it.
+*   **A hidden document for each diagram of a page.** It would give each diagram versions. It is the document form again, without the name that makes a document findable, and the page would no longer hold what it shows.
+*   **Another fence for diagrams,** such as `:::`. Markdown tools already know a fenced block of code with a name, and Mermaid in a page is already written that way.
+
+**What would change this decision.** If pages with large drawings prove hard to compare or to write together, the limit of 1 MiB goes down, or **Make it a document** is built so that a drawing that grew leaves the page in one step.

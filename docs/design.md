@@ -247,13 +247,18 @@ Code in a page is colored with four colors and no more: the words of the languag
 
 ## Editing a diagram where it is read
 
-A diagram is a document of its own, with its versions, and a page embeds it with `![[path]]`. Its editor still opens over the page, so nobody leaves what they were reading or writing.
+A diagram lives in one of two places. It is a document of its own, with its name and its versions, which a page embeds with `![[path]]`: the form for a diagram that several pages show, or whose history matters by itself. Or it is written in the text of one page, in a block named by its kind, and changes with that page ([decision 14](decisions/0014-a-diagram-of-any-kind-is-written-in-the-text-of-a-page.md)). Either way its editor opens over the page, so nobody leaves what they were reading or writing.
 
-*   **Edit**, in the line under a figure and on the page of a diagram, opens the editor of its kind in a dialog: the canvas of Excalidraw, draw.io or BPMN, or the text of a story beside the story as it plays.
-*   **Publish** or **Propose** saves a version of the diagram and closes the dialog, and the page draws the new version. When the change waits for a review, a note says so with a link to it, since the page still shows the version of before.
-*   **Insert a diagram**, in the editor of a page, asks for the kind and a name. The diagram is saved in the folder of the page, and its embed goes where the cursor is, on lines of its own. A cursor that never left the start, or that is inside the properties at the top, puts the embed after them or at the end of the page.
-*   Escape closes the dialog only when nothing would be lost and the key was not pressed inside the drawing, where it belongs to the tool. A drawing that was not saved stays as a draft in the browser.
-*   While the dialog is open, the page under it answers nothing, and the focus returns to the button that opened it.
+*   **Edit**, in the line under a figure and on the page of a diagram, opens the editor of its kind in a dialog: the canvas of Excalidraw, draw.io or BPMN, or the text of a story or of a Mermaid diagram beside its drawing. A diagram written in the page has the same line as an embedded one: its kind, and **Edit** for whoever may propose.
+*   **Publish** or **Propose** saves and closes the dialog. For a document it saves a version of the diagram. For a diagram written in the page it saves a change of the page, with a message, in which only that block differs. The page then draws the new version. When the change waits for a review, a note says so with a link to it, since the page still shows the version of before.
+*   **Insert a diagram**, in the editor of a page, asks for the kind and where the diagram lives. **In this page** comes first and asks nothing more: the editor of the kind opens, and **Done** writes the diagram where the cursor is, on lines of its own. Nothing is published until the page is. **As a document of its own** asks for a name, saves the diagram in the folder of the page, and writes its embed. A cursor that never left the start, or that is inside the properties at the top or inside another diagram, puts the diagram after them or at the end of the page.
+*   **Without draw.io**, the form says, before the person starts, that nothing draws a draw.io diagram here, and does not open the canvas for one in the page.
+*   **When someone else changed the same diagram meanwhile**, nothing is written and the dialog says so. In the editor of a page it offers to replace their diagram or to keep it and put this one after it. Where the page is read it offers to save over the page as it is now, and shows what the other person changed.
+*   **A diagram of more than 1 MiB is not written in a page.** **Done** and the save say its size, and that it is drawn as a document of its own.
+*   Escape closes the dialog only when nothing would be lost and the key was not pressed inside the drawing, where it belongs to the tool. A drawing of a document that was not saved stays as a draft in the browser. A diagram of a page that was not saved does not.
+*   While the dialog is open, the page under it answers nothing, and the focus returns to the button that opened it. A frame of the page that takes the focus by itself when it finishes loading, as the viewer of draw.io does, gives it back to the dialog.
+
+A comparison of two versions of a page draws each diagram that changed, before and after, side by side, above the lines. In the lines, a drawing of Excalidraw, draw.io or BPMN is one line with its kind and how many lines it has, since its JSON or XML is not read line by line. A Mermaid diagram and a story are compared as text.
 
 An image or another file is chosen from the machine, so it keeps its own screen.
 
@@ -283,6 +288,7 @@ A page is written as it reads. Its editor has two modes, **Visual** and **Markdo
 | `> words` | A bar at the left, in the muted color | The caret is on the line |
 | `---` | A rule | The caret is on the line |
 | ` ``` ` and the code under it | The code in the mono font on its ground, with muted fences | Always |
+| ` ```mermaid `, ` ```excalidraw `, ` ```drawio `, ` ```bpmn `, ` ```lonely-chart ` and the diagram under it | The diagram, with its kind, **Edit** and **Remove** in the line under it | Never: **Edit** opens the editor of the kind, and **Markdown** shows the text |
 | `![[path]]` | The picture, or a card with the title and the kind of the document | The caret touches the embed. The figure stays under it |
 | A table | The table. A click on a cell puts the caret in that cell | The caret is in the table |
 | `$a^2$`, `$$` around a block | The formula | The caret touches the formula |
@@ -291,7 +297,9 @@ A page is written as it reads. Its editor has two modes, **Visual** and **Markdo
 *   **Showing the text never changes it.** Opening a page, moving the caret and changing the mode write nothing. Only typing, the toolbar and the box of a task do. A person can therefore open any page in Visual and close it without a change to review.
 *   **A mark is hidden only while the caret is away.** So the caret is never beside a character that is not on the screen, and what Backspace erases is always seen.
 *   **The font, the measure and the sizes are those of a page**, and there are no line numbers, so a line breaks where it will break for a reader.
-*   **What Visual does not draw stays as written**, and nothing is lost: a note at the foot, an image written as `![words](address)`, HTML, and a table inside a quotation or a list. Code is not colored while it is edited, and a Mermaid block shows its source.
+*   **What Visual does not draw stays as written**, and nothing is lost: a note at the foot, an image written as `![words](address)`, HTML, and a table inside a quotation or a list. Code is not colored while it is edited.
+*   **A diagram written in the page is its figure**, as a reader will see it, and the caret passes over it as over one character. **Remove** takes the block out with one of the empty lines around it, and Undo brings it back.
+*   **In Markdown, a line stands over each diagram of the page**: its kind, how many lines and bytes it has, **Edit**, and **Show the text** or **Hide the text**. A diagram of more than 20 lines or 2,000 characters starts folded under that line, so a drawing does not push the text of the page off the screen. The buttons are reached with Tab.
 *   **An embed that finds no document says so** in its card. A link that finds no page is not marked: the editor does not know every old path that still finds a page, and a wrong mark would be worse than none. The problems are listed when the page is saved.
 *   **A link is not followed from the editor.** A click puts the caret in it, as in any text.
 *   **A picture comes from this wiki**, and one that waits to be saved is drawn from its own bytes. Nothing in the editor loads from another server.
