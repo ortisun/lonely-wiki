@@ -982,7 +982,8 @@ impl Wiki {
     async fn mermaid_problems(&self, kind: Kind, content: &str) -> Vec<String> {
         let diagrams = match kind {
             Kind::Mermaid => vec![content.to_owned()],
-            Kind::Page => mermaid_of(content),
+            // A page is read as Markdown to find its diagrams, and only when it can have one.
+            Kind::Page if may_draw(content) => mermaid_of(content),
             _ => return Vec::new(),
         };
         let engine = self.told.as_ref().map_or_else(Engine::shared, AppState::part::<Engine>);
@@ -1541,6 +1542,13 @@ fn new_id(index: usize) -> i32 {
     -1 - i32::try_from(index).unwrap_or(i32::MAX - 1)
 }
 
+/// Whether a page can have a Mermaid diagram: it has a line of three backticks or tildes, which
+/// starts a block of code, and the word `mermaid`, which names the block. Without both,
+/// `mermaid_of` finds no diagram, and the page is not read as Markdown to learn it.
+fn may_draw(content: &str) -> bool {
+    (content.contains("```") || content.contains("~~~")) && content.as_bytes().windows(7).any(|word| word.eq_ignore_ascii_case(b"mermaid"))
+}
+
 /// Two edits of one document that started from the same version. A move goes with any content.
 /// Only a text is joined: a drawing is one structure, and half of each would be neither.
 fn join(kind: Kind, base: &str, current: &str, proposed: Option<&str>) -> Option<Joined> {
@@ -1669,4 +1677,44 @@ fn require_publish(author: &Principal, edits: &[&Edit]) -> Result<()> {
         format!("only under {}", author.publish_under.join(", "))
     };
     Err(Error::wiki(403, format!("{} may publish {place}. Propose the change instead.", author.name)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::may_draw;
+    use crate::markdown::mermaid_of;
+
+    #[test]
+    fn a_page_that_cannot_have_a_diagram_has_none() {
+        let pages = [
+            "Text\n\n```mermaid\nflowchart LR\n  a --> b\n```\n",
+            "~~~Mermaid\nflowchart LR\n~~~\n",
+            "~~~~  MERMAID  \nflowchart LR\n",
+            "- a list\n\n  ```mermaid\n  graph TD\n  ```\n",
+            "> quoted\n> ```mermaid\n> graph TD\n> ```\n",
+            "   ```mermaid extra words\ngraph TD\n```\n",
+            "```mermaid\n",
+            "---\ntitle: A page\n---\n```mermaid\ngraph TD\n```\n",
+            // What is not a diagram, with and without the two signs.
+            "```mermaidx\ngraph TD\n```\n",
+            "```&#109;ermaid\ngraph TD\n```\n",
+            "``` js\nmermaid\n```\n",
+            "    ```mermaid\n    graph TD\n",
+            "``mermaid``\n",
+            "The word mermaid and no block of code.\n",
+            "```js\nlet a = 1;\n```\n",
+            "~~struck~~ and `code`\n",
+            "",
+        ];
+        let mut with = 0;
+        for page in pages {
+            let diagrams = mermaid_of(page);
+            assert!(diagrams.is_empty() || may_draw(page), "{page:?} has a diagram that the quick look does not expect");
+            with += usize::from(!diagrams.is_empty());
+        }
+        assert_eq!(with, 8);
+        assert!(!may_draw("The word mermaid and no block of code.\n"));
+        assert!(!may_draw("```js\nlet a = 1;\n```\n"));
+        assert!(may_draw("~~~\nMERMAID\n~~~\n"));
+    }
 }
