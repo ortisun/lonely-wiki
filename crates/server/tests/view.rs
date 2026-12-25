@@ -309,6 +309,38 @@ async fn counts_only_the_versions_that_the_reader_may_see() {
     assert_eq!((&seen["created_by"], &seen["revisions"]), (&json!("Ana"), &json!(1)));
 }
 
+#[tokio::test]
+async fn names_the_first_version_that_the_reader_may_see_as_the_one_that_made_it() {
+    let world = world().await;
+    let (owner, eva) = (world.owner.as_str(), world.eva.as_str());
+    // Ana writes it in a folder that is then closed, Eva changes it twice after it moves out.
+    world.publish(owner, json!([write("people/a.md", "# A\n", None)])).await;
+    world.close("people", &[]).await;
+    world.publish(owner, json!([moves("people/a.md", "a.md", world.revision("people/a.md").await)])).await;
+    for more in ["one", "two"] {
+        let base = world.revision("a.md").await;
+        world.publish(eva, json!([write("a.md", &format!("# A\n\n{more}\n"), Some(base))])).await;
+    }
+    // Who reads everything is told of the four versions, and that Ana made it. The database
+    // counts them for this reader, and the server counts them for the other: the same number.
+    let all = world.document(owner, "a.md").await.unwrap();
+    assert_eq!((&all["created_by"], &all["revisions"], &all["author"]), (&json!("Ana"), &json!(4), &json!("Eva")));
+    let history = world.ask(owner, "/api/history?path=a.md", None).await.json();
+    assert_eq!(history.as_array().unwrap().len(), 4);
+    assert_eq!(all["created_at"], history[3]["created_at"]);
+    // Who does not read the folder is told of the three that were written outside it.
+    let seen = world.document(eva, "a.md").await.unwrap();
+    let history = world.ask(eva, "/api/history?path=a.md", None).await.json();
+    assert_eq!((&seen["created_by"], &seen["revisions"]), (&json!("Ana"), &json!(3)));
+    assert_eq!((history.as_array().unwrap().len(), &seen["created_at"]), (3, &history[2]["created_at"]));
+    assert_ne!(seen["created_at"], all["created_at"]);
+    // A document with no version at all that the reader may see: the folder closes after it.
+    world.publish(owner, json!([write("b.md", "# B\n", None)])).await;
+    world.publish(owner, json!([moves("b.md", "people/b.md", world.revision("b.md").await)])).await;
+    assert_eq!(world.document(owner, "people/b.md").await.unwrap()["revisions"], 2);
+    assert!(world.document(eva, "people/b.md").await.is_err());
+}
+
 // ---------------------------------------------------------------------------------------------
 // What the TypeScript tests leave out.
 // ---------------------------------------------------------------------------------------------

@@ -251,9 +251,20 @@ impl View {
     /// When the database does not answer.
     pub async fn origin(&self, document: &Value) -> Result<Value> {
         let id = document["id"].as_i64().and_then(|id| i32::try_from(id).ok()).unwrap_or_default();
-        let mut seen = self.wiki.history(id).await?;
-        seen.retain(|one| self.sees_row(one));
-        let first = seen.last();
+        let (first, versions) = if self.hidden.is_empty() {
+            // Nothing is closed to this reader, so every version counts: the database gives
+            // the first one and their number.
+            let first = self.wiki.first(id).await?;
+            let versions = first.as_ref().and_then(|first| first["revisions"].as_u64()).unwrap_or(0);
+            (first, versions)
+        } else {
+            // A version written in a folder that is closed to the reader is not theirs to count.
+            let mut seen = self.wiki.written(id).await?;
+            seen.retain(|one| self.sees_row(one));
+            let versions = seen.len() as u64;
+            (seen.pop(), versions)
+        };
+        let first = first.as_ref();
         let of = |first_key: &str, document_key: &str| match first.map(|first| &first[first_key]) {
             Some(value) if !value.is_null() => value.clone(),
             _ => document[document_key].clone(),
@@ -262,7 +273,7 @@ impl View {
             "created_at": of("created_at", "updated_at"),
             "created_by": of("author", "author"),
             "created_by_kind": first.map(|first| &first["author_kind"]).filter(|kind| !kind.is_null()).cloned().unwrap_or_else(|| json!("person")),
-            "revisions": if self.visitor() { Value::Null } else { json!(seen.len()) },
+            "revisions": if self.visitor() { Value::Null } else { json!(versions) },
         }))
     }
 

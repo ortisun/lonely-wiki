@@ -445,6 +445,39 @@ impl Wiki {
             .await
     }
 
+    /// The first version of a document, with how many versions it has: who made it and when,
+    /// without reading the versions between.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn first(&self, id: i32) -> Result<Option<Value>> {
+        self.db
+            .json_first(
+                "select r.created_at, p.name as author, p.kind as author_kind,
+         (select count(*)::int from revisions n where n.document_id = $1) as revisions
+       from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       where r.document_id = $1 order by r.id limit 1",
+                &[&id],
+            )
+            .await
+    }
+
+    /// Where and when each version of a document was written and by whom, the newest first:
+    /// what [`Wiki::history`] says of them, without what only the history shows.
+    ///
+    /// # Errors
+    /// When the database does not answer.
+    pub async fn written(&self, id: i32) -> Result<Vec<Value>> {
+        self.db
+            .json(
+                "select r.path, r.created_at, p.name as author, p.kind as author_kind
+       from revisions r join changes c on c.id = r.change_id join principals p on p.id = c.author_id
+       where r.document_id = $1 order by r.id desc",
+                &[&id],
+            )
+            .await
+    }
+
     /// Every live document with its content, to leave as files.
     ///
     /// # Errors

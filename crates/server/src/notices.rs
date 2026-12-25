@@ -371,6 +371,10 @@ impl Notices {
     /// # Errors
     /// When the database does not answer.
     pub async fn follows(&self, user: &Principal, id: i32, path: &str) -> Result<Follows> {
+        // A visitor is nobody in the database and follows nothing: the database is not asked.
+        if user.is_visitor() {
+            return Ok(Follows { document: false, folder: None });
+        }
         let rows = self
             .db
             .query(
