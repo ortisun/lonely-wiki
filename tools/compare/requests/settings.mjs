@@ -10,8 +10,9 @@
 //
 // *   **The logo.** compare.mjs shows no `ETag` and reads a body as text. `logo()` asks
 //     `/logo` again, and notes its tag, its length and the fingerprint of its bytes.
-// *   **What is kept.** `/api/me`, which shows the menu to each reader, is not built in the
-//     Rust server. `rows()` notes the table `settings` of the server that is asked: the name,
+// *   **What is kept.** `/api/me` shows the menu to each reader without what that reader may
+//     not read, and tools/compare/requests/shell.mjs asks it. `rows()` notes the table
+//     `settings` of the server that is asked, whole: the name,
 //     the number of the logo and the menu as its text, which the other server must read.
 import { createHash } from "node:crypto";
 

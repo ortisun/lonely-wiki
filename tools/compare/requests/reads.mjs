@@ -5,7 +5,8 @@
 // bodies that are wrong in every shape.
 //
 // `POST /api/read` answers `{}` and no number, and the addresses that show a count
-// (`/api/document`, `/api/upkeep`) are not built in the Rust server. So after each part the
+// (`/api/document`, `/api/upkeep`) show what one reader may see: tools/compare/requests/shell.mjs
+// asks them. So after each part the
 // table `reads` of the server that is asked goes into the lines to compare, as the note of a
 // request to `/health`: the document, how many times it was opened, and whether the day is
 // today. The columns of the table go with it, since the wiki keeps a number for a document and
