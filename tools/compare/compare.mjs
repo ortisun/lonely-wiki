@@ -46,7 +46,10 @@ async function talk(requests, base, ownerToken) {
     const init = { method, headers: sent, redirect: "manual" };
     if (raw !== undefined) init.body = raw;
     else if (!reads) init.body = JSON.stringify(body ?? {});
-    const response = await fetch(base + path, init);
+    // A request that fails to be sent names itself and its server, so that it can be found.
+    const response = await fetch(base + path, init).catch((error) => {
+      throw new Error(`${method} ${path} ${note} to ${base} was not answered: ${error.cause?.message ?? error.message}`, { cause: error });
+    });
     const text = await response.text();
     const shown = SHOWN.filter((name) => response.headers.has(name)).map((name) => `${name}: ${response.headers.get(name)}`);
     const cookies = response.headers.getSetCookie();

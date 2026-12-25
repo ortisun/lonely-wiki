@@ -188,7 +188,7 @@ async fn a_visitor_gives_a_file_as_a_download_never_as_a_page_of_the_wiki() {
 #[tokio::test]
 async fn a_visitor_reads_what_is_published_now_outside_the_closed_folders_and_only_that() {
     // Where the TypeScript asks `/api/document`, which is not built, this asks the view of a
-    // visitor what the address asks it. `POST /mcp` waits for `mcp`.
+    // visitor what the address asks it.
     let kit = Kit::new().await;
     let owner = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
     let first = json!([
@@ -245,6 +245,7 @@ async fn a_visitor_reads_what_is_published_now_outside_the_closed_folders_and_on
     ] {
         assert_eq!(kit.ask("POST", &format!("/api/{path}"), "", Some(body)).await.status, 401, "{path}");
     }
+    assert_eq!(kit.ask("POST", "/mcp", "", None).await.status, 401);
 }
 
 #[tokio::test]
