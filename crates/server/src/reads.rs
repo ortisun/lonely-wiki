@@ -30,12 +30,12 @@ use axum::routing::post;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use crate::db::json_answer;
 use crate::db::{Day, Db, Moment, Queries};
 use crate::errors::{Error, Result};
 use crate::input::{Input, object, string};
 use crate::passwords::{Clock, clock};
 use crate::principals::Kind;
-use crate::reply;
 use crate::state::{AppState, Part};
 use crate::view::View;
 
@@ -75,7 +75,7 @@ struct Opened {
 async fn read(State(state): State<AppState>, view: View, input: Input) -> Result<Response> {
     let Opened { path } = input.read(&object([("path", string())]))?;
     of(&state).opened(&view, &path).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// A document that was opened, with how many times.

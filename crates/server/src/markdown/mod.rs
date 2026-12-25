@@ -21,6 +21,13 @@
 //!
 //! `fixtures/markdown/` holds what the Node server answers for a few thousand pages, and
 //! `tests/markdown.rs` asks the same of this module.
+//!
+//! **A page that was drawn is kept** ([`draw_page`]). The HTML of a text depends on the text,
+//! on what each `[[link]]` of it finds, and on nothing else, so a drawing is kept under the
+//! text with what each of its links found, and given again only to a reader for whom every
+//! one of those links finds the same document, with the same path, title and version. It
+//! depends on no database and no clock: a link that finds something else, for this reader or
+//! since a change, is simply another drawing. `tests/kept.rs` holds this.
 
 mod block;
 mod chain;
@@ -34,7 +41,7 @@ mod token;
 mod unicode;
 
 use std::collections::HashMap;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock, Mutex, OnceLock, PoisonError};
 
 use axum::Router;
 use axum::extract::State;
@@ -43,12 +50,14 @@ use axum::routing::post;
 use lonely_wiki_core::js::{self, Pattern};
 use lonely_wiki_core::{Kind, block_kind, diagram_blocks, split_page};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest as _, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
+use crate::db::Kept;
+use crate::db::json_answer;
 use crate::engine::Engine;
 use crate::errors::Result;
 use crate::input::{Input, object, string};
-use crate::reply;
 use crate::state::AppState;
 use crate::view::View;
 use block::Env;
@@ -80,7 +89,7 @@ async fn preview(State(state): State<AppState>, view: View, input: Input) -> Res
             revision: found.current_revision_id,
         })
     };
-    Ok(reply::json(&render_page(&state.part::<Engine>(), &content, &find, None, None).await))
+    Ok(json_answer(&render_page(&state.part::<Engine>(), &content, &find, None, None).await))
 }
 
 /// The document that a `[[link]]` names.
@@ -265,8 +274,147 @@ fn squeeze_spaces(text: &str) -> String {
 ///
 /// The colors of the code and the formulas come from the [`Engine`], which this waits for
 /// without holding a thread of the server. The answer is the one of the TypeScript, byte for
-/// byte.
+/// byte. It is [`draw_page`], which keeps what it drew.
 pub async fn render_page(engine: &Engine, content: &str, find: Find<'_>, id: Option<&str>, still: Option<Still<'_>>) -> Page {
+    draw_page(engine, content, find, id, still).await.page.clone()
+}
+
+/// A page that was drawn, with what the drawing asked of whoever asked for it. The page is
+/// right for another reader exactly when the same questions get the same answers.
+#[derive(Debug)]
+pub struct Drawn {
+    page: Page,
+    /// Each target of a `[[link]]` that the drawing looked for, and what it found.
+    targets: Vec<(String, Option<Target>)>,
+    /// Each kind whose name the drawing asked, and the name it got.
+    kinds: Vec<(Kind, String)>,
+    /// The page as the highlights read it, made the first time it is asked.
+    text: OnceLock<String>,
+}
+
+impl Drawn {
+    /// The HTML and the headings.
+    #[must_use]
+    pub fn page(&self) -> &Page {
+        &self.page
+    }
+
+    /// The text of the page without its tags, where a highlight and a comment find their
+    /// words: [`crate::highlights::text_of`] of the HTML, read once and kept with the page.
+    #[must_use]
+    pub fn text(&self) -> &str {
+        self.text.get_or_init(|| crate::highlights::text_of(&self.page.html))
+    }
+
+    /// Whether whoever asks now would be drawn the same page: every link finds what it found.
+    fn holds(&self, find: Find<'_>, still: Option<&Still<'_>>) -> bool {
+        self.targets.iter().all(|(target, found)| find(target) == *found)
+            && self.kinds.iter().all(|(kind, name)| still.is_some_and(|still| (still.kind_name)(*kind) == *name))
+    }
+
+    /// About what the drawing holds: the HTML, and the text of the highlights, which is no
+    /// longer than the HTML and is counted from the start so that the store never grows after.
+    fn bytes(&self) -> usize {
+        let targets: usize = self
+            .targets
+            .iter()
+            .map(|(target, found)| 64 + target.len() + found.as_ref().map_or(0, |found| found.path.len() + found.title.len()))
+            .sum();
+        let headings: usize = self.page.headings.iter().map(|heading| 56 + heading.text.len() + heading.id.len()).sum();
+        let kinds: usize = self.kinds.iter().map(|(_, name)| 32 + name.len()).sum();
+        2 * self.page.html.len() + targets + headings + kinds + 96
+    }
+}
+
+/// The most that the drawn pages hold together: 32 MiB, the ones read longest ago leaving first.
+/// A drawing of more than a quarter of that is not kept.
+const MOST_DRAWN: usize = 32 * 1024 * 1024;
+
+/// How many drawings of one text are kept: readers with different rights, and a wiki before
+/// and after a change, find different documents behind the same links.
+const WAYS: usize = 4;
+
+/// The drawings, by the fingerprint of their text. It is one store for the whole program: a
+/// drawing depends on no database, so two wikis in one program may share it.
+static DRAWINGS: LazyLock<Kept<[u8; 32], Ways>> = LazyLock::new(|| Kept::new(MOST_DRAWN));
+
+/// The drawings of one text, the newest first.
+type Ways = Arc<Vec<Arc<Drawn>>>;
+
+/// How many bytes the drawn pages hold now, and of how many texts.
+#[must_use]
+pub fn drawn_size() -> (usize, usize) {
+    DRAWINGS.size()
+}
+
+/// The fingerprint of everything that a drawing is made from, but what its links find: the
+/// text, the name of the text on its screen, and the words of a page without scripts.
+fn fingerprint(content: &str, id: Option<&str>, still: Option<&Still<'_>>) -> [u8; 32] {
+    let mut hash = Sha256::new();
+    // Each part with its length, so that two lists of parts never join into the same bytes.
+    let mut part = |bytes: &[u8]| {
+        hash.update((bytes.len() as u64).to_le_bytes());
+        hash.update(bytes);
+    };
+    part(content.as_bytes());
+    part(id.unwrap_or_default().as_bytes());
+    part(&[u8::from(id.is_some()), u8::from(still.is_some())]);
+    part(still.map_or("", |still| still.download).as_bytes());
+    hash.finalize().into()
+}
+
+/// [`render_page`], kept: the page as it was drawn before for the same text, when every link
+/// of it finds for `find` what it found then, and a new drawing otherwise.
+///
+/// A drawing is not kept when the interpreter may have stopped at a limit while it colored a
+/// block of code or drew a formula: the [`Engine`] tries those again after a while, and a
+/// page kept here would not. The text of such a page is drawn at each request, as before.
+pub async fn draw_page(engine: &Engine, content: &str, find: Find<'_>, id: Option<&str>, still: Option<Still<'_>>) -> Arc<Drawn> {
+    let key = fingerprint(content, id, still.as_ref());
+    let ways = DRAWINGS.get(&key);
+    if let Some(drawn) = ways.as_ref().and_then(|ways| ways.iter().find(|drawn| drawn.holds(find, still.as_ref()))) {
+        return Arc::clone(drawn);
+    }
+    // What the drawing asks is written down as it asks.
+    let targets: Mutex<Vec<(String, Option<Target>)>> = Mutex::new(Vec::new());
+    let kinds: Mutex<Vec<(Kind, String)>> = Mutex::new(Vec::new());
+    let finding = |target: &str| {
+        let found = find(target);
+        let mut targets = targets.lock().unwrap_or_else(PoisonError::into_inner);
+        if !targets.iter().any(|(asked, _)| asked == target) {
+            targets.push((target.to_owned(), found.clone()));
+        }
+        found
+    };
+    let naming = |kind: Kind| {
+        let name = still.as_ref().map(|still| (still.kind_name)(kind)).unwrap_or_default();
+        let mut kinds = kinds.lock().unwrap_or_else(PoisonError::into_inner);
+        if !kinds.iter().any(|(asked, _)| *asked == kind) {
+            kinds.push((kind, name.clone()));
+        }
+        name
+    };
+    let watched = still.as_ref().map(|still| Still { kind_name: &naming, download: still.download });
+    let (page, settled) = draw_new(engine, content, &finding, id, watched).await;
+    let drawn = Arc::new(Drawn {
+        page,
+        targets: targets.into_inner().unwrap_or_else(PoisonError::into_inner),
+        kinds: kinds.into_inner().unwrap_or_else(PoisonError::into_inner),
+        text: OnceLock::new(),
+    });
+    if settled {
+        // The newest first, and the oldest of more than a few leaves.
+        let mut all = vec![Arc::clone(&drawn)];
+        all.extend(ways.iter().flat_map(|ways| ways.iter()).take(WAYS - 1).cloned());
+        let bytes = all.iter().map(|drawn| drawn.bytes()).sum();
+        DRAWINGS.put(key, Arc::new(all), bytes);
+    }
+    drawn
+}
+
+/// Draws a page, and says whether the drawing is the one that this text always gets: false
+/// when the interpreter may have stopped at a limit.
+async fn draw_new(engine: &Engine, content: &str, find: Find<'_>, id: Option<&str>, still: Option<Still<'_>>) -> (Page, bool) {
     let body = split_page(content).body;
     let mut tokens = chain::parse(&body, &mut Env::default());
     // An empty name is no name, as in the TypeScript.
@@ -299,9 +447,18 @@ pub async fn render_page(engine: &Engine, content: &str, find: Find<'_>, id: Opt
         let level = token.tag.as_bytes().get(1).map_or(1, |digit| digit - b'0');
         headings.push(Heading { level, text, id: anchor });
     }
-    draw(engine, &mut tokens).await;
+    let settled = draw(engine, &mut tokens).await;
     let renderer = Renderer { find, still: still.as_ref(), doc_id: id };
-    Page { html: renderer.render(&tokens), headings }
+    (Page { html: renderer.render(&tokens), headings }, settled)
+}
+
+/// What the [`Engine`] writes as the title of a formula that it did not draw because a limit
+/// was hit. KaTeX never writes it. `tests/kept.rs` fails if the engine changes its words.
+const NOT_DRAWN: &str = "title=\"This formula is too large to draw.\"";
+
+/// Whether a formula is the drawing of KaTeX, and not what stands for it after a limit.
+fn is_drawn(formula: &str) -> bool {
+    !formula.contains(NOT_DRAWN)
 }
 
 /// Marks the blocks of code that are diagrams of the page, each with its kind and its number
@@ -341,7 +498,13 @@ fn diagrams(content: &str, body: &str, tokens: &mut [Token]) {
 /// Asks the interpreter for what the renderer of JavaScript asks its libraries while it
 /// writes: the colors of each block of code and the drawing of each formula. They are kept on
 /// the tokens, so that the renderer writes without waiting.
-async fn draw(engine: &Engine, tokens: &mut [Token]) {
+///
+/// False when an answer may be the plain one that the engine gives after a limit: a formula
+/// with the title of one that was not drawn, and a block of code that names a language and
+/// came back without colors. The second is also what a language that highlight.js does not
+/// know gets, and the engine does not say which it was.
+async fn draw(engine: &Engine, tokens: &mut [Token]) -> bool {
+    let mut settled = true;
     for token in tokens {
         match token.kind {
             // A diagram is drawn by the screens, and its text is not code to color.
@@ -349,20 +512,30 @@ async fn draw(engine: &Engine, tokens: &mut [Token]) {
                 // A block that names no language is not colored, and nothing is asked.
                 let language = language(token);
                 if !language.is_empty() {
-                    token.drawn = Some(engine.color(&token.content, &language).await);
+                    let colors = engine.color(&token.content, &language).await;
+                    settled &= !colors.is_empty() || token.content.is_empty();
+                    token.drawn = Some(colors);
                 }
             }
-            "math_block" => token.drawn = Some(engine.formula(&token.content, true).await),
+            "math_block" => {
+                let formula = engine.formula(&token.content, true).await;
+                settled &= is_drawn(&formula);
+                token.drawn = Some(formula);
+            }
             "inline" => {
                 for child in token.children.as_deref_mut().unwrap_or_default() {
-                    match child.kind {
-                        "math_inline" => child.drawn = Some(engine.formula(&child.content, false).await),
-                        "math_block" => child.drawn = Some(engine.formula(&child.content, true).await),
-                        _ => {}
-                    }
+                    let block = match child.kind {
+                        "math_inline" => false,
+                        "math_block" => true,
+                        _ => continue,
+                    };
+                    let formula = engine.formula(&child.content, block).await;
+                    settled &= is_drawn(&formula);
+                    child.drawn = Some(formula);
                 }
             }
             _ => {}
         }
     }
+    settled
 }

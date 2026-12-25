@@ -45,13 +45,13 @@ use tokio_postgres::Row;
 
 use crate::auth::query;
 use crate::auth::{User, number};
+use crate::db::json_answer;
 use crate::db::{Db, Moment, Queries};
 use crate::engine::Engine;
 use crate::errors::{Error, Result};
 use crate::input::{Input, object, string};
-use crate::markdown::{Target, render_page};
+use crate::markdown::{Target, draw_page};
 use crate::principals::{Kind, Principal};
-use crate::reply;
 use crate::state::AppState;
 use crate::view::{Finder, View};
 
@@ -74,8 +74,8 @@ pub fn of(state: &AppState) -> Highlights {
 async fn list(State(state): State<AppState>, view: View, RawQuery(raw): RawQuery) -> Result<Response> {
     let highlights = of(&state);
     Ok(match query(raw.as_deref(), "path") {
-        None => reply::json(&highlights.all(&view).await?),
-        Some(path) => reply::json(&highlights.of(&view, &path).await?),
+        None => json_answer(&highlights.all(&view).await?),
+        Some(path) => json_answer(&highlights.of(&view, &path).await?),
     })
 }
 
@@ -87,7 +87,7 @@ async fn add(State(state): State<AppState>, view: View, input: Input) -> Result<
         ("path", string()),
         ("note", string().optional()),
     ]))?;
-    Ok(reply::json(&json!({ "id": of(&state).add(&view, &input).await? })))
+    Ok(json_answer(&json!({ "id": of(&state).add(&view, &input).await? })))
 }
 
 #[derive(Deserialize)]
@@ -98,12 +98,12 @@ struct Note {
 async fn set_note(State(state): State<AppState>, User(user): User, Path(id): Path<String>, input: Input) -> Result<Response> {
     let Note { note } = input.read(&object([("note", string())]))?;
     of(&state).note(&user, number(&id)?, &note).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 async fn remove(State(state): State<AppState>, User(user): User, Path(id): Path<String>) -> Result<Response> {
     of(&state).remove(&user, number(&id)?).await?;
-    Ok(reply::json(&json!({})))
+    Ok(json_answer(&json!({})))
 }
 
 /// A highlight of the person who asks.
@@ -363,7 +363,7 @@ pub fn text_of(html: &str) -> String {
     trim(&squeeze(&plain)).to_owned()
 }
 
-/// The document that a `[[link]]` names, as [`render_page`] asks for it, among those that
+/// The document that a `[[link]]` names, as [`draw_page`] asks for it, among those that
 /// the reader of a finder may see.
 #[must_use]
 pub fn target_of(finder: &Finder, target: &str) -> Option<Target> {
@@ -387,15 +387,20 @@ pub(crate) fn id_of(document: &Value) -> Result<i32> {
 /// 404 when the reader does not read the document, 400 when it is not a page.
 pub async fn page_text(engine: &Engine, view: &View, path: &str) -> Result<(Value, String)> {
     let document = view.read(path).await?;
-    let at = document["path"].as_str().unwrap_or_default();
     if document["kind"] != "page" {
+        let at = document["path"].as_str().unwrap_or_default();
         return Err(Error::wiki(400, format!("Only the text of a page is highlighted, and `{at}` is not a page.")));
     }
-    let finder = view.finder(at).await?;
-    let page =
-        render_page(engine, document["content"].as_str().unwrap_or_default(), &|target| target_of(&finder, target), None, None).await;
-    let text = text_of(&page.html);
+    let text = text_of_page(engine, view, &document).await?;
     Ok((document, text))
+}
+
+/// The text of a page that [`View::read`] gave to the reader of a view, as the reader is drawn it.
+async fn text_of_page(engine: &Engine, view: &View, document: &Value) -> Result<String> {
+    let finder = view.finder(document["path"].as_str().unwrap_or_default()).await?;
+    // The page as it is drawn for this reader, and its text, both kept from the last time.
+    let drawn = draw_page(engine, document["content"].as_str().unwrap_or_default(), &|target| target_of(&finder, target), None, None).await;
+    Ok(drawn.text().to_owned())
 }
 
 /// Where the words that a reader chose are in the text of a page, with the words around them.
@@ -485,10 +490,11 @@ impl Highlights {
     pub async fn of(&self, view: &View, path: &str) -> Result<Highlighted> {
         person(view.user())?;
         // A diagram has no text to highlight, and its screen asks all the same.
-        if view.read(path).await?["kind"] != "page" {
+        let document = view.read(path).await?;
+        if document["kind"] != "page" {
             return Ok(Highlighted { mine: Vec::new(), popular: Vec::new(), least: self.least, page: false });
         }
-        let (document, text) = page_text(&self.engine, view, path).await?;
+        let text = text_of_page(&self.engine, view, &document).await?;
         let rows = self
             .db
             .query(
@@ -551,7 +557,8 @@ impl Highlights {
         }
         let finder = view.finder(&at).await?;
         let content = document["content"].as_str().unwrap_or_default();
-        let text = text_of(&render_page(&self.engine, content, &|target| target_of(&finder, target), None, None).await.html);
+        let drawn = draw_page(&self.engine, content, &|target| target_of(&finder, target), None, None).await;
+        let text = drawn.text();
         let rows = self
             .db
             .query(
@@ -560,9 +567,9 @@ impl Highlights {
                 &[&id_of(&document)?],
             )
             .await?;
-        let passages = popular(&marks(&text, &rows)?, self.least)
+        let passages = popular(&marks(text, &rows)?, self.least)
             .into_iter()
-            .filter_map(|one| Some(SharedPassage { quote: passage_at(&text, one.start, one.end)?.passage.quote, readers: one.people }))
+            .filter_map(|one| Some(SharedPassage { quote: passage_at(text, one.start, one.end)?.passage.quote, readers: one.people }))
             .collect();
         Ok(Shared { path: at, at_least: self.least, passages })
     }
