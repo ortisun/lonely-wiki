@@ -5,8 +5,8 @@
 //! `apps/server/src/mentions.ts` in Node on 300 texts and 300 pieces of HTML put together by
 //! chance: names in every case, names inside others, the address of an email, spans of code,
 //! links, tags that are not closed, and letters that are two units for JavaScript.
-//! `apps/server/test/fixtures.test.ts` writes it and says how. The third test, which tells the
-//! person named, waits for `notices` and `comments`, as `docs/server-in-rust.md` lists.
+//! `apps/server/test/fixtures.test.ts` writes it and says how. The other two tests, which tell
+//! the person named, are in `tests/highlights.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 

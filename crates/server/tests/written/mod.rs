@@ -2,18 +2,18 @@
 //!
 //! A test of the TypeScript publishes a change with `wiki.submit` and comments with
 //! `comments.add`, and those tell the notices. Here [`Written`] sends the change to `wiki` and
-//! then tells the notices, as `wiki.onChange` of those tests does. `comments` is not ported, so
-//! a comment is the row that `comments.add` would have put, with the columns that `notices`
-//! reads and no more, and then the notices are told, as `comments.onAdded` does.
+//! then tells the notices, as `wiki.onChange` of those tests does. A comment goes to
+//! `Comments::add` with the view of its author, and then the notices are told, as
+//! `comments.onAdded` of those tests does.
 //!
 //! `fixtures/server/notices.json` holds the rows that the real `wiki.ts` and `comments.ts`
-//! wrote, and `tests/notices.rs` lives them again, so the row of a comment that this file
-//! writes by hand is not the only proof.
+//! wrote, and `tests/notices.rs` lives them again.
 #![allow(dead_code, clippy::missing_panics_doc, clippy::must_use_candidate)]
 
 use std::sync::Arc;
 
 use lonely_wiki_core::fold;
+use lonely_wiki_server::comments::{Comments, NewComment};
 use lonely_wiki_server::db::Queries as _;
 use lonely_wiki_server::events::Change;
 use lonely_wiki_server::notices;
@@ -21,6 +21,7 @@ use lonely_wiki_server::principals::Principal;
 use lonely_wiki_server::state::AppState;
 use lonely_wiki_server::store::Files;
 use lonely_wiki_server::stories::Stories;
+use lonely_wiki_server::view::View;
 use lonely_wiki_server::wiki::{Action, EditInput, Submit, Wiki, everything};
 
 use crate::kit::Kit;
@@ -59,7 +60,7 @@ pub struct Document {
     pub revision: i32,
 }
 
-/// The hand that writes what `wiki` and `comments` would write.
+/// The hand that writes through `wiki` and `comments`, and then tells the notices.
 #[derive(Clone)]
 pub struct Written {
     state: AppState,
@@ -78,7 +79,7 @@ impl Written {
 
     /// The wiki of the tests of the TypeScript: it tells nobody by itself, and the test tells
     /// the notices, as `wiki.onChange` of those tests does.
-    fn wiki(&self) -> Wiki {
+    pub fn wiki(&self) -> Wiki {
         let stories = Stories::new(None, self.state.config().data.join("stories"));
         Wiki::new(self.state.db().clone(), Arc::new(stories), Arc::new(Files::new(None)))
     }
@@ -132,19 +133,16 @@ impl Written {
         Document { id: row.get("id"), path: row.get("path"), revision: row.get("current_revision_id") }
     }
 
+    /// The view of someone on the wiki of the tests: `new View(wiki, user, await
+    /// principals.hidden(user))`.
+    pub async fn view(&self, user: &Principal) -> View {
+        View::new(self.wiki(), user.clone(), self.state.principals().hidden(user).await.unwrap())
+    }
+
     /// `comments.add`: a comment on a document, or an answer to another. Answers its number.
     pub async fn comment(&self, author: &Principal, path: &str, text: &str, reply_to: Option<i32>) -> i32 {
-        let document = self.read(path).await.id;
-        let id: i32 = self
-            .state
-            .db()
-            .one(
-                "insert into comments (document_id, parent_id, author_id, text) values ($1, $2, $3, $4) returning id",
-                &[&document, &reply_to, &author.id, &text],
-            )
-            .await
-            .unwrap()
-            .get("id");
+        let input = NewComment { path: path.to_owned(), text: text.to_owned(), reply_to: reply_to.map(i64::from), passage: None };
+        let id = Comments::new(self.state.db().clone()).add(&self.view(author).await, &input).await.unwrap();
         notices::commented(&self.state, id).await.unwrap();
         id
     }
