@@ -32,8 +32,8 @@
 //!
 //! A body is at most 4 MiB ([`MOST_BODY`]) and a batch at most 100 messages
 //! ([`protocol::MOST_MESSAGES`]), as in the SDK. A body is nested at most 128 deep, which is a
-//! limit of this server only. The text of a document in an answer is cut at 200,000
-//! characters.
+//! limit of this server only. The text of a document in an answer is cut at 200,000 units of
+//! UTF-16, as a text of JavaScript is counted.
 
 mod json;
 mod moment;
