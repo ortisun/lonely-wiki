@@ -33,7 +33,7 @@ pub use kinds::{
     FILE_TYPES, IMAGE_TYPES, KINDS, Kind, KindInfo, MAX_BYTES, MAX_CONTENT, UnknownKind, extension_of, file_type, folder_of, image_type,
     is_bytes, kind_of, name_of,
 };
-pub use links::{Former, Link, Resolvable, Resolver, WikiLink, fold, links_in_text, parse_wiki_link, unique_links};
+pub use links::{Former, Link, Resolvable, Resolver, Sought, WikiLink, fold, links_in_text, parse_wiki_link, unique_links};
 pub use passages::{MOST_QUOTE, Marked, Passage, Placed, Popular, Stretch, locate, passage_at, popular, squeeze};
 pub use paths::check_path;
 pub use review::{FRONT_MATTER, is_day, with_review};

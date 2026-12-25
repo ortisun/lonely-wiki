@@ -53,7 +53,8 @@ use crate::stories::{self, Stories, StoryResult};
 mod changes;
 
 pub use changes::{
-    Action, ChangeView, Does, EditInput, EditReport, EditView, News, NewsDocument, Saved, Submit, may_publish, protected_among,
+    Action, ChangeView, Does, EditInput, EditReport, EditView, News, NewsDocument, Saved, Submit, key, key_in_sql, may_publish,
+    protected_among,
 };
 
 /// Whether whoever asks may see a path.
@@ -724,7 +725,7 @@ impl Wiki {
         Ok(catalog)
     }
 
-    /// Reads the catalog from the database, with the two statements of [`Wiki::resolver_on`].
+    /// Reads the catalog from the database: the live documents and the paths that documents had.
     async fn read_catalog(&self, stamp: Stamp) -> Result<Catalog> {
         let (rows, former) = tokio::try_join!(
             self.db.query("select id, path, title, kind, current_revision_id from documents where not deleted", &[]),
@@ -756,30 +757,6 @@ impl Wiki {
         Ok((resolver, places.into_iter().map(|(id, place)| (id, catalog.documents[place].clone())).collect()))
     }
 
-    /// [`Wiki::resolver`] asked of the database or of a transaction.
-    async fn resolver_on(&self, db: &impl Queries, sees: Sees<'_>) -> Result<(Resolver, HashMap<i32, LiveDocument>)> {
-        let rows = db.query("select id, path, title, kind, current_revision_id from documents where not deleted", &[]).await?;
-        let mut documents = Vec::with_capacity(rows.len());
-        let mut rest: Vec<(String, i32)> = Vec::with_capacity(rows.len());
-        for row in &rows {
-            let path: String = row.try_get("path")?;
-            if !sees(&path) {
-                continue;
-            }
-            documents.push(Resolvable { id: row.try_get("id")?, path, title: row.try_get("title")? });
-            rest.push((row.try_get("kind")?, row.try_get("current_revision_id")?));
-        }
-        let resolver = Resolver::new(&documents, &former_paths(db).await?);
-        let by_id = documents
-            .into_iter()
-            .zip(rest)
-            .map(|(Resolvable { id, path, title }, (kind, current_revision_id))| {
-                (id, LiveDocument { id, path, title, kind, current_revision_id })
-            })
-            .collect();
-        Ok((resolver, by_id))
-    }
-
     /// Build a story with the documents it names, among those that `sees` allows.
     ///
     /// # Errors
@@ -801,16 +778,33 @@ impl Wiki {
         resolver: &Resolver,
         find: &(dyn Fn(i32) -> Option<Drawn<'d>> + Sync),
     ) -> Result<StoryResult> {
-        let mut files: HashMap<String, Vec<u8>> = HashMap::new();
+        // The documents that the story names, and then their contents, the kept ones in one statement.
+        let mut named: Vec<(String, Drawn<'d>)> = Vec::new();
         for name in files_of_story(content) {
             let Some(document) = resolver.resolve(&name, path).and_then(find) else { continue };
-            if extension_of(document.path()) != extension_of(&name) {
-                continue;
+            if extension_of(document.path()) == extension_of(&name) {
+                named.push((name, document));
             }
+        }
+        let kept: Vec<i32> = named
+            .iter()
+            .filter_map(|(_, document)| match document {
+                Drawn::Kept { revision, .. } => Some(*revision),
+                Drawn::Written { .. } => None,
+            })
+            .collect();
+        let mut contents: HashMap<i32, String> = HashMap::with_capacity(kept.len());
+        if !kept.is_empty() {
+            for row in db.query("select id, content from revisions where id = any($1)", &[&kept]).await? {
+                contents.insert(row.try_get("id")?, row.try_get("content")?);
+            }
+        }
+        let mut files: HashMap<String, Vec<u8>> = HashMap::with_capacity(named.len());
+        for (name, document) in named {
             let text: Cow<'_, str> = match document {
                 Drawn::Written { content, .. } => Cow::Borrowed(content),
-                Drawn::Kept { revision, .. } => match db.first("select content from revisions where id = $1", &[&revision]).await? {
-                    Some(row) => Cow::Owned(row.try_get("content")?),
+                Drawn::Kept { revision, .. } => match contents.get(&revision) {
+                    Some(content) => Cow::Borrowed(content.as_str()),
                     None => continue,
                 },
             };

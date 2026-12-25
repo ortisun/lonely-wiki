@@ -312,6 +312,52 @@ async fn tries_again_when_the_other_side_fails_and_keeps_what_it_answered_last()
 }
 
 #[tokio::test]
+async fn sends_at_most_eight_messages_at_once_to_an_address_that_is_slow() {
+    let kit = Kit::new().await;
+    // How many messages each address has in its hands now, and the most it had.
+    let hands: Arc<Mutex<HashMap<String, (usize, usize)>>> = Arc::default();
+    let seen = Arc::clone(&hands);
+    let send = sender_of(move |request: Request| {
+        let seen = Arc::clone(&seen);
+        async move {
+            {
+                let mut seen = seen.lock().unwrap();
+                let (now, most) = seen.entry(request.url.clone()).or_default();
+                *now += 1;
+                *most = (*most).max(*now);
+            }
+            // An address that takes its time with each message.
+            tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+            seen.lock().unwrap().entry(request.url.clone()).or_default().0 -= 1;
+            Ok(Answer::new(200, ""))
+        }
+    });
+    kit.state.put(Webhooks::new(kit.db().clone(), "https://wiki.test", send).with_waits(&[]));
+    let hooks = kit.state.part::<Webhooks>();
+    let (ana, _) = kit.create("Ana Lima", Kind::Person, Role::Owner, None).await;
+    let stories = Stories::new(None, kit.state.config().data.join("stories"));
+    let wiki = Wiki::new(kit.db().clone(), Arc::new(stories), Arc::new(Files::new(None)));
+    hooks.create("https://a.test/", &events(&["published"])).await.unwrap();
+    hooks.create("https://b.test/", &events(&["published"])).await.unwrap();
+    let change = submit(&wiki, &ana, "Start", true, vec![page("Home.md", "text")]).await;
+    // Forty changes at once, as a burst of publications tells them.
+    let mut told = Vec::new();
+    for _ in 0..40 {
+        let hooks = Arc::clone(&hooks);
+        told.push(tokio::spawn(async move { hooks.changed(change, Change::Published).await }));
+    }
+    for one in told {
+        one.await.unwrap().unwrap();
+    }
+    // Each address had eight in its hands and no more, and one that is slow does not hold the other.
+    let hands = hands.lock().unwrap().clone();
+    assert_eq!(hands["https://a.test/"], (0, 8));
+    assert_eq!(hands["https://b.test/"], (0, 8));
+    let listed = hooks.list().await.unwrap();
+    assert!(listed.iter().all(|one| one["last_status"] == json!(200)), "{listed:?}");
+}
+
+#[tokio::test]
 async fn tests_an_address_when_asked_and_forgets_one_that_was_removed() {
     let Hooked { kit: _kit, other, hooks, .. } = hooked().await;
     let id = hooks.create("https://a.test/", &events(&["published"])).await.unwrap().id;

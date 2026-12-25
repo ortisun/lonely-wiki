@@ -592,15 +592,25 @@ impl Notices {
 
     // Inside
 
+    /// Write the notices of one change or one comment, in one statement and in their order, so
+    /// that the numbers that PostgreSQL gives them are the ones of one statement for each.
     async fn give(&self, given: &[Given], change: Option<i32>, comment: Option<i32>) -> Result<()> {
-        for Given { principal, kind, document, more } in given {
-            self.db
-                .execute(
-                    "insert into notices (principal_id, kind, document_id, more, change_id, comment_id) values ($1, $2, $3, $4, $5, $6)",
-                    &[principal, kind, document, &(*more).max(0), &change, &comment],
-                )
-                .await?;
+        if given.is_empty() {
+            return Ok(());
         }
+        let principals: Vec<i32> = given.iter().map(|one| one.principal).collect();
+        let kinds: Vec<&str> = given.iter().map(|one| one.kind).collect();
+        let documents: Vec<Option<i32>> = given.iter().map(|one| one.document).collect();
+        let more: Vec<i32> = given.iter().map(|one| one.more.max(0)).collect();
+        self.db
+            .execute(
+                "insert into notices (principal_id, kind, document_id, more, change_id, comment_id)
+         select v.principal, v.kind, v.document, v.more, $5, $6
+         from unnest($1::int[], $2::text[], $3::int[], $4::int[]) with ordinality as v (principal, kind, document, more, place)
+         order by v.place",
+                &[&principals, &kinds, &documents, &more, &change, &comment],
+            )
+            .await?;
         Ok(())
     }
 

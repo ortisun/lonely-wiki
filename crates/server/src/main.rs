@@ -70,15 +70,23 @@ async fn run() -> Result<ExitCode> {
     // From here on a signal is waited for. The first process of a container gets no signal
     // that it does not wait for, so without this a `docker stop` of a wiki that still waits
     // for its database would do nothing until Docker kills it, ten seconds later.
+    //
+    // One place waits for the signal, from this line on, and says so to the server through
+    // `stop`. Two that each waited lost a signal: the one that came after the server
+    // answered and before the server had started to wait was heard by the first alone, which
+    // by then leaves it to the server, and the wiki never ended.
     let listening = Arc::new(AtomicBool::new(false));
+    let (stop, mut stopped) = tokio::sync::watch::channel(false);
+    let signal = asked_to_stop();
     tokio::spawn({
         let listening = listening.clone();
         async move {
-            asked_to_stop().await;
+            signal.await;
             if !listening.load(Ordering::SeqCst) {
                 eprintln!("The wiki was asked to stop before it listened.");
                 std::process::exit(1);
             }
+            let _ = stop.send(true);
         }
     });
     if example {
@@ -144,7 +152,8 @@ async fn run() -> Result<ExitCode> {
     listening.store(true, Ordering::SeqCst);
     axum::serve(listener, app)
         .with_graceful_shutdown(async move {
-            asked_to_stop().await;
+            // The value stays: a signal that came before this line is read here too.
+            let _ = stopped.wait_for(|stopped| *stopped).await;
             events::stopped(&stopping);
             // An open connection would hold the close for ever.
             tokio::spawn(async move {
@@ -254,26 +263,35 @@ fn is_port(text: &str) -> bool {
     text.is_empty() || text.parse::<f64>().is_ok_and(|port| port.fract() == 0.0 && (0.0..=65535.0).contains(&port))
 }
 
-/// Waits for SIGINT or SIGTERM.
-async fn asked_to_stop() {
-    let interrupted = tokio::signal::ctrl_c();
+/// Waits for SIGINT or SIGTERM. The signals are listened for from the call, not from the
+/// first time the answer is waited for: a signal in between would be lost, or would end a
+/// program that is the first of a container without a word.
+fn asked_to_stop() -> impl Future<Output = ()> {
     #[cfg(unix)]
     {
-        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
-            Ok(mut ended) => {
-                tokio::select! {
-                    _ = interrupted => {}
-                    _ = ended.recv() => {}
+        use tokio::signal::unix::{SignalKind, signal};
+        let (interrupted, ended) = (signal(SignalKind::interrupt()), signal(SignalKind::terminate()));
+        async move {
+            match (interrupted, ended) {
+                (Ok(mut interrupted), Ok(mut ended)) => {
+                    tokio::select! {
+                        _ = interrupted.recv() => {}
+                        _ = ended.recv() => {}
+                    }
                 }
-            }
-            Err(_) => {
-                let _ = interrupted.await;
+                (Ok(mut one), Err(_)) | (Err(_), Ok(mut one)) => {
+                    one.recv().await;
+                }
+                // No signal can be listened for: the program ends as the system ends it.
+                (Err(_), Err(_)) => std::future::pending().await,
             }
         }
     }
     #[cfg(not(unix))]
     {
-        let _ = interrupted.await;
+        async {
+            let _ = tokio::signal::ctrl_c().await;
+        }
     }
 }
 
