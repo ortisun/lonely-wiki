@@ -4,10 +4,14 @@ import { FILE_TYPES, IMAGE_TYPES, type Kind, extensionOf } from "@lonely-wiki/co
 import { Component, type ReactNode, Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { type OutgoingLink, type Story, get, post, query } from "../api.ts";
+import { useDebounced } from "../hooks.ts";
 import { Icon } from "../icons.tsx";
 import { pageUrl } from "../router.tsx";
 import { useScreenTheme } from "../theme.ts";
-import { locale, t } from "../words.ts";
+import { t } from "../words.ts";
+import { fileSize } from "./size.ts";
+
+export { fileSize } from "./size.ts";
 
 const ExcalidrawView = lazy(() => import("./excalidraw-view.tsx"));
 const BpmnView = lazy(() => import("./bpmn-view.tsx"));
@@ -19,10 +23,13 @@ export const Visiting = createContext(false);
 
 export interface DiagramProps {
   kind: Kind;
+  /** The document of the diagram, or the page whose text holds it. */
   path: string;
   title: string;
   content: string;
   links: readonly OutgoingLink[];
+  /** For a diagram written in the text of a page: which diagram of the page it is. */
+  block?: number | undefined;
 }
 
 export function DiagramView(props: DiagramProps) {
@@ -35,9 +42,9 @@ export function DiagramView(props: DiagramProps) {
   );
 }
 
-function Drawn({ kind, path, title, content, links }: DiagramProps) {
+function Drawn({ kind, path, title, content, links, block }: DiagramProps) {
   switch (kind) {
-    case "lonely-chart": return <StoryView path={path} title={title} content={content} />;
+    case "lonely-chart": return <StoryView path={path} title={title} content={content} block={block} />;
     case "mermaid": return <MermaidView title={title} content={content} />;
     case "excalidraw": return <ExcalidrawView title={title} content={content} links={links} />;
     case "bpmn": return <BpmnView title={title} content={content} links={links} />;
@@ -53,13 +60,6 @@ export const fileName = (path: string): string => path.slice(path.lastIndexOf("/
 
 /** What a file is, as people say it: PDF, DOCX, CSV. */
 export const fileType = (path: string): string => extensionOf(path).slice(1).toUpperCase();
-
-/** A size as people read it: 512 bytes, 14.2 kB, 3.1 MB. */
-export function fileSize(bytes: number): string {
-  const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
-  if (bytes < 1000) return t("{count} bytes", { count: number(bytes) });
-  return bytes < 1_000_000 ? `${number(bytes / 1000)} kB` : `${number(bytes / 1_000_000)} MB`;
-}
 
 /**
  * A file that is not an image: the wiki keeps it and gives it back, and does not open it. The
@@ -92,7 +92,18 @@ export function MermaidPreview({ title, content }: { title: string; content: str
   );
 }
 
-export function StoryView({ path, title, content }: { path: string; title: string; content: string }) {
+/** A story is built by the server, so it waits longer for the typing to stop than a diagram drawn here. */
+export function TextPreview({ kind, path, title, content }: { kind: Kind; path: string; title: string; content: string }) {
+  const settled = useDebounced(content, kind === "mermaid" ? 200 : 500);
+  return kind === "mermaid" ? <MermaidPreview title={title} content={settled} /> : <StoryView path={path} title={title} content={settled} />;
+}
+
+/**
+ * A story as the server builds it. `block` says that the story is written in the page at
+ * `path`, and which diagram of the page it is: a visitor names it so, and the server takes
+ * its text from the published page.
+ */
+export function StoryView({ path, title, content, block }: { path: string; title: string; content: string; block?: number | undefined }) {
   // The theme of the screen: a story that changed its theme to be printed would start again.
   const theme = useScreenTheme();
   const visiting = useContext(Visiting);
@@ -100,12 +111,12 @@ export function StoryView({ path, title, content }: { path: string; title: strin
   const [error, setError] = useState("");
   useEffect(() => {
     let current = true;
-    (visiting ? get<Story>(query("/story", { path })) : post<Story>("/story", { path, content })).then(
+    (visiting ? get<Story>(query("/story", block === undefined ? { path } : { path, block: String(block) })) : post<Story>("/story", { path, content })).then(
       (answer) => { if (current) { setStory(answer); setError(""); } },
       (reason: Error) => { if (current) setError(reason.message); },
     );
     return () => { current = false; };
-  }, [path, content, visiting]);
+  }, [path, content, visiting, block]);
   if (error) return <p className="problem" role="alert">{error}</p>;
   if (!story) return <p className="quiet diagram-wait">{t("Building the story…")}</p>;
   if (story.state === "ready") {

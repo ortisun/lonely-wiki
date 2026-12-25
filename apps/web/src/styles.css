@@ -254,7 +254,7 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .drawio { display: block; width: 100%; height: 480px; border: 0; }
 .mermaid-drawing { display: flex; justify-content: center; padding: 20px 16px; overflow-x: auto; }
 .mermaid-drawing svg { flex: none; height: auto; max-width: 100%; }
-.mermaid-block { margin: 1.5rem 0; }
+.mermaid-block, .diagram-block { margin: 1.5rem 0; }
 .picture { display: block; max-width: 100%; height: auto; }
 .diagram-wait { display: block; margin: 0; padding: 24px; }
 .sheet > .notice, .figure > .notice { border: 0; margin: 0; }
@@ -289,6 +289,21 @@ blockquote { margin: 1.25rem 0; padding-left: 20px; border-left: 2px solid var(-
 .editor-tools label > input { width: 280px; max-width: 60vw; }
 .editor-tools .problem { flex-basis: 100%; margin: 0; }
 .editor-tools .quiet { font-size: 13px; }
+/* Where a new diagram lives: in the page, or as a document of its own. */
+.editor-tools .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.editor-tools .choice legend { float: left; margin-right: 14px; padding: 0; font-size: inherit; font-weight: 500; }
+.editor-tools .choice label { font-weight: 400; gap: 6px; }
+.editor-tools .choice label > input { width: auto; flex: none; }
+.editor-tools .notice { flex-basis: 100%; margin: 0; padding: 8px 12px; font-size: 13.5px; }
+.editor-bar-note { flex: 1 1 160px; min-width: 0; font-size: 13px; }
+/* The line over a diagram in the Markdown of a page: its kind, its size, Edit, and what folds its text. */
+.cm-diagram-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 2px 0; padding: 3px 12px; border: 1px solid var(--line); border-radius: 6px 6px 0 0; background: var(--side); font: 13px/1.5 var(--sans); color: var(--text); cursor: default; }
+.cm-diagram-line.folded { border-radius: 6px; }
+.cm-diagram-line .quiet-button, .cm-v-diagram .figure-line .quiet-button { min-height: 24px; padding: 0 8px; font-size: 13px; }
+.cm-diagram-actions { display: flex; gap: 4px; margin-left: auto; }
+.cm-v-diagram { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.cm-v-diagram .figure { border: 0; border-radius: 0; }
+.cm-v-diagram > .figure-line { padding: 6px 14px; }
 /* The button that chooses a file is a label over its input, so the keyboard reaches it as any button. */
 .editor-tools .attach { position: relative; font-weight: 500; cursor: pointer; }
 .editor-tools .attach > input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -466,6 +481,7 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
 .diff table + table { border-top: 1px solid var(--divider); }
 .diff td { padding: 1px 12px 1px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .diff .sign { width: 32px; padding: 1px 0; text-align: center; color: var(--muted); user-select: none; }
+/* A drawing of a page is one line of the comparison: its two versions are drawn above the lines. */
 .added { background: var(--added); }
 .removed { background: var(--removed); }
 
@@ -618,7 +634,7 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
   .on-paper { display: block; margin: 0; padding: 12px 14px; overflow-wrap: anywhere; }
   .on-paper.from-dark { display: none; }
   /* Where the browser allows it, what is one thing is not cut across two sheets, and a heading stays with what it heads. */
-  .prose pre, .prose tr, .prose img, .prose blockquote, .embed, .mermaid-block, .sheet, .figure, figure, .file-card, .katex-display, .thread article { break-inside: avoid; }
+  .prose pre, .prose tr, .prose img, .prose blockquote, .embed, .mermaid-block, .diagram-block, .sheet, .figure, figure, .file-card, .katex-display, .thread article { break-inside: avoid; }
   h1, h2, h3, h4 { break-after: avoid; }
   p, li { orphans: 3; widows: 3; }
   /* What scrolls sideways on a screen is cut on paper, so a line of code wraps and a table is a table. */

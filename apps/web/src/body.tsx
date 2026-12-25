@@ -1,8 +1,10 @@
+import { blockKind, diagramBlocks } from "@lonely-wiki/core/blocks";
 import { IMAGE_TYPES, type Kind, extensionOf, kindOf } from "@lonely-wiki/core/kinds";
-import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { type WikiDocument, query } from "./api.ts";
+import { type OutgoingLink, type WikiDocument, query } from "./api.ts";
+import { mermaidPlaces } from "./diagrams/blocks.ts";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
 import { DiagramView, FileCard, fileName, fileType } from "./diagrams/view.tsx";
 import { useApi } from "./hooks.ts";
@@ -25,6 +27,15 @@ interface Written {
   source: string;
 }
 
+/** A diagram of another kind written in the text of the page, with its number among the diagrams of the page. */
+interface Block extends Written {
+  kind: Kind;
+  index: number;
+}
+
+/** What lets a reader change a diagram of the page: the version and the text that they read. */
+export interface PageRead { revision: number; content: string; mayPublish: boolean }
+
 /** A file that the person put in the page and that is saved with it: the wiki has no document for it yet. */
 interface Waiting {
   node: HTMLElement;
@@ -34,6 +45,7 @@ interface Waiting {
 interface Places {
   embeds: Place[];
   written: Written[];
+  blocks: Block[];
   waiting: Waiting[];
 }
 
@@ -72,14 +84,31 @@ const Html = memo(function Html({ html, pending, onPlaces }: { html: string; pen
         node, path: node.dataset.path ?? "", kind: node.dataset.kind as Kind, title: node.dataset.title ?? "", revision: node.dataset.revision ?? "",
       })),
       written: all(".mermaid-block", (node) => ({ node, source: node.dataset.source ?? "" })),
+      // The server names the kind and the number of each block. A place that names neither is drawn as nothing.
+      blocks: all(".diagram-block", (node) => {
+        const [kind, index] = [blockKind(node.dataset.kind ?? ""), Number(node.dataset.block ?? "x")];
+        return kind && Number.isInteger(index) && index >= 0 ? { node, kind, index, source: node.dataset.source ?? "" } : null;
+      }).filter((one) => one !== null),
     });
   }, [html, pending, onPlaces]);
   return <div ref={root} className="prose" dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
-/** The text of a page as the server drew it, with each embed alive in its place. */
-export function PageBody({ html, pending = NOTHING }: { html: string; pending?: Pending }) {
-  const [{ embeds, written, waiting }, setPlaces] = useState<Places>({ embeds: [], written: [], waiting: [] });
+/**
+ * The text of a page as the server drew it, with each embed and each diagram alive in its
+ * place. `path` is the page, for the diagrams written in its text: a story of the page finds
+ * its files from there, and each diagram gets the line that says its kind. `links` are what
+ * the page links to, a link of a diagram among them. `read` lets the reader edit a diagram.
+ */
+export function PageBody({ html, pending = NOTHING, path, links = NO_LINKS, read }: {
+  html: string; pending?: Pending; path?: string | undefined; links?: readonly OutgoingLink[]; read?: PageRead | undefined;
+}) {
+  const [{ embeds, written, blocks, waiting }, setPlaces] = useState<Places>({ embeds: [], written: [], blocks: [], waiting: [] });
+  // The server draws a Mermaid diagram as it always did, without its number: it is found in the text of the page.
+  const numbers = useMemo(
+    () => (read ? mermaidPlaces(written.map((one) => one.source), diagramBlocks(read.content)) : written.map(() => null)),
+    [written, read?.content],
+  );
   useEffect(() => {
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   }, [html]);
@@ -91,10 +120,42 @@ export function PageBody({ html, pending = NOTHING }: { html: string; pending?: 
           : <FileCard path={path} content={pending[path] ?? ""} />, node, `waiting:${path}`,
       ))}
       {embeds.map((place, index) => createPortal(<Embed {...place} />, place.node, `${index}:${place.path}:${place.revision}`))}
-      {written.map(({ node, source }, index) => createPortal(
-        <div className="figure"><DiagramView kind="mermaid" path="" title={t("Mermaid diagram")} content={source} links={[]} /></div>, node, `written:${index}`,
+      {written.map(({ node, source }, at) => createPortal(
+        <WrittenFigure kind="mermaid" source={source} index={numbers[at] ?? null} path={path} links={links} read={read} />, node, `written:${at}`,
+      ))}
+      {blocks.map(({ node, kind, index, source }) => createPortal(
+        <WrittenFigure kind={kind} source={source} index={index} path={path} links={links} read={read} />, node, `block:${index}`,
       ))}
     </>
+  );
+}
+
+const NO_LINKS: readonly OutgoingLink[] = [];
+
+/**
+ * A diagram written in the text of the page: its figure, and under it the same line as under
+ * an embedded diagram, with its kind, and Edit for whoever may propose a change of the page.
+ * The text of a comment has no page, and draws its diagram alone, as it always did.
+ */
+function WrittenFigure({ kind, source, index, path, links, read }: {
+  kind: Kind; source: string; index: number | null; path: string | undefined; links: readonly OutgoingLink[]; read: PageRead | undefined;
+}) {
+  const inPlace = useContext(DiagramsInPlace);
+  return (
+    <div className="figure">
+      <DiagramView kind={kind} path={path ?? ""} title={kindName(kind)} content={source} links={links} block={index ?? undefined} />
+      {path !== undefined && (
+        <span className="figure-line">
+          <span className="quiet">{kindName(kind)}</span>
+          {inPlace && read && index !== null && (
+            <button type="button" className="quiet-button figure-edit" aria-label={t("Edit this diagram: {kind}", { kind: kindName(kind) })}
+              onClick={() => inPlace.openBlock({ page: path, revision: read.revision, text: read.content, index, mayPublish: read.mayPublish })}>
+              <Icon name="edit" size={14} />{t("Edit")}
+            </button>
+          )}
+        </span>
+      )}
+    </div>
   );
 }
 

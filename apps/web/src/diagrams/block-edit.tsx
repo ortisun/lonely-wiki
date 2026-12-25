@@ -1,0 +1,226 @@
+// The editor of a diagram written in the text of a page. It opens over the page, with the
+// canvas of its kind, or with its text beside the drawing for a Mermaid diagram and a story.
+// Over the page that is read, saving is a change of the page with that block replaced, through
+// the ordinary path of a change. Over the editor of a page, Done writes the block in the text,
+// and nothing is published until the page is.
+import { diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
+import { type Kind, nameOf } from "@lonely-wiki/core/kinds";
+import { Component, type ReactNode, Suspense, lazy, useEffect, useRef, useState } from "react";
+
+import { ApiError, type DocumentEntry, type EditReport, type WikiDocument, get, query, submit } from "../api.ts";
+import { Compare } from "../compare.tsx";
+import type { Saved } from "../edit.tsx";
+import { useAction } from "../hooks.ts";
+import { kindName } from "../kind-names.ts";
+import { pageUrl } from "../router.tsx";
+import { rich, t } from "../words.ts";
+import { type BlockRead, blockAgain, replaceBlock } from "./blocks.ts";
+import { DiagramEdit, hasCanvas } from "./edit.tsx";
+import type { BlockRequest } from "./in-place.ts";
+import { Dialog } from "./shell.tsx";
+import { TextPreview } from "./view.tsx";
+
+const TextEditor = lazy(() => import("../text-editor.tsx"));
+
+/** The canvas of a kind, or the text of the diagram beside its drawing. Later values of `content` are ignored. */
+function BlockCanvas({ kind, page, content, documents, onChange }: {
+  kind: Kind; page: string; content: string; documents: readonly DocumentEntry[]; onChange: (content: string) => void;
+}) {
+  const [now, setNow] = useState(content);
+  const label = t("The text of the diagram");
+  const text = (preview: boolean) => (
+    <div className="edit-sides">
+      <Suspense fallback={<p className="quiet">{t("Loading the editor…")}</p>}>
+        <TextEditor content={content} label={label} plain documents={documents} onChange={(written) => { setNow(written); onChange(written); }} />
+      </Suspense>
+      {preview && <div className="preview" aria-label={t("Preview")}><TextPreview kind={kind} path={page} title={kindName(kind)} content={now} /></div>}
+    </div>
+  );
+  if (!hasCanvas(kind)) return text(true);
+  // A drawing that its canvas cannot open is still text, and its text is where it is corrected.
+  return (
+    <CanvasGuard text={(error) => (
+      <>
+        <p className="notice" role="alert">{t("The editor of this kind cannot open the diagram, so its text is here to be corrected. {error}", { error })}</p>
+        {text(false)}
+      </>
+    )}>
+      <DiagramEdit kind={kind} content={content} onChange={onChange} />
+    </CanvasGuard>
+  );
+}
+
+class CanvasGuard extends Component<{ text: (error: string) => ReactNode; children: ReactNode }, { error: Error | null }> {
+  override state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  override render() {
+    return this.state.error ? this.props.text(this.state.error.message) : this.props.children;
+  }
+}
+
+/** In a dialog, Escape closes it when nothing would be lost and the key was not for the drawing. */
+const escapes = (changed: boolean, onClose: () => void) => (event: React.KeyboardEvent) => {
+  if (event.key === "Escape" && !changed && !(event.target as Element).closest(".edit-sides, .edit-split, .edit-canvas")) onClose();
+};
+
+/** The keys go to the editor at once, unless its text or its canvas already took them. */
+function useFocus() {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!root.current?.contains(document.activeElement)) root.current?.focus();
+  }, []);
+  return root;
+}
+
+/** What the page became while its diagram was drawn: the block as it is now, or nothing when it is gone. */
+interface Other { now: WikiDocument; still: boolean; theirs: string | null }
+
+/**
+ * The editor of a diagram of the page that is read. Saving publishes or proposes a change of
+ * the page: its text with this block replaced, over the version that the reader had, so that
+ * it is joined with what others changed meanwhile, or refused, as any edit of the page.
+ */
+export function BlockSave({ request, documents, onClose, onSaved }: {
+  request: BlockRequest; documents: readonly DocumentEntry[]; onClose: () => void; onSaved: (saved: Saved) => void;
+}) {
+  const { page, mayPublish } = request;
+  const [first] = useState(() => diagramBlocks(request.text)[request.index]);
+  // The version of the page that the diagram goes in, and the block that it replaces there.
+  const [over, setOver] = useState<{ revision: number; text: string; was: BlockRead } | null>(
+    () => (first ? { revision: request.revision, text: request.text, was: { kind: first.kind, content: first.content, index: request.index } } : null),
+  );
+  const [content, setContent] = useState(first?.content ?? "");
+  const [message, setMessage] = useState("");
+  const [other, setOther] = useState<Other | null>(null);
+  const [copied, setCopied] = useState(false);
+  const { busy, error, run, clear } = useAction();
+  const root = useFocus();
+  useEffect(clear, [clear, content]);
+  if (!first || !over) {
+    return (
+      <Dialog label={t("Edit a diagram of {name}", { name: nameOf(page) })}>
+        <div className="dialog-wait" onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
+          <p className="problem" role="alert">{t("This diagram is no longer in the page. Open the page again.")}</p>
+          <div className="actions"><button onClick={onClose}>{t("Close")}</button></div>
+        </div>
+      </Dialog>
+    );
+  }
+  const kind = first.kind;
+  const changed = content !== first.content;
+  const save = (publish: boolean) => run(async () => {
+    const block = blockAgain(over.text, over.was);
+    if (!block) throw new Error(t("This diagram is no longer in the page. Open the page again."));
+    const words = message.trim() || t("Edit a diagram of {path}", { path: page });
+    const edits = [{ action: "write" as const, path: page, content: replaceBlock(over.text, block, content), base_revision: over.revision }];
+    const result = await submit(words, edits, publish).catch(async (reason: unknown) => {
+      const reports = reason instanceof ApiError && Array.isArray(reason.details) ? reason.details as EditReport[] : [];
+      if (reports.some((one) => one.conflict)) {
+        // Someone changed the page in the same place. The diagram is looked for in what the page is now.
+        const now = await get<WikiDocument>(query("/document", { path: page }));
+        const same = diagramBlocks(now.content)[over.was.index];
+        setOther({ now, still: blockAgain(now.content, over.was) !== null, theirs: same?.kind === kind ? same.content : null });
+      }
+      throw reason;
+    });
+    onSaved(result);
+  });
+  /** Go on from the page as it is now: the diagram replaces the block that is there. */
+  const goOn = (now: WikiDocument, was: BlockRead) => {
+    setOver({ revision: now.revision, text: now.content, was });
+    setOther(null);
+    clear();
+  };
+  const name = kindName(kind);
+  return (
+    <Dialog label={t("Edit a diagram of {name}", { name: nameOf(page) })}>
+      <div className="editor" ref={root} tabIndex={-1} onKeyDown={escapes(changed, onClose)}>
+        <form className="editor-bar" onSubmit={(event) => { event.preventDefault(); void save(mayPublish); }}>
+          <h1>{t("{kind} of {page}", { kind: name, page: nameOf(page) })}</h1>
+          <input aria-label={t("What changed and why")} placeholder={t("What changed and why")} value={message} maxLength={2000}
+            onChange={(event) => setMessage(event.target.value)} />
+          {mayPublish && <button className="primary" disabled={busy || !changed}>{t("Publish")}</button>}
+          <button type="button" className={mayPublish ? "" : "primary"} disabled={busy || !changed} onClick={() => void save(false)}>{t("Propose")}</button>
+          <button type="button" className="quiet-button" onClick={onClose}>{changed ? t("Discard") : t("Close")}</button>
+        </form>
+        {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
+        {other && (
+          <section className="conflict" aria-label={t("Changed meanwhile")}>
+            {other.still ? (
+              <>
+                <p role="alert">{rich("<strong>{author} changed the page while you drew,</strong> close to this diagram. Nothing was saved. The diagram itself is as you found it.", { author: other.now.author, strong: (words) => <strong>{words}</strong> })}</p>
+                <div className="actions">
+                  <button type="button" onClick={() => goOn(other.now, over.was)}>{t("Put my diagram in the page as it is now: let me save")}</button>
+                  <a href={pageUrl(page)} target="_blank" rel="noreferrer">{t("Open the current version beside")}</a>
+                </div>
+              </>
+            ) : other.theirs !== null ? (
+              <>
+                <p role="alert">{rich("<strong>{author} changed this diagram while you drew.</strong> Nothing was saved. This is what changed:", { author: other.now.author, strong: (words) => <strong>{words}</strong> })}</p>
+                <Compare kind={kind} path={page} title={name} before={over.was.content} after={other.theirs} />
+                <div className="actions">
+                  <button type="button" onClick={() => goOn(other.now, { ...over.was, content: other.theirs as string })}>{t("Replace their diagram with mine: let me save")}</button>
+                  <a href={pageUrl(page)} target="_blank" rel="noreferrer">{t("Open the current version beside")}</a>
+                </div>
+              </>
+            ) : (
+              <>
+                <p role="alert">{rich("<strong>{author} changed the page while you drew,</strong> and this diagram is no longer where it was. Nothing was saved.", { author: other.now.author, strong: (words) => <strong>{words}</strong> })}</p>
+                <div className="actions">
+                  <button type="button" onClick={() => void navigator.clipboard.writeText(diagramBlock(kind, content)).then(() => setCopied(true), () => undefined)}>{copied ? t("Copied") : t("Copy my diagram, to put it in the page")}</button>
+                  <a href={pageUrl(page)} target="_blank" rel="noreferrer">{t("Open the current version beside")}</a>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+        <BlockCanvas kind={kind} page={page} content={first.content} documents={documents} onChange={setContent} />
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * The editor of a diagram over the editor of its page: a new diagram, or the one of a block.
+ * Done gives the drawing to the page that is written, and answers "changed" when someone else
+ * changed that same block meanwhile: then the person chooses what to do with the two drawings.
+ */
+export function BlockDraw({ kind, page, content, existing, documents, onDone, onClose }: {
+  kind: Kind; page: string; content: string;
+  /** Whether the diagram is already in the page. A new one is written at Done even as it started. */
+  existing: boolean; documents: readonly DocumentEntry[];
+  onDone: (content: string, how?: "replace" | "after") => "done" | "changed"; onClose: () => void;
+}) {
+  const [now, setNow] = useState(content);
+  const [asked, setAsked] = useState(false);
+  const root = useFocus();
+  const changed = now !== content;
+  const name = kindName(kind);
+  const done = (how?: "replace" | "after") => {
+    if (onDone(now, how) === "changed") setAsked(true);
+  };
+  return (
+    <Dialog label={existing ? t("Edit a diagram of {name}", { name: nameOf(page) }) : t("Draw a diagram in {name}", { name: nameOf(page) })}>
+      <div className="editor" ref={root} tabIndex={-1} onKeyDown={escapes(changed, onClose)}>
+        <form className="editor-bar" onSubmit={(event) => { event.preventDefault(); done(); }}>
+          <h1>{t("{kind} of {page}", { kind: name, page: nameOf(page) })}</h1>
+          <span className="quiet editor-bar-note">{t("It is written in the text of the page, and published with the page.")}</span>
+          <button className="primary" disabled={asked || (existing && !changed)}>{t("Done|with the diagram")}</button>
+          <button type="button" className="quiet-button" onClick={onClose}>{changed ? t("Discard") : t("Close")}</button>
+        </form>
+        {asked && (
+          <section className="conflict" aria-label={t("Changed meanwhile")}>
+            <p role="alert">{rich("<strong>Someone changed this diagram in the page while you drew.</strong> Nothing was written yet.", { strong: (words) => <strong>{words}</strong> })}</p>
+            <div className="actions">
+              <button type="button" onClick={() => done("replace")}>{t("Replace their diagram with mine")}</button>
+              <button type="button" onClick={() => done("after")}>{t("Keep theirs, and put mine after it")}</button>
+            </div>
+          </section>
+        )}
+        <BlockCanvas kind={kind} page={page} content={content} documents={documents} onChange={setNow} />
+      </div>
+    </Dialog>
+  );
+}
