@@ -10,8 +10,7 @@
 //! The archive is also opened by `unzip -t` and by `unzipSync` of `fflate`, the reader of
 //! `files.test.ts`, where the machine has them. The last tests of this file are the ones of
 //! `files.test.ts` with a wiki that was filled: the export, a file that is not an image, and an
-//! import over what exists. The three of "the mirror in git" wait for `mirror`, as
-//! `docs/server-in-rust.md` lists.
+//! import over what exists. The tests of "the mirror in git" are in `tests/mirror.rs`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 

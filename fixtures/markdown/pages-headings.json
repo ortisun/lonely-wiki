@@ -1,0 +1,116 @@
+{
+  "about": "Headings, their anchors, and the words of a page. What apps/server/src/markdown.ts answers, for crates/server/src/markdown/ to answer the same.",
+  "made": "Made by `node tools/fixtures/markdown.mjs`. Do not edit: change the script or tools/fixtures/pages/ and run it again.",
+  "documents": {
+    "Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "finance/Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "Olá mundo": {
+      "path": "guides/Olá mundo.md",
+      "kind": "page",
+      "title": "Olá, mundo & <amigos>",
+      "revision": 12
+    },
+    "logo.png": {
+      "path": "art/logo \"big\" <1>.png",
+      "kind": "image",
+      "title": "The <logo> & \"mark\"",
+      "revision": 7
+    },
+    "report.pdf": {
+      "path": "files/Q3 report.final.pdf",
+      "kind": "file",
+      "title": "Q3 report",
+      "revision": 41
+    },
+    "noext": {
+      "path": "files/LICENSE",
+      "kind": "file",
+      "title": "License",
+      "revision": 5
+    },
+    "strasse": {
+      "path": "files/maß.straße",
+      "kind": "file",
+      "title": "Maß",
+      "revision": 6
+    },
+    "flow": {
+      "path": "diagrams/flow.mmd",
+      "kind": "mermaid",
+      "title": "Flow of <money>",
+      "revision": 2
+    },
+    "story": {
+      "path": "stories/dns.lcl",
+      "kind": "lonely-chart",
+      "title": "How DNS answers",
+      "revision": 9
+    },
+    "sketch": {
+      "path": "drawings/sketch.excalidraw",
+      "kind": "excalidraw",
+      "title": "Sketch",
+      "revision": 1
+    },
+    "net": {
+      "path": "drawings/net.drawio",
+      "kind": "drawio",
+      "title": "Network",
+      "revision": 8
+    },
+    "process": {
+      "path": "processes/pay.bpmn",
+      "kind": "bpmn",
+      "title": "Payment",
+      "revision": 4
+    },
+    "https://example.com": {
+      "path": "odd/https:/example.com.md",
+      "kind": "page",
+      "title": "An address as a name",
+      "revision": 10
+    }
+  },
+  "still": {
+    "kindName": "A <{kind}> & more",
+    "download": "Save \"it\" <now>"
+  },
+  "cases": [
+    {"name":"accents","content":"# Olá, São Paulo!\n\n## Ação e reação\n\n### Über uns\n\n#### Ça va\n\n##### Ελληνικά\n\n###### Привет мир","html":"<h1 id=\"ola-sao-paulo\">Olá, São Paulo!</h1>\n<h2 id=\"acao-e-reacao\">Ação e reação</h2>\n<h3 id=\"uber-uns\">Über uns</h3>\n<h4 id=\"ca-va\">Ça va</h4>\n<h5 id=\"ελληνικα\">Ελληνικά</h5>\n<h6 id=\"привет-мир\">Привет мир</h6>\n","headings":[{"level":1,"text":"Olá, São Paulo!","id":"ola-sao-paulo"},{"level":2,"text":"Ação e reação","id":"acao-e-reacao"},{"level":3,"text":"Über uns","id":"uber-uns"},{"level":4,"text":"Ça va","id":"ca-va"},{"level":5,"text":"Ελληνικά","id":"ελληνικα"},{"level":6,"text":"Привет мир","id":"привет-мир"}],"words":"Olá, São Paulo! Ação e reação Über uns Ça va Ελληνικά Привет мир","wordsTitled":"Ação e reação Über uns Ça va Ελληνικά Привет мир","wordsShort":"Olá, São Paulo! Ação e reação…","mermaid":[]},
+    {"name":"repeated","content":"# Notes\n\n## Notes\n\n### Notes\n\n## notes\n\n## NOTES","html":"<h1 id=\"notes\">Notes</h1>\n<h2 id=\"notes-1\">Notes</h2>\n<h3 id=\"notes-2\">Notes</h3>\n<h2 id=\"notes-3\">notes</h2>\n<h2 id=\"notes-4\">NOTES</h2>\n","headings":[{"level":1,"text":"Notes","id":"notes"},{"level":2,"text":"Notes","id":"notes-1"},{"level":3,"text":"Notes","id":"notes-2"},{"level":2,"text":"notes","id":"notes-3"},{"level":2,"text":"NOTES","id":"notes-4"}],"words":"Notes Notes Notes notes NOTES","wordsTitled":"Notes Notes notes NOTES","wordsShort":"Notes Notes Notes notes NOTES","mermaid":[]},
+    {"name":"a repeat that meets a numbered one","content":"# Part\n\n# Part-1\n\n# Part\n\n# Part 1","html":"<h1 id=\"part\">Part</h1>\n<h1 id=\"part-1\">Part-1</h1>\n<h1 id=\"part-1\">Part</h1>\n<h1 id=\"part-1-1\">Part 1</h1>\n","headings":[{"level":1,"text":"Part","id":"part"},{"level":1,"text":"Part-1","id":"part-1"},{"level":1,"text":"Part","id":"part-1"},{"level":1,"text":"Part 1","id":"part-1-1"}],"words":"Part Part-1 Part Part 1","wordsTitled":"Part-1 Part Part 1","wordsShort":"Part Part-1 Part Part 1","mermaid":[]},
+    {"name":"nothing left for an anchor","content":"# !!!\n\n## ???\n\n### 😀\n\n#### —","html":"<h1 id=\"section\">!!!</h1>\n<h2 id=\"section-1\">???</h2>\n<h3 id=\"section-2\">😀</h3>\n<h4 id=\"section-3\">—</h4>\n","headings":[{"level":1,"text":"!!!","id":"section"},{"level":2,"text":"???","id":"section-1"},{"level":3,"text":"😀","id":"section-2"},{"level":4,"text":"—","id":"section-3"}],"words":"!!! ??? 😀 —","wordsTitled":"??? 😀 —","wordsShort":"!!! ??? 😀 —","mermaid":[]},
+    {"name":"empty","content":"#\n\n##","html":"<h1 id=\"section\"></h1>\n<h2 id=\"section-1\"></h2>\n","headings":[{"level":1,"text":"","id":"section"},{"level":2,"text":"","id":"section-1"}],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"marks inside","content":"# *Emphasis* and `code` and [a link](/url)\n\n## A [[Clearing|wikilink]] and [[Nothing]] and ![[logo.png]]\n\n### An ![image *alt*](/img.png) here\n\n#### A formula $a^2$ and ~~gone~~\n\n##### An address https://example.com here\n\n###### A note[^1] and ^[inline]\n\n[^1]: note","html":"<h1 id=\"emphasis-and-code-and-a-link\"><em>Emphasis</em> and <code>code</code> and <a href=\"/url\">a link</a></h1>\n<h2 id=\"a-wikilink-and-nothing-and-logo-png\">A <a href=\"/w/finance/Clearing.md\" data-kind=\"page\">wikilink</a> and <a class=\"missing\" href=\"/new?path=Nothing\" title=\"No document has this name yet\">Nothing</a> and <span class=\"embed\" data-path=\"art/logo &quot;big&quot; &lt;1&gt;.png\" data-kind=\"image\" data-revision=\"7\" data-title=\"The &lt;logo&gt; &amp; &quot;mark&quot;\"></span></h2>\n<h3 id=\"an-image-alt-here\">An <img src=\"/img.png\" alt=\"image alt\"> here</h3>\n<h4 id=\"a-formula-a-2-and-gone\">A formula <span class=\"katex\"><span class=\"katex-mathml\"><math xmlns=\"http://www.w3.org/1998/Math/MathML\"><semantics><mrow><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding=\"application/x-tex\">a^2</annotation></semantics></math></span><span class=\"katex-html\" aria-hidden=\"true\"><span class=\"katex-base\"><span class=\"katex-strut\" style=\"height:0.8141em;\"></span><span class=\"mord\"><span class=\"mord mathnormal\">a</span><span class=\"msupsub\"><span class=\"vlist-t\"><span class=\"vlist-r\"><span class=\"vlist\" style=\"height:0.8141em;\"><span style=\"top:-3.063em;margin-right:0.05em;\"><span class=\"pstrut\" style=\"height:2.7em;\"></span><span class=\"katex-sizing reset-size6 size3 mtight\"><span class=\"mord mtight\">2</span></span></span></span></span></span></span></span></span></span></span> and <s>gone</s></h4>\n<h5 id=\"an-address-https-example-com-here\">An address <a href=\"https://example.com\" rel=\"noopener noreferrer\" class=\"bare\">https://example.com</a> here</h5>\n<h6 id=\"a-note-and\">A note<sup class=\"footnote-ref\"><a href=\"#fn1\" id=\"fnref1\">[1]</a></sup> and <sup class=\"footnote-ref\"><a href=\"#fn2\" id=\"fnref2\">[2]</a></sup></h6>\n<hr class=\"footnotes-sep\">\n<section class=\"footnotes\">\n<ol class=\"footnotes-list\">\n<li id=\"fn1\" class=\"footnote-item\"><p>note <a href=\"#fnref1\" class=\"footnote-backref\">↩︎</a></p>\n</li>\n<li id=\"fn2\" class=\"footnote-item\"><p>inline <a href=\"#fnref2\" class=\"footnote-backref\">↩︎</a></p>\n</li>\n</ol>\n</section>\n","headings":[{"level":1,"text":"Emphasis and code and a link","id":"emphasis-and-code-and-a-link"},{"level":2,"text":"A wikilink and Nothing and logo.png","id":"a-wikilink-and-nothing-and-logo-png"},{"level":3,"text":"An image *alt* here","id":"an-image-alt-here"},{"level":4,"text":"A formula a^2 and gone","id":"a-formula-a-2-and-gone"},{"level":5,"text":"An address https://example.com here","id":"an-address-https-example-com-here"},{"level":6,"text":"A note and ","id":"a-note-and"}],"words":"Emphasis and code and a link A wikilink and Nothing and An image *alt* here A formula and gone An address https://example.com here A note and note inline","wordsTitled":"A wikilink and Nothing and An image *alt* here A formula and gone An address https://example.com here A note and note inline","wordsShort":"Emphasis and code and a link A…","mermaid":[]},
+    {"name":"digits and marks","content":"# 1. First\n\n## 2.1 Second (draft)\n\n### C++ & C#\n\n#### 100% sure?\n\n##### a_b-c.d/e","html":"<h1 id=\"1-first\">1. First</h1>\n<h2 id=\"2-1-second-draft\">2.1 Second (draft)</h2>\n<h3 id=\"c-c\">C++ &amp; C#</h3>\n<h4 id=\"100-sure\">100% sure?</h4>\n<h5 id=\"a-b-c-d-e\">a_b-c.d/e</h5>\n","headings":[{"level":1,"text":"1. First","id":"1-first"},{"level":2,"text":"2.1 Second (draft)","id":"2-1-second-draft"},{"level":3,"text":"C++ & C#","id":"c-c"},{"level":4,"text":"100% sure?","id":"100-sure"},{"level":5,"text":"a_b-c.d/e","id":"a-b-c-d-e"}],"words":"1. First 2.1 Second (draft) C++ & C# 100% sure? a_b-c.d/e","wordsTitled":"2.1 Second (draft) C++ & C# 100% sure? a_b-c.d/e","wordsShort":"1. First 2.1 Second (draft)…","mermaid":[]},
+    {"name":"setext","content":"Title One\n=========\n\nTitle Two\n---------\n\nTitle *with* marks\n---","html":"<h1 id=\"title-one\">Title One</h1>\n<h2 id=\"title-two\">Title Two</h2>\n<h2 id=\"title-with-marks\">Title <em>with</em> marks</h2>\n","headings":[{"level":1,"text":"Title One","id":"title-one"},{"level":2,"text":"Title Two","id":"title-two"},{"level":2,"text":"Title with marks","id":"title-with-marks"}],"words":"Title One Title Two Title with marks","wordsTitled":"Title Two Title with marks","wordsShort":"Title One Title Two Title with…","mermaid":[]},
+    {"name":"combining marks and compatibility letters","content":"# Café (composed) and Café (combining)\n\n## ﬁne ligature and Å angstrom and ½\n\n### ǅ title case and İstanbul and ß","html":"<h1 id=\"cafe-composed-and-cafe-combining\">Café (composed) and Café (combining)</h1>\n<h2 id=\"ﬁne-ligature-and-a-angstrom-and-½\">ﬁne ligature and Å angstrom and ½</h2>\n<h3 id=\"ǆ-title-case-and-istanbul-and-ß\">ǅ title case and İstanbul and ß</h3>\n","headings":[{"level":1,"text":"Café (composed) and Café (combining)","id":"cafe-composed-and-cafe-combining"},{"level":2,"text":"ﬁne ligature and Å angstrom and ½","id":"ﬁne-ligature-and-a-angstrom-and-½"},{"level":3,"text":"ǅ title case and İstanbul and ß","id":"ǆ-title-case-and-istanbul-and-ß"}],"words":"Café (composed) and Café (combining) ﬁne ligature and Å angstrom and ½ ǅ title case and İstanbul and ß","wordsTitled":"ﬁne ligature and Å angstrom and ½ ǅ title case and İstanbul and ß","wordsShort":"Café (composed) and Café…","mermaid":[]},
+    {"name":"scripts without case","content":"# 東京タワー\n\n## مرحبا بالعالم\n\n### שלום עולם\n\n#### हिन्दी","html":"<h1 id=\"東京タワー\">東京タワー</h1>\n<h2 id=\"مرحبا-بالعالم\">مرحبا بالعالم</h2>\n<h3 id=\"שלום-עולם\">שלום עולם</h3>\n<h4 id=\"हनद\">हिन्दी</h4>\n","headings":[{"level":1,"text":"東京タワー","id":"東京タワー"},{"level":2,"text":"مرحبا بالعالم","id":"مرحبا-بالعالم"},{"level":3,"text":"שלום עולם","id":"שלום-עולם"},{"level":4,"text":"हिन्दी","id":"हनद"}],"words":"東京タワー مرحبا بالعالم שלום עולם हिन्दी","wordsTitled":"مرحبا بالعالم שלום עולם हिन्दी","wordsShort":"東京タワー مرحبا بالعالم שלום עולם…","mermaid":[]},
+    {"name":"spaces and dashes at the edges","content":"# - a -\n\n## -- a --\n\n###   a   b   ","html":"<h1 id=\"a\">- a -</h1>\n<h2 id=\"a-1\">-- a --</h2>\n<h3 id=\"a-b\">a   b</h3>\n","headings":[{"level":1,"text":"- a -","id":"a"},{"level":2,"text":"-- a --","id":"a-1"},{"level":3,"text":"a   b","id":"a-b"}],"words":"- a - -- a -- a b","wordsTitled":"-- a -- a b","wordsShort":"- a - -- a -- a b","mermaid":[]},
+    {"name":"escapes and entities","content":"# \\*not\\* &amp; &copy; &#35;\n\n## a\\","html":"<h1 id=\"not\">*not* &amp; © #</h1>\n<h2 id=\"a\">a\\</h2>\n","headings":[{"level":1,"text":"*not* & © #","id":"not"},{"level":2,"text":"a\\","id":"a"}],"words":"*not* & © # a\\","wordsTitled":"a\\","wordsShort":"*not* & © # a\\","mermaid":[]},
+    {"name":"line breaks","content":"Title  \ncontinued\n===\n\nTitle\\\ncontinued\n---","html":"<h1 id=\"titlecontinued\">Title<br>\ncontinued</h1>\n<h2 id=\"titlecontinued-1\">Title<br>\ncontinued</h2>\n","headings":[{"level":1,"text":"Titlecontinued","id":"titlecontinued"},{"level":2,"text":"Titlecontinued","id":"titlecontinued-1"}],"words":"Title continued Title continued","wordsTitled":"Title continued Title continued","wordsShort":"Title continued Title…","mermaid":[]},
+    {"name":"in a list and a quote","content":"- # In a list\n\n> ## In a quote","html":"<ul>\n<li>\n<h1 id=\"in-a-list\">In a list</h1>\n</li>\n</ul>\n<blockquote>\n<h2 id=\"in-a-quote\">In a quote</h2>\n</blockquote>\n","headings":[{"level":1,"text":"In a list","id":"in-a-list"},{"level":2,"text":"In a quote","id":"in-a-quote"}],"words":"In a list In a quote","wordsTitled":"In a quote","wordsShort":"In a list In a quote","mermaid":[]},
+    {"name":"a heading only of a wikilink with a label","content":"# [[Clearing|House]]\n\n# [[Clearing]]\n\n# [[#part]]","html":"<h1 id=\"house\"><a href=\"/w/finance/Clearing.md\" data-kind=\"page\">House</a></h1>\n<h1 id=\"clearing\"><a href=\"/w/finance/Clearing.md\" data-kind=\"page\">Clearing</a></h1>\n<h1 id=\"part\"><a href=\"#part\">part</a></h1>\n","headings":[{"level":1,"text":"House","id":"house"},{"level":1,"text":"Clearing","id":"clearing"},{"level":1,"text":"part","id":"part"}],"words":"House Clearing part","wordsTitled":"Clearing part","wordsShort":"House Clearing part","mermaid":[]},
+    {"name":"capital letters that change length","content":"# ẞ and İ and ŉ\n\n## ǅ ǈ ǋ","html":"<h1 id=\"ß-and-i-and-ŉ\">ẞ and İ and ŉ</h1>\n<h2 id=\"ǆ-ǉ-ǌ\">ǅ ǈ ǋ</h2>\n","headings":[{"level":1,"text":"ẞ and İ and ŉ","id":"ß-and-i-and-ŉ"},{"level":2,"text":"ǅ ǈ ǋ","id":"ǆ-ǉ-ǌ"}],"words":"ẞ and İ and ŉ ǅ ǈ ǋ","wordsTitled":"ǅ ǈ ǋ","wordsShort":"ẞ and İ and ŉ ǅ ǈ ǋ","mermaid":[]},
+    {"name":"numbers of other scripts","content":"# ٣ and ௩ and Ⅷ and ①","html":"<h1 id=\"٣-and-௩-and-ⅷ-and-①\">٣ and ௩ and Ⅷ and ①</h1>\n","headings":[{"level":1,"text":"٣ and ௩ and Ⅷ and ①","id":"٣-and-௩-and-ⅷ-and-①"}],"words":"٣ and ௩ and Ⅷ and ①","wordsTitled":"","wordsShort":"٣ and ௩ and Ⅷ and ①","mermaid":[]},
+    {"name":"underscores and marks of connection","content":"# snake_case_name\n\n## a‿b","html":"<h1 id=\"snake-case-name\">snake_case_name</h1>\n<h2 id=\"a-b\">a‿b</h2>\n","headings":[{"level":1,"text":"snake_case_name","id":"snake-case-name"},{"level":2,"text":"a‿b","id":"a-b"}],"words":"snake_case_name a‿b","wordsTitled":"a‿b","wordsShort":"snake_case_name a‿b","mermaid":[]},
+    {"name":"the first heading is the title","content":"# Clearing\n\nThe clearing house settles payments between banks. It nets them first.","html":"<h1 id=\"clearing\">Clearing</h1>\n<p>The clearing house settles payments between banks. It nets them first.</p>\n","headings":[{"level":1,"text":"Clearing","id":"clearing"}],"words":"Clearing The clearing house settles payments between banks. It nets them first.","wordsTitled":"The clearing house settles payments between banks. It nets them first.","wordsShort":"Clearing The clearing house…","mermaid":[]},
+    {"name":"the first heading is not the title","content":"# Something else\n\nThe clearing house settles payments.","html":"<h1 id=\"something-else\">Something else</h1>\n<p>The clearing house settles payments.</p>\n","headings":[{"level":1,"text":"Something else","id":"something-else"}],"words":"Something else The clearing house settles payments.","wordsTitled":"The clearing house settles payments.","wordsShort":"Something else The clearing…","mermaid":[]},
+    {"name":"a long text for the words","content":"# Title\n\nAlpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu. Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu.\n\nMore text after the limit that is never read by the description of the page, nor this.","html":"<h1 id=\"title\">Title</h1>\n<p>Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu. Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu.</p>\n<p>More text after the limit that is never read by the description of the page, nor this.</p>\n","headings":[{"level":1,"text":"Title","id":"title"}],"words":"Title Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu. Alpha bravo charlie delta…","wordsTitled":"Alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu. Alpha bravo charlie delta echo…","wordsShort":"Title Alpha bravo charlie…","mermaid":[]},
+    {"name":"a long word for the words","content":"Supercalifragilisticexpialidociousaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","html":"<p>Supercalifragilisticexpialidociousaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</p>\n","headings":[],"words":"S…","wordsTitled":"S…","wordsShort":"S…","mermaid":[]},
+    {"name":"wide characters at the cut for the words","content":"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀","html":"<p>😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀</p>\n","headings":[],"words":"�…","wordsTitled":"�…","wordsShort":"�…","mermaid":[]},
+    {"name":"the cut ends at marks of a sentence","content":"a😀😀😀😀😀😀😀😀😀😀😀😀😀. !? ; : , bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","html":"<p>a😀😀😀😀😀😀😀😀😀😀😀😀😀. !? ; : , bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</p>\n","headings":[],"words":"a😀😀😀😀😀😀😀😀😀😀😀😀😀…","wordsTitled":"a😀😀😀😀😀😀😀😀😀😀😀😀😀…","wordsShort":"a😀😀😀😀😀😀😀😀😀😀😀😀😀…","mermaid":[]},
+    {"name":"front matter is not the text","content":"---\ntitle: Clearing\ntags: [a, b]\n---\n\n# Clearing\n\nBody text.","html":"<h1 id=\"clearing\">Clearing</h1>\n<p>Body text.</p>\n","headings":[{"level":1,"text":"Clearing","id":"clearing"}],"words":"Clearing Body text.","wordsTitled":"Body text.","wordsShort":"Clearing Body text.","mermaid":[]},
+    {"name":"front matter never closed","content":"---\ntitle: Clearing\n\n# Not a heading of front matter\n\nBody text.","html":"<hr>\n<p>title: Clearing</p>\n<h1 id=\"not-a-heading-of-front-matter\">Not a heading of front matter</h1>\n<p>Body text.</p>\n","headings":[{"level":1,"text":"Not a heading of front matter","id":"not-a-heading-of-front-matter"}],"words":"title: Clearing Not a heading of front matter Body text.","wordsTitled":"title: Clearing Not a heading of front matter Body text.","wordsShort":"title: Clearing Not a heading…","mermaid":[]}
+  ]
+}

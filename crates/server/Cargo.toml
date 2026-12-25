@@ -51,6 +51,17 @@ axum = { workspace = true, features = ["ws"] }
 yrs.workspace = true
 hyper.workspace = true
 tungstenite.workspace = true
+# The pages (markdown, mermaid, engine). They also use flate2, above.
+entities.workspace = true
+rquickjs.workspace = true
+
+# build.rs packs the scripts of the interpreter into the program.
+[build-dependencies]
+flate2.workspace = true
+
+# The mirror asks a command of git to end as Node does, with SIGTERM.
+[target.'cfg(unix)'.dependencies]
+nix.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true

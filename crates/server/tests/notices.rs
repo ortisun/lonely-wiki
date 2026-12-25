@@ -2,10 +2,9 @@
 //! `apps/server/test/notices.test.ts`, the following of `accounts.test.ts`, and the cases of
 //! `fixtures/server/follows.json` and `fixtures/server/notices.json`.
 //!
-//! A test here sends a change to `wiki` through `written/mod.rs`, which then tells the notices
-//! as `wiki.onChange` of the TypeScript tests does. `comments` is not ported, so the same file
-//! puts in the database the row that a comment would write. That is a hand of this test, so
-//! the proof that does not depend on it is `notices.json`: the TypeScript lived twelve stories through the real `wiki.ts` and
+//! A test here sends a change to `wiki` and a comment to `comments` through `written/mod.rs`,
+//! which then tells the notices as `wiki.onChange` and `comments.onAdded` of the TypeScript
+//! tests do. For `notices.json` the TypeScript lived twelve stories through the real `wiki.ts` and
 //! `comments.ts`, and the file keeps the rows they wrote, what `notices` was told and every
 //! answer it gave, whole. `apps/server/test/fixtures.test.ts` writes it and says how. The last
 //! test here puts the same rows in the database, tells the Rust the same, and compares each

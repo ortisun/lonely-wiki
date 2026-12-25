@@ -16,9 +16,10 @@
 //! It has no address of its own: the addresses that read and write documents are in `view`,
 //! which is how one person or agent sees this wiki.
 //!
-//! One thing waits for two modules that are not built: the check of a Mermaid diagram before
-//! it is saved, which needs `mermaidOf` of `markdown` and `mermaidProblem` of `mermaid`. It is
-//! one function of `changes.rs`, `mermaid_problems`, which today finds no diagram to check.
+//! A Mermaid diagram is checked before it is saved, with `mermaidOf` of `markdown` and
+//! `mermaidProblem` of `mermaid`, in one function of `changes.rs`, `mermaid_problems`. Mermaid
+//! runs in the interpreter of the server (`engine`), or of the whole program for a wiki that
+//! was made without a server.
 //!
 //! Its tests: `crates/server/tests/wiki.rs`, which is `apps/server/test/wiki.test.ts`.
 

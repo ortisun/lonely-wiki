@@ -6,7 +6,7 @@ Stories that play inside a page, in the embedded player of lonely-chart, and tel
 
 ## In progress
 
-The server is being written again in Rust, so that the wiki holds less memory, starts faster and answers on every processor ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). The foundation is built: the rules that read a document, the database with the same migrations, the people and their rights, and what stands in front of every address. Every other module is still to port, and [the server in Rust](server-in-rust.md) lists them in the order they go. Until the Rust server passes the same tests, the Node server runs the wiki and everything under **Built** is the Node server's.
+The server is being written again in Rust, so that the wiki holds less memory, starts faster and answers on every processor ([decision 12](decisions/0012-the-server-is-written-in-rust.md)). The foundation is built: the rules that read a document, the database with the same migrations, the people and their rights, and what stands in front of every address. So are the documents with their history, what each person may see of them, the modules that speak to other servers, the notices and the email. So is the drawing of a page: its Markdown is read in Rust, and its formulas, the colors of its code and the check of a Mermaid diagram run in an interpreter of JavaScript inside the server, with no Node ([decision 13](decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md)). The other modules are still to port, and [the server in Rust](server-in-rust.md) lists them in the order they go. Until the Rust server passes the same tests, the Node server runs the wiki and everything under **Built** is the Node server's.
 
 ## Next
 

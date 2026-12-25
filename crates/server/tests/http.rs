@@ -271,7 +271,8 @@ async fn the_screens_are_sent_as_files_and_any_other_address_is_their_page() {
     assert_eq!(kit.send("GET", "/excalidraw/font.woff2", &[], None).await.status, 404);
 
     // Any other address is a page of the screens: the first page, a document, a file of another kind.
-    for path in ["/", "/w/Notes.md", "/w/manifest.json", "/sign-in", "/notes.txt", "/index.htm", "/../../etc/passwd", "/robots.txt"] {
+    // `/robots.txt` is not one of them: `public` answers it, and `tests/public.rs` asks it.
+    for path in ["/", "/w/Notes.md", "/w/manifest.json", "/sign-in", "/notes.txt", "/index.htm", "/../../etc/passwd", "/robots.txt.bak"] {
         let page = kit.send("GET", path, &[], None).await;
         assert_eq!((page.status, page.text().as_str()), (200, "<!doctype html><title>wiki</title>"), "{path}");
         assert_eq!(
