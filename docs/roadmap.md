@@ -20,6 +20,7 @@ Nothing is promised. What use shows comes next: the first weeks with real pages 
 *   A mention needs the whole name of the person, and tells people only: an agent is not told.
 *   An image or a file has at most 6 MiB, which is 8 MiB with its encoding. A larger one is refused.
 *   A file is downloaded, not opened: the wiki shows no PDF and no spreadsheet inside a page.
+*   A file put in a page waits in one browser until the page is saved, and the browser keeps its name and not its bytes. After a reload the editor says which file is missing, and it is attached again. In a text that several people write, the others see the embed of a file that only one of them holds: when another person saves first, the page embeds nothing until the one who attached it saves.
 *   In the visual editor a table and a formula are edited as their source: the drawing gives way to the text when the caret enters. A table has no buttons to add a row or a column.
 *   The visual editor leaves as written what it does not draw: a note at the foot, an image written as `![words](address)`, HTML, and a table inside a quotation or a list. Code is not colored while it is edited, and a diagram or a story embedded in the page is a card with its name. **Preview** draws all of them. A diagram written in the page itself is drawn.
 *   In the visual editor the cursor of another person is not seen while it is inside something drawn in the place of its source: a table, a formula, or a mark that is hidden.

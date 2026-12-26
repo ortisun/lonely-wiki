@@ -186,6 +186,14 @@ export const PT: Readonly<Record<string, string>> = {
   "Or paste an image, or drop a file, in the text.": "Ou cole uma imagem, ou solte um arquivo, no texto.",
   "{name} is not a kind of file the wiki keeps. It keeps {kinds}.": "{name} não é um tipo de arquivo que a wiki guarda. Ela guarda {kinds}.",
   "{name} has {size}. The wiki keeps a file of at most {most}.": "{name} tem {size}. A wiki guarda um arquivo de no máximo {most}.",
+  "{files} waits for this page, and is saved with it, in the same change. The browser does not keep a file that waits: if this page is closed or loaded again first, attach it again.":
+    "{files} espera por esta página, e é salvo com ela, na mesma mudança. O navegador não guarda um arquivo que espera: se esta página for fechada ou carregada de novo antes, anexe-o de novo.",
+  "{files} wait for this page, and are saved with it, in the same change. The browser does not keep a file that waits: if this page is closed or loaded again first, attach them again.":
+    "{files} esperam por esta página, e são salvos com ela, na mesma mudança. O navegador não guarda um arquivo que espera: se esta página for fechada ou carregada de novo antes, anexe-os de novo.",
+  "{files} waited for this page and was not saved, and the browser did not keep it. The page embeds nothing in its place: attach the file again, or erase its embed from the text.":
+    "{files} esperava por esta página e não foi salvo, e o navegador não o guardou. A página não embute nada no lugar dele: anexe o arquivo de novo, ou apague do texto o trecho que o embute.",
+  "{files} waited for this page and were not saved, and the browser did not keep them. The page embeds nothing in their place: attach the files again, or erase their embeds from the text.":
+    "{files} esperavam por esta página e não foram salvos, e o navegador não os guardou. A página não embute nada no lugar deles: anexe os arquivos de novo, ou apague do texto os trechos que os embutem.",
   "Download": "Baixar",
   "Download {name}": "Baixar {name}",
   "{count} bytes": "{count} bytes",
