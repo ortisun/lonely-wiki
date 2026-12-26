@@ -15,6 +15,8 @@ import { kindName } from "../kind-names.ts";
 import { pageUrl } from "../router.tsx";
 import { rich, t } from "../words.ts";
 import { type BlockRead, blockAgain, isTooLarge, replaceBlock, sizeOf } from "./blocks.ts";
+import { DocumentPlace } from "./document-place.tsx";
+import { embedForBlock } from "./make-document.ts";
 import { DiagramEdit, hasCanvas } from "./edit.tsx";
 import type { BlockRequest } from "./in-place.ts";
 import { Dialog } from "./shell.tsx";
@@ -84,7 +86,9 @@ interface Other { now: WikiDocument; still: boolean; theirs: string | null }
  * it is joined with what others changed meanwhile, or refused, as any edit of the page.
  */
 export function BlockSave({ request, documents, onClose, onSaved }: {
-  request: BlockRequest; documents: readonly DocumentEntry[]; onClose: () => void; onSaved: (saved: Saved) => void;
+  request: BlockRequest; documents: readonly DocumentEntry[]; onClose: () => void;
+  /** Called with what the save did, and with the path of the document that the diagram became, when it did. */
+  onSaved: (saved: Saved, document?: string) => void;
 }) {
   const { page, mayPublish } = request;
   const [first] = useState(() => diagramBlocks(request.text)[request.index]);
@@ -98,7 +102,11 @@ export function BlockSave({ request, documents, onClose, onSaved }: {
   const [copied, setCopied] = useState(false);
   const { busy, error, run, clear } = useAction();
   const root = useFocus();
-  useEffect(clear, [clear, content]);
+  // A drawing that is too large for the page is saved as a document, which the page embeds:
+  // the form asks where it goes, and then the path is kept for the save.
+  const [asks, setAsks] = useState(false);
+  const [place, setPlace] = useState<string | null>(null);
+  useEffect(() => { clear(); setAsks(false); }, [clear, content]);
   if (!first || !over) {
     return (
       <Dialog label={t("Edit a diagram of {name}", { name: nameOf(page) })}>
@@ -112,11 +120,18 @@ export function BlockSave({ request, documents, onClose, onSaved }: {
   const kind = first.kind;
   const changed = content !== first.content;
   const save = (publish: boolean) => run(async () => {
-    if (isTooLarge(content)) throw new Error(tooLarge(content));
+    if (isTooLarge(content) && place === null) {
+      setAsks(true);
+      throw new Error(tooLargeHere(content));
+    }
     const block = blockAgain(over.text, over.was);
     if (!block) throw new Error(t("This diagram is no longer in the page. Open the page again."));
     const words = message.trim() || t("Edit a diagram of {path}", { path: page });
-    const edits = [{ action: "write" as const, path: page, content: replaceBlock(over.text, block, content), base_revision: over.revision }];
+    const write = (path: string, written: string, base: number | null) => ({ action: "write" as const, path, content: written, base_revision: base });
+    // As a document, the drawing and the page with its embed are one change, so neither is saved without the other.
+    const change = place === null ? null : embedForBlock(over.text, block, place);
+    const edits = place === null || !change ? [write(page, replaceBlock(over.text, block, content), over.revision)]
+      : [write(page, over.text.slice(0, change.from) + change.insert + over.text.slice(change.to), over.revision), write(place, content, null)];
     const result = await submit(words, edits, publish).catch(async (reason: unknown) => {
       const reports = reason instanceof ApiError && Array.isArray(reason.details) ? reason.details as EditReport[] : [];
       if (reports.some((one) => one.conflict)) {
@@ -127,7 +142,7 @@ export function BlockSave({ request, documents, onClose, onSaved }: {
       }
       throw reason;
     });
-    onSaved(result);
+    onSaved(result, place ?? undefined);
   });
   /** Go on from the page as it is now: the diagram replaces the block that is there. */
   const goOn = (now: WikiDocument, was: BlockRead) => {
@@ -148,6 +163,15 @@ export function BlockSave({ request, documents, onClose, onSaved }: {
           <button type="button" className="quiet-button" onClick={onClose}>{changed ? t("Discard") : t("Close")}</button>
         </form>
         {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
+        {asks && error && !other && (
+          <DocumentPlace kind={kind} page={page} content={content} documents={documents} waiting={NONE}
+            onMade={(path) => { setPlace(path); setAsks(false); clear(); root.current?.focus(); return undefined; }}
+            onClose={() => { setAsks(false); clear(); root.current?.focus(); }} />
+        )}
+        {place !== null && !asks && (
+          <p className="notice" role="status">{rich("This diagram is saved as the document {path}, which the page embeds in its place. Publish or propose to save both, in one change.", { path: <code>{place}</code> })}
+            <button type="button" onClick={() => setPlace(null)}>{t("Keep it in the page")}</button></p>
+        )}
         {other && (
           <section className="conflict" aria-label={t("Changed meanwhile")}>
             {other.still ? (
@@ -188,16 +212,30 @@ export function BlockSave({ request, documents, onClose, onSaved }: {
 const tooLarge = (content: string): string =>
   t("This diagram has {size}, and a diagram written in the text of a page has 1 MiB at most. Draw it as a document of its own, and embed it in the page.", { size: fileSize(sizeOf(content).bytes) });
 
+/** The same, where the way out is at hand: the form under it makes the drawing a document. */
+const tooLargeHere = (content: string): string =>
+  t("This diagram has {size}, and a diagram written in the text of a page has 1 MiB at most. Make it a document, which takes 8 MiB: the page embeds it.", { size: fileSize(sizeOf(content).bytes) });
+
+const NONE: readonly string[] = [];
+
 /**
  * The editor of a diagram over the editor of its page: a new diagram, or the one of a block.
  * Done gives the drawing to the page that is written, and answers "changed" when someone else
  * changed that same block meanwhile: then the person chooses what to do with the two drawings.
  */
-export function BlockDraw({ kind, page, content, existing, documents, onDone, onClose }: {
+export function BlockDraw({ kind, page, content, existing, documents, waiting = NONE, onDone, onDocument, onClose }: {
   kind: Kind; page: string; content: string;
   /** Whether the diagram is already in the page. A new one is written at Done even as it started. */
   existing: boolean; documents: readonly DocumentEntry[];
-  onDone: (content: string, how?: "replace" | "after") => "done" | "changed"; onClose: () => void;
+  /** The paths of what already waits to be saved with the page. */
+  waiting?: readonly string[];
+  onDone: (content: string, how?: "replace" | "after") => "done" | "changed";
+  /**
+   * Make the drawing a document at this path, which the page embeds, when it is too large for
+   * the page. Answers what is wrong, if anything. Without it the dialog only says the size.
+   */
+  onDocument?: ((path: string, content: string) => string | undefined) | undefined;
+  onClose: () => void;
 }) {
   const [now, setNow] = useState(content);
   const [asked, setAsked] = useState(false);
@@ -207,7 +245,7 @@ export function BlockDraw({ kind, page, content, existing, documents, onDone, on
   const [problem, setProblem] = useState("");
   useEffect(() => setProblem(""), [now]);
   const done = (how?: "replace" | "after") => {
-    if (isTooLarge(now)) return setProblem(tooLarge(now));
+    if (isTooLarge(now)) return setProblem(onDocument ? tooLargeHere(now) : tooLarge(now));
     if (onDone(now, how) === "changed") setAsked(true);
   };
   return (
@@ -220,6 +258,10 @@ export function BlockDraw({ kind, page, content, existing, documents, onDone, on
           <button type="button" className="quiet-button" onClick={onClose}>{changed ? t("Discard") : t("Close")}</button>
         </form>
         {problem && <pre className="problem editor-problem" role="alert">{problem}</pre>}
+        {problem && onDocument && (
+          <DocumentPlace kind={kind} page={page} content={now} documents={documents} waiting={waiting} onMade={(path) => onDocument(path, now)}
+            onClose={() => { setProblem(""); root.current?.focus(); }} />
+        )}
         {asked && (
           <section className="conflict" aria-label={t("Changed meanwhile")}>
             <p role="alert">{rich("<strong>Someone changed this diagram in the page while you drew.</strong> Nothing was written yet.", { strong: (words) => <strong>{words}</strong> })}</p>

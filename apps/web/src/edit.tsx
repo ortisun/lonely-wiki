@@ -1,15 +1,18 @@
+import { diagramBlock } from "@lonely-wiki/core/blocks";
 import { IMAGE_TYPES, KINDS, type Kind, MAX_BYTES, extensionOf, folderOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
 import { checkPath } from "@lonely-wiki/core/paths";
-import { type FormEvent, Suspense, lazy, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { type FormEvent, Suspense, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError, type DocumentEntry, type EditReport, type FullRevision, type Me, type WikiDocument, get, post, query, submit } from "./api.ts";
 import { PageBody, type Pending } from "./body.tsx";
 import { base64 } from "./bytes.ts";
 import { Compare } from "./compare.tsx";
 import { BlockDraw } from "./diagrams/block-edit.tsx";
+import { DocumentPlace } from "./diagrams/document-place.tsx";
 import { DrawioAddress } from "./diagrams/drawio.tsx";
 import { DiagramEdit, hasCanvas } from "./diagrams/edit.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
+import { type Made, blockForEmbed, editsOf, embedOf, isEmbedded, madeFrom, madeOf, stateOf, withWaiting } from "./diagrams/make-document.ts";
 import { FileCard, TextPreview, fileSize } from "./diagrams/view.tsx";
 import { useAction, useDebounced, useTitle } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
@@ -19,7 +22,7 @@ import { Suggestions, useFound } from "./suggestions.tsx";
 import { blank, fill, isTemplate } from "./templates.ts";
 import { TogetherLine } from "./together-line.tsx";
 import { others, useTogether } from "./together-state.ts";
-import { type Drew, blocksOf, holdDiagram, putDiagram } from "./visual/diagrams.ts";
+import { type Drew, blocksOf, embedHeld, heldBlock, holdDiagram, putDiagram, putOnOwnLines } from "./visual/diagrams.ts";
 import { useFigures } from "./visual/figures.ts";
 import { type PageHandle, watched } from "./visual/handle.ts";
 import { ModeSwitch, useEditorMode } from "./visual/mode.tsx";
@@ -147,6 +150,21 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
     }
   }, [shared.session, shared.stage]);
   const changed = content !== published.content;
+  // The documents made of diagrams of the page. They are saved with the page, in the same
+  // change, and until then they wait here and in the storage of this browser: the text that
+  // the others have holds only their embeds, so a copy of the text alone would lose them.
+  const madeKey = `lonely-wiki-made:${path}`;
+  const [made, setMade] = useState<Made>(() => madeOf(stored(madeKey)));
+  useEffect(() => {
+    try {
+      if (Object.keys(made).length) localStorage.setItem(madeKey, JSON.stringify(made));
+      else localStorage.removeItem(madeKey);
+    } catch {
+      // The storage of the browser is full. The documents are still here, and leaving asks.
+    }
+  }, [made, madeKey]);
+  // A document that waits is unsaved work, even when the text is the one that is published.
+  const unsaved = changed || Object.keys(made).some((one) => isEmbedded(content, one));
   // With others in the text, the text is with them, and a copy kept here would be one more version of it.
   const accompanied = joined && others(shared).length > 0;
   const inPlace = useContext(DiagramsInPlace);
@@ -154,11 +172,15 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   // The files put in a page while it is written. They are saved with the page, in the same
   // change, so a proposal carries the page and its files together.
   const [attached, setAttached] = useState<Pending>({});
+  // What waits to be saved with the page: the files put in it, and the documents made of its diagrams.
+  const pending = useMemo<Pending>(() => ({ ...attached, ...made }), [attached, made]);
   const [refusedFile, setRefusedFile] = useState("");
   const mode = useEditorMode();
   // What the text shows by itself is counted on the button even while the suggestions are closed.
-  const found = useFound(path, content, documents, kind === "page");
-  const figures = useFigures(path, documents, attached);
+  // An embed of what waits to be saved with the page is not a link to nothing.
+  const known = useMemo(() => withWaiting(documents, Object.keys(pending)), [documents, pending]);
+  const found = useFound(path, content, known, kind === "page");
+  const figures = useFigures(path, documents, pending);
   // The diagram that is drawn over the page: a new one, or the one of a block of the text.
   const [drawing, setDrawing] = useState<Drew | null>(null);
   /** Open the editor of the diagram whose block starts at this place of the text, which is followed while others write. */
@@ -175,9 +197,45 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
     if (!drawing && drew.current) text.current?.view.focus();
     drew.current = drawing !== null;
   }, [drawing, text]);
+  // A diagram leaves the page for a document only while one browser holds the page: the
+  // document waits here until the save, and the others would see an embed of nothing.
+  const offers = kind === "page" && !accompanied;
+  // The diagram that is becoming a document, while the form asks where the document goes.
+  const [making, setMaking] = useState<{ kind: Kind; content: string } | null>(null);
+  /** Ask where the document of the diagram whose block starts at this place goes. The block is followed meanwhile. */
+  const makeDocument = (from: number) => {
+    const view = text.current?.view;
+    const block = view && blocksOf(view.state).find((one) => one.start === from);
+    if (!view || !block) return;
+    holdDiagram(view, block.start);
+    setMaking({ kind: block.kind, content: block.content });
+  };
+  // The button that opened the form is gone with its block, so the keys go to the text, after the embed.
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!making && moved.current) text.current?.view.focus();
+    if (!making) moved.current = false;
+  }, [making, text]);
+  /** The way back while nothing is saved: the diagram is a block again where its embed stands, or where the caret is. */
+  const putBack = (one: string) => {
+    const [view, drawn, kindOfIt] = [text.current?.view, made[one], kindOf(one)];
+    if (!view || drawn === undefined || !kindOfIt) return;
+    const change = blockForEmbed(view.state.doc.toString(), one, kindOfIt, drawn);
+    if (change) view.dispatch({ changes: change, selection: { anchor: change.from }, scrollIntoView: true });
+    else putOnOwnLines(view, diagramBlock(kindOfIt, drawn));
+    forget(one);
+    view.focus();
+  };
+  const forget = (one: string) => setMade((before) => Object.fromEntries(Object.entries(before).filter(([waiting]) => waiting !== one)));
+  // What is said of each document: that it waits, or that nothing shows it. One whose diagram is
+  // a block of the text again, as after an undo, is kept without a word, since a redo embeds it again.
+  const said = useMemo(
+    () => Object.entries(made).map(([one, drawn]) => [one, stateOf(content, one, drawn)] as const).filter(([, state]) => state !== "back"),
+    [made, content],
+  );
   const attach = async (files: readonly File[]) => {
     setRefusedFile("");
-    const taken = new Set([...documents.map((one) => one.path.toLowerCase()), ...Object.keys(attached).map((one) => one.toLowerCase())]);
+    const taken = new Set([...documents.map((one) => one.path.toLowerCase()), ...Object.keys(pending).map((one) => one.toLowerCase())]);
     for (const file of files) {
       const place = placeOf(file, path, taken);
       if ("problem" in place) { setRefusedFile(place.problem); continue; }
@@ -189,23 +247,22 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
     }
   };
   useEffect(() => {
-    if (!within) setUnsaved(changed);
+    if (!within) setUnsaved(unsaved);
     try {
       if (changed && !accompanied) localStorage.setItem(draftKey, JSON.stringify({ base: from, content }));
       else localStorage.removeItem(draftKey);
     } catch {
       // The storage of the browser is full. The text is still on the screen, and leaving asks.
     }
-  }, [changed, content, draftKey, from, within, accompanied]);
+  }, [changed, unsaved, content, draftKey, from, within, accompanied]);
   useEffect(() => () => { if (!within) setUnsaved(false); }, [within]);
   // What refused the last attempt may be what the person just corrected.
   useEffect(clear, [clear, content]);
 
   const save = (publish: boolean) => run(async () => {
     const words = message.trim() || (isNew ? t("Create {path}", { path }) : t("Edit {path}", { path }));
-    // A file whose embed was erased from the text is not saved: nothing would show it.
-    const files = Object.entries(attached).filter(([file]) => content.toLowerCase().includes(`[[${file.toLowerCase()}`))
-      .map(([file, bytes]) => ({ action: "write" as const, path: file, content: bytes, base_revision: null }));
+    // A file or a document whose embed was erased from the text is not saved: nothing would show it.
+    const files = editsOf(pending, content);
     // In a session the wiki saves the text that it has, which is the one everyone sees, once it got the last words written here.
     const result = await (joined && shared.session
       ? post<Saved>("/together/save", { path, message: words, publish, vector: shared.session.vector(), edits: files, ...(over === null ? {} : { base: over }) })
@@ -218,6 +275,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
       throw reason;
     });
     localStorage.removeItem(draftKey);
+    localStorage.removeItem(madeKey);
     if (!within) setUnsaved(false);
     onSaved(result);
   });
@@ -225,6 +283,8 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   const waits = shared.stage === "away";
   const discard = () => {
     localStorage.removeItem(draftKey);
+    // With others in the text, the embed of a document that waits stays with them, so the document is kept for the next time.
+    if (!accompanied) localStorage.removeItem(madeKey);
     if (!within) setUnsaved(false);
     onClose();
   };
@@ -245,10 +305,10 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
         {kind === "page" && <ModeSwitch mode={mode} found={found.links.length + found.places.length} />}
         <input aria-label={t("What changed and why")} placeholder={t("What changed and why")} value={message} maxLength={2000}
           onChange={(event) => setMessage(event.target.value)} />
-        {opened.may_publish && <button className="primary" disabled={busy || waits || (!changed && !isNew)}>{t("Publish")}</button>}
-        <button type="button" className={opened.may_publish ? "" : "primary"} disabled={busy || waits || (!changed && !isNew)} onClick={() => void save(false)}>{t("Propose")}</button>
+        {opened.may_publish && <button className="primary" disabled={busy || waits || (!unsaved && !isNew)}>{t("Publish")}</button>}
+        <button type="button" className={opened.may_publish ? "" : "primary"} disabled={busy || waits || (!unsaved && !isNew)} onClick={() => void save(false)}>{t("Propose")}</button>
         {/* With others in the text, closing the editor discards nothing: the text stays with them. */}
-        <button type="button" className="quiet-button" onClick={discard}>{!changed ? t("Close") : accompanied ? t("Leave|the editor") : t("Discard")}</button>
+        <button type="button" className="quiet-button" onClick={discard}>{!unsaved ? t("Close") : accompanied ? t("Leave|the editor") : t("Discard")}</button>
       </form>
       <TogetherLine shared={shared} />
       {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
@@ -268,9 +328,22 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
           <button type="button" onClick={() => void navigator.clipboard.writeText(kept).then(() => setCopied(true), () => undefined)}>{copied ? t("Copied") : t("Copy my draft")}</button>
           <button type="button" className="quiet-button" onClick={() => { localStorage.removeItem(keptKey); setKept(null); }}>{t("Forget it")}</button></p>
       )}
+      {said.length > 0 && (
+        <div className="notice made">
+          {said.map(([one, state]) => (
+            <p key={one}>
+              <span role="status">{state === "waits"
+                ? rich("{path} is a document now. It waits for this page, and is saved with it, in the same change.", { path: <code>{one}</code> })
+                : rich("{path} is not embedded in the text any more, so it is not saved with this page.", { path: <code>{one}</code> })}</span>
+              <button type="button" aria-label={t("Put {path} back in the page", { path: one })} onClick={() => putBack(one)}>{t("Put it back in the page")}</button>
+              {state === "loose" && <button type="button" className="quiet-button" aria-label={t("Forget {path}", { path: one })} onClick={() => forget(one)}>{t("Forget it")}</button>}
+            </p>
+          ))}
+        </div>
+      )}
       {kind === "page" && !within && (
         <div className="editor-tools">
-          {inPlace && <InsertDiagram page={path} documents={documents} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)}
+          {inPlace && <InsertDiagram page={path} documents={known} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)}
             onDraw={(drawn) => setDrawing({ kind: drawn, content: blank(`${nameOf(path)}${KINDS.find((info) => info.kind === drawn)?.extensions[0] ?? ""}`), was: null })} />}
           <label className="button attach">
             <Icon name="attach" />{t("Attach a file")}
@@ -290,17 +363,32 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
                 {shared.stage === "opening" ? <p className="quiet">{t("Loading the editor…")}</p> : (
                   <TextEditor key={session ? "together" : "alone"} content={draft ?? opened.content} label={t("The text of {path}", { path })} plain={kind !== "page"} documents={documents} handle={text}
                     visual={kind === "page" && mode.visual} figures={figures} page={path} onDiagram={kind === "page" ? editDiagram : undefined}
+                    onDocument={offers ? makeDocument : undefined}
                     together={session?.binding} onChange={setContent} onFiles={kind === "page" ? (files) => void attach(files) : undefined} />
                 )}
               </Suspense>
               {(kind !== "page" || mode.preview) && <div className="preview" aria-label={t("Preview")}>
-                {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} pending={attached} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
+                {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} pending={pending} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
               </div>}
               {kind === "page" && mode.suggestions && <Suggestions path={path} content={found.settled} links={found.links} places={found.places} documents={documents} text={text} sources={papers} />}
             </div>
           )}
       {drawing && (
-        <BlockDraw kind={drawing.kind} page={path} content={drawing.content} existing={drawing.was !== null} documents={documents}
+        <BlockDraw kind={drawing.kind} page={path} content={drawing.content} existing={drawing.was !== null} documents={documents} waiting={Object.keys(pending)}
+          onDocument={offers ? (place, drawn) => {
+            // A drawing that is too large for the page: its embed goes where the block is, or where a new diagram would go.
+            const view = text.current?.view;
+            if (!view) return undefined;
+            const change = drawing.was === null ? null : embedHeld(view.state, drawing.kind, place);
+            if (change) view.dispatch(change.spec);
+            else {
+              putOnOwnLines(view, embedOf(place), drawing.was === null ? undefined : heldBlock(view.state, drawing.kind).at);
+              holdDiagram(view, null);
+            }
+            setMade((before) => madeFrom(before, place, drawn));
+            setDrawing(null);
+            return undefined;
+          } : undefined}
           onClose={() => { if (text.current) holdDiagram(text.current.view, null); setDrawing(null); }}
           onDone={(drawn, how) => {
             const view = text.current?.view;
@@ -309,8 +397,31 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
             return "done";
           }} />
       )}
+      {making && (
+        <DocumentPlace over kind={making.kind} page={path} content={making.content} documents={documents} waiting={Object.keys(pending)}
+          onClose={() => { if (text.current) holdDiagram(text.current.view, null); setMaking(null); }}
+          onMade={(place) => {
+            const view = text.current?.view;
+            const change = view && embedHeld(view.state, making.kind, place);
+            if (!view || !change) return t("This diagram is no longer in the text of the page, so there is nothing to make a document of.");
+            view.dispatch(change.spec);
+            setMade((before) => madeFrom(before, place, change.content));
+            moved.current = true;
+            setMaking(null);
+            return undefined;
+          }} />
+      )}
     </Root>
   );
+}
+
+/** What the storage of the browser keeps under a key, or null when it refuses. */
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 const DRAWN = KINDS.filter((info) => editsInPlace(info.kind));

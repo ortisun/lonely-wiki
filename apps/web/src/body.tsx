@@ -1,5 +1,5 @@
 import { blockKind, diagramBlocks } from "@lonely-wiki/core/blocks";
-import { IMAGE_TYPES, type Kind, extensionOf, kindOf } from "@lonely-wiki/core/kinds";
+import { IMAGE_TYPES, type Kind, extensionOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -36,7 +36,7 @@ interface Block extends Written {
 /** What lets a reader change a diagram of the page: the version and the text that they read. */
 export interface PageRead { revision: number; content: string; mayPublish: boolean }
 
-/** A file that the person put in the page and that is saved with it: the wiki has no document for it yet. */
+/** A file that the person put in the page, or a document made of one of its diagrams, that is saved with it: the wiki has no document for it yet. */
 interface Waiting {
   node: HTMLElement;
   path: string;
@@ -49,7 +49,7 @@ interface Places {
   waiting: Waiting[];
 }
 
-/** The files that wait to be saved with the page, each at its path, in base64. */
+/** What waits to be saved with the page, each at its path: a file in base64, and a document made of a diagram of the page as its text. */
 export type Pending = Readonly<Record<string, string>>;
 
 const NOTHING: Pending = {};
@@ -115,9 +115,10 @@ export function PageBody({ html, pending = NOTHING, path, links = NO_LINKS, read
   return (
     <>
       <Html html={html} pending={pending} onPlaces={setPlaces} />
-      {waiting.map(({ node, path }) => createPortal(
-        kindOf(path) === "image" ? <img className="picture" alt={fileName(path)} src={`data:${IMAGE_TYPES[extensionOf(path)]};base64,${pending[path]}`} />
-          : <FileCard path={path} content={pending[path] ?? ""} />, node, `waiting:${path}`,
+      {waiting.map(({ node, path: file }) => createPortal(
+        kindOf(file) === "image" ? <img className="picture" alt={fileName(file)} src={`data:${IMAGE_TYPES[extensionOf(file)]};base64,${pending[file]}`} />
+          : isBytes(kindOf(file)) ? <FileCard path={file} content={pending[file] ?? ""} />
+            : <WaitingFigure path={file} content={pending[file] ?? ""} />, node, `waiting:${file}`,
       ))}
       {embeds.map((place, index) => createPortal(<Embed {...place} />, place.node, `${index}:${place.path}:${place.revision}`))}
       {written.map(({ node, source }, at) => createPortal(
@@ -159,6 +160,18 @@ function WrittenFigure({ kind, source, index, path, links, read }: {
   );
 }
 
+/** A document made of a diagram of the page, which waits to be saved with it: drawn from the text that is here, as it will be embedded. */
+function WaitingFigure({ path, content }: { path: string; content: string }) {
+  const kind = kindOf(path);
+  if (!kind) return null;
+  return (
+    <span className="figure">
+      <DiagramView kind={kind} path={path} title={nameOf(path)} content={content} links={NO_LINKS} />
+      <span className="figure-line"><strong>{nameOf(path)}</strong> <span className="quiet">{kindName(kind)}</span></span>
+    </span>
+  );
+}
+
 function Embed({ path, kind, title, revision }: Place) {
   const loaded = useApi<WikiDocument>(kind === "page" ? null : query("/document", { path, revision }));
   const inPlace = useContext(DiagramsInPlace);
@@ -180,7 +193,7 @@ function Embed({ path, kind, title, revision }: Place) {
         : loaded.data ? <DiagramView {...loaded.data} /> : <span className="quiet diagram-wait">{t("Loading {title}…", { title })}</span>}
       <span className="figure-line">
         <a href={pageUrl(path)}>{title}</a> <span className="quiet">{kindName(kind)}</span>
-        {inPlace && editsInPlace(kind) && <button type="button" className="quiet-button figure-edit" onClick={() => inPlace.open({ path })}><Icon name="edit" size={14} />{t("Edit")}</button>}
+        {inPlace && editsInPlace(kind) && <button type="button" className="quiet-button figure-edit" data-edit-embed={path} onClick={() => inPlace.open({ path })}><Icon name="edit" size={14} />{t("Edit")}</button>}
       </span>
     </span>
   );

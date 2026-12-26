@@ -2,7 +2,8 @@
 // kind of diagram is found by the rule of `@lonely-wiki/core/blocks`, the one the server
 // uses. In the visual mode the block is its figure, with Edit and Remove, and never its
 // source. In the Markdown the text stays as it is saved, under one line that names the kind
-// and the size of the diagram, with Edit and a way to fold it: a long one starts folded.
+// and the size of the diagram, with Edit and a way to fold it: a long one starts folded. In
+// both, the line offers to make the diagram a document, while the editor says that it can.
 //
 // The figure is drawn by the screens, with the same components that draw it in a page, so
 // this module only keeps the places and tells whoever draws there.
@@ -12,12 +13,13 @@ import { type DiagramBlock, diagramBlock } from "@lonely-wiki/core/blocks";
 import type { Kind } from "@lonely-wiki/core/kinds";
 
 import { isLong, removalOf, sizeOf } from "../diagrams/blocks.ts";
+import { documentExtension } from "../diagrams/make-document.ts";
 import { fileSize } from "../diagrams/size.ts";
 import { kindName } from "../kind-names.ts";
 import { plural, t } from "../words.ts";
-import { blocks, blocksOf, hold, held, heldBlock } from "./blocks-field.ts";
+import { blocks, blocksOf, hold, held, heldBlock, offer, offered } from "./blocks-field.ts";
 
-export { blocksOf } from "./blocks-field.ts";
+export { blocksOf, embedHeld, heldBlock } from "./blocks-field.ts";
 
 /** A place of the editor where the screens draw a diagram. */
 export interface DiagramPlace { id: number; holder: HTMLElement; kind: Kind; content: string }
@@ -26,6 +28,8 @@ export interface DiagramPlace { id: number; holder: HTMLElement; kind: Kind; con
 export interface DiagramHost {
   /** Open the editor of the diagram that starts at this place of the text. */
   edit: (from: number) => void;
+  /** Make a document of the diagram that starts at this place of the text. */
+  document: (from: number) => void;
   /** Called when the places where a diagram is drawn changed. */
   drawn: (places: readonly DiagramPlace[]) => void;
 }
@@ -101,15 +105,27 @@ function remove(view: EditorView, block: DiagramBlock): void {
 
 const places = new WeakMap<HTMLElement, { place: DiagramPlace; watch: ResizeObserver; view: EditorView }>();
 
-/** A diagram of the page in the visual mode: its figure, and under it its kind with Edit and Remove. */
+/** The button that makes a document of a diagram, in the line of the diagram in either mode. */
+const documentButton = (view: EditorView, name: string, block: () => DiagramBlock | undefined): HTMLButtonElement =>
+  button(t("Make it a document"), t("Make a document of this diagram: {kind}", { kind: name }), () => {
+    const found = block();
+    if (found) hosts.get(view)?.host.document(found.start);
+  });
+
+/** Whether the line of a diagram offers to make it a document: its kind has documents, and the editor offers it now. */
+const offersDocument = (state: EditorState, kind: Kind): boolean => documentExtension(kind) !== null && (state.field(offered, false) ?? false);
+
+/** A diagram of the page in the visual mode: its figure, and under it its kind with Edit, Make it a document and Remove. */
 export class DiagramBox extends WidgetType {
   readonly kind: Kind;
   readonly content: string;
-  constructor(kind: Kind, content: string) {
+  /** Whether the line offers to make the diagram a document. */
+  readonly offers: boolean;
+  constructor(kind: Kind, content: string, offers: boolean) {
     super();
-    [this.kind, this.content] = [kind, content];
+    [this.kind, this.content, this.offers] = [kind, content, offers];
   }
-  override eq(other: DiagramBox): boolean { return other.kind === this.kind && other.content === this.content; }
+  override eq(other: DiagramBox): boolean { return other.kind === this.kind && other.content === this.content && other.offers === this.offers; }
   toDOM(view: EditorView): HTMLElement {
     const box = document.createElement("div");
     box.className = "cm-v-diagram";
@@ -128,6 +144,7 @@ export class DiagramBox extends WidgetType {
         const block = blockAt(view, box);
         if (block) hosts.get(view)?.host.edit(block.start);
       }),
+      ...(this.offers ? [documentButton(view, name, () => blockAt(view, box))] : []),
       button(t("Remove"), t("Remove this diagram: {kind}", { kind: name }), () => {
         const block = blockAt(view, box);
         if (block) remove(view, block);
@@ -181,13 +198,15 @@ class BlockLine extends WidgetType {
   readonly lines: number;
   readonly bytes: number;
   readonly folded: boolean;
-  constructor(block: DiagramBlock, folded: boolean) {
+  /** Whether the line offers to make the diagram a document. */
+  readonly offers: boolean;
+  constructor(block: DiagramBlock, folded: boolean, offers: boolean) {
     super();
     const { lines, bytes } = sizeOf(block.content);
-    [this.kind, this.lines, this.bytes, this.folded] = [block.kind, lines, bytes, folded];
+    [this.kind, this.lines, this.bytes, this.folded, this.offers] = [block.kind, lines, bytes, folded, offers];
   }
   override eq(other: BlockLine): boolean {
-    return other.kind === this.kind && other.lines === this.lines && other.bytes === this.bytes && other.folded === this.folded;
+    return other.kind === this.kind && other.lines === this.lines && other.bytes === this.bytes && other.folded === this.folded && other.offers === this.offers;
   }
   toDOM(view: EditorView): HTMLElement {
     const line = document.createElement("div");
@@ -206,6 +225,7 @@ class BlockLine extends WidgetType {
         const found = block();
         if (found) hosts.get(view)?.host.edit(found.start);
       }),
+      ...(this.offers ? [documentButton(view, name, block)] : []),
       button(this.folded ? t("Show the text") : t("Hide the text"), this.folded ? t("Show the text of this diagram: {kind}", { kind: name }) : t("Hide the text of this diagram: {kind}", { kind: name }), () => {
         const found = block();
         if (!found) return;
@@ -229,7 +249,7 @@ function linesOf(state: EditorState): Lines {
   const whole: Range<Atom>[] = [];
   for (const block of blocksOf(state)) {
     const folded = isFolded(state, block);
-    const widget = new BlockLine(block, folded);
+    const widget = new BlockLine(block, folded, offersDocument(state, block.kind));
     if (folded && block.end > block.start) {
       drawn.push(Decoration.replace({ widget, block: true }).range(block.start, block.end));
       whole.push(atom.range(block.start, block.end));
@@ -241,7 +261,7 @@ function linesOf(state: EditorState): Lines {
 const lines = StateField.define<Lines>({
   create: linesOf,
   update(value, transaction) {
-    const again = transaction.docChanged || transaction.effects.some((effect) => effect.is(toggle));
+    const again = transaction.docChanged || transaction.effects.some((effect) => effect.is(toggle) || effect.is(offer));
     return again ? linesOf(transaction.state) : value;
   },
   provide: (field) => [
@@ -258,8 +278,19 @@ export const diagramLines: Extension = [toggled, lines];
 export const diagramFigures: Extension = EditorView.atomicRanges.of((view) =>
   RangeSet.of(blocksOf(view.state).filter((block) => block.end > block.start).map((block) => atom.range(block.start, block.end)), true));
 
-/** What every editor of a page keeps for its diagrams, in either mode. */
-export const diagramsOfPage: Extension = blocks;
+/** What every editor of a page keeps for its diagrams, in either mode: where they are, and whether one can become a document. */
+export const diagramsOfPage: Extension = [blocks, offered];
+
+/** The diagram that the visual mode draws for a block, with the buttons that the editor offers now. */
+export const diagramBox = (state: EditorState, kind: Kind, content: string): DiagramBox => new DiagramBox(kind, content, offersDocument(state, kind));
+
+/** Whether a change of the editor changes what the line of a diagram offers. */
+export const offerChanged = (effects: readonly StateEffect<unknown>[]): boolean => effects.some((effect) => effect.is(offer));
+
+/** Offer, or stop offering, to make a document of a diagram of the page. */
+export function offerDocuments(view: EditorView, on: boolean): void {
+  if ((view.state.field(offered, false) ?? false) !== on) view.dispatch({ effects: offer.of(on) });
+}
 
 // ---------------------------------------------------------------------------------------------
 // The diagram that is being drawn in the editor of its kind, over the page
