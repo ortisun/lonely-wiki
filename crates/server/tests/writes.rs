@@ -682,7 +682,7 @@ async fn continues_a_page_that_the_same_change_deleted_only_when_the_deletion_co
         ]
     );
     world.whole().await;
-    // The deletion last: the page is still there when the new one arrives, and the database refuses the two at one path.
+    // The deletion last: the page is still there when the new one arrives, so the wiki refuses the edit and says what to do.
     let before = world.rows("select id, path, deleted, current_revision_id from documents order by id").await;
     let refused = world
         .publish(vec![
@@ -691,8 +691,25 @@ async fn continues_a_page_that_the_same_change_deleted_only_when_the_deletion_co
         ])
         .await
         .unwrap_err();
-    assert_eq!(refused.status(), 500);
+    assert_eq!(
+        (refused.status(), refused.to_string()),
+        (422, "over/b.md: The change deletes the document at `over/b.md` after this edit. Put the deletion before it.".to_owned())
+    );
     assert_eq!(world.rows("select id, path, deleted, current_revision_id from documents order by id").await, before);
+    // The check of a change says the same, and writes nothing.
+    let reports = world
+        .wiki
+        .check(
+            vec![
+                written_at("over/m.md", "over/b.md", "# M at b\n"),
+                EditInput::delete("over/b.md", Some(world.revision("over/b.md").await)),
+            ],
+            &everything,
+        )
+        .await
+        .unwrap();
+    assert_eq!(reports[0].problems, ["The change deletes the document at `over/b.md` after this edit. Put the deletion before it."]);
+    assert!(reports[1].problems.is_empty());
     world.write("over/after.md", "[[b]]\n", None).await.unwrap();
     world.whole().await;
 }

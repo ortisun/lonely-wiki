@@ -963,13 +963,28 @@ impl Wiki {
         .await
         .into_iter()
         .collect::<Result<Vec<_>>>()?;
+        // Where the change deletes a document that is in the wiki: the place of that edit, by the path of the document.
+        let deleted_at: HashMap<String, usize> = results
+            .iter()
+            .enumerate()
+            .filter(|(_, result)| result.edit.action == Action::Delete && result.document.is_some())
+            .map(|(place, result)| (fold(&result.edit.path), place))
+            .collect();
         // What each edit learns from the other documents: what stops it, and what its author should know.
-        let found = join_all(results.iter().map(async |result| -> Result<(Vec<String>, Vec<String>)> {
+        let found = join_all(results.iter().enumerate().map(async |(place, result)| -> Result<(Vec<String>, Vec<String>)> {
             let (mut problems, mut warnings) = (Vec::new(), Vec::new());
             let (Action::Write, Some(extraction)) = (result.edit.action, &result.extraction) else { return Ok((problems, warnings)) };
             let report = &result.report;
             if paths.get(&fold(&report.path)).copied().unwrap_or(0) > 1 {
                 problems.push(format!("Another document is at `{}`.", report.path));
+            }
+            // The edits of a change are written in their order, so a document that is deleted
+            // later is still at its path when this one arrives there.
+            if report.does != Does::Nothing && deleted_at.get(&fold(&report.path)).is_some_and(|later| *later > place) {
+                problems.push(format!(
+                    "The change deletes the document at `{}` after this edit. Put the deletion before it.",
+                    report.path
+                ));
             }
             for link in &extraction.links {
                 if resolver.resolve(&link.target, &report.path).is_none_or(|id| !kept(id)) {
@@ -1282,8 +1297,8 @@ const MOST_TOGETHER: usize = 1 << 20;
 /// Whether the order of the edits decides what is written, so that they are written one
 /// after the other, as the Node server wrote them: a change that deletes a document and
 /// writes another at its path. When the deletion is first, a new page there continues the
-/// document that was just deleted. When it is last, the database refuses the two documents
-/// at one path.
+/// document that was just deleted. When it is last, the examination of the change refuses the
+/// edit that writes there, so such a change does not arrive here.
 fn entangled(results: &[Examined]) -> bool {
     let deleted: HashSet<String> = results
         .iter()
