@@ -69,7 +69,7 @@ Started, the server answers `/health`, signs people in with a token, a password,
 |---|---|
 | `merge.rs` | Two edits of one text, joined, or refused when they meet. It compares the lines as the package `diff` does |
 | `related.rs` | The words that carry the subject of a text, which the wiki searches for |
-| `mentions.rs` | Who a comment names with `@`, and the marks around each name in its HTML |
+| `mentions.rs` | Who a comment names with `@`, and the marks around each name in its HTML. A name is found in the text in lower case and marked where it is written: the letter `İ` is longer in lower case, so each place is counted again in the text as written |
 | `guides.rs`, `guides/texts.rs` | How each kind of document is written, with an example that the tests check. The texts are in `guides/texts.rs`, which people edit |
 | `files.rs` | The bytes of a document, and every document in one zip |
 | `stories.rs` | The command line of lonely-chart: what it runs with, its limits of time and of output, and the pages it built |
@@ -1538,7 +1538,6 @@ What is known to be missing, wrong, slow or never run, in one place. It is the l
 
 **Known defects**
 
-*   **A mention is cut one unit late after the letter `İ`.**
 *   **`/mcp` takes the token of any principal:** an editor or an owner as well as an agent, and the token of a person's session, though the refusal asks for the token of an agent.
 *   **A call that its own request cancels is never answered,** and the connection stays open until the client leaves, while the tool runs and is kept. A tool named as something that every object of JavaScript has, such as `constructor`, answers `Tool constructor disabled` and not `not found`.
 *   **No limit** for the streams that one token opens at `/mcp`, for the size of an answer of a tool, for the tools that one request runs at once, which is up to 100, for the line of those who wait for an interpreter, for the time that loading a library takes, or for the messages that wait for an address of a webhook that does not answer.

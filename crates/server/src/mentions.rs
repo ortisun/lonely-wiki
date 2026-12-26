@@ -4,17 +4,17 @@
 //! `notices` asks [`mentioned`] who a comment names, and the address that lists the comments
 //! marks them with [`mark_mentions`].
 //!
-//! A place in a text is counted as JavaScript counts it, in UTF-16 code units: a mention is
-//! found in the text in lower case, and the text as it was written is then cut at the same
-//! places, as the Node server cut it. The two are as long, but for the letter `İ`, which is two
-//! units in lower case: a mention after it is cut one unit late, here as it was there.
+//! A place in a text is counted as JavaScript counts it, in UTF-16 code units. A mention is
+//! found in the text in lower case, and the text as it was written is cut where the mention is
+//! written: the two texts are not as long, since the letter `İ` is one unit as written and two
+//! in lower case, so each place found is counted again in the text as written ([`Written`]).
 //!
 //! It has no address of its own.
 
 use std::sync::LazyLock;
 
 use axum::Router;
-use lonely_wiki_core::js::{Pattern, Places, len16, slice16};
+use lonely_wiki_core::js::{Pattern, len16, slice16};
 
 use crate::state::AppState;
 
@@ -37,7 +37,46 @@ fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// Where a mention is in a text in lower case, in UTF-16 code units, with which of the names it is.
+/// Where the characters of a text in lower case are in the text as it was written.
+struct Written {
+    /// For each character as written, in order: the byte at which its lower case starts, and
+    /// the UTF-16 code unit at which the character starts. Empty for a text of ASCII, where
+    /// the two are the same number.
+    starts: Vec<(usize, usize)>,
+    /// How long the text as written is, in UTF-16 code units.
+    units: usize,
+}
+
+impl Written {
+    /// Reads a text once. The lower case of a text is as long as the lower cases of its
+    /// characters one after the other: the one letter that the text around it changes, the
+    /// last sigma of a word, is as long in both of its lower cases.
+    fn of(text: &str) -> Self {
+        if text.is_ascii() {
+            return Self { starts: Vec::new(), units: text.len() };
+        }
+        let mut starts = Vec::with_capacity(text.len());
+        let (mut byte, mut unit) = (0, 0);
+        for character in text.chars() {
+            starts.push((byte, unit));
+            byte += character.to_lowercase().map(char::len_utf8).sum::<usize>();
+            unit += character.len_utf16();
+        }
+        Self { starts, units: unit }
+    }
+
+    /// The place as written, in UTF-16 code units, of a byte of the text in lower case. A byte
+    /// inside the lower case of a character, which only `İ` has, is the end of that character.
+    fn at(&self, byte: usize) -> usize {
+        if self.starts.is_empty() {
+            return byte.min(self.units);
+        }
+        let next = self.starts.partition_point(|(low, _)| *low < byte);
+        self.starts.get(next).map_or(self.units, |(_, unit)| *unit)
+    }
+}
+
+/// Where a mention is in a text as it was written, in UTF-16 code units, with which of the names it is.
 struct Place {
     start: usize,
     end: usize,
@@ -59,7 +98,7 @@ fn places<S: AsRef<str>>(text: &str, names: &[S]) -> Vec<Place> {
         .collect();
     order.sort_by_key(|(_, length, _)| std::cmp::Reverse(*length));
     let low = text.to_lowercase();
-    let units = Places::of(&low);
+    let written = Written::of(text);
     let mut found = Vec::new();
     for (at, _) in low.match_indices('@') {
         // `mail@example.com` names nobody.
@@ -70,9 +109,8 @@ fn places<S: AsRef<str>>(text: &str, names: &[S]) -> Vec<Place> {
         let hit = order
             .iter()
             .find(|(name, ..)| rest.strip_prefix(name.as_str()).is_some_and(|after| !after.chars().next().is_some_and(is_word)));
-        if let Some((_, length, index)) = hit {
-            let start = units.at(at);
-            found.push(Place { start, end: start + 1 + length, name: *index });
+        if let Some((name, _, index)) = hit {
+            found.push(Place { start: written.at(at), end: written.at(at + 1 + name.len()), name: *index });
         }
     }
     found
@@ -166,4 +204,32 @@ pub fn mark_mentions<S: AsRef<str>>(html: &str, names: &[S]) -> String {
         marked.push_str(&slice16(part, from, usize::MAX));
     }
     marked
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_a_place_of_the_lower_case_in_the_text_as_written() {
+        // ASCII: the same number, and the end for what is past it.
+        let written = Written::of("@Ana");
+        assert_eq!((written.at(0), written.at(4), written.at(9)), (0, 4, 4));
+        // `İ` is 2 bytes and 1 unit as written, 3 bytes and 2 units in lower case. `𝒜` is 4
+        // bytes and 2 units in both, and the Kelvin sign is 3 bytes as written and 1 in lower case.
+        let text = "İ@𝒜K é";
+        let low = text.to_lowercase();
+        assert_eq!(low, "i\u{307}@𝒜k é");
+        let written = Written::of(text);
+        for (found, unit) in [("i", 0), ("@", 1), ("𝒜", 2), ("k", 4), (" ", 5), ("é", 6)] {
+            assert_eq!(written.at(low.find(found).unwrap()), unit, "{found}");
+        }
+        assert_eq!(written.at(low.len()), 7);
+        // Inside the lower case of `İ`, before its dot: the end of the letter.
+        assert_eq!(written.at(1), 1);
+        // The last sigma of a word is another letter in lower case, and as long.
+        assert_eq!("ΟΣ Σ".to_lowercase(), "ος σ");
+        let written = Written::of("ΟΣ Σé");
+        assert_eq!(written.at("ος σ".len()), 4);
+    }
 }
