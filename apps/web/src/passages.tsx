@@ -9,6 +9,7 @@ import { type Comment, type Highlight, type Highlighted, type HighlightedDocumen
 import { type Loaded, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { MentionArea } from "./mention-area.tsx";
+import { type Only, notebookOf } from "./notebook.ts";
 import { type Item, pieces, readText, stretchOf, unwrap, wrap } from "./passage-dom.ts";
 import { pageUrl } from "./router.tsx";
 import { plural, t } from "./words.ts";
@@ -292,6 +293,7 @@ export function MyHighlights({ highlighted }: { highlighted: Loaded<Highlighted>
           </li>
         ))}
       </ul>
+      <p><a href="/highlights">{t("Open the notebook")}</a></p>
       {error && <p className="problem" role="alert">{error}</p>}
     </>
   );
@@ -301,12 +303,21 @@ export function MyHighlights({ highlighted }: { highlighted: Loaded<Highlighted>
 export function HighlightsScreen() {
   const { data, error, reload } = useApi<HighlightedDocument[]>("/highlights");
   const { busy, error: failure, run } = useAction();
-  useTitle(t("Highlights"));
-  const count = data?.reduce((sum, one) => sum + one.highlights.length, 0) ?? 0;
+  const [only, setOnly] = useState<Only>("all");
+  const [find, setFind] = useState("");
+  // The highlight whose note is being written, with the words so far.
+  const [writing, setWriting] = useState<{ id: number; words: string } | null>(null);
+  useTitle(t("Notebook"));
+  const book = notebookOf(data ?? [], only, find);
+  const save = () => writing && run(async () => {
+    await post(`/highlights/${writing.id}`, { note: writing.words.trim() });
+    setWriting(null);
+    reload();
+  });
   return (
     <main className="screen highlights">
-      <h1>{t("Highlights")}</h1>
-      <p className="quiet">{t("What you highlighted in the pages of the wiki, with your notes. Only you see it.")}</p>
+      <h1>{t("Notebook")}</h1>
+      <p className="quiet">{t("Your highlights and your notes, page by page, each with the way to its passage. Only you see it.")}</p>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {failure && <p className="problem" role="alert">{failure}</p>}
       {data && !data.length && (
@@ -315,19 +326,50 @@ export function HighlightsScreen() {
           <p>{t("Open a page, select some words and choose Highlight. A note can go with them.")}</p>
         </div>
       )}
-      {data && data.length > 0 && <p>{plural(count, "{count} highlight", "{count} highlights")} {plural(data.length, "in {count} page", "in {count} pages")}</p>}
-      {data?.map((one) => (
+      {book.highlights > 0 && (
+        <>
+          <p>{plural(book.highlights, "{count} highlight", "{count} highlights")}, {plural(book.notes, "{count} with a note", "{count} with a note")}, {plural(book.pages, "in {count} page", "in {count} pages")}</p>
+          <div className="notebook-bar">
+            <div className="segmented" role="group" aria-label={t("What the notebook shows")}>
+              <button aria-pressed={only === "all"} onClick={() => setOnly("all")}>{t("Everything|in the notebook")}</button>
+              <button aria-pressed={only === "notes"} onClick={() => setOnly("notes")}>{t("Only notes")}</button>
+            </div>
+            <input type="search" aria-label={t("Find in the notebook")} placeholder={t("Find in the notebook")} value={find} onChange={(event) => setFind(event.target.value)} />
+          </div>
+          {!book.shown.length && (
+            <p className="quiet" role="status">{only === "notes" && !book.notes ? t("No highlight has a note yet. Choose Add a note under a highlight.") : t("Nothing in the notebook has these words.")}</p>
+          )}
+        </>
+      )}
+      {book.shown.map((one) => (
         <section key={one.path} aria-label={one.title}>
           <h2><a href={pageUrl(one.path)}>{one.title}</a></h2>
           <ul>
-            {one.highlights.map((highlight) => (
-              <li key={highlight.id}>
-                <blockquote><a href={`${pageUrl(one.path)}?highlight=${highlight.id}`}>{highlight.quote}</a></blockquote>
-                {highlight.note && <p className="note">{highlight.note}</p>}
-                <p className="quiet">{when(highlight.created_at)}
-                  <button className="quiet-button" disabled={busy} onClick={() => void run(async () => { await remove(`/highlights/${highlight.id}`); reload(); })}>{t("Remove")}</button></p>
-              </li>
-            ))}
+            {one.highlights.map((highlight) => {
+              const place = `${pageUrl(one.path)}?highlight=${highlight.id}`;
+              return (
+                <li key={highlight.id}>
+                  <blockquote><a href={place}>{highlight.quote}</a></blockquote>
+                  {writing?.id === highlight.id ? (
+                    <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
+                      <label>{t("Note, for you alone")}<textarea rows={3} maxLength={2000} autoFocus value={writing.words} onChange={(event) => setWriting({ id: highlight.id, words: event.target.value })}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) void save();
+                          if (event.key === "Escape") setWriting(null);
+                        }} /></label>
+                      <div className="actions">
+                        <button className="primary" disabled={busy}>{t("Save the note")}</button>
+                        <button type="button" className="quiet-button" onClick={() => setWriting(null)}>{t("Cancel")}</button>
+                      </div>
+                    </form>
+                  ) : highlight.note && <p className="note">{highlight.note}</p>}
+                  <p className="quiet line">{when(highlight.created_at)}
+                    <a href={place}>{t("Open in the page")}</a>
+                    {writing?.id !== highlight.id && <button className="quiet-button" disabled={busy} onClick={() => setWriting({ id: highlight.id, words: highlight.note })}>{highlight.note ? t("Edit the note") : t("Add a note")}</button>}
+                    <button className="quiet-button" disabled={busy} onClick={() => void run(async () => { await remove(`/highlights/${highlight.id}`); reload(); })}>{t("Remove")}</button></p>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
