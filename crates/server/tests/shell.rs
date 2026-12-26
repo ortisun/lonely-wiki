@@ -769,7 +769,7 @@ async fn the_upkeep_says_nothing_of_a_closed_folder_to_whoever_does_not_read_it(
         let answer = world.get(who, "/api/upkeep").await;
         assert!(!names_the_secret(&answer.text()) && !answer.text().contains("Gone"), "{who}: {}", answer.text());
         let upkeep = answer.json();
-        // The link to the closed page is a link to nothing, as it is in the page.
+        // The link that names the closed page by its name alone is a link to nothing, as it is in the page.
         assert_eq!(paths(&upkeep["missing"], "target"), ["Nothing", "Pay"], "{who}");
         assert_eq!(paths(&upkeep["unlinked"], "path"), ["Home.md"], "{who}");
         assert_eq!(upkeep["review"], json!([]), "{who}");
@@ -779,7 +779,100 @@ async fn the_upkeep_says_nothing_of_a_closed_folder_to_whoever_does_not_read_it(
 }
 
 #[tokio::test]
-async fn the_upkeep_says_why_the_mirror_failed_to_whoever_signed_in_as_the_node_server_does() {
+async fn the_upkeep_names_no_path_inside_a_closed_folder_to_whoever_does_not_read_it() {
+    let world = world().await;
+    world
+        .publish(
+            "Ana",
+            json!([
+                // By its path, by a path that nobody wrote, by its path in other letters, and by its name alone.
+                write("Home.md", "# Home\n\nSee [[staff/Pay]], [[staff/Nowhere]], [[/STAFF/páy]], [[Pay]] and [[Nothing]].\n"),
+                // Beside the page that names them: `desk/private/Plan.md` and a page that nobody wrote.
+                write("desk/Index.md", "# Index\n\nSee [[private/Plan]], [[private/Absent]], [[staff/Nowhere]] and [[Nothing]].\n"),
+                write("staff/Pay.md", "# Pay\n\nSECRET words.\n"),
+                write("desk/private/Plan.md", "# Plan\n\nSECRET words.\n"),
+            ]),
+        )
+        .await;
+    let missing = |upkeep: &Value| -> Vec<(String, i64, Vec<String>)> {
+        let mut rows: Vec<(String, i64, Vec<String>)> = upkeep["missing"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| {
+                let sources = one["sources"].as_array().unwrap().iter().map(|path| path.as_str().unwrap().to_owned()).collect();
+                (one["target"].as_str().unwrap().to_owned(), one["wanted_by"].as_i64().unwrap(), sources)
+            })
+            .collect();
+        rows.sort();
+        rows
+    };
+    let row = |target: &str, sources: &[&str]| -> (String, i64, Vec<String>) {
+        (target.to_owned(), i64::try_from(sources.len()).unwrap(), sources.iter().map(|path| (*path).to_owned()).collect())
+    };
+    // While nothing is closed, everyone is told the two pages that nobody wrote.
+    let open = [
+        row("Nothing", &["Home.md", "desk/Index.md"]),
+        row("private/Absent", &["desk/Index.md"]),
+        row("staff/Nowhere", &["Home.md", "desk/Index.md"]),
+    ];
+    for who in ["Ana", "Rui", "spy"] {
+        assert_eq!(missing(&world.get(who, "/api/upkeep").await.json()), open, "{who}");
+    }
+    world.close("staff", &[], "read").await;
+    world.close("desk/private", &[], "read").await;
+    // The owner reads everything, and is told the same.
+    assert_eq!(missing(&world.get("Ana", "/api/upkeep").await.json()), open);
+    for who in ["Eva", "Caio", "Rui", "bot", "spy"] {
+        let answer = world.get(who, "/api/upkeep").await;
+        // A path inside a closed folder is not in the answer, whether a document is there or
+        // not: the two look the same, so the list does not say which of them exists. The link
+        // by a name alone stays a link to nothing, as the page of the reader draws it.
+        assert_eq!(missing(&answer.json()), [row("Nothing", &["Home.md", "desk/Index.md"]), row("Pay", &["Home.md"])], "{who}");
+        let text = answer.text().to_lowercase();
+        assert!(
+            !names_the_secret(&answer.text()) && !text.contains("staff") && !text.contains("private") && !text.contains("absent"),
+            "{who}: {text}"
+        );
+    }
+    // The order is the one of before: the most wanted first, and then by the target.
+    let rui = world.get("Rui", "/api/upkeep").await.json();
+    assert_eq!(
+        rui["missing"],
+        json!([{ "target": "Nothing", "wanted_by": 2, "sources": ["Home.md", "desk/Index.md"] }, { "target": "Pay", "wanted_by": 1, "sources": ["Home.md"] }])
+    );
+
+    // One page that is closed, in a folder that is open. A rule about a page exists only
+    // while the page does, so leaving its link out would tell the reader that the page is
+    // there: the link stays a link to nothing, as the page of the reader draws it.
+    world
+        .publish(
+            "Ana",
+            json!([
+                write("desk/Solo.md", "# Solo\n\nSECRET words.\n"),
+                write("Notes.md", "# Notes\n\nSee [[desk/Solo]] and [[desk/Never]].\n")
+            ]),
+        )
+        .await;
+    world.close("desk/Solo.md", &[], "read").await;
+    let rui = world.get("Rui", "/api/upkeep").await;
+    assert_eq!(
+        missing(&rui.json()),
+        [
+            row("Nothing", &["Home.md", "desk/Index.md"]),
+            row("Pay", &["Home.md"]),
+            row("desk/Never", &["Notes.md"]),
+            row("desk/Solo", &["Notes.md"])
+        ]
+    );
+    assert!(!rui.text().contains("SECRET") && !rui.text().contains("\"title\":\"Solo\""), "{}", rui.text());
+    let page = world.document("Rui", "Notes.md").await.json();
+    let html = page["html"].as_str().unwrap();
+    assert!(html.contains("href=\"/new?path=desk%2FSolo\"") && html.contains("href=\"/new?path=desk%2FNever\""), "{html}");
+}
+
+#[tokio::test]
+async fn the_upkeep_says_why_a_part_of_the_installation_failed_to_the_owner_alone() {
     // A folder that cannot be made: its parent is a file.
     let scratch = std::env::temp_dir().join(format!("lonely-wiki-shell-{}", std::process::id()));
     std::fs::create_dir_all(&scratch).unwrap();
@@ -797,11 +890,16 @@ async fn the_upkeep_says_why_the_mirror_failed_to_whoever_signed_in_as_the_node_
         assert!(Instant::now() < until, "the mirror did not fail");
         tokio::time::sleep(Duration::from_millis(20)).await;
     };
-    assert!(problem.contains("mirror"), "{problem}");
-    // The problem is shown to everyone who signed in, with the folder of the server in it,
-    // as the Node server showed it.
-    for who in ["Rui", "spy"] {
-        assert_eq!(world.get(who, "/api/upkeep").await.json()["mirror"], problem.as_str(), "{who}");
+    assert!(problem.contains("mirror") && problem.contains(scratch.to_str().unwrap()), "{problem}");
+    // The words of the failure hold the folder of the server, and may hold the path of a
+    // document. They are for the owner, who can repair it. Everyone else who signed in is
+    // told that it failed, and nothing of why.
+    for who in ["Eva", "Caio", "Rui", "bot", "spy"] {
+        let answer = world.get(who, "/api/upkeep").await;
+        assert_eq!(answer.json()["mirror"], "The owner of the wiki sees why.", "{who}");
+        assert!(!answer.text().contains(scratch.to_str().unwrap()) && !answer.text().contains("a file"), "{who}: {}", answer.text());
+        // What did not fail says nothing, to anyone.
+        assert_eq!((&answer.json()["meaning"], &answer.json()["mail"]), (&json!(""), &json!("")), "{who}");
     }
     let _ = std::fs::remove_dir_all(&scratch);
 }

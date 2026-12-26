@@ -758,6 +758,30 @@ async fn signs_in_to_the_server_with_the_user_and_the_password_of_the_address() 
 }
 
 #[tokio::test]
+async fn tells_the_owner_alone_why_a_message_was_not_sent() {
+    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+    let kit = kit_with(&format!("smtp://{ESCAPED}@127.0.0.1:{closed}"), "wiki@example.com").await;
+    let (_, owner) = kit.create("Ana Lima", Kind::Person, Role::Owner, Some("ana@example.com")).await;
+    let (_, reader) = kit.create("Rui", Kind::Person, Role::Reader, Some("rui@example.com")).await;
+    let (_, agent) = kit.create("claude", Kind::Agent, Role::Proposer, None).await;
+    // While every message leaves, nobody is told anything.
+    for token in [&owner, &reader, &agent] {
+        assert_eq!(kit.bearer(token, "/api/upkeep", None).await.json()["mail"], "");
+    }
+    let mail = mail::of(&kit.state).expect("the installation named a server of email");
+    mail.forgot("rui@example.com").await.unwrap();
+    let problem = mail.problem();
+    assert!(problem.starts_with("The email was not sent: The server of email could not be reached: "), "{problem}");
+    // The words of the failure are what the server of email of the installation said: they are for the owner.
+    assert_eq!(kit.bearer(&owner, "/api/upkeep", None).await.json()["mail"], json!(problem));
+    for token in [&reader, &agent] {
+        let seen = kit.bearer(token, "/api/upkeep", None).await;
+        assert_eq!(seen.json()["mail"], "The owner of the wiki sees why.");
+        assert!(!seen.text().contains("could not be reached") && !seen.text().contains("refused"), "{}", seen.text());
+    }
+}
+
+#[tokio::test]
 async fn never_says_the_password_or_the_address_that_signs_in_when_a_message_fails() {
     // Each server fails in its own way. The words of the failure go to the owner, and to
     // whoever reads the upkeep: they say what failed, and never the password of `SMTP_URL`
