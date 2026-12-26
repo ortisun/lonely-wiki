@@ -8,7 +8,7 @@ import type { Kind } from "@lonely-wiki/core/kinds";
 
 import { kindName } from "../kind-names.ts";
 import { t } from "../words.ts";
-import { DiagramBox, diagramFigures, diagramHeld, diagramLines, diagramsOfPage } from "./diagrams.ts";
+import { diagramBox, diagramFigures, diagramHeld, diagramLines, diagramsOfPage, offerChanged } from "./diagrams.ts";
 import { type Level, formatsAt, setHeading, toggleBlock, toggleCode, toggleInline, toggleTask, toggleTaskAt } from "./commands.ts";
 import { KEYS, shownKeys } from "./keys.ts";
 import { type Drawn, type Figure, type Figures, type Run, type TableModel, pieces } from "./pieces.ts";
@@ -197,12 +197,12 @@ class FigureBox extends WidgetType {
   override ignoreEvent(): boolean { return false; }
 }
 
-function widgetOf(drawn: Drawn, block: boolean): WidgetType {
+function widgetOf(state: EditorView["state"], drawn: Drawn, block: boolean): WidgetType {
   if (drawn.type === "check") return new Check(drawn.done);
   if (drawn.type === "rule") return new Rule();
   if (drawn.type === "formula") return new Formula(drawn.source, drawn.display, block);
   if (drawn.type === "table") return new TableBox(drawn.table);
-  if (drawn.type === "diagram") return new DiagramBox(drawn.kind, drawn.content);
+  if (drawn.type === "diagram") return diagramBox(state, drawn.kind, drawn.content);
   return new FigureBox(drawn.target, drawn.figure);
 }
 
@@ -228,8 +228,8 @@ function decorate(state: EditorView["state"], figures: Figures): DecorationSet {
         class: names.map((name) => `cm-v-${name}`).join(" "),
         ...(piece.depth ? { attributes: { style: `--v-list: ${roomOf(piece.depth, names.includes("task"))}` } } : {}),
       }).range(piece.from));
-    } else if (piece.kind === "widget") ranges.push(Decoration.replace({ widget: widgetOf(piece.widget, piece.block), block: piece.block }).range(piece.from, piece.to));
-    else ranges.push(Decoration.widget({ widget: widgetOf(piece.widget, false), side: 1 }).range(piece.from));
+    } else if (piece.kind === "widget") ranges.push(Decoration.replace({ widget: widgetOf(state, piece.widget, piece.block), block: piece.block }).range(piece.from, piece.to));
+    else ranges.push(Decoration.widget({ widget: widgetOf(state, piece.widget, false), side: 1 }).range(piece.from));
   }
   return Decoration.set(ranges, true);
 }
@@ -240,7 +240,7 @@ const redraw = StateEffect.define<null>();
 const drawing = (figures: Figures): Extension => StateField.define<DecorationSet>({
   create: (state) => decorate(state, figures),
   update(value, transaction) {
-    const again = transaction.docChanged || transaction.selection !== undefined || transaction.effects.some((effect) => effect.is(redraw))
+    const again = transaction.docChanged || transaction.selection !== undefined || transaction.effects.some((effect) => effect.is(redraw)) || offerChanged(transaction.effects)
       || syntaxTree(transaction.startState) !== syntaxTree(transaction.state);
     return again ? decorate(transaction.state, figures) : value;
   },

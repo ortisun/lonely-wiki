@@ -5,7 +5,7 @@ import { EditorState } from "@codemirror/state";
 import { BLOCK_KINDS, diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
 import { describe, expect, it } from "vitest";
 
-import { blockForEmbed, checkPlace, documentExtension, editsOf, embedForBlock, embedOf, isEmbedded, madeFrom, placeFor } from "../src/diagrams/make-document.ts";
+import { blockForEmbed, checkPlace, documentExtension, editsOf, embedForBlock, embedOf, isEmbedded, madeFrom, madeOf, placeFor, stateOf, withWaiting } from "../src/diagrams/make-document.ts";
 import { blocks, blocksOf, embedHeld, held, heldBlock, hold, offer, offered } from "../src/visual/blocks-field.ts";
 
 const page = (...parts: string[]): string => `${parts.join("\n\n")}\n`;
@@ -66,6 +66,16 @@ describe("the document that a diagram of a page becomes", () => {
     expect(madeFrom({ "a.bpmn": "<x/>\n" }, "b.mmd", blockOf(text, 1).content)).toEqual({ "a.bpmn": "<x/>\n", "b.mmd": "graph TD\n```\n" });
   });
 
+  it("is read again from what the browser kept, which holds nothing but diagrams as text", () => {
+    const made = { "payments/Refund drawing.excalidraw": sketch("one"), "Refund diagram.mmd": flow };
+    expect(madeOf(JSON.stringify(made))).toEqual(made);
+    expect(madeOf(null)).toEqual({});
+    expect(madeOf("not json")).toEqual({});
+    expect(madeOf("[1, 2]")).toEqual({});
+    // A page, a picture, a path of no kind and a content that is no text are not documents of a diagram.
+    expect(madeOf(JSON.stringify({ "a.md": "# A", "a.png": "aGVsbG8=", "a": "x", "b.mmd": 3, "c.bpmn": "<x/>" }))).toEqual({ "c.bpmn": "<x/>" });
+  });
+
   it("exists for every kind of diagram that a page can carry, Mermaid among them", () => {
     expect(BLOCK_KINDS.map(documentExtension)).toEqual([".mmd", ".excalidraw", ".drawio", ".bpmn", ".lcl"]);
     // What is not a diagram has no document that a block becomes.
@@ -101,6 +111,24 @@ describe("the edits that are sent with the page", () => {
     const both = { ...made, "payments/receipt.png": "aGVsbG8=" };
     expect(editsOf(both, `${text}\n![[payments/receipt.png]]\n`).map((edit) => edit.path))
       .toEqual(["payments/Refund drawing.excalidraw", "payments/Refund diagram.mmd", "payments/receipt.png"]);
+  });
+});
+
+describe("the documents that the text of the page is read against", () => {
+  const entry = (id: number, path: string, kind: "page" | "mermaid") => ({ id, path, kind, title: path, tags: [], updated_at: "2026-12-26", author: "Ana", current_revision_id: id });
+  const documents = [entry(1, "Home.md", "page"), entry(2, "Flow.mmd", "mermaid")];
+
+  it("are those of the wiki and those that wait, so an embed of one that waits names something", () => {
+    const all = withWaiting(documents, ["payments/Refund drawing.excalidraw", "payments/receipt.png"]);
+    expect(all.map((one) => [one.id, one.path, one.kind, one.title])).toEqual([
+      [1, "Home.md", "page", "Home.md"], [2, "Flow.mmd", "mermaid", "Flow.mmd"],
+      [-1, "payments/Refund drawing.excalidraw", "excalidraw", "Refund drawing"], [-2, "payments/receipt.png", "image", "receipt"],
+    ]);
+  });
+
+  it("are the same list when nothing waits, and a path that the wiki has is not there twice", () => {
+    expect(withWaiting(documents, [])).toBe(documents);
+    expect(withWaiting(documents, ["FLOW.mmd", "no kind"])).toBe(documents);
   });
 });
 
@@ -169,6 +197,16 @@ describe("a document that waits, put back in the page", () => {
     const change = blockForEmbed(moved, path, "excalidraw", sketch("one"));
     expect(change && apply(moved, change)).toBe(`Before, \n\n${diagramBlock("excalidraw", sketch("one"))}\n\n and after.\n`);
     expect(diagramBlocks((change && apply(moved, change)) ?? "").map((block) => block.content)).toEqual([sketch("one")]);
+  });
+
+  it("waits while the text embeds it, is back after an undo, and is loose when nothing shows it", () => {
+    expect(stateOf(made, path, sketch("one"))).toBe("waits");
+    // Undo wrote the block again: the page is as it was, and nothing needs to be said.
+    expect(stateOf(text, path, sketch("one"))).toBe("back");
+    expect(stateOf(made.replace(`![[${path}]]`, "Words."), path, sketch("one"))).toBe("loose");
+    // A block with another drawing, or of another kind, is not this document.
+    expect(stateOf(text, path, sketch("two"))).toBe("loose");
+    expect(stateOf(text, "payments/Refund diagram.mmd", sketch("one"))).toBe("loose");
   });
 
   it("has no place when the embed was erased", () => {

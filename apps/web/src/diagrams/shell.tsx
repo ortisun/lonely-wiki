@@ -5,7 +5,12 @@ import { createPortal } from "react-dom";
  * What opens over the page: a dialog that takes the focus and gives it back, while the page
  * under it answers nothing. The keys of the Tab stay inside it, since the page is inert.
  */
-export function Dialog({ label, children }: { label: string; children: ReactNode }) {
+export function Dialog({ label, small = false, children }: {
+  label: string;
+  /** A form of a few lines, which takes the room it needs and not the whole window. */
+  small?: boolean;
+  children: ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   // The page under the editor answers nothing while the editor is open, and gets the focus back after.
   useEffect(() => {
@@ -34,7 +39,7 @@ export function Dialog({ label, children }: { label: string; children: ReactNode
   }, []);
   return createPortal(
     <div className="overlay">
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={label} ref={box} tabIndex={-1}>{children}</div>
+      <div className={small ? "dialog small" : "dialog"} role="dialog" aria-modal="true" aria-label={label} ref={box} tabIndex={-1}>{children}</div>
     </div>,
     document.body,
   );

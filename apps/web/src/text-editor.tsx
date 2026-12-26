@@ -12,7 +12,7 @@ import type { DocumentEntry } from "./api.ts";
 import { DiagramView } from "./diagrams/view.tsx";
 import { kindName } from "./kind-names.ts";
 import type { Binding } from "./together.ts";
-import { type DiagramPlace, hostDiagrams, putOnOwnLines } from "./visual/diagrams.ts";
+import { type DiagramPlace, hostDiagrams, offerDocuments, putOnOwnLines } from "./visual/diagrams.ts";
 import { type Figures, type PageHandle, pageEditing, pageGrammar, showVisual } from "./visual/live.ts";
 
 const look = EditorView.theme({
@@ -27,12 +27,17 @@ const look = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--on-accent)" },
 });
 
-export default function TextEditor({ content, label, plain, documents, handle, together, visual = false, figures, page = "", onChange, onFiles, onDiagram }: {
+export default function TextEditor({ content, label, plain, documents, handle, together, visual = false, figures, page = "", onChange, onFiles, onDiagram, onDocument }: {
   content: string; label: string; plain: boolean; documents: readonly DocumentEntry[];
   /** The path of the page that is written, where a story of its text looks for its files. */
   page?: string;
   /** Called to open the editor of the diagram whose block starts at this place of the text. */
   onDiagram?: ((from: number) => void) | undefined;
+  /**
+   * Called to make a document of the diagram whose block starts at this place of the text.
+   * Without it, as while others write the page too, the line of a diagram does not offer it.
+   */
+  onDocument?: ((from: number) => void) | undefined;
   /** The text that several people write. With it the editor shows that text and not `content`, with the cursor of each person, and undoes only one's own words. */
   together?: Binding | undefined;
   /** A page reads as it will be drawn, over the same text. Otherwise the text is shown as it is written. */
@@ -57,6 +62,8 @@ export default function TextEditor({ content, label, plain, documents, handle, t
   files.current = onFiles;
   const diagram = useRef(onDiagram);
   diagram.current = onDiagram;
+  const made = useRef(onDocument);
+  made.current = onDocument;
   // The places of the visual mode where a diagram of the page is drawn, by the components that draw it in a page.
   const [drawn, setDrawn] = useState<readonly DiagramPlace[]>([]);
   useEffect(() => {
@@ -111,7 +118,8 @@ export default function TextEditor({ content, label, plain, documents, handle, t
     });
     view.focus();
     editor.current = view;
-    const stop = plain ? undefined : hostDiagrams(view, { edit: (from) => diagram.current?.(from), drawn: setDrawn });
+    const stop = plain ? undefined : hostDiagrams(view, { edit: (from) => diagram.current?.(from), document: (from) => made.current?.(from), drawn: setDrawn });
+    if (!plain) offerDocuments(view, made.current !== undefined);
     if (handle) handle.current = { view, insert: (text) => putOnOwnLines(view, text) };
     return () => {
       if (handle) handle.current = null;
@@ -123,6 +131,11 @@ export default function TextEditor({ content, label, plain, documents, handle, t
   useEffect(() => {
     if (editor.current && !plain) showVisual(editor.current, visual);
   }, [visual, figures, plain]);
+  // The line of each diagram offers to make it a document only while the page can take one.
+  const offers = onDocument !== undefined;
+  useEffect(() => {
+    if (editor.current && !plain) offerDocuments(editor.current, offers);
+  }, [offers, plain]);
   return (
     <>
       <div className="text-editor" ref={place} />

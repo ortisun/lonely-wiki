@@ -1,7 +1,7 @@
 // What an embed of a page shows in the visual editor: the document that its name finds, as
-// the page will find it, or a file that the person just put in the page and that waits to be
-// saved with it.
-import { IMAGE_TYPES, extensionOf, kindOf } from "@lonely-wiki/core/kinds";
+// the page will find it, or what waits to be saved with the page: a file that the person just
+// put in it, or a document made of one of its diagrams.
+import { IMAGE_TYPES, extensionOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
 import { Resolver } from "@lonely-wiki/core/links";
 import { useMemo } from "react";
 
@@ -24,7 +24,8 @@ export function figuresOf(page: string, documents: readonly DocumentEntry[], pen
     const path = waiting.get(target.trim().toLowerCase());
     if (path !== undefined) {
       const kind = kindOf(path) ?? "file";
-      return { kind, title: fileName(path), path, src: kind === "image" ? `data:${IMAGE_TYPES[extensionOf(path)]};base64,${pending[path]}` : null };
+      // A file is known by its name with its extension. A document made of a diagram has the title it will have: its name.
+      return { kind, title: isBytes(kind) ? fileName(path) : nameOf(path), path, src: kind === "image" ? `data:${IMAGE_TYPES[extensionOf(path)]};base64,${pending[path]}` : null };
     }
     const id = resolver.resolve(target, page);
     const found = id === null ? undefined : known.get(id);
