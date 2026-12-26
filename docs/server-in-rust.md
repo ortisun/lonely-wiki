@@ -31,7 +31,7 @@ Started, the server answers `/health`, signs people in with a token, a password,
 |---|---|
 | `config.rs` | What the installation says, from the same variables |
 | `errors.rs` | One error type, with the status and the JSON of each kind |
-| `db.rs`, `migrations.rs` | The pool, the transactions, the migrations, a row as JSON, and the stores of what the server keeps in memory ([what the server keeps in memory](#what-the-server-keeps-in-memory)) |
+| `db.rs`, `migrations.rs` | The pool, the transactions, the limit of time of a statement, the migrations, a row as JSON, and the stores of what the server keeps in memory ([what the server keeps in memory](#what-the-server-keeps-in-memory)) |
 | `passwords.rs` | The fingerprint of a password, and the brake on guessing |
 | `second_factor.rs` | The codes of an authenticator app, its address, the QR code and the recovery codes |
 | `principals/mod.rs` | Who has access: tokens, sessions, tickets, roles, groups and the rules of folders |
@@ -177,11 +177,12 @@ DATABASE_URL=postgres://wiki:password@localhost:5432/wiki cargo run -p lonely-wi
 
 Nothing watches the source: after a change, `cargo run -p lonely-wiki-server` builds and starts the server again. `pnpm web` serves the screens with their source watched, and sends what they ask to a server at `127.0.0.1:4780`.
 
-The server reads the variables of [the table of the README](../README.md#start-on-your-machine). Three things about them:
+The server reads the variables of [the table of the README](../README.md#start-on-your-machine). Four things about them:
 
 *   **`DATABASE_URL` is required.** The server keeps nothing but in PostgreSQL. The migrations are a list of numbered statements, and a database that an older server made is brought forward when a newer one starts.
 *   **`WIKI_DATA` and the screens are found from the folder where the server is started.** A compiled program has no file of its own to start from, so `data` and `apps/web/dist` are looked for in the current folder. Start it at the root of the repository, or name the folders.
 *   **`WIKI_WEB`** names the folder of the built screens, for a server that does not run from the repository.
+*   **`STATEMENT_TIMEOUT_SECONDS`** is how long PostgreSQL runs one statement of the server before it cuts it: 30 seconds when it is not set, and no limit with `0` ([a statement has a limit of time](#a-statement-has-a-limit-of-time)).
 
 ### The flags
 
@@ -506,6 +507,7 @@ async fn set_visitors(State(state): State<AppState>, User(user): User, input: In
 *   **The type of a parameter** is the one PostgreSQL expects: `i32` for `int`, `&[i32]` for `int[]`, `&str` for `text`, `db::Moment` for `timestamptz`, `db::Day` for `date`. A wrong type is an error when the statement runs, not when it compiles, so every statement needs a test that runs it. A number of a body is an `i64`: `db::int` and `db::ints` make it an `i32`, or the error that PostgreSQL gives for a number that is too large for the column.
 *   **A row as JSON.** `json` and `row_to_json` give a row as the screens expect it, which is how `pg` of Node gave it: an `int` as a number, a `bigint` as text, a `timestamptz` as the ISO text with milliseconds. Use them where an answer is the rows as they come.
 *   **A migration** is added at the end of `migrations.rs`, and then to `fixtures/server/migrations.json` ([the tests](#the-tests)). A published one is never edited.
+*   **A statement that may take long** needs a decision. Every statement of a pool is cut at the limit of the installation, 30 seconds unless it names another ([a statement has a limit of time](#a-statement-has-a-limit-of-time)). A transaction that is known to be long says `set local statement_timeout = 0` first, as `Db::migrate` does, and the page says why.
 
 ### What one module tells the others
 
@@ -525,7 +527,7 @@ A test that moves a clock says by that same clock when a row was written, and no
 
 The tests of a module are in `crates/server/tests/<name>.rs` and start with `mod kit;`.
 
-*   `Kit::new().await` gives a new database, the application and a clock. `Kit::with(|config| ...)` changes the configuration first.
+*   `Kit::new().await` gives a new database, the application and a clock. `Kit::with(|config| ...)` changes the configuration first. The pool of a kit has the limit of time of that configuration, 30 seconds for a statement, as the pool of a server.
 *   `kit.ask(method, path, cookie, body)`, `kit.bearer(token, path, body)` and `kit.send(...)` call the application without a socket and give an `Answer` with `status`, `json()`, `error()`, `header()` and the cookies.
 *   `kit.create(name, kind, role, email)` gives access, `kit.enter(body)` signs in, `kit.later(milliseconds)` moves the clock.
 *   `kit.state` is the state of the server, `kit.db()` its database and `kit.now` its clock. A test gives a module its own part with `kit.state.put(...)`, and a clock that reads `kit.now`.
@@ -859,6 +861,19 @@ The pool has ten connections. Before 2026-12-25, a statement waited for a free o
 A statement outside a transaction now takes a free connection when there is one, and otherwise travels on a connection that is busy, behind the statement that is already there: PostgreSQL answers the statements of one connection in the order they came. At most eight connections are shared this way. A transaction always has a connection of its own, and the other two are kept free for transactions. A statement that fails touches no other on its connection.
 
 So what an address costs is no longer the number of its statements but the number of times it waits: `/api/document` makes nine statements and waits three times, for who asks, for the document, and for the seven things that are asked together about it.
+
+### A statement has a limit of time
+
+PostgreSQL cuts a statement of the server that takes more than 30 seconds, or what `STATEMENT_TIMEOUT_SECONDS` says, in seconds that may have a fraction. `0` is no limit. It is a defense, and no statement of the wiki is meant to come near it: the slowest reading that was measured, a search for a word that each of 2,003 documents has, is answered about 75 times a second ([what is still slow](#what-is-still-slow-1)). Without it, a statement that waits for a lock that nobody gives back, or that reads a table grown past what the statement was written for, held a connection of the ten for as long as it liked, and the requests behind it with it.
+
+*   **How it is set.** `Db::of` takes the limit, and each connection of the pool asks PostgreSQL for it as it opens, with the option `-c statement_timeout=<milliseconds>`, after any option that `DATABASE_URL` names. So it is the setting `statement_timeout` of the connection: it holds for every statement, in a transaction or outside one, and no statement has to ask for it. The installation of `deploy/` has no pooler between the wiki and PostgreSQL. One that takes no option at the start of a connection, as PgBouncer does unless it is told to, would refuse the connection: with one, write `STATEMENT_TIMEOUT_SECONDS=0` and give the role of the wiki its limit in PostgreSQL, with `alter role wiki set statement_timeout = '30s'`. This was not run with a pooler.
+*   **What counts.** The time that PostgreSQL runs the statement, the wait for a lock included. A statement that travels on a busy connection, behind another, does not count the time it waits there: its time starts when PostgreSQL reads it.
+*   **What a cut does.** PostgreSQL answers the statement with an error and goes on. The request answers 500 with `The wiki failed to answer. The error is in its log.`, and the log says `The database cut a statement that passed its limit of time, which is STATEMENT_TIMEOUT_SECONDS`, with the words of PostgreSQL. A transaction whose statement is cut keeps nothing. The connection goes back to the pool and answers the next statement, and the statements that share the connection are answered each in its turn.
+*   **The migrations have no limit.** `Db::migrate` starts its transaction with `set local statement_timeout = 0`. A migration may rewrite a table or build an index over a wiki of any size, and a server that starts while another migrates waits for the whole of that migration. The limit is lifted for that transaction alone and is back on the connection when it ends.
+*   **`--files-to-storage` has no limit.** Its first statement reads every version of every image and file that the database holds. It is known to be long, it runs once, and whoever asked for it waits for it. `main.rs` opens its pool without a limit (`limit_of_a_statement`).
+*   **What is under the limit and can be long on a very large wiki:** the statement of `GET /api/export`, which reads every document, the first copy of a mirror, which reads every revision, and a publication that waits for the publications before it. Each fails with the error above when it passes the limit, and writes nothing. The installation raises the limit then ([when something goes wrong](online.md#when-something-goes-wrong)).
+
+`tests/db.rs` cuts a statement that sleeps and one that waits for a lock, outside a transaction and inside one, and asks the same pool again. It asks `GET /api/webhooks` while another connection holds that table: the request answers 500 after the limit, the requests beside it are answered, and the next one is answered when the table is free. It migrates behind a lock held for longer than the limit. `tests/main.rs` does the same to the program, started with `STATEMENT_TIMEOUT_SECONDS=0.4`.
 
 ### What each address asks
 
@@ -1495,6 +1510,7 @@ What is known to be missing, wrong, slow or never run, in one place. It is the l
 *   **The interpreter** stops a block of code, a formula and the check of a diagram at a limit of time and of memory ([the limits of the interpreter](#the-limits-of-the-interpreter)).
 *   **The layer for agents:** 4 MiB for a body, 100 messages in a request, 128 levels in a body ([the limits](#the-limits)). A cursor of a session nested more than 128 deep closes its connection.
 *   **What is kept in memory** is bounded: 32 MiB each for the catalog, the sights, the drawings, the graph and the list. Past it the thing is read at each request ([what the server keeps in memory](#what-the-server-keeps-in-memory)).
+*   **A statement of the server** is cut by PostgreSQL after 30 seconds, or what `STATEMENT_TIMEOUT_SECONDS` says, and its request answers 500. The migrations and `--files-to-storage` have no limit. An export, the first copy of a mirror and a publication that waits for others are under it ([a statement has a limit of time](#a-statement-has-a-limit-of-time)).
 *   **The answer of another server** is read up to a size: 32 MiB of Crossref, 64 MiB of a file of the bucket and of a model, 1 MiB of an identity provider. The bucket has 300 seconds for a file.
 *   **An export** past what a zip without the 64-bit fields holds, 4 GiB or 65,535 files, is an error 500. It was not run.
 *   **A link that finds a closed document by its name alone** is listed by `GET /api/upkeep` as a link to nothing, for whoever does not read the document, and so is a link to one closed page in an open folder. Leaving it out would tell that the document exists ([what it is](#what-it-is)).

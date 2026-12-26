@@ -11,14 +11,19 @@ use futures_util::future::join_all;
 use kit::Kit;
 use lonely_wiki_server::db::{Db, Queries};
 
-/// A pool of `most` connections on the database of a kit.
+/// A pool of `most` connections on the database of a kit, whose statements have no limit of time.
 async fn pool(kit: &Kit, most: usize) -> Db {
+    limited(kit, most, None).await
+}
+
+/// A pool of `most` connections on the database of a kit, whose statements have this limit of time.
+async fn limited(kit: &Kit, most: usize, limit: Option<Duration>) -> Db {
     let name: String = kit.db().one("select current_database() as name", &[]).await.unwrap().get("name");
     let mut config: tokio_postgres::Config = std::env::var("TEST_DATABASE_URL").unwrap().parse().unwrap();
     config.dbname(&name);
     // Each pool says its own name, so that its connections are counted apart from the kit's.
     config.application_name(format!("pool-of-{most}"));
-    Db::of(config, most).unwrap()
+    Db::of(config, most, limit).unwrap()
 }
 
 /// How many connections a pool named as [`pool`] names it has open.
@@ -193,4 +198,134 @@ async fn a_closed_pool_answers_no_statement() {
     assert!(db.one("select 1 as one", &[]).await.is_err());
     assert!(db.begin().await.is_err());
     let _ = sleeping.await.unwrap();
+}
+
+// ---------------------------------------------------------------------------------------------
+// The limit of time of a statement
+
+/// What a connection of a pool says of its limit, as PostgreSQL writes it.
+async fn shown(db: &Db) -> String {
+    db.one("show statement_timeout", &[]).await.unwrap().get(0)
+}
+
+#[tokio::test]
+async fn a_statement_over_the_limit_is_cut_and_the_pool_answers_the_next_one() {
+    let kit = Kit::new().await;
+    let db = limited(&kit, 2, Some(Duration::from_millis(300))).await;
+    assert_eq!(shown(&db).await, "300ms");
+    let started = Instant::now();
+    let cut = db.query("select pg_sleep(20)", &[]).await.unwrap_err();
+    assert!(started.elapsed() >= Duration::from_millis(300) && started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
+    // The log says which limit, and the answer says nothing of the inside of the server.
+    assert_eq!(cut.status(), 500);
+    assert!(cut.to_string().contains("STATEMENT_TIMEOUT_SECONDS") && cut.to_string().contains("statement timeout"), "{cut}");
+    assert_eq!(cut.body(), serde_json::json!({ "error": "The wiki failed to answer. The error is in its log." }));
+    // The connection that was cut answers the next statement, and so does every other of the pool.
+    for number in 0..6_i32 {
+        assert_eq!(db.one("select $1::int + 1 as next", &[&number]).await.unwrap().get::<_, i32>("next"), number + 1);
+    }
+    // A statement under the limit is not cut, and the ones beside a statement that is cut are answered.
+    let (slow, quick, under) =
+        tokio::join!(db.query("select pg_sleep(20)", &[]), db.one("select 7 as seven", &[]), db.query("select pg_sleep(0.1)", &[]));
+    assert!(slow.is_err() && under.is_ok());
+    assert_eq!(quick.unwrap().get::<_, i32>("seven"), 7);
+
+    // In a transaction, the statement that is cut ends the transaction, and nothing of it is kept.
+    db.run("create table cut (id int)").await.unwrap();
+    let tx = db.begin().await.unwrap();
+    tx.execute("insert into cut values (1)", &[]).await.unwrap();
+    assert!(tx.query("select pg_sleep(20)", &[]).await.is_err());
+    assert!(tx.commit().await.is_ok());
+    assert_eq!(db.one("select count(*) as rows from cut", &[]).await.unwrap().get::<_, i64>("rows"), 0);
+    // The limit is of the connection: the transaction that comes next on it has it too.
+    let tx = db.begin().await.unwrap();
+    assert!(tx.query("select pg_sleep(20)", &[]).await.is_err());
+    drop(tx);
+    assert_eq!(shown(&db).await, "300ms");
+    db.close();
+}
+
+#[tokio::test]
+async fn a_pool_without_a_limit_cuts_nothing_and_a_limit_is_added_to_what_the_address_asks() {
+    let kit = Kit::new().await;
+    // No limit: the statement runs for as long as it takes.
+    let free = pool(&kit, 1).await;
+    assert_eq!(shown(&free).await, "0");
+    assert!(free.query("select pg_sleep(0.5)", &[]).await.is_ok());
+    free.close();
+    // No time at all is no limit, and not a limit that cuts everything.
+    let none = limited(&kit, 1, Some(Duration::ZERO)).await;
+    assert_eq!(shown(&none).await, "0");
+    none.close();
+    // An address that asks PostgreSQL for options of its own keeps them, and gets the limit too.
+    let name: String = kit.db().one("select current_database() as name", &[]).await.unwrap().get("name");
+    let mut config: tokio_postgres::Config = std::env::var("TEST_DATABASE_URL").unwrap().parse().unwrap();
+    config.dbname(&name);
+    config.options("-c lock_timeout=4321 -c statement_timeout=9");
+    let both = Db::of(config, 1, Some(Duration::from_secs(30))).unwrap();
+    assert_eq!(shown(&both).await, "30s");
+    assert_eq!(both.one("show lock_timeout", &[]).await.unwrap().get::<_, String>(0), "4321ms");
+    both.close();
+}
+
+#[tokio::test]
+async fn the_migrations_have_no_limit_of_time() {
+    let kit = Kit::new().await;
+    let db = limited(&kit, 2, Some(Duration::from_millis(200))).await;
+    // Another server that migrates holds the lock of the migrations for longer than the limit.
+    let other = pool(&kit, 1).await;
+    let holding = other.begin().await.unwrap();
+    holding.run("select pg_advisory_xact_lock(727001)").await.unwrap();
+    let started = Instant::now();
+    let (migrated, ()) = tokio::join!(db.migrate(), async {
+        tokio::time::sleep(Duration::from_millis(900)).await;
+        holding.commit().await.unwrap();
+    });
+    // The migration waited for the other one, past the limit, and was not cut.
+    migrated.unwrap();
+    assert!(started.elapsed() >= Duration::from_millis(900), "{:?}", started.elapsed());
+    // The limit is back on the connection that migrated: it was lifted for that transaction only.
+    for _ in 0..4 {
+        assert_eq!(shown(&db).await, "200ms");
+    }
+    assert!(db.query("select pg_sleep(20)", &[]).await.is_err());
+    other.close();
+    db.close();
+}
+
+#[tokio::test]
+async fn a_request_whose_statement_is_cut_answers_an_error_and_the_next_request_is_answered() {
+    // The wiki of the test cuts a statement after 300 ms.
+    let kit = Kit::with(|config| config.statement_timeout = Some(Duration::from_millis(300))).await;
+    assert_eq!(shown(kit.db()).await, "300ms");
+    let owner = kit.owner_token().await;
+    assert_eq!(kit.bearer(&owner, "/api/webhooks", None).await.status, 200);
+    // Someone else holds the table of the webhooks: every statement that reads it waits.
+    let other = pool(&kit, 1).await;
+    let holding = other.begin().await.unwrap();
+    holding.run("lock table webhooks in access exclusive mode").await.unwrap();
+    let started = Instant::now();
+    let cut = kit.bearer(&owner, "/api/webhooks", None).await;
+    assert!(started.elapsed() >= Duration::from_millis(300) && started.elapsed() < Duration::from_secs(10), "{:?}", started.elapsed());
+    assert_eq!((cut.status, cut.error().as_str()), (500, "The wiki failed to answer. The error is in its log."));
+    // What does not read that table is answered meanwhile, on the same pool.
+    assert_eq!(kit.send("GET", "/health", &[], None).await.status, 200);
+    assert_eq!(kit.bearer(&owner, "/api/documents", None).await.text(), "[]");
+    // Several requests that are cut at once, more than the pool has connections, beside one that is not.
+    let (cut, beside) =
+        tokio::join!(join_all((0..8).map(|_| kit.bearer(&owner, "/api/webhooks", None))), kit.bearer(&owner, "/api/documents", None));
+    assert!(cut.iter().all(|answer| answer.status == 500));
+    assert_eq!(beside.status, 200);
+    holding.rollback().await.unwrap();
+    // The table is free again, and the pool answers as before.
+    let answers = join_all((0..8).map(|_| kit.bearer(&owner, "/api/webhooks", None))).await;
+    assert!(answers.iter().all(|answer| answer.status == 200 && answer.json()["webhooks"] == serde_json::json!([])));
+    other.close();
+}
+
+#[tokio::test]
+async fn a_wiki_has_a_limit_of_thirty_seconds_unless_the_installation_names_another() {
+    let kit = Kit::new().await;
+    assert_eq!(kit.state.config().statement_timeout, Some(Duration::from_secs(30)));
+    assert_eq!(shown(kit.db()).await, "30s");
 }

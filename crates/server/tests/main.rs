@@ -390,6 +390,33 @@ async fn makes_no_owner_and_forgets_nothing_when_the_port_is_taken_so_the_next_s
 }
 
 #[tokio::test]
+async fn cuts_a_statement_at_the_limit_of_time_that_the_installation_names_and_goes_on() {
+    let (kit, scratch) = (Kit::new().await, Scratch::new());
+    let url = database(&kit).await;
+    let mut program = Program::start(&scratch, &[], &[("DATABASE_URL", &url), ("STATEMENT_TIMEOUT_SECONDS", "0.4")]);
+    program.answers().await;
+    let token = program.token().unwrap();
+    assert_eq!(program.ask(&token, "/api/webhooks").await.0, 200);
+    // Another program holds the table of the webhooks, so the statement that reads it waits.
+    let holding = kit.db().begin().await.unwrap();
+    holding.run("lock table webhooks in access exclusive mode").await.unwrap();
+    let started = Instant::now();
+    let (status, answer) = program.ask(&token, "/api/webhooks").await;
+    assert!(started.elapsed() >= Duration::from_millis(400) && started.elapsed() < Duration::from_secs(15), "{:?}", started.elapsed());
+    assert_eq!((status, &answer["error"]), (500, &json!("The wiki failed to answer. The error is in its log.")));
+    // Meanwhile, and afterward, the server answers.
+    assert_eq!(program.ask(&token, "/api/documents").await.0, 200);
+    holding.rollback().await.unwrap();
+    assert_eq!(program.ask(&token, "/api/webhooks").await.0, 200);
+    program.signal(Signal::SIGTERM);
+    let ended = program.ended().await;
+    assert_eq!(ended.code, Some(0), "{}", ended.err);
+    // The log names the setting, and holds no token.
+    assert!(ended.err.contains("STATEMENT_TIMEOUT_SECONDS") && ended.err.contains("statement timeout"), "{}", ended.err);
+    assert!(!ended.err.contains(&token), "the log holds the token");
+}
+
+#[tokio::test]
 async fn prints_only_a_new_address_for_the_owner_with_new_owner_address() {
     let (kit, scratch) = (Kit::new().await, Scratch::new());
     let url = database(&kit).await;

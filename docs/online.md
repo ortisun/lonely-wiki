@@ -156,6 +156,7 @@ Until that day the image held a server written in Node. The update is the same t
 | The wiki says `The storage of files … does not have this file any more` | The object was deleted in the bucket. Put it back from the copy of the bucket, under the same name |
 | Two people edit the same page and do not see each other | The connection that carries the text (`/api/together`, a WebSocket) does not pass. The Caddy of this folder carries it. Another proxy, or a firewall in front, has to let the `Upgrade` header through. Each person still writes and saves, and the wiki joins the versions |
 | **Upkeep** says `The email was not sent` | The reason follows it, for the owner. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
+| An export, or the first copy of a mirror, fails on a very large wiki, and the log says `The database cut a statement that passed its limit of time` | One statement took more than 30 seconds. Write a longer limit in `.env`, such as `STATEMENT_TIMEOUT_SECONDS=300`, and `docker compose up -d wiki`. `0` is no limit |
 | You lost your password, or the phone with your second factor | `docker compose exec wiki lonely-wiki --new-owner-address` writes a new address for the owner. It forgets the password and turns the second factor off |
 | `docker compose up` says that the wiki is `unhealthy` | The wiki did not answer `/health`, which asks the database. `docker compose logs wiki` says why in one sentence |
 
