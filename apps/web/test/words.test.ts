@@ -272,6 +272,13 @@ describe("the sentences of the screens", () => {
     });
   }
 
+  it("say one word for one thing in Portuguese: to embed is embutir", () => {
+    const embeds = Object.entries(PT).filter(([key]) => /\bembed/i.test(key));
+    expect(embeds.length).toBeGreaterThan(10);
+    expect(embeds.filter(([, said]) => !/embut/i.test(said)).map(([key, said]) => `${key} => ${said}`)).toEqual([]);
+    expect(Object.entries(PT).filter(([, said]) => /incorpor/i.test(said)).map(([key, said]) => `${key} => ${said}`)).toEqual([]);
+  });
+
   it("include the name of every kind of document, as the core spells it", async () => {
     expect(KINDS.map((kind) => kind.label).filter((label) => !used.has(label))).toEqual([]);
     await load();

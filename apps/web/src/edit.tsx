@@ -4,6 +4,7 @@ import { checkPath } from "@lonely-wiki/core/paths";
 import { type FormEvent, Suspense, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError, type DocumentEntry, type EditReport, type FullRevision, type Me, type WikiDocument, get, post, query, submit } from "./api.ts";
+import { closing, lostOf, namesOf, namesWith } from "./attached.ts";
 import { PageBody, type Pending } from "./body.tsx";
 import { base64 } from "./bytes.ts";
 import { Compare } from "./compare.tsx";
@@ -26,7 +27,7 @@ import { type Drew, blocksOf, embedHeld, heldBlock, holdDiagram, putDiagram, put
 import { useFigures } from "./visual/figures.ts";
 import { type PageHandle, watched } from "./visual/handle.ts";
 import { ModeSwitch, useEditorMode } from "./visual/mode.tsx";
-import { rich, t } from "./words.ts";
+import { plural, rich, t } from "./words.ts";
 
 const TextEditor = lazy(() => import("./text-editor.tsx"));
 const FormatBar = lazy(() => import("./visual/toolbar.tsx"));
@@ -163,8 +164,6 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
       // The storage of the browser is full. The documents are still here, and leaving asks.
     }
   }, [made, madeKey]);
-  // A document that waits is unsaved work, even when the text is the one that is published.
-  const unsaved = changed || Object.keys(made).some((one) => isEmbedded(content, one));
   // With others in the text, the text is with them, and a copy kept here would be one more version of it.
   const accompanied = joined && others(shared).length > 0;
   const inPlace = useContext(DiagramsInPlace);
@@ -172,6 +171,23 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   // The files put in a page while it is written. They are saved with the page, in the same
   // change, so a proposal carries the page and its files together.
   const [attached, setAttached] = useState<Pending>({});
+  // A file is bytes and may have megabytes, so the browser keeps only the names of the files
+  // that wait: after a reload the editor says which ones are missing.
+  const attachedKey = `lonely-wiki-attached:${path}`;
+  const [waited, setWaited] = useState(() => namesOf(stored(attachedKey)));
+  useEffect(() => {
+    try {
+      if (waited.length) localStorage.setItem(attachedKey, JSON.stringify(waited));
+      else localStorage.removeItem(attachedKey);
+    } catch {
+      // The storage of the browser is full or closed. The files are still here, and leaving asks.
+    }
+  }, [waited, attachedKey]);
+  // A document or a file that waits is unsaved work, even when the text is the one that is published.
+  const { unsaved, word } = closing({ changed, text: content, made, attached, accompanied });
+  // The files that wait here, and the ones that waited before a reload and are in no browser now.
+  const waiting = Object.keys(attached).filter((one) => isEmbedded(content, one));
+  const lost = lostOf(waited, { text: content, attached, exists: (one) => documents.some((document) => document.path.toLowerCase() === one.toLowerCase()) });
   // What waits to be saved with the page: the files put in it, and the documents made of its diagrams.
   const pending = useMemo<Pending>(() => ({ ...attached, ...made }), [attached, made]);
   const [refusedFile, setRefusedFile] = useState("");
@@ -243,7 +259,10 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
       const bytes = await base64(file).catch((reason: Error) => { setRefusedFile(reason.message); return null; });
       if (bytes === null) continue;
       setAttached((before) => ({ ...before, [place.path]: bytes }));
-      text.current?.insert(`![[${place.path}]]`);
+      setWaited((before) => namesWith(before, place.path));
+      // A file that is attached again after a reload has its embed in the text already.
+      const view = text.current?.view;
+      if (!view || !isEmbedded(view.state.doc.toString(), place.path)) text.current?.insert(`![[${place.path}]]`);
     }
   };
   useEffect(() => {
@@ -276,6 +295,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
     });
     localStorage.removeItem(draftKey);
     localStorage.removeItem(madeKey);
+    localStorage.removeItem(attachedKey);
     if (!within) setUnsaved(false);
     onSaved(result);
   });
@@ -284,7 +304,11 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   const discard = () => {
     localStorage.removeItem(draftKey);
     // With others in the text, the embed of a document that waits stays with them, so the document is kept for the next time.
-    if (!accompanied) localStorage.removeItem(madeKey);
+    // So is the name of a file that waits, which is all that is kept of it: the next time, the editor says that it is missing.
+    if (!accompanied) {
+      localStorage.removeItem(madeKey);
+      localStorage.removeItem(attachedKey);
+    }
     if (!within) setUnsaved(false);
     onClose();
   };
@@ -307,8 +331,8 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
           onChange={(event) => setMessage(event.target.value)} />
         {opened.may_publish && <button className="primary" disabled={busy || waits || (!unsaved && !isNew)}>{t("Publish")}</button>}
         <button type="button" className={opened.may_publish ? "" : "primary"} disabled={busy || waits || (!unsaved && !isNew)} onClick={() => void save(false)}>{t("Propose")}</button>
-        {/* With others in the text, closing the editor discards nothing: the text stays with them. */}
-        <button type="button" className="quiet-button" onClick={discard}>{!unsaved ? t("Close") : accompanied ? t("Leave|the editor") : t("Discard")}</button>
+        {/* With others in the text, closing the editor discards no text: it stays with them. A file that waits is discarded. */}
+        <button type="button" className="quiet-button" onClick={discard}>{word === "close" ? t("Close") : word === "leave" ? t("Leave|the editor") : t("Discard")}</button>
       </form>
       <TogetherLine shared={shared} />
       {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
@@ -340,6 +364,18 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
             </p>
           ))}
         </div>
+      )}
+      {waiting.length > 0 && (
+        <p className="notice" role="status">{plural(waiting.length,
+          "{files} waits for this page, and is saved with it, in the same change. The browser does not keep a file that waits: if this page is closed or loaded again first, attach it again.",
+          "{files} wait for this page, and are saved with it, in the same change. The browser does not keep a file that waits: if this page is closed or loaded again first, attach them again.",
+          { files: waiting.join(", ") })}</p>
+      )}
+      {lost.length > 0 && (
+        <p className="notice" role="status">{plural(lost.length,
+          "{files} waited for this page and was not saved, and the browser did not keep it. The page embeds nothing in its place: attach the file again, or erase its embed from the text.",
+          "{files} waited for this page and were not saved, and the browser did not keep them. The page embeds nothing in their place: attach the files again, or erase their embeds from the text.",
+          { files: lost.join(", ") })}</p>
       )}
       {kind === "page" && !within && (
         <div className="editor-tools">

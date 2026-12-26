@@ -19,7 +19,8 @@
 //!     With `&block=`, the story written in a page, named by the number of its block among
 //!     the diagrams of the page: the server takes its text from the published page.
 //! *   `POST /api/story`, for whoever signed in: the same for a text that is being written, of
-//!     at most 1 MiB. It is a POST because the content of a story does not fit in an address.
+//!     at most the 8 MiB of a document ([`MAX_CONTENT`]), so that a story that can be saved
+//!     can be played. It is a POST because the content of a story does not fit in an address.
 //!     The path says where the files of the story are looked for, so the story of a page is
 //!     sent with the path of the page.
 
@@ -37,6 +38,7 @@ use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
 use axum::http::{HeaderValue, StatusCode, Uri};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::get;
+use lonely_wiki_core::MAX_CONTENT;
 use lonely_wiki_core::js::{self, Pattern, decode_uri_component, len16};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
@@ -423,9 +425,16 @@ struct Written {
 }
 
 /// `POST /api/story`: a story that is being written, built with the documents that it names.
+///
+/// The text is taken as far as a document is, [`MAX_CONTENT`] bytes, and past it the refusal
+/// is the sentence that refuses the save. A lower limit here would leave a story that the wiki
+/// saved and that nobody who is signed in could play, since the screens send the text.
 async fn story(view: View, input: Input) -> Result<Response> {
     require_role(view.user(), Role::Reader)?;
-    let Written { path, content } = input.read(&object([("path", string()), ("content", string().max(1024 * 1024))]))?;
+    let Written { path, content } = input.read(&object([("path", string()), ("content", string())]))?;
+    if content.len() > MAX_CONTENT {
+        return Err(Error::wiki(400, "The content is larger than 8 MiB."));
+    }
     Ok(reply::json(&view.story(&path, &content).await?))
 }
 
