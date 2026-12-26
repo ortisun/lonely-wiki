@@ -5,11 +5,11 @@
 import { MOST_QUOTE, type Passage, locate, passageAt } from "@lonely-wiki/core/passages";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { type Comment, type Highlight, type Highlighted, type HighlightedDocument, post, remove } from "./api.ts";
+import { type Comment, type Highlight, type Highlighted, type HighlightedDocument, post, remove, removeOnLeave } from "./api.ts";
 import { type Loaded, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { MentionArea } from "./mention-area.tsx";
-import { type Only, notebookOf } from "./notebook.ts";
+import { type Only, notebookMarkdown, notebookOf, withoutRemoved } from "./notebook.ts";
 import { type Item, pieces, readText, stretchOf, unwrap, wrap } from "./passage-dom.ts";
 import { pageUrl } from "./router.tsx";
 import { plural, t } from "./words.ts";
@@ -307,8 +307,42 @@ export function HighlightsScreen() {
   const [find, setFind] = useState("");
   // The highlight whose note is being written, with the words so far.
   const [writing, setWriting] = useState<{ id: number; words: string } | null>(null);
+  // What was removed here and may still come back: it leaves the wiki when the person leaves the notebook.
+  const [removed, setRemoved] = useState<ReadonlySet<number>>(new Set());
+  const leaving = useRef(removed);
+  leaving.current = removed;
+  useEffect(() => {
+    const leave = () => {
+      for (const id of leaving.current) removeOnLeave(`/highlights/${id}`);
+      leaving.current = new Set();
+    };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      leave();
+    };
+  }, []);
   useTitle(t("Notebook"));
-  const book = notebookOf(data ?? [], only, find);
+  const kept = withoutRemoved(data ?? [], removed);
+  const book = { ...notebookOf(kept, only, find), shown: notebookOf(data ?? [], only, find).shown };
+  const put = (id: number, gone: boolean) => setRemoved((now) => {
+    const next = new Set(now);
+    if (gone) next.add(id); else next.delete(id);
+    return next;
+  });
+  const exported = withoutRemoved(book.shown, removed);
+  const download = () => {
+    const text = notebookMarkdown(exported, {
+      title: t("Notebook"), open: t("Open in the page"), day: when,
+      link: (path, highlight) => new URL(`${pageUrl(path)}${highlight ? `?highlight=${highlight}` : ""}`, location.origin).href,
+    });
+    const address = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = address;
+    anchor.download = `${t("notebook|the name of a file")}-${new Date().toISOString().slice(0, 10)}.md`;
+    anchor.click();
+    URL.revokeObjectURL(address);
+  };
   const save = () => writing && run(async () => {
     await post(`/highlights/${writing.id}`, { note: writing.words.trim() });
     setWriting(null);
@@ -335,6 +369,7 @@ export function HighlightsScreen() {
               <button aria-pressed={only === "notes"} onClick={() => setOnly("notes")}>{t("Only notes")}</button>
             </div>
             <input type="search" aria-label={t("Find in the notebook")} placeholder={t("Find in the notebook")} value={find} onChange={(event) => setFind(event.target.value)} />
+            <button disabled={!exported.length} onClick={download}><Icon name="download" />{t("Export as Markdown")}</button>
           </div>
           {!book.shown.length && (
             <p className="quiet" role="status">{only === "notes" && !book.notes ? t("No highlight has a note yet. Choose Add a note under a highlight.") : t("Nothing in the notebook has these words.")}</p>
@@ -347,6 +382,14 @@ export function HighlightsScreen() {
           <ul>
             {one.highlights.map((highlight) => {
               const place = `${pageUrl(one.path)}?highlight=${highlight.id}`;
+              if (removed.has(highlight.id)) {
+                return (
+                  <li key={highlight.id} className="taken-out">
+                    <p className="quiet">{t("Removed: {words}", { words: excerpt(highlight.quote, 80) })}
+                      <button className="quiet-button" autoFocus onClick={() => put(highlight.id, false)}>{t("Undo")}</button></p>
+                  </li>
+                );
+              }
               return (
                 <li key={highlight.id}>
                   <blockquote><a href={place}>{highlight.quote}</a></blockquote>
@@ -366,7 +409,7 @@ export function HighlightsScreen() {
                   <p className="quiet line">{when(highlight.created_at)}
                     <a href={place}>{t("Open in the page")}</a>
                     {writing?.id !== highlight.id && <button className="quiet-button" disabled={busy} onClick={() => setWriting({ id: highlight.id, words: highlight.note })}>{highlight.note ? t("Edit the note") : t("Add a note")}</button>}
-                    <button className="quiet-button" disabled={busy} onClick={() => void run(async () => { await remove(`/highlights/${highlight.id}`); reload(); })}>{t("Remove")}</button></p>
+                    <button className="quiet-button" disabled={busy} onClick={() => { if (writing?.id === highlight.id) setWriting(null); put(highlight.id, true); }}>{t("Remove")}</button></p>
                 </li>
               );
             })}

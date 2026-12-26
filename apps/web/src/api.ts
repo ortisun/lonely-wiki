@@ -152,6 +152,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const get = <T>(path: string) => request<T>("GET", path);
 export const post = <T>(path: string, body?: unknown) => request<T>("POST", path, body);
 export const remove = <T>(path: string) => request<T>("DELETE", path);
+/**
+ * Deletes as a person leaves a screen or closes the page: the request is kept alive by the
+ * browser after the page is gone, and its answer is not waited for.
+ */
+export const removeOnLeave = (path: string): void => {
+  void fetch(`/api${path}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: "{}", keepalive: true }).catch(() => undefined);
+};
 export const query = (path: string, values: Record<string, string>) => `${path}?${new URLSearchParams(values)}`;
 export const submit = (message: string, edits: Edit[], publish: boolean) =>
   post<{ id: number; status: string; merged: string[] }>("/changes", { message, edits, publish });
