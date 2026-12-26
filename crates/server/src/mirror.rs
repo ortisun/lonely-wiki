@@ -19,7 +19,8 @@
 //!     A repository without such a commit, or whose last one ends with another line, is
 //!     somebody else's, and is left alone.
 //! 4.  For each change published since, in the order of its first revision: the files that
-//!     moved or were deleted are removed and the others written, then
+//!     moved or were deleted are removed and the others written, a document whose path is
+//!     also a folder beside that folder, as said below, then
 //!     `git rm --cached --quiet --ignore-unmatch --pathspec-from-file=- --pathspec-file-nul`
 //!     with the paths that are gone, `git add --force --pathspec-from-file=- --pathspec-file-nul`
 //!     with the paths that were written, each path as `:(literal)path` and a NUL between two,
@@ -42,10 +43,18 @@
 //! came another way, with a part `..` or `.git`, is refused before anything is written, and
 //! the copy stops there with its reason.
 //!
+//! The wiki holds a document under the path of another, `a.md/b.md` and `a.md`, and a disk
+//! holds a file or a folder at one name. The folder keeps the name, and the document `a.md` is
+//! the file `.a.md` beside it, for as long as the wiki holds a document under `a.md/`. When
+//! the last one is gone, the file is `a.md` again. Each of the two moves is one step of the
+//! disk, and git is told what the folder holds after them, so a copy that stopped before its
+//! commit is made again and ends at the same commit.
+//!
 //! It has no address of its own. `GET /api/upkeep`, which belongs to `shell`, shows
 //! [`problem`].
 
 use std::ffi::OsString;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -53,7 +62,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use axum::Router;
-use lonely_wiki_core::{Kind, js};
+use lonely_wiki_core::{Kind, js, kind_of};
 use serde::Deserialize;
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWriteExt as _};
@@ -308,13 +317,13 @@ impl Mirror {
         let Some(first) = revisions.first() else { return Ok(()) };
         // In the order in which each path first comes, once, as a `Set` of JavaScript.
         let mut gone: Vec<&str> = Vec::new();
-        let mut written: Vec<&str> = Vec::new();
         for revision in revisions {
-            if let Some(before) = revision.before.as_deref().filter(|before| !before.is_empty() && *before != revision.path) {
-                add(&mut gone, before);
-            }
-            if revision.action == "delete" {
-                add(&mut gone, &revision.path);
+            let before = revision.before.as_deref().filter(|before| !before.is_empty() && *before != revision.path);
+            let deleted = (revision.action == "delete").then_some(revision.path.as_str());
+            for path in before.into_iter().chain(deleted) {
+                if !gone.contains(&path) {
+                    gone.push(path);
+                }
             }
         }
         // Before anything is written: the wiki refuses such a path, and a row that came another
@@ -329,30 +338,46 @@ impl Mirror {
             }
         }
         // Remove first: in one change a document can take the path another one had.
+        let mut beside: Vec<&str> = Vec::new();
         for path in &gone {
-            let file = self.at(path);
-            match tokio::fs::remove_file(&file).await {
-                Ok(()) => {}
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                Err(error) => return Err(self.disk("remove the file", &file, &error)),
+            if self.remove(path).await? {
+                beside.push(path);
             }
             self.prune(dirname(path)).await;
         }
+        let mut written: Vec<String> = Vec::new();
         for revision in revisions {
             if revision.action == "delete" {
                 continue;
             }
-            let file = self.at(&revision.path);
-            if let Some(folder) = file.parent() {
-                tokio::fs::create_dir_all(folder).await.map_err(|error| self.disk("make the folder", folder, &error))?;
-            }
             let kind = revision.kind.as_deref().and_then(|kind| kind.parse::<Kind>().ok());
             let content = content_of(kind, revision.content.as_deref().unwrap_or_default());
-            tokio::fs::write(&file, content).await.map_err(|error| self.disk("write the file", &file, &error))?;
-            add(&mut written, &revision.path);
+            let place = self.write(&revision.path, &content).await?;
+            add(&mut written, &place);
+        }
+        // What git is told. A document that was beside a folder of its name is taken out of
+        // git there, and never at its path, which is a folder to git: git refuses to take a
+        // folder out. A copy that did not reach its commit may have removed that folder, and
+        // then the paths under it that this change removes say that it was one.
+        let mut removed: Vec<String> = Vec::new();
+        for path in &gone {
+            let was_beside = beside.contains(path) || gone.iter().any(|other| under(other, path));
+            add(&mut removed, &if was_beside { aside(path) } else { (*path).to_owned() });
+        }
+        // The documents that changed place, read from the folder as it is now and not from
+        // what this copy did, so that a copy that is made again tells git the same.
+        let touched = gone.iter().copied().chain(revisions.iter().map(|revision| revision.path.as_str()));
+        for folder in named_as_documents(touched) {
+            let beside = aside(folder);
+            if is_file(&self.at(folder)).await {
+                add(&mut removed, &beside);
+                add(&mut written, folder);
+            } else if is_file(&self.at(&beside)).await {
+                add(&mut written, &beside);
+            }
         }
         // Apart from the files: on a disk that ignores case, `a.md` is there after `A.md` is gone.
-        self.stage(&["rm", "--cached", "--quiet", "--ignore-unmatch"], &gone).await?;
+        self.stage(&["rm", "--cached", "--quiet", "--ignore-unmatch"], &removed).await?;
         self.stage(&["add", "--force"], &written).await?;
         let name = first.author.as_str();
         let date = first.created_at.as_str();
@@ -374,7 +399,7 @@ impl Mirror {
 
     /// Tells git which paths changed, on its input: a path is never an argument, and
     /// `:(literal)` keeps git from reading a mark in it.
-    async fn stage(&self, command: &[&str], paths: &[&str]) -> Result<()> {
+    async fn stage(&self, command: &[&str], paths: &[String]) -> Result<()> {
         if paths.is_empty() {
             return Ok(());
         }
@@ -385,14 +410,83 @@ impl Mirror {
         Ok(())
     }
 
-    /// Remove the folders that a move or a deletion left empty.
+    /// Removes the file of a document that moved or was deleted. True when a folder is at its
+    /// path, and the document was beside it ([`aside`]). A file that is not there was removed
+    /// by a copy that did not reach its commit.
+    async fn remove(&self, path: &str) -> Result<bool> {
+        let file = self.at(path);
+        let error = match tokio::fs::remove_file(&file).await {
+            Ok(()) => return Ok(false),
+            Err(error) if matches!(error.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => return Ok(false),
+            Err(error) => error,
+        };
+        if !is_folder(&file).await {
+            return Err(self.disk("remove the file", &file, &error));
+        }
+        let beside = self.at(&aside(path));
+        match tokio::fs::remove_file(&beside).await {
+            Ok(()) => Ok(true),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(true),
+            Err(error) => Err(self.disk("remove the file", &beside, &error)),
+        }
+    }
+
+    /// Writes the file of a document, and answers where: at its path, or beside the folder
+    /// that is at its path ([`aside`]). A document that is at the path of one of its folders
+    /// goes beside first, and the folder takes its place.
+    async fn write(&self, path: &str, content: &[u8]) -> Result<String> {
+        let file = self.at(path);
+        if let Some(folder) = file.parent()
+            && tokio::fs::create_dir_all(folder).await.is_err()
+        {
+            self.make_room(path).await;
+            tokio::fs::create_dir_all(folder).await.map_err(|error| self.disk("make the folder", folder, &error))?;
+        }
+        let error = match tokio::fs::write(&file, content).await {
+            Ok(()) => return Ok(path.to_owned()),
+            Err(error) => error,
+        };
+        let place = aside(path);
+        if !is_folder(&file).await || !inside(&place) {
+            return Err(self.disk("write the file", &file, &error));
+        }
+        let beside = self.at(&place);
+        tokio::fs::write(&beside, content).await.map_err(|error| self.disk("write the file", &beside, &error))?;
+        Ok(place)
+    }
+
+    /// Moves beside each document that is at the path of a folder of `path`. One step of the
+    /// disk for each, so a copy that stops there leaves the document whole at one of its two
+    /// places. What cannot be moved is told by the caller, which then cannot make the folder,
+    /// and so is a file that is no document of the wiki, which is left where it is.
+    async fn make_room(&self, path: &str) {
+        for folder in named_as_documents(std::iter::once(path)) {
+            if is_file(&self.at(folder)).await {
+                let _ = tokio::fs::rename(self.at(folder), self.at(&aside(folder))).await;
+            }
+        }
+    }
+
+    /// Remove the folders that a move or a deletion left empty. A document that was beside
+    /// one of them, since it has its name, takes its own path back.
     async fn prune(&self, folder: &str) {
         let mut at = folder;
         while at != "." && !at.is_empty() {
-            if tokio::fs::remove_dir(self.at(at)).await.is_err() {
-                return;
+            match tokio::fs::remove_dir(self.at(at)).await {
+                Ok(()) => self.settle(at).await,
+                // A copy that did not reach its commit removed it, and may have stopped there.
+                Err(error) if error.kind() == ErrorKind::NotFound => return self.settle(at).await,
+                Err(_) => return,
             }
             at = dirname(at);
+        }
+    }
+
+    /// Gives the document beside a folder that is gone its own path back. Only a folder
+    /// named as a document has one beside it.
+    async fn settle(&self, folder: &str) {
+        if kind_of(folder).is_some() {
+            let _ = tokio::fs::rename(self.at(&aside(folder)), self.at(folder)).await;
         }
     }
 
@@ -433,8 +527,8 @@ impl Mirror {
             Ok(child) => child,
             Err(error) => {
                 let code = match error.kind() {
-                    std::io::ErrorKind::NotFound => "ENOENT".to_owned(),
-                    std::io::ErrorKind::PermissionDenied => "EACCES".to_owned(),
+                    ErrorKind::NotFound => "ENOENT".to_owned(),
+                    ErrorKind::PermissionDenied => "EACCES".to_owned(),
                     _ => error.to_string(),
                 };
                 return Err(failed(&format!("spawn {program} {code}")));
@@ -524,15 +618,58 @@ fn inside(path: &str) -> bool {
     path.split('/').all(|part| part != ".." && !part.eq_ignore_ascii_case(".git"))
 }
 
+/// Where the mirror writes a document whose path is a folder, because another document is
+/// under it: beside that folder, with a dot before its name, so `x/a.md` is `x/.a.md` while
+/// the wiki holds `x/a.md/b.md`. A disk holds a file or a folder at one name, and the wiki
+/// holds both. No path of the wiki has a part that starts with a dot, so the place is free.
+fn aside(path: &str) -> String {
+    match path.rfind('/') {
+        Some(at) => format!("{}/.{}", &path[..at], &path[at + 1..]),
+        None => format!(".{path}"),
+    }
+}
+
+/// Whether a path is under a folder.
+fn under(path: &str, folder: &str) -> bool {
+    path.strip_prefix(folder).is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// The folders of a path, the first one first: `x` and `x/y` for `x/y/a.md`.
+fn folders(path: &str) -> impl Iterator<Item = &str> {
+    path.match_indices('/').map(|(at, _)| &path[..at]).filter(|folder| !folder.is_empty())
+}
+
+/// The folders of some paths that are named as a document is, each once: only such a folder
+/// can have a document beside it, or become the file of one.
+fn named_as_documents<'p>(paths: impl Iterator<Item = &'p str>) -> Vec<&'p str> {
+    let mut found: Vec<&str> = Vec::new();
+    for folder in paths.flat_map(folders).filter(|folder| kind_of(folder).is_some()) {
+        if !found.contains(&folder) {
+            found.push(folder);
+        }
+    }
+    found
+}
+
+/// Whether a file is at a place of the disk. A link to one is not.
+async fn is_file(place: &Path) -> bool {
+    tokio::fs::symlink_metadata(place).await.is_ok_and(|found| found.is_file())
+}
+
+/// Whether a folder is at a place of the disk. A link to one is not.
+async fn is_folder(place: &Path) -> bool {
+    tokio::fs::symlink_metadata(place).await.is_ok_and(|found| found.is_dir())
+}
+
 /// The environment that git gets, from the one of the server: all of it but [`WITHHELD`].
 fn kept(all: impl Iterator<Item = (OsString, OsString)>) -> impl Iterator<Item = (OsString, OsString)> {
     all.filter(|(name, _)| !WITHHELD.iter().any(|withheld| name.as_os_str() == *withheld))
 }
 
 /// Adds a path to the paths of a commit, once.
-fn add<'p>(paths: &mut Vec<&'p str>, path: &'p str) {
-    if !paths.contains(&path) {
-        paths.push(path);
+fn add(paths: &mut Vec<String>, path: &str) {
+    if !paths.iter().any(|one| one == path) {
+        paths.push(path.to_owned());
     }
 }
 
@@ -646,6 +783,22 @@ mod tests {
         for path in ["../a.md", "x/../../a.md", "..", "x/..", ".git/hooks/post-commit", ".GIT/config", "x/.git/a.md", ".git"] {
             assert!(!inside(path), "{path}");
         }
+    }
+
+    #[test]
+    fn names_the_place_beside_a_folder_and_the_folders_that_can_have_one() {
+        for (path, beside) in [("a.md", ".a.md"), ("x/a.md", "x/.a.md"), ("x/y z/Á.png", "x/y z/.Á.png"), ("/a.md", "/.a.md")] {
+            assert_eq!(aside(path), beside, "{path}");
+            // No path of the wiki is that place.
+            assert!(lonely_wiki_core::check_path(beside).is_err(), "{beside}");
+        }
+        assert!(under("a.md/b.md", "a.md") && under("a.md/b/c.md", "a.md"));
+        assert!(!under("a.md", "a.md") && !under("a.mdx/b.md", "a.md") && !under("b/a.md/c.md", "a.md"));
+        assert_eq!(folders("x/y/a.md").collect::<Vec<_>>(), ["x", "x/y"]);
+        assert_eq!(folders("a.md").count(), 0);
+        assert_eq!(folders("/a.md").count(), 0);
+        let paths = ["a.md", "x/a.md/b.md", "x/a.md/c.PNG/d.md", "v1.2/notes/e.md", "x/a.md/f.md"];
+        assert_eq!(named_as_documents(paths.into_iter()), ["x/a.md", "x/a.md/c.PNG"]);
     }
 
     #[test]
