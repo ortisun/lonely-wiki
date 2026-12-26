@@ -597,7 +597,7 @@ fn named(message: &str) -> Option<&str> {
 /// A name on one line: a new line in it is written as a space. A name of the wiki may hold
 /// one, and what comes after it would be a line of its own in the message, which whoever reads
 /// the commit takes for a line of the mirror when the name says `Wiki-Revision: 0` there.
-/// Git does the same for the author, whose new lines it takes out.
+/// The name of the author needs no such care: git takes the new lines out of it.
 fn one_line(name: &str) -> String {
     name.replace("\r\n", " ").replace(['\n', '\r'], " ")
 }
