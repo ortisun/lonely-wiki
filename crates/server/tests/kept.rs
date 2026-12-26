@@ -160,7 +160,7 @@ impl World {
         let name: String = self.kit.db().one("select current_database() as name", &[]).await.unwrap().get("name");
         let mut config: tokio_postgres::Config = std::env::var("TEST_DATABASE_URL").unwrap().parse().unwrap();
         config.dbname(&name);
-        let state = AppState::new(self.kit.state.config().clone(), Db::of(config, 3).unwrap());
+        let state = AppState::new(self.kit.state.config().clone(), Db::of(config, 3, self.kit.state.config().statement_timeout).unwrap());
         Other { app: app(state.clone()).unwrap(), state }
     }
 

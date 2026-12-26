@@ -76,8 +76,14 @@ pub async fn fallback(State(state): State<AppState>, method: Method, uri: Uri, h
 }
 
 async fn screens(state: &AppState, path: &str, headers: &HeaderMap) -> Result<Response> {
-    let decoded =
-        decode_uri_component(path).ok_or_else(|| Error::internal(format!("The address `{path}` has an escape that is not one.")))?;
+    // An escape that is not one, such as `%ZZ`, is an address that is not one.
+    let Some(decoded) = decode_uri_component(path) else {
+        return Ok(reply::text(400, "The address has an escape that is not one."));
+    };
+    // No file and no document has the character U+0000 in its name.
+    if decoded.contains('\0') {
+        return Ok(reply::text(404, "Not found"));
+    }
     let normal = normalize(&decoded);
     let asked = normal.trim_start_matches('/');
     let web = &state.config().web;

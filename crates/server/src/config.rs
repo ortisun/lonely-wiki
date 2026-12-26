@@ -4,6 +4,7 @@
 //! database inside itself.
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use crate::principals::Role;
 
@@ -75,6 +76,10 @@ pub struct Config {
     pub oidc: Option<Oidc>,
     /// `DATABASE_URL`. The server does not start without it.
     pub database_url: Option<String>,
+    /// `STATEMENT_TIMEOUT_SECONDS`: how long PostgreSQL runs one statement of the server
+    /// before it cuts it. 30 seconds when it is not set or is not a number, and no limit with
+    /// `0`. PostgreSQL counts it in milliseconds: at least one, and at most 2,147,483,647.
+    pub statement_timeout: Option<Duration>,
     /// `WIKI_DATA`, or `data` in the folder that the server is started in.
     pub data: PathBuf,
     /// `LONELY_CHART_BIN`, or a command line of lonely-chart put beside the data, or the one
@@ -167,6 +172,7 @@ impl std::fmt::Debug for Config {
             .field("oidc", &self.oidc)
             // The address of the database holds its password.
             .field("database_url", &hidden(self.database_url.as_ref()))
+            .field("statement_timeout", &self.statement_timeout)
             .field("data", &self.data)
             .field("lonely_chart", &self.lonely_chart)
             .field("sources", &self.sources)
@@ -196,6 +202,27 @@ fn number(text: &str) -> Option<f64> {
     if text.is_empty() { Some(0.0) } else { text.parse::<f64>().ok().filter(|value| !value.is_nan()) }
 }
 
+/// The limit of time of a statement when the installation names none.
+const STATEMENT_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// The longest limit that PostgreSQL takes, in milliseconds: it keeps the limit in a number
+/// of 32 bits.
+const MOST_STATEMENT_MILLIS: f64 = 2_147_483_647.0;
+
+/// `STATEMENT_TIMEOUT_SECONDS` as a limit of time: 30 seconds when it is not set, is empty
+/// or is not a number of seconds, no limit when it is 0, and otherwise that many seconds,
+/// which may have a fraction, as whole milliseconds from 1 to the most that PostgreSQL takes.
+fn statement_timeout(written: Option<String>) -> Option<Duration> {
+    let seconds = written.and_then(|written| written.trim().parse::<f64>().ok()).filter(|seconds| seconds.is_finite() && *seconds >= 0.0);
+    let Some(seconds) = seconds else { return Some(STATEMENT_TIMEOUT) };
+    if seconds == 0.0 {
+        return None;
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let millis = (seconds * 1000.0).ceil().clamp(1.0, MOST_STATEMENT_MILLIS) as u64;
+    Some(Duration::from_millis(millis))
+}
+
 impl Config {
     /// Reads the environment of the process.
     #[must_use]
@@ -210,6 +237,7 @@ impl Config {
     /// let config = Config::read(|name| (name == "WIKI_URL").then(|| "https://wiki.example.com/".to_owned()));
     /// assert_eq!(config.address, "https://wiki.example.com");
     /// assert_eq!((config.port, config.host.as_str(), config.popular), (4780, "127.0.0.1", 3));
+    /// assert_eq!(config.statement_timeout, Some(std::time::Duration::from_secs(30)));
     /// ```
     #[must_use]
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
@@ -263,6 +291,7 @@ impl Config {
             address,
             oidc,
             database_url: get("DATABASE_URL"),
+            statement_timeout: statement_timeout(get("STATEMENT_TIMEOUT_SECONDS")),
             lonely_chart: get("LONELY_CHART_BIN").map(PathBuf::from).or(found),
             sources: get("SOURCES").as_deref() == Some("crossref"),
             mirror: get("WIKI_MIRROR").map(PathBuf::from),
@@ -295,6 +324,24 @@ mod tests {
         assert_eq!((config.sources, config.mirror_push, config.popular, config.owner.as_str()), (false, false, 3, "owner"));
         assert!(config.web.ends_with("apps/web/dist"));
         assert!(config.data.ends_with("data"));
+    }
+
+    #[test]
+    fn reads_the_limit_of_time_of_a_statement_in_seconds() {
+        use std::time::Duration;
+        // 30 seconds when the installation says nothing, or says what is no number.
+        for written in [None, Some(""), Some("soon"), Some("-1"), Some("NaN"), Some("inf")] {
+            let pairs: Vec<(&str, &str)> = written.map(|value| ("STATEMENT_TIMEOUT_SECONDS", value)).into_iter().collect();
+            assert_eq!(config(&pairs).statement_timeout, Some(Duration::from_secs(30)), "{written:?}");
+        }
+        // 0 is no limit.
+        assert_eq!(config(&[("STATEMENT_TIMEOUT_SECONDS", "0")]).statement_timeout, None);
+        assert_eq!(config(&[("STATEMENT_TIMEOUT_SECONDS", " 120 ")]).statement_timeout, Some(Duration::from_secs(120)));
+        assert_eq!(config(&[("STATEMENT_TIMEOUT_SECONDS", "0.25")]).statement_timeout, Some(Duration::from_millis(250)));
+        // Less than a millisecond is a millisecond, and not no limit.
+        assert_eq!(config(&[("STATEMENT_TIMEOUT_SECONDS", "0.0001")]).statement_timeout, Some(Duration::from_millis(1)));
+        // PostgreSQL counts the limit in milliseconds, in a number of 32 bits.
+        assert_eq!(config(&[("STATEMENT_TIMEOUT_SECONDS", "1e12")]).statement_timeout, Some(Duration::from_millis(2_147_483_647)));
     }
 
     #[test]

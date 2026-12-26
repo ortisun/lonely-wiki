@@ -6,7 +6,7 @@
 //! | `GET /api/sign-in` | anyone, without a sign-in | Whether there is an identity provider and email, why the last sign-in was refused, and the name and the logo of the wiki. |
 //! | `GET /api/me` | signed in, or a visitor of a public wiki | Who asks, their account, what they may do, what the installation has, and the name, the logo and the menu. |
 //! | `GET /api/document?path=` | anyone who reads | A document with its page, its links, who made it and what the person may do there. |
-//! | `GET /api/upkeep` | signed in | What needs care: links to nothing, pages nobody links, days of review, open conversations, what is read, and why the mirror, the search by meaning or the email failed. |
+//! | `GET /api/upkeep` | signed in | What needs care: links to nothing, pages nobody links, days of review, open conversations, what is read, and whether the mirror, the search by meaning or the email failed, with why for the owner. |
 //!
 //! **Nothing is read around the view.** `/api/document` reads the document with [`View::read`],
 //! its links with [`View::outgoing`] and [`View::backlinks`], and draws the page with the
@@ -169,15 +169,47 @@ async fn document(State(state): State<AppState>, view: View, RawQuery(raw): RawQ
     Ok(json_answer(&answer))
 }
 
+/// What `GET /api/upkeep` says of a part of the installation that failed, to whoever is not
+/// the owner: that it failed, and nothing of why.
+const FAILED: &str = "The owner of the wiki sees why.";
+
+/// Why a part of the installation failed, as someone is told it: the words of the failure
+/// for the owner, [`FAILED`] for anyone else, and the empty text when nothing failed.
+///
+/// The words come from git, from the model or from the server of email. They name the folder
+/// of the mirror on the disk of the server and the host of the model, and git may name the
+/// path of a document, which may be in a folder that is closed to who asks. The owner reads
+/// every document and is the one who can repair the installation.
+fn told(problem: String, owner: bool) -> String {
+    if owner || problem.is_empty() { problem } else { FAILED.to_owned() }
+}
+
 /// `GET /api/upkeep`: what the wiki should have and does not, as who asks may know it, the
-/// conversations that wait, what is read, and why a part of the installation failed.
+/// conversations that wait, what is read, and whether a part of the installation failed,
+/// with why for the owner.
 async fn upkeep(State(state): State<AppState>, view: View) -> Result<Response> {
+    let owner = at_least(view.user(), Role::Owner);
     let mut answer = Map::new();
     spread(&mut answer, view.upkeep().await?)?;
     answer.insert("comments".to_owned(), serde_json::to_value(comments::of(&state).open(&view).await?)?);
     answer.insert("reading".to_owned(), serde_json::to_value(reads::of(&state).summary(&view).await?)?);
-    answer.insert("mirror".to_owned(), json!(mirror::problem(&state)));
-    answer.insert("meaning".to_owned(), json!(meaning::of(&state).map(|meaning| meaning.problem()).unwrap_or_default()));
-    answer.insert("mail".to_owned(), json!(mail::of(&state).map(|mail| mail.problem()).unwrap_or_default()));
+    answer.insert("mirror".to_owned(), json!(told(mirror::problem(&state), owner)));
+    answer.insert("meaning".to_owned(), json!(told(meaning::of(&state).map(|meaning| meaning.problem()).unwrap_or_default(), owner)));
+    answer.insert("mail".to_owned(), json!(told(mail::of(&state).map(|mail| mail.problem()).unwrap_or_default(), owner)));
     Ok(json_answer(&answer))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FAILED, told};
+
+    #[test]
+    fn tells_the_owner_why_and_anyone_else_only_that_it_failed() {
+        let words = "git add: fatal: staff/Pay.md: Not a directory";
+        assert_eq!(told(words.to_owned(), true), words);
+        assert_eq!(told(words.to_owned(), false), FAILED);
+        assert!(!FAILED.contains("staff"));
+        // What did not fail says nothing, to anyone.
+        assert_eq!((told(String::new(), true), told(String::new(), false)), (String::new(), String::new()));
+    }
 }

@@ -15,6 +15,17 @@
 //! touch the others. A transaction never shares: it has a connection of its own, and the
 //! statements leave it room ([`Db::of`]).
 //!
+//! **A statement has a limit of time.** A pool is given the limit of the installation
+//! (`STATEMENT_TIMEOUT_SECONDS`, 30 seconds when it is not set), and asks PostgreSQL for it
+//! as each connection opens, as the setting `statement_timeout` of that connection. A
+//! statement that runs or waits for a lock longer than that is cut by PostgreSQL: the
+//! function that asked gets an error, which a request answers as 500, a transaction ends
+//! without keeping anything, and the connection goes on to answer the next statement. It is a
+//! defense: no statement of the wiki is meant to take that long, and one that does, for a
+//! lock that is never given back or a table that grew past what a statement was written for,
+//! no longer holds a connection of the pool for as long as it likes. The migrations run
+//! without the limit ([`Db::migrate`]).
+//!
 //! [`json_answer`] writes a value as the JSON of an answer, straight from the value.
 //!
 //! [`Kept`] is where a module keeps what it read or drew, bounded in bytes. What is kept is
@@ -141,26 +152,28 @@ impl std::fmt::Debug for Db {
 
 impl Db {
     /// A pool for the database at an address such as `postgres://wiki:secret@localhost/wiki`,
-    /// with the tables of the wiki made or brought up to date.
+    /// with the tables of the wiki made or brought up to date. `limit` is how long a statement
+    /// may take ([`Db::of`]).
     ///
     /// # Errors
     /// When the address is not one, the database does not answer, or a migration fails.
-    pub async fn open(url: &str) -> Result<Self> {
-        let db = Self::connect(url, MOST_CONNECTIONS)?;
+    pub async fn open(url: &str, limit: Option<Duration>) -> Result<Self> {
+        let db = Self::connect(url, MOST_CONNECTIONS, limit)?;
         db.migrate().await?;
         Ok(db)
     }
 
-    /// A pool for the database at an address, with at most `most` connections. Nothing is
-    /// asked of the database yet, and its tables are left as they are.
+    /// A pool for the database at an address, with at most `most` connections, whose
+    /// statements may take `limit` ([`Db::of`]). Nothing is asked of the database yet, and its
+    /// tables are left as they are.
     ///
     /// # Errors
     /// When the address is not one of PostgreSQL.
-    pub fn connect(url: &str, most: usize) -> Result<Self> {
+    pub fn connect(url: &str, most: usize, limit: Option<Duration>) -> Result<Self> {
         // The reason is not written with the address, which has a password.
         let config = tokio_postgres::Config::from_str(url)
             .map_err(|error| Error::internal(format!("DATABASE_URL is not the address of a PostgreSQL: {error}")))?;
-        Self::of(config, most)
+        Self::of(config, most, limit)
     }
 
     /// A pool for the database that a configuration of the driver names, with at most `most`
@@ -169,9 +182,24 @@ impl Db {
     /// The statements outside a transaction share at most four fifths of the connections, 8 of
     /// the 10 of a server, so that a transaction finds one however many statements are asked.
     ///
+    /// `limit` is how long PostgreSQL runs one statement on a connection of this pool before
+    /// it cuts it, and `None`, or no time at all, is no limit. Each connection asks for it as
+    /// it opens, with the option `-c statement_timeout=<milliseconds>` after the options that
+    /// the configuration already has, so it holds for every statement of the connection and
+    /// a limit that the address named itself gives way to this one.
+    ///
     /// # Errors
     /// When the pool is not built.
-    pub fn of(config: tokio_postgres::Config, most: usize) -> Result<Self> {
+    pub fn of(mut config: tokio_postgres::Config, most: usize, limit: Option<Duration>) -> Result<Self> {
+        if let Some(limit) = limit.filter(|limit| !limit.is_zero()) {
+            // PostgreSQL counts the limit in whole milliseconds, and 0 would be no limit.
+            let asked = format!("-c statement_timeout={}", limit.as_millis().max(1));
+            let options = match config.get_options().map(str::trim).filter(|written| !written.is_empty()) {
+                Some(written) => format!("{written} {asked}"),
+                None => asked,
+            };
+            config.options(&options);
+        }
         let most = most.max(1);
         let manager = Manager::from_config(config, NoTls, ManagerConfig { recycling_method: RecyclingMethod::Fast });
         let pool = Pool::builder(manager).max_size(most).build().map_err(Error::internal)?;
@@ -200,10 +228,16 @@ impl Db {
     /// [`MIGRATIONS`] that the table `migrations` does not have yet, in order, in one
     /// transaction. Two servers that start at once wait for one another.
     ///
+    /// The transaction has no limit of time, whatever the limit of the pool: a migration may
+    /// rewrite a table or build an index over a wiki of any size, and the wait for another
+    /// server that migrates is as long as its migration. The limit is lifted for this
+    /// transaction alone (`set local`), and is back on the connection when it ends.
+    ///
     /// # Errors
     /// When a statement fails. Nothing is kept then.
     pub async fn migrate(&self) -> Result<()> {
         let tx = self.begin().await?;
+        tx.run("set local statement_timeout = 0").await?;
         tx.run("select pg_advisory_xact_lock(727001)").await?;
         tx.run("create table if not exists migrations (version int primary key)").await?;
         let row = tx.one("select coalesce(max(version), 0)::int as version from migrations", &[]).await?;

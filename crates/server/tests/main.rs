@@ -334,14 +334,86 @@ async fn says_why_it_does_not_start_and_ends_with_1() {
         );
     }
 
-    // A port that another program uses. The owner got a token, which is not printed.
+    // A port that another program uses.
     let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let port = taken.local_addr().unwrap().port().to_string();
     let ended = Program::start(&scratch, &[], &[("DATABASE_URL", &url), ("PORT", &port)]).ended().await;
     assert_eq!((ended.code, ended.out.len()), (Some(1), 0));
     assert_eq!(ended.err.trim_end(), format!("Another program uses the port {port}. Choose one with PORT, such as PORT=4790."));
-    let owners: i64 = kit.db().one("select count(*) from principals where role = 'owner'", &[]).await.unwrap().get(0);
-    assert_eq!(owners, 1);
+}
+
+#[tokio::test]
+async fn makes_no_owner_and_forgets_nothing_when_the_port_is_taken_so_the_next_start_prints_the_address() {
+    let (kit, scratch) = (Kit::new().await, Scratch::new());
+    let url = database(&kit).await;
+    let owners = || async {
+        let count: i64 = kit.db().one("select count(*) from principals where role = 'owner'", &[]).await.unwrap().get(0);
+        count
+    };
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = taken.local_addr().unwrap().port().to_string();
+    let refusal = format!("Another program uses the port {port}. Choose one with PORT, such as PORT=4790.");
+
+    // The first start of a wiki, on a port that is taken: it says why, and makes no owner
+    // whose address nobody would ever read.
+    let ended = Program::start(&scratch, &[], &[("DATABASE_URL", &url), ("PORT", &port)]).ended().await;
+    assert_eq!((ended.code, ended.out.len(), ended.err.trim_end()), (Some(1), 0, refusal.as_str()));
+    assert_eq!(owners().await, 0);
+
+    // The next start, on a free port, is still the first one: it prints the address, once.
+    let mut first = Program::start(&scratch, &[], &[("DATABASE_URL", &url)]);
+    first.answers().await;
+    let token = first.token().expect("the first start that listens prints the address of the owner");
+    assert_eq!(first.ask(&token, "/api/me").await.1["role"], json!("owner"));
+    first.signal(Signal::SIGTERM);
+    let ended = first.ended().await;
+    assert_eq!(ended.code, Some(0), "{}", ended.err);
+    assert_eq!(masked(&ended.out).iter().filter(|line| line.starts_with("Sign in as the owner: ")).count(), 1);
+    assert!(!ended.err.contains(&token), "the log holds the token");
+    assert_eq!(owners().await, 1);
+
+    // `--sign-in` on a port that is taken forgets nothing: the address that the owner has still opens the wiki.
+    let ended = Program::start(&scratch, &["--sign-in"], &[("DATABASE_URL", &url), ("PORT", &port)]).ended().await;
+    assert_eq!((ended.code, ended.out.len(), ended.err.trim_end()), (Some(1), 0, refusal.as_str()));
+    assert!(!ended.err.contains("lw_"), "the log holds a token");
+    assert_eq!(kit.bearer(&token, "/api/me", None).await.status, 200);
+
+    // `--example` on a port that is taken fills nothing.
+    let (empty, apart) = (Kit::new().await, Scratch::new());
+    let ended =
+        Program::start(&apart, &["--example", "--sign-in"], &[("DATABASE_URL", &database(&empty).await), ("PORT", &port)]).ended().await;
+    assert_eq!((ended.code, ended.out.len(), ended.err.trim_end()), (Some(1), 0, refusal.as_str()));
+    let rows: i64 =
+        empty.db().one("select (select count(*) from principals) + (select count(*) from documents)", &[]).await.unwrap().get(0);
+    assert_eq!(rows, 0);
+    drop(taken);
+}
+
+#[tokio::test]
+async fn cuts_a_statement_at_the_limit_of_time_that_the_installation_names_and_goes_on() {
+    let (kit, scratch) = (Kit::new().await, Scratch::new());
+    let url = database(&kit).await;
+    let mut program = Program::start(&scratch, &[], &[("DATABASE_URL", &url), ("STATEMENT_TIMEOUT_SECONDS", "0.4")]);
+    program.answers().await;
+    let token = program.token().unwrap();
+    assert_eq!(program.ask(&token, "/api/webhooks").await.0, 200);
+    // Another program holds the table of the webhooks, so the statement that reads it waits.
+    let holding = kit.db().begin().await.unwrap();
+    holding.run("lock table webhooks in access exclusive mode").await.unwrap();
+    let started = Instant::now();
+    let (status, answer) = program.ask(&token, "/api/webhooks").await;
+    assert!(started.elapsed() >= Duration::from_millis(400) && started.elapsed() < Duration::from_secs(15), "{:?}", started.elapsed());
+    assert_eq!((status, &answer["error"]), (500, &json!("The wiki failed to answer. The error is in its log.")));
+    // Meanwhile, and afterward, the server answers.
+    assert_eq!(program.ask(&token, "/api/documents").await.0, 200);
+    holding.rollback().await.unwrap();
+    assert_eq!(program.ask(&token, "/api/webhooks").await.0, 200);
+    program.signal(Signal::SIGTERM);
+    let ended = program.ended().await;
+    assert_eq!(ended.code, Some(0), "{}", ended.err);
+    // The log names the setting, and holds no token.
+    assert!(ended.err.contains("STATEMENT_TIMEOUT_SECONDS") && ended.err.contains("statement timeout"), "{}", ended.err);
+    assert!(!ended.err.contains(&token), "the log holds the token");
 }
 
 #[tokio::test]

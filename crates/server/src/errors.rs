@@ -11,6 +11,7 @@ use axum::http::StatusCode;
 use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
+use tokio_postgres::error::SqlState;
 
 /// What a function of the server returns.
 pub type Result<T> = std::result::Result<T, Error>;
@@ -122,6 +123,10 @@ impl From<tokio_postgres::Error> for Error {
     fn from(error: tokio_postgres::Error) -> Self {
         // The words of PostgreSQL say which statement and which rule, which the log needs.
         match error.as_db_error() {
+            // PostgreSQL cut it at the limit of the pool: the log says which setting that is.
+            Some(database) if *database.code() == SqlState::QUERY_CANCELED => Self::Internal(format!(
+                "The database cut a statement that passed its limit of time, which is STATEMENT_TIMEOUT_SECONDS: {database}"
+            )),
             Some(database) => Self::Internal(format!("The database refused a statement: {database}")),
             None => Self::Internal(format!("The database did not answer: {error}")),
         }

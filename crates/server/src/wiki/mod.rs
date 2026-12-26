@@ -37,9 +37,9 @@ use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use axum::Router;
 use lonely_wiki_core::js::{Pattern, trim};
-use lonely_wiki_core::{Former, Kind, Resolvable, Resolver, extension_of, files_of_story, fold, is_bytes, kind_of};
+use lonely_wiki_core::{Former, Kind, Resolvable, Resolver, Sought, extension_of, files_of_story, fold, is_bytes, kind_of};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::db::{Db, Moment, Queries, row_to_json};
 use crate::errors::{Error, Result};
@@ -653,8 +653,12 @@ impl Wiki {
     /// found when no live one is there.
     ///
     /// # Errors
-    /// 404 when the wiki has no document there.
+    /// 404 when the wiki has no document there. A path with the character U+0000 is such a
+    /// path: PostgreSQL holds no text with it, so the database is not asked.
     pub async fn read(&self, path: &str) -> Result<Value> {
+        if path.contains('\0') {
+            return Err(Error::wiki(404, format!("There is no document at `{path}`.")));
+        }
         let mut path = Cow::Borrowed(path);
         loop {
             // The path as it was asked comes before the same path with `.md`, when the wiki has both.
@@ -1026,20 +1030,48 @@ impl Wiki {
 
     /// What the wiki should have and does not: targets nobody wrote, pages nobody links.
     ///
+    /// `hidden` is what a reader does not read ([`crate::principals::Principals::hidden`]).
+    /// Nothing of it is counted or named. A link to a document that is hidden is a link to
+    /// nothing, as the page of that reader draws it. A link whose target is a path inside a
+    /// hidden folder is left out, whether a document is there or not ([`names_a_hidden_folder`]).
+    ///
     /// # Errors
     /// When the database does not answer.
     pub async fn upkeep(&self, hidden: &[String]) -> Result<Upkeep> {
-        let missing = self
+        // One row for a target and a document that names it, by the target and then by the
+        // path, in the order of the database.
+        let links = self
             .db
-            .json(
-                "select l.target, count(distinct l.from_id)::int as wanted_by, array_agg(distinct s.path) as sources
+            .query(
+                "select l.target, s.path, count(distinct l.from_id)::int as documents
        from links l join documents s on s.id = l.from_id left join documents t on t.id = l.to_id
        where not exists (select 1 from unnest($1::text[]) h where starts_with(s.path_key, h))
-       and (l.to_id is null or not not exists (select 1 from unnest($1::text[]) h where starts_with(t.path_key, h)))
-       group by l.target order by 2 desc, 1",
+       and (l.to_id is null or exists (select 1 from unnest($1::text[]) h where starts_with(t.path_key, h)))
+       group by l.target, s.path order by 1, 2",
                 &[&hidden],
             )
             .await?;
+        let mut wanted: Vec<(String, i32, Vec<String>)> = Vec::new();
+        for link in &links {
+            let (target, source, documents): (String, String, i32) =
+                (link.try_get("target")?, link.try_get("path")?, link.try_get("documents")?);
+            if names_a_hidden_folder(&target, &source, hidden) {
+                continue;
+            }
+            match wanted.last_mut() {
+                Some((last, count, sources)) if *last == target => {
+                    *count += documents;
+                    sources.push(source);
+                }
+                _ => wanted.push((target, documents, vec![source])),
+            }
+        }
+        // The most wanted first, and then by the target: the sort keeps the order of the database.
+        wanted.sort_by_key(|(_, count, _)| std::cmp::Reverse(*count));
+        let missing = wanted
+            .into_iter()
+            .map(|(target, count, sources)| json!({ "target": target, "wanted_by": count, "sources": sources }))
+            .collect();
         // A template is copied, not read, so nobody is asked to link it.
         let unlinked = self
             .db
@@ -1207,6 +1239,35 @@ impl Wiki {
         }
         self.stories.build(content, &files).await
     }
+}
+
+/// Whether a link written in the document at `source` names a path inside a folder that is
+/// hidden from a reader: one of the paths that the link tries ([`Sought`]) is under a rule
+/// of `hidden` that is a folder, which ends in `/`.
+///
+/// It reads the text of the link and never asks whether a document is there. So a reader's
+/// list of what is linked and not written leaves out `[[staff/Pay]]` and `[[staff/Nothing]]`
+/// alike when `staff/` is closed: no path of the folder is in the answer, and the list does
+/// not say which of the two exists. A link by a name alone, such as `[[Pay]]`, names no
+/// folder, and neither does a rule about one page.
+///
+/// ```
+/// use lonely_wiki_server::wiki::names_a_hidden_folder;
+/// let hidden = ["staff/".to_owned(), "desk/private/".to_owned(), "board/plan.md".to_owned()];
+/// assert!(names_a_hidden_folder("staff/Pay", "Home.md", &hidden));
+/// assert!(names_a_hidden_folder(" /STAFF/Páy ", "notes/Index.md", &hidden));
+/// assert!(names_a_hidden_folder("private/Plan", "desk/Index.md", &hidden));
+/// assert!(!names_a_hidden_folder("private/Plan", "Home.md", &hidden));
+/// assert!(!names_a_hidden_folder("Pay", "Home.md", &hidden));
+/// assert!(!names_a_hidden_folder("staff", "Home.md", &hidden));
+/// assert!(!names_a_hidden_folder("board/Plan", "Home.md", &hidden));
+/// ```
+#[must_use]
+pub fn names_a_hidden_folder(target: &str, source: &str, hidden: &[String]) -> bool {
+    let folders = || hidden.iter().filter(|rule| rule.ends_with('/'));
+    folders().next().is_some()
+        && Sought::of(target, source)
+            .is_some_and(|sought| sought.candidates.iter().any(|path| folders().any(|folder| path.starts_with(folder.as_str()))))
 }
 
 /// The paths that live documents had before they moved, the oldest first.

@@ -1,5 +1,5 @@
 {
-"about": "The text of a page as a reader sees it, and where the words that a reader chose are in it: textOf, pageText and passageIn of apps/server/src/highlights.ts, and text_of, page_text and passage_in of crates/server/src/highlights.rs. Written by apps/server/test/fixtures.highlights.test.ts. A page is a case of fixtures/markdown/pages-<family>.json, by its name, drawn without a name of its own and for the screens; a text of more than 240 units is kept as its SHA-256 and its length in bytes. Half of a character is written as U+FFFD.",
+"about": "The text of a page as a reader sees it, and where the words that a reader chose are in it: textOf, pageText and passageIn of apps/server/src/highlights.ts, and text_of, page_text and passage_in of crates/server/src/highlights.rs. Written by apps/server/test/fixtures.highlights.test.ts. A page is a case of fixtures/markdown/pages-<family>.json, by its name, drawn without a name of its own and for the screens; a text of more than 240 units is kept as its SHA-256 and its length in bytes. Half of a character is written as U+FFFD. The 44 texts with &constructor; were changed by hand on 2026-12-26, after the Node server was removed: the name stays as it is written, where the Node code answered the text of a function of JavaScript.",
 "texts": [
 {"html":"<h1 id=\"a\">Fees &amp; <em>taxes</em></h1>\n<p>1 &lt; 2,\n  &quot;so&quot; it&#39;s&nbsp;true &#x1F600;</p>","text":"Fees & taxes 1 < 2, \"so\" it's true 😀"},
 {"html":"","text":""},
@@ -31,9 +31,9 @@
 {"html":"& amp;","text":"& amp;"},
 {"html":"&amp;amp;","text":"&amp;"},
 {"html":"&amp;lt;b&amp;gt;","text":"&lt;b&gt;"},
-{"html":"&constructor;","text":"function Object() { [native code] }"},
-{"html":"a &CONSTRUCTOR; b","text":"a function Object() { [native code] } b"},
-{"html":"&Constructor;&constructor","text":"function Object() { [native code] }&constructor"},
+{"html":"&constructor;","text":"&constructor;"},
+{"html":"a &CONSTRUCTOR; b","text":"a &CONSTRUCTOR; b"},
+{"html":"&Constructor;&constructor","text":"&Constructor;&constructor"},
 {"html":"&tostring; &valueof; &hasownproperty; &__proto__; &prototype;","text":"&tostring; &valueof; &hasownproperty; &__proto__; &prototype;"},
 {"html":"&#65;&#x41;&#X41;&#x4a;&#x4A;","text":"AAAJJ"},
 {"html":"&#0;&#x0;&#00;&#x000;","text":"&#0;&#x0;&#00;&#x000;"},
@@ -105,7 +105,7 @@
 {"html":"&copy; ><&#x27;&ampa > bxThe acquirer&#  ç--><b﻿","text":"&copy; > bxThe acquirer&# ç--><b"},
 {"html":"\t\n&#65</code><p title=\"a>b\"><<a > bno sooner <b&Nbsp;The acquirerç&amp<p title=\"a>b\">","text":"&#65b\"> bno sooner b\">"},
 {"html":"&gt;<p title=\"a>b\">>>no sooner &#x110000;<bİ\n&#x110000;a > b&#65","text":">b\">>>no sooner &#x110000; b&#65"},
-{"html":"&#x110000;ç<em><br><em>&constructor;İç&nbsp;>> ","text":"&#x110000;çfunction Object() { [native code] }İç >>"},
+{"html":"&#x110000;ç<em><br><em>&constructor;İç&nbsp;>> ","text":"&#x110000;ç&constructor;İç >>"},
 {"html":"a day later&gt;</em>&copy;ç-->a day later<p><p>&#65&#65</em>","text":"a day later>&copy;ç-->a day later&#65&#65"},
 {"html":"&#xD83D;çxa > b<p>&#x\ta day later&AMP;<p title=\"a>b\">a day later;  ﻿retries once","text":"�çxa > b&#x a day later&b\">a day later; retries once"},
 {"html":"  </a><br><em>&#160;İ &#x110000;\t</a><p title=\"a>b\">﻿<<<b\n","text":"İ &#x110000; b\"> <<<b"},
@@ -114,10 +114,10 @@
 {"html":"<a href=\"/w/x.md\"><code></p></code>  The acquirer","text":"The acquirer"},
 {"html":"\t<!--</p>&#x110000;","text":"&#x110000;"},
 {"html":">","text":">"},
-{"html":"&>> &constructor;&#<p title=\"a>b\">😀<<éa day later","text":"&>> function Object() { [native code] }&#b\">😀<<éa day later"},
+{"html":"&>> &constructor;&#<p title=\"a>b\">😀<<éa day later","text":"&>> &constructor;&#b\">😀<<éa day later"},
 {"html":"&#65 &amp;&#xİ\n &x;﻿<a href=\"/w/x.md\"> /> <!--;","text":"&#65 &&#xİ &x; /> <!--;"},
 {"html":"retries once<","text":"retries once<"},
-{"html":"　&#x110000;></code>>&constructor;no sooner  </a>/><br>  no sooner>>/><code>","text":"&#x110000;>>function Object() { [native code] }no sooner /> no sooner>>/>"},
+{"html":"　&#x110000;></code>>&constructor;no sooner  </a>/><br>  no sooner>>/><code>","text":"&#x110000;>>&constructor;no sooner /> no sooner>>/>"},
 {"html":"<!--\t","text":"<!--"},
 {"html":"<br></em><p>&gt; &quot;&#x1F600;<a href=\"/w/x.md\">","text":"> \"😀"},
 {"html":"/>","text":"/>"},
@@ -144,7 +144,7 @@
 {"html":"The acquirer","text":"The acquirer"},
 {"html":"é<b<p title=\"a>b\">&#65<a href=\"/w/x.md\"><<&nbsp;&#128512;a day later&apos;&#39;&#xD83D;","text":"éb\">&#65<< 😀a day later''�"},
 {"html":"\tx &gt;","text":"x >"},
-{"html":"　>&Nbsp;</code>-->&#x1F600; &quot;x&#39;&gt;&#xretries once<em>&constructor;","text":"> -->😀 \"x'>&#xretries oncefunction Object() { [native code] }"},
+{"html":"　>&Nbsp;</code>-->&#x1F600; &quot;x&#39;&gt;&#xretries once<em>&constructor;","text":"> -->😀 \"x'>&#xretries once&constructor;"},
 {"html":"<The acquirer</em>\n<<&#xça > b","text":"b"},
 {"html":"no sooner<p><a href=\"/w/x.md\">no sooner\n&#x1F600;-->","text":"no soonerno sooner 😀-->"},
 {"html":"&é> ","text":"&é>"},
@@ -154,12 +154,12 @@
 {"html":">></em>&amp&#160;<b","text":">>&amp <b"},
 {"html":"x<br>&#39;no sooner","text":"x'no sooner"},
 {"html":"&apos; ","text":"'"},
-{"html":"x &#x&constructor;&Nbsp;1 < 2retries onceİ<br>\n  xretries once","text":"x &#xfunction Object() { [native code] } 1 xretries once"},
+{"html":"x &#x&constructor;&Nbsp;1 < 2retries onceİ<br>\n  xretries once","text":"x &#x&constructor; 1 xretries once"},
 {"html":"<<&constructor;&x;&#x1F600;\t&Nbsp;　The acquirer&#1 < 2--> ","text":""},
 {"html":"﻿","text":""},
 {"html":"&#x1F600;<br>﻿😀&lt; &Nbsp;ça day lateré</p>&#<","text":"😀 😀< ça day lateré&#<"},
 {"html":"<p title=\"a>b\">😀&#39;&#xD83D;1 < 2<</code></code></code>  a day laterİ&#128512;1 < 2retries once&AMP;","text":"b\">😀'�1 a day laterİ😀1 < 2retries once&"},
-{"html":"&#/>1 < 2&quot;　</a>ç>\n&constructor;　","text":"&#/>1 ç> function Object() { [native code] }"},
+{"html":"&#/>1 < 2&quot;　</a>ç>\n&constructor;　","text":"&#/>1 ç> &constructor;"},
 {"html":"&amp;İ&amp;　&quot;</a><p title=\"a>b\">&lt;1 < 2&Nbsp;&#x1F600;</em>-->; ","text":"&İ& \"b\"><1 -->;"},
 {"html":"\n<a href=\"/w/x.md\">&apos;</p>>no sooner&#xDE00;","text":"'>no sooner�"},
 {"html":"-->&Nbsp;<br>&#xDE00;　-->&#39;&x;a day later","text":"--> � -->'&x;a day later"},
@@ -182,12 +182,12 @@
 {"html":"😀","text":"😀"},
 {"html":"retries once<<</p><!-- ç\t;&lt;</a>1 < 2İ<b&#xDE00;","text":"retries once1 < 2İ<b�"},
 {"html":"&apos;&quot;&AMP;<em>&lt;</code>x/>&AMP;","text":"'\"&<x/>&"},
-{"html":"&constructor;﻿no sooner﻿<!--no sooner","text":"function Object() { [native code] } no sooner <!--no sooner"},
+{"html":"&constructor;﻿no sooner﻿<!--no sooner","text":"&constructor; no sooner <!--no sooner"},
 {"html":"1 < 2a day later<br>","text":"1"},
 {"html":" ç﻿😀a > b<br>","text":"ç 😀a > b"},
 {"html":"<em>a > b&#x1F600;<code>a > b&Nbsp; </code>&copy;<b","text":"a > b😀a > b &copy;<b"},
 {"html":">>İ😀 </em><!--1 < 2&#160;é","text":">>İ😀 <!--1 < 2 é"},
-{"html":"&constructor;é</em>/><em>","text":"function Object() { [native code] }é/>"},
+{"html":"&constructor;é</em>/><em>","text":"&constructor;é/>"},
 {"html":"<code>","text":""},
 {"html":"&#39;<b&quot;&Nbsp;a > b&copy;&#x110000;&amp;<b","text":"' b&copy;&#x110000;&<b"},
 {"html":"a day later&1 < 2<&#x110000;The acquirer>\n/>&Nbsp;&#x27;","text":"a day later&1 /> '"},
@@ -199,27 +199,27 @@
 {"html":"no sooner　<em></em>éa > b <p title=\"a>b\">a > b<b<br></em>&copy;<p title=\"a>b\">&#128512;","text":"no sooner éa > b b\">a > b&copy;b\">😀"},
 {"html":"<!-->retries once&#x27;&1 < 2</a>&copy;/><p title=\"a>b\">/> &lt;>>","text":"retries once'&1 &copy;/>b\">/> <>>"},
 {"html":"&#x<b<no sooner&copy;&quot;;&#39;no soonera > b&#160;&","text":"&#x b &"},
-{"html":"&#x27;  &constructor;é<b&x;1 < 2</p>","text":"' function Object() { [native code] }é"},
+{"html":"&#x27;  &constructor;é<b&x;1 < 2</p>","text":"' &constructor;é"},
 {"html":"﻿&#0;😀retries once&AMP;<b&</a>&#xDE00;<&nbsp;","text":"&#0;😀retries once&�<"},
 {"html":"x","text":"x"},
 {"html":"&lt;&#xDE00;retries once></em>&lt; retries once ","text":"<�retries once>< retries once"},
 {"html":"😀<b</em>1 < 2","text":"😀1 < 2"},
 {"html":"&copy;  <bThe acquirerretries oncea day later","text":"&copy; <bThe acquirerretries oncea day later"},
-{"html":"﻿<a href=\"/w/x.md\"><p> &amp\t<<&apos; xThe acquirer　&constructor;&#xç","text":"&amp <<' xThe acquirer function Object() { [native code] }&#xç"},
+{"html":"﻿<a href=\"/w/x.md\"><p> &amp\t<<&apos; xThe acquirer　&constructor;&#xç","text":"&amp <<' xThe acquirer &constructor;&#xç"},
 {"html":"a > bİ  &#128512;ç</a>&apos;<!--&lt;<br>retries once<em>no sooner ","text":"a > bİ 😀ç'retries onceno sooner"},
 {"html":"x&Nbsp;&#  </code>&quot;</em><p title=\"a>b\">","text":"x &# \"b\">"},
 {"html":"&apos;a day latera day later","text":"'a day latera day later"},
 {"html":" &amp;<</p>x</em>\n&#xD83D;<br>>>  &#x27;","text":"&x �>> '"},
 {"html":">>&Nbsp;İ</p>\n&#65&gt;<br>﻿","text":">> İ &#65>"},
 {"html":"</code>a > b","text":"a > b"},
-{"html":"no sooner﻿﻿ />&nbsp;<a href=\"/w/x.md\">no sooner<<&lt;<b<<&amp</p>&constructor;","text":"no sooner /> no soonerfunction Object() { [native code] }"},
+{"html":"no sooner﻿﻿ />&nbsp;<a href=\"/w/x.md\">no sooner<<&lt;<b<<&amp</p>&constructor;","text":"no sooner /> no sooner&constructor;"},
 {"html":"İ</code><p title=\"a>b\">ç<br>","text":"İb\">ç"},
 {"html":"x<<&AMP;;&#x27;<!--&gt;>></a>&#39;<p>&copy;no sooner&#xD83D;>","text":"x>'&copy;no sooner�>"},
 {"html":"&#x1F600;&ampé&#65</a>  <p>　<a href=\"/w/x.md\">&#x1 < 2&AMP; &Nbsp;&#xD83D;","text":"😀&ampé&#65 &#x1 < 2& �"},
 {"html":"a day later&lt;<!--<b&nbsp; >><< --></code><!--&apos;<p><!--&#0;","text":"a day later<><!--&#0;"},
 {"html":"</a>  <p title=\"a>b\">&#128512;&lt;","text":"b\">😀<"},
-{"html":" 😀&constructor;﻿&#xD83D;","text":"😀function Object() { [native code] } �"},
-{"html":"&#39;&constructor;","text":"'function Object() { [native code] }"},
+{"html":" 😀&constructor;﻿&#xD83D;","text":"😀&constructor; �"},
+{"html":"&#39;&constructor;","text":"'&constructor;"},
 {"html":"İ<\n/>　😀no sooner ","text":"İ 😀no sooner"},
 {"html":" &lt;\t&#x110000;😀","text":"< &#x110000;😀"},
 {"html":"<p>&copy;&#0;The acquirerx&amp &#x1F600;&quot;é&copy;/>&#x27;😀&#xDE00;<code>","text":"&copy;&#0;The acquirerx&amp 😀\"é&copy;/>'😀�"},
@@ -227,7 +227,7 @@
 {"html":"<em><em>/></code>😀&#x1F600;&x;</em>","text":"/>😀😀&x;"},
 {"html":" éno sooneré&#160;&AMP;&#128512;no sooner\n <code></a>&#x&copy;&#x﻿","text":"éno sooneré &😀no sooner &#x&copy;&#x"},
 {"html":"&#128512;&#xDE00; \ta day later<!--&lt;","text":"😀� a day later<!--<"},
-{"html":"&nbsp;\t<!--<p>a day laterç&constructor;<br></code> &#xD83D;é&#","text":"a day laterçfunction Object() { [native code] } �é&#"},
+{"html":"&nbsp;\t<!--<p>a day laterç&constructor;<br></code> &#xD83D;é&#","text":"a day laterç&constructor; �é&#"},
 {"html":"</code>;\t\tretries once</em>  <em><p>　></em>İ>x\t","text":"; retries once >İ>x"},
 {"html":"ç<code></em>/>< ","text":"ç/><"},
 {"html":"<code>&gt;&lt;&lt;　&quot;</a>","text":"><< \""},
@@ -249,23 +249,23 @@
 {"html":"\t&gt;no sooneré﻿　ç&amp;<!--<br><code>;<ç　1 < 2","text":">no sooneré ç&;<ç 1 < 2"},
 {"html":";&><code>></p>&lt;<p title=\"a>b\">ç>>no sooner/>&nbsp;<code>","text":";&>><b\">ç>>no sooner/>"},
 {"html":"&#65&#65😀  😀<!--<p title=\"a>b\"><code>","text":"&#65&#65😀 😀b\">"},
-{"html":"&amp;<em>1 < 2 &constructor;<bçİ","text":"&1 < 2 function Object() { [native code] }<bçİ"},
+{"html":"&amp;<em>1 < 2 &constructor;<bçİ","text":"&1 < 2 &constructor;<bçİ"},
 {"html":"&gt;","text":">"},
-{"html":"\t&#x110000;&constructor;&constructor;","text":"&#x110000;function Object() { [native code] }function Object() { [native code] }"},
+{"html":"\t&#x110000;&constructor;&constructor;","text":"&#x110000;&constructor;&constructor;"},
 {"html":"  &</p>&gt;retries once<😀<code>&&#x27;x ","text":"&>retries once&'x"},
 {"html":"x  <p>/>&#x110000;</p>&#a day later","text":"x />&#x110000;&#a day later"},
 {"html":"</code></a>","text":""},
 {"html":"&#0;  The acquirer&   \t/></code>>> ","text":"&#0; The acquirer& />>>"},
 {"html":"<em> a > b&amp;  </p>&#39;1 < 2İ","text":"a > b& '1 < 2İ"},
 {"html":" &copy;</code>&amp</p>ç&quot;","text":"&copy;&ampç\""},
-{"html":"&constructor;😀　<a href=\"/w/x.md\">\n1 < 2﻿é<p title=\"a>b\">&#65&#x1F600;","text":"function Object() { [native code] }😀 1 b\">&#65😀"},
+{"html":"&constructor;😀　<a href=\"/w/x.md\">\n1 < 2﻿é<p title=\"a>b\">&#65&#x1F600;","text":"&constructor;😀 1 b\">&#65😀"},
 {"html":"\n　&<a href=\"/w/x.md\"><<no sooner-->1 < 2>>&#xDE00;😀1 < 2The acquirer&#xDE00;","text":"&1 >�😀1 < 2The acquirer�"},
 {"html":"&copy;<!--a > b&nbsp;&apos;retries once&nbsp;","text":"&copy; b 'retries once"},
 {"html":"&amp;","text":"&"},
 {"html":"&#0;retries once&#x1F600;&#160; >>\n<em>&#128512;a > b<<</a>&amp;a day later&#x1F600;﻿","text":"&#0;retries once😀 >> 😀a > b&a day later😀"},
 {"html":"&amp;","text":"&"},
 {"html":"\t</p> ","text":""},
-{"html":"<!---->&constructor;  </a>&#xDE00;﻿","text":"function Object() { [native code] } �"},
+{"html":"<!---->&constructor;  </a>&#xDE00;﻿","text":"&constructor; �"},
 {"html":"x<code><a href=\"/w/x.md\"><!--é-->éİ\t&&amp;&amp;</code>/>","text":"xéİ &&&/>"},
 {"html":"&gt;﻿&nbsp;&#x&#x1F600;retries once<<&#xDE00;--><p title=\"a>b\"><br><p title=\"a>b\">&#65xretries once&AMP;","text":"> &#x😀retries onceb\">b\">&#65xretries once&"},
 {"html":"&#xDE00;&#65é&quot;The acquirer/>x&nbsp;a > b😀\t/><p title=\"a>b\">&Nbsp;","text":"�&#65é\"The acquirer/>x a > b😀 />b\">"},
@@ -280,7 +280,7 @@
 {"html":"&#160;/><b&#xD83D;","text":"/><b�"},
 {"html":"<p> a > b&#xx😀<bİ<p><b\tx","text":"a > b&#xx😀<b x"},
 {"html":"&#x1F600;</code>&copy;\n\t>>&#x1F600;x></code>1 < 2&#x&gt;","text":"😀&copy; >>😀x>1 < 2&#x>"},
-{"html":"ç&#x1F600;&#<</>a > b<p>&lt;&#xD83D;<a href=\"/w/x.md\">&constructor;&AMP;","text":"ç😀&#a > b<�function Object() { [native code] }&"},
+{"html":"ç&#x1F600;&#<</>a > b<p>&lt;&#xD83D;<a href=\"/w/x.md\">&constructor;&AMP;","text":"ç😀&#a > b<�&constructor;&"},
 {"html":"<p>&lt;The acquirer<br><br>İ&apos;éİ","text":"<The acquirerİ'éİ"},
 {"html":"&copy;","text":"&copy;"},
 {"html":"&#0;>>&#xDE00;;&#x1F600;﻿1 < 2<p title=\"a>b\">&apos;","text":"&#0;>>�;😀 1 b\">'"},
@@ -290,7 +290,7 @@
 {"html":"<br>　","text":""},
 {"html":"  <br><code><b&#160;></p> ","text":""},
 {"html":"&#xD83D;","text":"�"},
-{"html":"&#xD83D;&#x&#&#x1F600;&constructor;","text":"�&#x&#😀function Object() { [native code] }"},
+{"html":"&#xD83D;&#x&#&#x1F600;&constructor;","text":"�&#x&#😀&constructor;"},
 {"html":"&Nbsp;&#xD83D;<p title=\"a>b\">&&#<em>  x","text":"�b\">&&# x"},
 {"html":" <p><em></a> 1 < 2&AMP;The acquirer  ","text":"1 < 2&The acquirer"},
 {"html":"<<retries once","text":"<<retries once"},
@@ -304,12 +304,12 @@
 {"html":"-->&","text":"-->&"},
 {"html":"<bxx<p>&AMP;&#65/>/><a href=\"/w/x.md\"><< \n</code><a href=\"/w/x.md\">","text":"&&#65/>/>"},
 {"html":"İ","text":"İ"},
-{"html":"retries once&apos;😀The acquirer&nbsp;&constructor;&gt;--><!--/>>>","text":"retries once'😀The acquirer function Object() { [native code] }>-->>>"},
+{"html":"retries once&apos;😀The acquirer&nbsp;&constructor;&gt;--><!--/>>>","text":"retries once'😀The acquirer &constructor;>-->>>"},
 {"html":">&#39;a day laterretries once&#x27;;-->😀\n&#65&amp&apos;</em><code>no sooner","text":">'a day laterretries once';-->😀 &#65&amp'no sooner"},
 {"html":"<p title=\"a>b\">&#","text":"b\">&#"},
 {"html":"&#x1F600;x<!--&gt;İ<<&#0;　","text":"😀x<!-->İ<<&#0;"},
 {"html":"<p title=\"a>b\">&#x27;&Nbsp;</a>a day later&#xD83D;\n;<b&#128512;a > b<<<p>no sooner&#128512;;","text":"b\">' a day later� ; bno sooner😀;"},
-{"html":"&copy;&apos;&#0;<< <a href=\"/w/x.md\"><em>retries once&#x1F600;&constructor;&amp;&#x1F600;a > b&gt;&apos;","text":"&copy;'&#0;retries once😀function Object() { [native code] }&😀a > b>'"},
+{"html":"&copy;&apos;&#0;<< <a href=\"/w/x.md\"><em>retries once&#x1F600;&constructor;&amp;&#x1F600;a > b&gt;&apos;","text":"&copy;'&#0;retries once😀&constructor;&😀a > b>'"},
 {"html":"<b1 < 2<p>é<code>&copy;","text":"é&copy;"},
 {"html":" &amp;&#160;\n&quot;&#xDE00;no sooner</a>&#128512;<a href=\"/w/x.md\">-->","text":"& \"�no sooner😀-->"},
 {"html":"😀no sooner&quot;","text":"😀no sooner\""},
@@ -320,10 +320,10 @@
 {"html":"\nx <em>","text":"x"},
 {"html":"&AMP;retries oncea > b&&#128512;retries once&#xD83D;retries once<\n &quot;﻿The acquirer;<p title=\"a>b\">","text":"&retries oncea > b&😀retries once�retries onceb\">"},
 {"html":"<b  　&#160;&nbsp;<p title=\"a>b\">no sooner>","text":"b\">no sooner>"},
-{"html":"　</p>&nbsp;&#39;&constructor;<code>1 < 2x&#xD83D;<p>﻿","text":"'function Object() { [native code] }1"},
+{"html":"　</p>&nbsp;&#39;&constructor;<code>1 < 2x&#xD83D;<p>﻿","text":"'&constructor;1"},
 {"html":">&#128512;","text":">😀"},
 {"html":"<bretries once a day later<p title=\"a>b\">&copy;&#xD83D;","text":"b\">&copy;�"},
-{"html":"\n&constructor;","text":"function Object() { [native code] }"},
+{"html":"\n&constructor;","text":"&constructor;"},
 {"html":"</a> &#x1F600;<<  &#x1F600;\t\n","text":"😀<< 😀"},
 {"html":"</em>😀&#&retries once&quot;The acquirerİretries once </a>&AMP;ç","text":"😀&#&retries once\"The acquirerİretries once &ç"},
 {"html":"&gt;/>1 < 2&quot;</code>😀</code>\n-->>","text":">/>1 😀 -->>"},
@@ -336,7 +336,7 @@
 {"html":"😀retries once","text":"😀retries once"},
 {"html":"&apos;<b﻿<!--😀","text":"'<b <!--😀"},
 {"html":">><p><</a>","text":">>"},
-{"html":"﻿no sooner&amp;\n\n&#x110000;a > ba > b&Nbsp;<!--　<&constructor;","text":"no sooner& &#x110000;a > ba > b <!-- <function Object() { [native code] }"},
+{"html":"﻿no sooner&amp;\n\n&#x110000;a > ba > b&Nbsp;<!--　<&constructor;","text":"no sooner& &#x110000;a > ba > b <!-- <&constructor;"},
 {"html":"<p title=\"a>b\"> ﻿","text":"b\">"},
 {"html":"no sooner&gt;>&#x&#xD83D;<bno sooner&#160;&Nbsp;&amp;<<<<<br>","text":"no sooner>>&#x�"},
 {"html":"&amp;&<< <br></code>1 < 2　","text":"&&1 < 2"},
@@ -352,13 +352,13 @@
 {"html":"&quot;</p>&#160;ç&lt;\n&#0;  <!--&quot;&amp","text":"\" ç< &#0; <!--\"&amp"},
 {"html":"\t<code>  ","text":""},
 {"html":"retries once&apos;>\tno soonerretries once&quot;&AMP;&apos;<&nbsp;&amp","text":"retries once'> no soonerretries once\"&'< &amp"},
-{"html":"&quot;&constructor; >>  <br>ç😀a > b","text":"\"function Object() { [native code] } >> ç😀a > b"},
+{"html":"&quot;&constructor; >>  <br>ç😀a > b","text":"\"&constructor; >> ç😀a > b"},
 {"html":"1 < 2--></a> >>x -->The acquirer</code>&#xD83D;> ","text":"1 >>x -->The acquirer�>"},
-{"html":"&constructor;</code><<&amp;</a><b&#xDE00;","text":"function Object() { [native code] }<b�"},
+{"html":"&constructor;</code><<&amp;</a><b&#xDE00;","text":"&constructor;<b�"},
 {"html":"&#128512;ç&AMP;a > b&#128512;&quot;a day later&amp;x<p title=\"a>b\">-->","text":"😀ç&a > b😀\"a day later&xb\">-->"},
 {"html":"&#x110000;a > b","text":"&#x110000;a > b"},
 {"html":"&amp;\t<br>İ\tçç&x;&#39;&AMP;ç﻿  ","text":"& İ çç&x;'&ç"},
-{"html":" -->&constructor;😀","text":"-->function Object() { [native code] }😀"},
+{"html":" -->&constructor;😀","text":"-->&constructor;😀"},
 {"html":"<p title=\"a>b\">　","text":"b\">"},
 {"html":"</a>&","text":"&"},
 {"html":">>&#128512;&#&#65﻿ 　😀","text":">>😀&#&#65 😀"},
@@ -371,9 +371,9 @@
 {"html":"İa > b&#xDE00;﻿","text":"İa > b�"},
 {"html":"😀>><a href=\"/w/x.md\">&copy;","text":"😀>>&copy;"},
 {"html":"　&#65&#128512; &#x27;--> </a>&#160;</p>  é--> a day later","text":"&#65😀 '--> é--> a day later"},
-{"html":"&constructor;&nbsp;a day laterİ>>x","text":"function Object() { [native code] } a day laterİ>>x"},
+{"html":"&constructor;&nbsp;a day laterİ>>x","text":"&constructor; a day laterİ>>x"},
 {"html":"&nbsp;İx The acquirer<a day later&gt;&amp&#x1 < 2","text":"İx The acquirer<a day later>&amp&#x1 < 2"},
-{"html":"<p title=\"a>b\"></a>&amp&constructor;\t/>retries once<>>/>retries once-->","text":"b\">&ampfunction Object() { [native code] } />retries once>/>retries once-->"},
+{"html":"<p title=\"a>b\"></a>&amp&constructor;\t/>retries once<>>/>retries once-->","text":"b\">&amp&constructor; />retries once>/>retries once-->"},
 {"html":" <&#160;&amp;","text":"< &"},
 {"html":"&#160;","text":""},
 {"html":"é<　\tx😀","text":"é< x😀"},
@@ -382,7 +382,7 @@
 {"html":"<<The acquirer","text":"<<The acquirer"},
 {"html":"&nbsp;&#x1F600;&#x110000;  ","text":"😀&#x110000;"},
 {"html":"&#x27;>\t﻿/>&amp;&#65no sooner &amp&gt;/>&#","text":"'> />&&#65no sooner &amp>/>&#"},
-{"html":"<&lt;</p><code>ç1 < 2<code></code>&x;<p>&#x27;﻿The acquirer&constructor;&gt;>>","text":"ç1 &x;' The acquirerfunction Object() { [native code] }>>>"},
+{"html":"<&lt;</p><code>ç1 < 2<code></code>&x;<p>&#x27;﻿The acquirer&constructor;&gt;>>","text":"ç1 &x;' The acquirer&constructor;>>>"},
 {"html":"&#﻿-->1 < 2\n\nno sooner<br>>><!--&#x27;<&#<em>","text":"&# -->1 >>"},
 {"html":"&#x110000;The acquirer","text":"&#x110000;The acquirer"},
 {"html":" <p title=\"a>b\">1 < 21 < 2no sooner&amp;é &#x&#The acquirer","text":"b\">1 < 21 < 2no sooner&é &#x&#The acquirer"},
@@ -396,25 +396,25 @@
 {"html":"</em>ç&#x27;</p>&#xDE00;1 < 2xretries oncea day later&lt;&copy;\n&#xD83D;&#x110000;no sooner","text":"ç'�1 < 2xretries oncea day later<&copy; �&#x110000;no sooner"},
 {"html":"&</em>/>","text":"&/>"},
 {"html":"  &gt;no soonera > b</p></p>&#x27;/>ç﻿no sooner😀>&amp","text":">no soonera > b'/>ç no sooner😀>&amp"},
-{"html":"&constructor;&#128512;/> ","text":"function Object() { [native code] }😀/>"},
+{"html":"&constructor;&#128512;/> ","text":"&constructor;😀/>"},
 {"html":"&#x1F600;&#x1F600;no sooner<p title=\"a>b\">","text":"😀😀no soonerb\">"},
-{"html":"&constructor;é-->The acquirerx<code>","text":"function Object() { [native code] }é-->The acquirerx"},
+{"html":"&constructor;é-->The acquirerx<code>","text":"&constructor;é-->The acquirerx"},
 {"html":"﻿<em>&","text":"&"},
 {"html":"</em><code>ça > b&#xDE00;<<<br>a day later😀﻿　  a day later","text":"ça > b�a day later😀 a day later"},
 {"html":"\t\n&#xDE00;<<&#xD83D;</p>;\n>> <!--&apos;","text":"�; >> <!--'"},
-{"html":"&constructor;&apos;","text":"function Object() { [native code] }'"},
+{"html":"&constructor;&apos;","text":"&constructor;'"},
 {"html":"&AMP;\n1 < 2<<\nİ&#160; &quot;é","text":"& 1 < 2<< İ \"é"},
-{"html":"&constructor;é","text":"function Object() { [native code] }é"},
+{"html":"&constructor;é","text":"&constructor;é"},
 {"html":"</p>x&#160;&AMP;>>>a > b","text":"x &>>>a > b"},
 {"html":"&#xD83D;😀<</>&amp<p title=\"a>b\">&#x1F600;<<<p>","text":"�😀&ampb\">😀"},
 {"html":"</a> &x;&#x😀>&#x1F600;","text":"&x;&#x😀>😀"},
 {"html":"a day later--><p title=\"a>b\">--><<<br>&nbsp;/><&apos;&#65﻿é&lt;&quot;</a>","text":"a day later-->b\">--> />"},
 {"html":"\t&#39;&#160;<<>>&copy;&copy;\n&#x27;<p title=\"a>b\">\t","text":"' >&copy;&copy; 'b\">"},
-{"html":"&#65&\n&gt;&#xDE00; İ<b></p>&constructor;<code>","text":"&#65& >� İfunction Object() { [native code] }"},
+{"html":"&#65&\n&gt;&#xDE00; İ<b></p>&constructor;<code>","text":"&#65& >� İ&constructor;"},
 {"html":" -->&#xDE00;The acquirer-->x</code>The acquirerno sooner>The acquirer&#160;-->1 < 2","text":"-->�The acquirer-->xThe acquirerno sooner>The acquirer -->1 < 2"},
 {"html":"<&constructor;/>  &amp;/> \té><p> &#x1F600;","text":"&/> é> 😀"},
 {"html":"&#x110000;< \na > b&amp&#0;İ<a href=\"/w/x.md\"></code>\t","text":"&#x110000; b&amp&#0;İ"},
-{"html":"  <!--　<em></p>　&nbsp;&amp;</a>a > b&constructor; &#128512;  <!--</em>","text":"&a > bfunction Object() { [native code] } 😀"},
+{"html":"  <!--　<em></p>　&nbsp;&amp;</a>a > b&constructor; &#128512;  <!--</em>","text":"&a > b&constructor; 😀"},
 {"html":"a day later&#x1F600;&#x1F600; \t　-->","text":"a day later😀😀 -->"},
 {"html":"&#xD83D;&#xç<b/>>>  İ;<code></code><a href=\"/w/x.md\">The acquirera day later&#xDE00;","text":"�&#xç>> İ;The acquirera day later�"},
 {"html":" <<é</a> ﻿<code>   <b <em>&amp;çé<em>","text":"&çé"},
@@ -423,12 +423,12 @@
 {"html":"/>1 < 2<br>/>x&gt;&#x1F600;<","text":"/>1 />x>😀<"},
 {"html":">>&nbsp; &<!--","text":">> &<!--"},
 {"html":"<é&#--><br>;&Nbsp;\t","text":";"},
-{"html":"&#x1F600;﻿&constructor;no sooner&#x110000;﻿</p>&amp;&#0;<<b&#<!--&AMP;  ","text":"😀 function Object() { [native code] }no sooner&#x110000; &&#0;<<b&#<!--&"},
+{"html":"&#x1F600;﻿&constructor;no sooner&#x110000;﻿</p>&amp;&#0;<<b&#<!--&AMP;  ","text":"😀 &constructor;no sooner&#x110000; &&#0;<<b&#<!--&"},
 {"html":"<em>　a day laterThe acquireréThe acquirer1 < 2a > b<code></a></em>　no sooner&#x&apos;","text":"a day laterThe acquireréThe acquirer1 b no sooner&#x'"},
 {"html":"/>x\t&apos;&gt;</em>","text":"/>x '>"},
 {"html":"<!--><br></a>no sooner<ba day later;&#65&constructor;-->>>","text":"no sooner>>"},
 {"html":"no soonerThe acquirer&Nbsp;<p title=\"a>b\">","text":"no soonerThe acquirer b\">"},
-{"html":"<em>&amp</p>a > b\t&constructor;&amp&#xD83D;&AMP;","text":"&ampa > b function Object() { [native code] }&amp�&"},
+{"html":"<em>&amp</p>a > b\t&constructor;&amp&#xD83D;&AMP;","text":"&ampa > b &constructor;&amp�&"},
 {"html":"\t&#65<<&#128512;&<😀\nx","text":"&#65<<😀&<😀 x"},
 {"html":"<p title=\"a>b\">","text":"b\">"},
 {"html":"&#160;&gt;</em>a > b&Nbsp;&copy;","text":">a > b &copy;"},
@@ -457,7 +457,7 @@
 {"html":"&#0;<code>&#<</> <code><<&#0;The acquirer &quot;</em>\t\t","text":"&#0;&#"},
 {"html":"\n ;>retries onceçretries once&Nbsp;>>","text":";>retries onceçretries once >>"},
 {"html":"&amp<p title=\"a>b\">é&#x110000;&#128512;The acquirer-->&&#&#x27;retries once&copy;&#65","text":"&ampb\">é&#x110000;😀The acquirer-->&&#'retries once&copy;&#65"},
-{"html":"/>&amp&lt;&#xD83D;&constructor;The acquirer</code>é<a href=\"/w/x.md\"><p title=\"a>b\">é&#x27;<code>","text":"/>&amp<�function Object() { [native code] }The acquireréb\">é'"},
+{"html":"/>&amp&lt;&#xD83D;&constructor;The acquirer</code>é<a href=\"/w/x.md\"><p title=\"a>b\">é&#x27;<code>","text":"/>&amp<�&constructor;The acquireréb\">é'"},
 {"html":"&#x&copy;The acquirerThe acquirer&x;","text":"&#x&copy;The acquirerThe acquirer&x;"},
 {"html":"<<<em><b<br> <em>","text":""},
 {"html":"&#128512;\né\n/>&#x110000;</p>\tç<p title=\"a>b\">İ&nbsp;The acquirer","text":"😀 é />&#x110000; çb\">İ The acquirer"},
@@ -484,7 +484,7 @@
 {"html":" <em><<","text":"<<"},
 {"html":"&#xretries once","text":"&#xretries once"},
 {"html":"&#x<br> </em>\n","text":"&#x"},
-{"html":"<p title=\"a>b\">&constructor; \t />\n</em>>","text":"b\">function Object() { [native code] } /> >"},
+{"html":"<p title=\"a>b\">&constructor; \t />\n</em>>","text":"b\">&constructor; /> >"},
 {"html":"\tno sooner","text":"no sooner"},
 {"html":"retries once<b&amp;&gt;&#x1F600;>>é&copy;-->","text":"retries once>é&copy;-->"}
 ],

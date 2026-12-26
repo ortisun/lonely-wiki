@@ -182,6 +182,44 @@ fn is_what_a_reader_sees_without_the_marks_of_html() {
     );
 }
 
+#[test]
+fn leaves_a_name_that_html_does_not_have_as_it_is_written() {
+    // The six names that a page of the wiki writes are read, in any case of letters.
+    assert_eq!(text_of("&amp; &LT; &gt; &quot; &apos; a&nbsp;b"), "& < > \" ' a b");
+    // Any other name is text. The names of what every object of JavaScript has are among them.
+    for name in ["constructor", "CONSTRUCTOR", "toString", "tostring", "valueOf", "hasOwnProperty", "prototype", "copy", "x"] {
+        let written = format!("&{name};");
+        assert_eq!(text_of(&written), written, "{name}");
+        assert_eq!(text_of(&format!("<p>a {written} b</p>")), format!("a {written} b"), "{name}");
+    }
+    assert_eq!(text_of("&__proto__; &constructor"), "&__proto__; &constructor");
+}
+
+#[tokio::test]
+async fn finds_a_passage_over_the_name_of_something_that_every_object_of_javascript_has() {
+    let world = world().await;
+    let content = "# Names\n\nThe page says &constructor; and &toString; and &\\_\\_proto\\_\\_; and `&__proto__;` as they are written.\n";
+    world.wiki.write(&world.ana, "Names", true, &[page_with("Names.md", content)]).await;
+    // The page is drawn with each name as text: the `&` is escaped.
+    let page = world.ask(BIA, "GET", "/api/document?path=Names.md", None).await.json();
+    let html = page["html"].as_str().unwrap();
+    assert!(
+        html.contains(
+            "The page says &amp;constructor; and &amp;toString; and &amp;__proto__; and <code>&amp;__proto__;</code> as they are written."
+        ),
+        "{html}"
+    );
+    assert_eq!(text_of(html), "Names The page says &constructor; and &toString; and &__proto__; and &__proto__; as they are written.");
+    // A person who selects those words in the page finds them, with the words around them.
+    for quote in ["says &constructor; and", "&toString;", "and &__proto__; and &__proto__; as"] {
+        let input = New { path: "Names.md".to_owned(), passage: chosen(quote), note: None };
+        let id = world.highlights.add(&world.view(&world.bia).await, &input).await.unwrap_or_else(|refused| panic!("{quote}: {refused}"));
+        let mine = world.highlights.of(&world.view(&world.bia).await, "Names.md").await.unwrap().mine;
+        let one = mine.iter().find(|one| one.id == id).unwrap();
+        assert_eq!((one.quote.as_str(), one.found), (quote, true), "{quote}");
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // a highlight
 
