@@ -997,3 +997,41 @@ async fn a_path_with_the_character_zero_or_a_wrong_escape_is_refused_and_never_a
     }
     let _ = std::fs::remove_dir_all(&web);
 }
+
+// A text or a number that PostgreSQL does not hold
+
+#[tokio::test]
+async fn a_text_with_the_character_zero_or_a_number_too_large_is_refused_and_never_an_error_of_the_server() {
+    let world = world().await.with_a_closed_folder().await;
+    let ana = &world.token["Ana"];
+    const ZERO: &str = "A text of the request has the character U+0000, which the wiki does not keep.";
+    const LARGE: &str = "A number of the request is outside what the wiki holds.";
+    // The words of a search and the status of the changes come in the address.
+    for address in ["/api/search?q=a%00b", "/api/changes?status=%00"] {
+        let answer = world.get("Ana", address).await;
+        assert_eq!((answer.status, answer.error().as_str()), (400, ZERO), "{address}");
+    }
+    // The texts of a body: each is kept in the database, which holds no such character.
+    let write = json!({ "action": "write", "path": "Zero.md", "content": "# Zero\n" });
+    let bodies = [
+        ("/api/changes", json!({ "message": "A message\u{0}", "edits": [write], "publish": true })),
+        ("/api/comments", json!({ "path": "Home.md", "text": "A comment\u{0}" })),
+        ("/api/access", json!({ "name": "Zed\u{0}", "kind": "person", "role": "reader" })),
+        ("/api/closed", json!({ "folder": "secret\u{0}/", "readers": [] })),
+    ];
+    for (address, body) in bodies {
+        let answer = world.kit.bearer(ana, address, Some(body)).await;
+        assert_eq!((answer.status, answer.error().as_str()), (400, ZERO), "{address}");
+    }
+    // Nothing of a refused change is kept, and the wiki goes on answering.
+    assert_eq!(world.get("Ana", "/api/document?path=Zero.md").await.status, 404);
+    assert_eq!(world.get("Ana", "/api/document?path=Home.md").await.status, 200);
+    // A number past what the database holds as an integer names nothing.
+    let answer = world.kit.bearer(ana, "/api/comments/99999999999/resolve", Some(json!({ "resolved": true }))).await;
+    assert_eq!((answer.status, answer.error().as_str()), (400, "`99999999999` is not a number of the wiki."));
+    let answer = world
+        .kit
+        .bearer(ana, "/api/comments", Some(json!({ "path": "Home.md", "text": "An answer", "reply_to": 99_999_999_999_i64 })))
+        .await;
+    assert_eq!((answer.status, answer.error().as_str()), (400, LARGE));
+}

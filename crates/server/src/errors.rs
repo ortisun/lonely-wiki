@@ -119,6 +119,12 @@ impl IntoResponse for Error {
     }
 }
 
+/// What a request is told when one of its texts has the character U+0000.
+pub const ZERO: &str = "A text of the request has the character U+0000, which the wiki does not keep.";
+
+/// What a request is told when one of its numbers is past what the database holds.
+pub const LARGE: &str = "A number of the request is outside what the wiki holds.";
+
 impl From<tokio_postgres::Error> for Error {
     fn from(error: tokio_postgres::Error) -> Self {
         // The words of PostgreSQL say which statement and which rule, which the log needs.
@@ -127,6 +133,11 @@ impl From<tokio_postgres::Error> for Error {
             Some(database) if *database.code() == SqlState::QUERY_CANCELED => Self::Internal(format!(
                 "The database cut a statement that passed its limit of time, which is STATEMENT_TIMEOUT_SECONDS: {database}"
             )),
+            // PostgreSQL holds no text with the character zero. Such a text came in a request,
+            // since the server writes none itself, so the request is refused and nothing is kept.
+            Some(database) if *database.code() == SqlState::CHARACTER_NOT_IN_REPERTOIRE => Self::wiki(400, ZERO),
+            // A number that an address or a body names, past what a column holds.
+            Some(database) if *database.code() == SqlState::NUMERIC_VALUE_OUT_OF_RANGE => Self::wiki(400, LARGE),
             Some(database) => Self::Internal(format!("The database refused a statement: {database}")),
             None => Self::Internal(format!("The database did not answer: {error}")),
         }

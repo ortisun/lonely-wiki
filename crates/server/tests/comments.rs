@@ -487,9 +487,9 @@ async fn refuses_each_wrong_request_with_its_words() {
         post(CAIO, json!({ "path": "Home.md", "text": "x", "reply_to": first, "passage": { "quote": "not in the page" } })).await.status,
         200
     );
-    // A number that the database does not hold fails in the database.
+    // A number that the database does not hold names no comment, and the request is told so.
     let failed = post(CAIO, json!({ "path": "Home.md", "text": "x", "reply_to": 10_000_000_000_i64 })).await;
-    assert_eq!((failed.status, failed.error().as_str()), (500, "The wiki failed to answer. The error is in its log."));
+    assert_eq!((failed.status, failed.error().as_str()), (400, "A number of the request is outside what the wiki holds."));
     // A document that was deleted keeps its comments, and takes no more.
     asked
         .wiki
