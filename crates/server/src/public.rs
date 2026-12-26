@@ -97,6 +97,23 @@ fn say(english: &'static str, language: Language) -> &'static str {
     PORTUGUESE.iter().find(|(said, _)| *said == english).map_or(english, |(_, portuguese)| portuguese)
 }
 
+/// A sentence with its places filled, in one reading of the sentence: what fills a place is
+/// written as it is and is never read for another place, so a person whose name is `{when}`
+/// keeps that name, and the day is written where the sentence has its own `{when}`.
+fn filled(sentence: &str, places: &[(&str, &str)]) -> String {
+    let mut written = String::with_capacity(sentence.len());
+    let mut rest = sentence;
+    let next =
+        |rest: &str| places.iter().filter_map(|(place, with)| Some((rest.find(place)?, place.len(), *with))).min_by_key(|found| found.0);
+    while let Some((at, length, with)) = next(rest) {
+        written.push_str(&rest[..at]);
+        written.push_str(with);
+        rest = &rest[at + length..];
+    }
+    written.push_str(rest);
+    written
+}
+
 static PORTUGUESE_FIRST: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\s*pt\b", "i"));
 static TITLE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"<title>[^<]*<\/title>", ""));
 static FIRST_HEADING: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\s*<h1[^>]*>[\s\S]*?<\/h1>", ""));
@@ -419,17 +436,13 @@ impl Public {
         };
         let who = |name: &str, mark: &str| format!("<strong>{}</strong>{mark}", text(name));
         let agent = if origin["created_by_kind"] == "agent" { format!(" {}", say("(agent)", language)) } else { String::new() };
-        // One place and then the other, as the Node server filled them: a name that holds
-        // `{when}` takes the day, and the sentence keeps its own `{when}`.
-        let created = say("Created by {who}, {when}", language).replacen("{who}", &who(said(&origin, "created_by"), &agent), 1).replacen(
-            "{when}",
-            &written_on(&origin["created_at"])?,
-            1,
+        let created = filled(
+            say("Created by {who}, {when}", language),
+            &[("{who}", &who(said(&origin, "created_by"), &agent)), ("{when}", &written_on(&origin["created_at"])?)],
         );
-        let edited = say("Last edited by {who}, {when}", language).replacen("{who}", &who(said(&document, "author"), ""), 1).replacen(
-            "{when}",
-            &written_on(&document["updated_at"])?,
-            1,
+        let edited = filled(
+            say("Last edited by {who}, {when}", language),
+            &[("{who}", &who(said(&document, "author"), "")), ("{when}", &written_on(&document["updated_at"])?)],
         );
         let parts: Vec<&str> = path.split('/').collect();
         let where_it_is: String = parts
@@ -617,6 +630,20 @@ mod tests {
         assert_eq!(start("a😀b", 3), "a😀");
         assert_eq!(start("😀", 1), "");
         assert_eq!(start("", 0), "");
+    }
+
+    #[test]
+    fn fills_each_place_of_a_sentence_with_what_it_is_given_and_reads_none_of_it() {
+        let sentence = "Created by {who}, {when}";
+        assert_eq!(filled(sentence, &[("{who}", "Ana"), ("{when}", "Apr 28, 2026")]), "Created by Ana, Apr 28, 2026");
+        // A name is not a sentence: its `{when}` and its `{who}` stay as the person wrote them.
+        assert_eq!(
+            filled(sentence, &[("{who}", "{when} of {who}"), ("{when}", "Apr 28, 2026")]),
+            "Created by {when} of {who}, Apr 28, 2026"
+        );
+        assert_eq!(filled("{when}: {who}", &[("{who}", "{when}"), ("{when}", "{who}")]), "{who}: {when}");
+        assert_eq!(filled("Página", &[("{who}", "Ana")]), "Página");
+        assert_eq!(filled("{who}{who} {what}", &[("{who}", "é")]), "éé {what}");
     }
 
     #[test]

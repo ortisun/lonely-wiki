@@ -123,6 +123,8 @@ WIKI_MIRROR_PUSH=1        # optional: also push to the remote `origin` that you 
 
 Then `docker compose up -d wiki`. The mirror is a copy: the database stays the source, and the backup is still the copy to keep. When the mirror fails, **Upkeep** tells the owner why.
 
+Each document is a file at its path. One file has another name: a document whose path is also a folder, such as `a.md` in a wiki that holds `a.md/b.md`, is the file `.a.md` beside the folder `a.md`, for as long as a document is under that folder.
+
 ## Update
 
 ```bash

@@ -5596,7 +5596,7 @@
           "José \"Zé\" Dias"
         ]
       ],
-      "expected": "</span>İİ @A<span class=\"mention\">na L</span>ima x İİ @Ana<span class=\"mention\"> Lim</span>a x@R&D @José \"Zé\" Dias @Ana<span class=\"mention\">𝒜</span><br/>@ see<code>"
+      "expected": "</span>İİ <span class=\"mention\">@Ana</span> Lima x İİ <span class=\"mention\">@Ana</span> Lima x@R&D @José \"Zé\" Dias <span class=\"mention\">@Ana</span>𝒜<br/>@ see<code>"
     },
     {
       "name": "the marks in \"@𝒜na : @a @b>`@Ana` @R&D </article>_@Ana <<pre>@Zé! \"",
@@ -6067,7 +6067,7 @@
           "O'Neil"
         ]
       ],
-      "expected": "@Zé1 <span class=\"mention\">@i̇pek</span> <span class=\"mention\">@İpek </span>@<span class=\"mention\">ana </span>lima <article>< a></span>@STRASSE @𝒜na<p></article>"
+      "expected": "@Zé1 <span class=\"mention\">@i̇pek</span> <span class=\"mention\">@İpek</span> <span class=\"mention\">@ana</span> lima <article>< a></span>@STRASSE @𝒜na<p></article>"
     },
     {
       "name": "the marks in \".@Ana< a>\"",
@@ -6409,7 +6409,7 @@
           "Straße"
         ]
       ],
-      "expected": "<span class=\"mention\">@Caio Sá</span>@ana lima@a @bİ@<span class=\"mention\">Ana </span>@<span class=\"mention\">Li</span></pre ><p title=\"@Ana\"><code(@Ana)"
+      "expected": "<span class=\"mention\">@Caio Sá</span>@ana lima@a @bİ<span class=\"mention\">@Ana</span> <span class=\"mention\">@Li</span></pre ><p title=\"@Ana\"><code(@Ana)"
     },
     {
       "name": "the marks in \"<br/>@Caio Sá<p>@a @b<ǎ>\"",
@@ -6641,7 +6641,7 @@
           "Ana Lima"
         ]
       ],
-      "expected": "</pre ><span class=\"mention\">@İpek@</span>Caio Sásee _@Ana @<span class=\"mention\">ANA LIMA,</span></code@R&amp;D</code>"
+      "expected": "</pre ><span class=\"mention\">@İpek</span>@Caio Sásee _@Ana <span class=\"mention\">@ANA LIMA</span>,</code@R&amp;D</code>"
     },
     {
       "name": "the marks in \"<PRE>\"",
@@ -7322,7 +7322,7 @@
           "Straße"
         ]
       ],
-      "expected": "</p>İ@<span class=\"mention\">Ana </span>@<span class=\"mention\">Li </span>@José \"Zé\" Dias @ @<span class=\"mention\">Ana </span>@σοφοσ@a @<span class=\"mention\">b </span>@<span class=\"mention\">@x </span>``@<span class=\"mention\">Ana </span>` @<span class=\"mention\">Li`</span>` </p>"
+      "expected": "</p>İ<span class=\"mention\">@Ana</span> <span class=\"mention\">@Li</span> @José \"Zé\" Dias @ <span class=\"mention\">@Ana</span> @σοφοσ@a <span class=\"mention\">@b</span> <span class=\"mention\">@@x</span> ``<span class=\"mention\">@Ana</span> ` <span class=\"mention\">@Li</span>`` </p>"
     },
     {
       "name": "the marks in \"</code>\"",
@@ -7479,7 +7479,7 @@
           "Straße"
         ]
       ],
-      "expected": "İİ @A<span class=\"mention\">na Lima x</span> </abbr><amail@Ana.com İ@Ana @Li :>: </abbr>< a>"
+      "expected": "İİ <span class=\"mention\">@Ana Lima</span> x </abbr><amail@Ana.com İ@Ana @Li :>: </abbr>< a>"
     },
     {
       "name": "the marks in \"İ@Ana @Li @Caio Sá @Ana Lima𝒜 \"",
@@ -7490,7 +7490,7 @@
           "Ana"
         ]
       ],
-      "expected": "İ@<span class=\"mention\">Ana </span>@Li @Caio Sá @<span class=\"mention\">Ana </span>Lima𝒜 "
+      "expected": "İ<span class=\"mention\">@Ana</span> @Li @Caio Sá <span class=\"mention\">@Ana</span> Lima𝒜 "
     },
     {
       "name": "the marks in \":@Zé! <anobody here, ana@example.com <article>\\n</span>mail@A…\"",
@@ -7704,7 +7704,7 @@
           "a @b"
         ]
       ],
-      "expected": "@o'neil </pre>@Zé1 . <span class=\"mention\">@R&amp;D</span> <@José \"Zé\" Dias < a></abbr>@İpek `@<span class=\"mention\">Ana`</span> "
+      "expected": "@o'neil </pre>@Zé1 . <span class=\"mention\">@R&amp;D</span> <@José \"Zé\" Dias < a></abbr>@İpek `<span class=\"mention\">@Ana</span>` "
     },
     {
       "name": "the marks in \"𝒜@Ana @ana lima<p>@ANA LIMA, </code>İİ @Ana Lima x \"",
@@ -8971,7 +8971,7 @@
           "Straße"
         ]
       ],
-      "expected": "İ@<span class=\"mention\">Ana </span>@<span class=\"mention\">Li </span></a>@σοφοσ @Zé1@<b> "
+      "expected": "İ<span class=\"mention\">@Ana</span> <span class=\"mention\">@Li</span> </a>@σοφοσ @Zé1@<b> "
     },
     {
       "name": "the marks in \"@R&amp;D<<p title=\\\"@Ana\\\"><p>@li li @R&D</pre >\"",
@@ -9061,7 +9061,7 @@
           "𝒜na"
         ]
       ],
-      "expected": "@@x </code><span class=\"mention\">@Ana Lima</span>𝒜 İİ @A<span class=\"mention\">na Lima x</span>@STRASSE@<Code>"
+      "expected": "@@x </code><span class=\"mention\">@Ana Lima</span>𝒜 İİ <span class=\"mention\">@Ana Lima</span> x@STRASSE@<Code>"
     },
     {
       "name": "the marks in \"(@Ana) <article><a href=\\\"/x\\\">é@Ana<Code>\\n<br/><a<ǎ></pre>\"",
@@ -9846,7 +9846,7 @@
           "ana"
         ]
       ],
-      "expected": "and</pre >,İ@<span class=\"mention\">Ana </span>@Li </pre>@Zé1 @Zé! <span class=\"mention\">@ana</span> lima see<A HREF='y'>"
+      "expected": "and</pre >,İ<span class=\"mention\">@Ana</span> @Li </pre>@Zé1 @Zé! <span class=\"mention\">@ana</span> lima see<A HREF='y'>"
     },
     {
       "name": "the marks in \"<span class=\\\"mention\\\"><p>@ana lima \"",
@@ -9927,7 +9927,7 @@
           "Ana"
         ]
       ],
-      "expected": "</code>İİ @A<span class=\"mention\">na Lima x</span> >``  , <code@Ana Lima𝒜"
+      "expected": "</code>İİ <span class=\"mention\">@Ana Lima</span> x >``  , <code@Ana Lima𝒜"
     },
     {
       "name": "the marks in \"  </code>@ @Ana >@o'neil, é@Ana @i̇pek \"",
@@ -10155,7 +10155,7 @@
           "Straße"
         ]
       ],
-      "expected": "İİ @A<span class=\"mention\">na Lima x</span><</code<< a><span class=\"mention\">@σοφος</span><PRE>-@Ana @ANA LIMA, and <a"
+      "expected": "İİ <span class=\"mention\">@Ana Lima</span> x<</code<< a><span class=\"mention\">@σοφος</span><PRE>-@Ana @ANA LIMA, and <a"
     },
     {
       "name": "the marks in \"</pre >@σοφοσ @@x `@Ana` </code<p title=\\\"@Ana\\\">`` \"",

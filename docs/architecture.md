@@ -216,7 +216,7 @@ The rules, each with its reason:
 *   **A figure that needs a script is a link.** An embedded diagram or story is a line with its title, which leads to its document, and its kind. A block of code named `mermaid` is its source. A diagram of another kind [written in the text of the page](#a-diagram-in-the-text-of-a-page) is one quiet line that names its kind, and not its JSON or XML. An image is an `<img>` that loads, and a file is its name with a link to download it. The screens draw the real figure when they start.
 *   **A document that is not a page** has its title and the words that the search knows about it: the labels of a diagram, the text of a CSV. An image has its picture, which is also the `og:image` of the page.
 *   **The home page has one address.** `/` and `/w/Home.md` send the same text, and both name `/` as the canonical one, so a search engine does not list it twice.
-*   **The few words around the text** (the kind, "Created by", "Last edited by") follow the `Accept-Language` of the request, Portuguese or English, and the answer says `Vary: Accept-Language`. They are the sentences of the screens, and a test holds each one equal to its entry in `words.pt.ts`.
+*   **The few words around the text** (the kind, "Created by", "Last edited by") follow the `Accept-Language` of the request, Portuguese or English, and the answer says `Vary: Accept-Language`. They are the sentences of the screens, and a test holds each one equal to its entry in `words.pt.ts`. The name and the day take their places in one reading of the sentence, as on the screens, so a person named `{when}` is shown by that name.
 
 The test wiki of the example, started with `WIKI_URL=https://wiki.example.com` on port 4802 and opened to visitors, sends this head for a page:
 
@@ -320,7 +320,7 @@ The feed names each document by its title and its path of now, never by an old o
 
 A comment belongs to a document, not to one of its versions, and follows it when it moves. The first one opens a conversation; an answer to a resolved one opens it again. Whoever reads a document as a person may comment on it, and an agent needs the role proposer. Its author or an editor resolves it. The text is Markdown drawn by the same code as a page, so raw HTML stays text. Comments do not go in the export or in the mirror.
 
-A conversation can be about [a passage of a page](#a-passage-of-a-page): its first comment keeps the words. A comment that names a person with `@` and their name tells that person (`mentions.rs`). A name has spaces, so a mention is the longest name of a person that fits after the `@`, whatever its case, and `mail@example.com` names nobody.
+A conversation can be about [a passage of a page](#a-passage-of-a-page): its first comment keeps the words. A comment that names a person with `@` and their name tells that person (`mentions.rs`). A name has spaces, so a mention is the longest name of a person that fits after the `@`, whatever its case, and `mail@example.com` names nobody. The mark is around the name as it is written, from its `@` to its last letter, also after a letter such as `İ`, which is longer in lower case than as written.
 
 ## A passage of a page
 
@@ -613,7 +613,7 @@ Only `wiki` knows that a name stands for bytes. It calls `keep` where a version 
 
 *   **Export** gives one zip of the current versions.
 *   **Import** reads a folder in the browser, asks `POST /api/check` what each file would do, and sends what is new or changed as changes of at most 100 documents. It deletes nothing. An edit that brings the content the wiki already has is left out of any change, so importing twice does nothing the second time.
-*   **The mirror** (`mirror.rs`) writes a commit for each published change, in the order of publication. The last revision copied is in the message of the commit, `Wiki-Revision: 41`, so it needs no state of its own: a folder that starts late, or a wiki that was stopped, catches up. It refuses a repository that has commits of someone else. What fails is shown to the owner in **Upkeep**, and to everyone else as a failure without its words, and is tried after the next change. Nobody reads the mirror back: an edit made there is lost at the next change of the same document.
+*   **The mirror** (`mirror.rs`) writes a commit for each published change, in the order of publication. The last revision copied is the last line of the message of the commit, `Wiki-Revision: 41`, so it needs no state of its own: a folder that starts late, or a wiki that was stopped, catches up. The mirror reads that line itself, so nothing that a person wrote above it, in the message of the change, is taken for it or hides it. Who approved the change is the line before, `Approved-By: Ana Lima`, with a space where the name has a new line. A file is at the path of its document, but for a document whose path is also a folder: while the wiki holds `a.md/b.md`, the document `a.md` is the file `.a.md` beside the folder `a.md`, since a disk holds one of the two at a name. It refuses a repository that has commits of someone else. What fails is shown to the owner in **Upkeep**, and to everyone else as a failure without its words, and is tried after the next change. Nobody reads the mirror back: an edit made there is lost at the next change of the same document.
 
 ## What the wiki does not trust
 
