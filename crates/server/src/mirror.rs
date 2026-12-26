@@ -24,7 +24,8 @@
 //!     with the paths that are gone, `git add --force --pathspec-from-file=- --pathspec-file-nul`
 //!     with the paths that were written, each path as `:(literal)path` and a NUL between two,
 //!     and `git commit --quiet --allow-empty --no-verify --cleanup=verbatim --file=-` with the
-//!     message of the change, who approved it, and `Wiki-Revision:` with its last revision.
+//!     message of the change, who approved it, on one line, and `Wiki-Revision:` with its
+//!     last revision.
 //!     The author is the author of the change, the committer is `lonely-wiki`, both at
 //!     `wiki@localhost`, and both dates are the moment of the first revision of the change.
 //! 5.  `git push --quiet origin HEAD`, with `WIKI_MIRROR_PUSH=1`, when there was a commit.
@@ -355,7 +356,8 @@ impl Mirror {
         self.stage(&["add", "--force"], &written).await?;
         let name = first.author.as_str();
         let date = first.created_at.as_str();
-        let approved = first.approved_by.as_deref().filter(|name| !name.is_empty()).map(|name| format!("Approved-By: {name}\n"));
+        let approved =
+            first.approved_by.as_deref().filter(|name| !name.is_empty()).map(|name| format!("Approved-By: {}\n", one_line(name)));
         let last = revisions.iter().map(|revision| revision.id).max().unwrap_or(first.id);
         let message = format!("{}\n\n{}{TRAILER}: {last}\n", first.message, approved.unwrap_or_default());
         let who = [
@@ -498,6 +500,14 @@ fn named(message: &str) -> Option<&str> {
     Some(last.strip_prefix(TRAILER)?.strip_prefix(':')?.trim())
 }
 
+/// A name on one line: a new line in it is written as a space. A name of the wiki may hold
+/// one, and what comes after it would be a line of its own in the message, which whoever reads
+/// the commit takes for a line of the mirror when the name says `Wiki-Revision: 0` there.
+/// Git does the same for the author, whose new lines it takes out.
+fn one_line(name: &str) -> String {
+    name.replace("\r\n", " ").replace(['\n', '\r'], " ")
+}
+
 /// The folder of a path, as `dirname` of Node gives it for a path of the wiki: what is before
 /// the last `/`, and `.` for a path without one.
 fn dirname(path: &str) -> &str {
@@ -613,6 +623,18 @@ mod tests {
             ("", None),
         ] {
             assert_eq!(named(message), revision, "{message:?}");
+        }
+    }
+
+    #[test]
+    fn writes_a_name_on_one_line() {
+        for (name, written) in [
+            ("Ana Lima", "Ana Lima"),
+            ("Eva\nWiki-Revision: 0", "Eva Wiki-Revision: 0"),
+            ("Eva\r\nLima\rSá\n", "Eva Lima Sá "),
+            ("\n\n", "  "),
+        ] {
+            assert_eq!(one_line(name), written, "{name:?}");
         }
     }
 

@@ -105,7 +105,7 @@ Four of the six answer an address. `GET /render/{hash}` of `stories` sends the p
 
 | File of `crates/server/src` | What it holds |
 |---|---|
-| `mirror.rs` | With `WIKI_MIRROR`, each published change as a commit of git in a folder of its own, by its author, on its day, and a push with `WIKI_MIRROR_PUSH=1`. It runs the program `git`, never through a shell, with what a person wrote on the input of the command. The last line of the message of a commit, `Wiki-Revision:` and a number, says which revision the folder holds. The mirror reads that line itself and does not ask git for it, since git reads no such line after its cut line, `# ------------------------ >8 ------------------------`: a message that holds the cut line, or a line that looks the same above the last one, does not stop the copy. `mirror::problem` is what `GET /api/upkeep` shows the owner |
+| `mirror.rs` | With `WIKI_MIRROR`, each published change as a commit of git in a folder of its own, by its author, on its day, and a push with `WIKI_MIRROR_PUSH=1`. It runs the program `git`, never through a shell, with what a person wrote on the input of the command. The last line of the message of a commit, `Wiki-Revision:` and a number, says which revision the folder holds. The mirror reads that line itself and does not ask git for it, since git reads no such line after its cut line, `# ------------------------ >8 ------------------------`: a message that holds the cut line, or a line that looks the same above the last one, does not stop the copy. The name of who approved a change is written on one line, `Approved-By:` and the name with a space where it has a new line, so a name cannot add a line of its own to a commit. `mirror::problem` is what `GET /api/upkeep` shows the owner |
 | `example.rs` | The 15 files of `examples/payments`, kept in the program, and `fill`, which writes them into an empty wiki and leaves one proposal of an agent. The flag `--example` calls it ([the flags](#the-flags)) |
 
 **The modules that draw a page.** A person marks passages of a page, for that person alone. People and agents comment on a document and on a passage of it. And a public wiki gives each document to whoever runs no script: a search engine, a reader of feeds, a browser with scripts turned off.
@@ -1539,7 +1539,6 @@ What is known to be missing, wrong, slow or never run, in one place. It is the l
 **Known defects**
 
 *   **The mirror stops at a document whose path is under the path of another,** such as `a.md/b.md` beside `a.md`, and then no change is copied until someone repairs the folder by hand. The wiki accepts both. `tests/mirror.rs` holds it.
-*   **An approval by a person whose name has a new line** is two lines in the commit of the mirror, and the second one reads as whatever the name says, such as `Wiki-Revision: 0`. The mirror is not misled, since it reads the last line.
 *   **A person whose name holds `{when}`** gets the day inside the name on a public page.
 *   **A mention is cut one unit late after the letter `İ`.**
 *   **`/mcp` takes the token of any principal:** an editor or an owner as well as an agent, and the token of a person's session, though the refusal asks for the token of an agent.

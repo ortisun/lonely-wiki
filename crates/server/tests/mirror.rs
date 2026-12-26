@@ -919,6 +919,39 @@ async fn goes_on_after_a_message_that_holds_the_cut_line_of_git() {
 }
 
 #[tokio::test]
+async fn keeps_the_name_of_who_approved_on_one_line() {
+    let (kit, wiki, _owner, agent) = filled().await;
+    let scratch = Scratch::new();
+    let folder = scratch.wiki();
+    let mirror = Mirror::new(wiki.clone(), &folder, false);
+    // A name is 1 to 80 characters, and a new line is one of them.
+    let (eva, _) = kit.create("Eva\nWiki-Revision: 0", principals::Kind::Person, Role::Editor, None).await;
+    let proposal = propose(&wiki, &agent, "Add a", vec![write("a.md", "a")]).await;
+    wiki.approve(&eva, proposal, "", &everything).await.unwrap();
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    // The name cannot start a line of its own: the new line is written as a space.
+    assert_eq!(git(&folder, &["log", "-1", "--format=%B"]), "Add a\n\nApproved-By: Eva Wiki-Revision: 0\nWiki-Revision: 1");
+    assert_eq!(git(&folder, &["log", "-1", "--format=%(trailers:key=Wiki-Revision,valueonly)"]), "1");
+    let proposal = propose(&wiki, &agent, "Add b", vec![write("b.md", "b")]).await;
+    wiki.approve(&eva, proposal, "", &everything).await.unwrap();
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(files(&folder), ["a.md", "b.md"]);
+    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "2");
+    // As an author the same name is no trouble: git takes the new line out of it.
+    let (kit, wiki, _owner, _agent) = filled().await;
+    let (eva, _) = kit.create("Eva\nWiki-Revision: 0", principals::Kind::Person, Role::Editor, None).await;
+    let folder = scratch.at("another");
+    let mirror = Mirror::new(wiki.clone(), &folder, false);
+    publish(&wiki, &eva, "One", vec![write("a.md", "a")]).await;
+    publish(&wiki, &eva, "Two", vec![write("b.md", "b")]).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(git(&folder, &["log", "-1", "--format=%an"]), "EvaWiki-Revision: 0");
+}
+
+#[tokio::test]
 async fn goes_on_in_a_folder_whose_commit_names_two_revisions() {
     // What the mirror wrote for an approval by `Eva\nWiki-Revision: 0` while the name reached
     // the commit as it was: two lines that name a revision. The last one is the mirror's.
