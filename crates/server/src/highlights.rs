@@ -251,9 +251,9 @@ pub(crate) fn english(number: usize) -> String {
 }
 
 /// The character of a name of HTML that a page of the wiki writes, among the six that are
-/// read. `constructor` is here because the Node server looked the name up in an object of
-/// JavaScript, and every object has a member of that name: the answer is what JavaScript
-/// wrote for it.
+/// read. Any other name is no character, and stays in the text as it is written: `&copy;`,
+/// and `&constructor;` too, which the Node server read as a member that every object of
+/// JavaScript has.
 fn named(name: &str) -> Option<&'static str> {
     Some(match name.to_ascii_lowercase().as_str() {
         "amp" => "&",
@@ -262,7 +262,6 @@ fn named(name: &str) -> Option<&'static str> {
         "quot" => "\"",
         "apos" => "'",
         "nbsp" => " ",
-        "constructor" => "function Object() { [native code] }",
         _ => return None,
     })
 }
@@ -280,6 +279,8 @@ fn code_of(digits: &str, radix: u32) -> u32 {
 /// ```
 /// use lonely_wiki_server::highlights::text_of;
 /// assert_eq!(text_of("<p>Fees &amp; <em>taxes</em></p>"), "Fees & taxes");
+/// // A name that is none of the six of a page stays as it is written.
+/// assert_eq!(text_of("&copy; &constructor;"), "&copy; &constructor;");
 /// ```
 #[must_use]
 pub fn text_of(html: &str) -> String {
