@@ -231,7 +231,7 @@ pnpm check:rust        # only: cargo fmt, cargo clippy, cargo test, cargo deny
 tools/linux/check.sh   # pnpm check on Linux, in a container
 ```
 
-On 2026-12-25 `pnpm check` ran 1,226 tests of the TypeScript in 14 files and 864 tests of Rust, of which 99 are the examples of the documentation; one more, a measurement of `tests/together.rs`, is left out ([the switch](#the-switch)).
+On 2026-12-26 `pnpm check` ran 1,230 tests of the TypeScript in 15 files and 880 tests of Rust, of which 100 are the examples of the documentation; one more, a measurement of `tests/together.rs`, is left out ([the switch](#the-switch)).
 
 The tests of the server need a PostgreSQL. `TEST_DATABASE_URL` names one that may create databases. Without it, `tools/test-db.sh` starts a container named `lonely-wiki-test-db` on `127.0.0.1:54330`, with its data in memory, and prints its address. `tools/test-db.sh --stop` removes it. To run one test file by hand:
 
