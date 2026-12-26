@@ -379,7 +379,7 @@ impl Mirror {
         // Apart from the files: on a disk that ignores case, `a.md` is there after `A.md` is gone.
         self.stage(&["rm", "--cached", "--quiet", "--ignore-unmatch"], &removed).await?;
         self.stage(&["add", "--force"], &written).await?;
-        let name = first.author.as_str();
+        let name = author(&first.author);
         let date = first.created_at.as_str();
         let approved =
             first.approved_by.as_deref().filter(|name| !name.is_empty()).map(|name| format!("Approved-By: {}\n", one_line(name)));
@@ -594,6 +594,15 @@ fn named(message: &str) -> Option<&str> {
     Some(last.strip_prefix(TRAILER)?.strip_prefix(':')?.trim())
 }
 
+/// The name of the author of a commit. Git takes out of the two ends of a name its spaces and
+/// `. , : ; < > " \ '`, and refuses to make a commit when nothing is left, which would stop the
+/// copy of every change after that one. The wiki takes such a name, so the commit of a person
+/// or an agent whose name is only that says `No name`.
+fn author(name: &str) -> &str {
+    let taken = |letter: char| letter <= ' ' || matches!(letter, '.' | ',' | ':' | ';' | '<' | '>' | '"' | '\\' | '\'');
+    if name.chars().all(taken) { "No name" } else { name }
+}
+
 /// A name on one line: a new line in it is written as a space. A name of the wiki may hold
 /// one, and what comes after it would be a line of its own in the message, which whoever reads
 /// the commit takes for a line of the mirror when the name says `Wiki-Revision: 0` there.
@@ -760,6 +769,22 @@ mod tests {
             ("", None),
         ] {
             assert_eq!(named(message), revision, "{message:?}");
+        }
+    }
+
+    #[test]
+    fn names_an_author_that_git_would_refuse() {
+        for (name, written) in [
+            ("Ana Lima", "Ana Lima"),
+            ("", "No name"),
+            ("<>,;:\"'", "No name"),
+            (" . \t\n", "No name"),
+            ("\\", "No name"),
+            ("<a>", "<a>"),
+            (".é.", ".é."),
+            ("\u{a0}", "\u{a0}"),
+        ] {
+            assert_eq!(author(name), written, "{name:?}");
         }
     }
 

@@ -1152,45 +1152,46 @@ async fn makes_a_copy_that_did_not_end_again_with_a_document_beside_a_folder() {
     assert_eq!(git(&folder, &["status", "--porcelain"]), "");
 }
 
-// ---------------------------------------------------------------------------------------------
-// What the wiki accepts and the mirror still stops at, kept as it is until it is corrected.
-
 #[tokio::test]
-async fn stops_at_an_author_whose_name_git_takes_nothing_of() {
+async fn names_the_author_of_a_commit_when_git_takes_nothing_of_the_name() {
     let (kit, wiki, owner, _agent) = filled().await;
     let scratch = Scratch::new();
     let folder = scratch.wiki();
     let mirror = Mirror::new(wiki.clone(), &folder, false);
     // Git takes these characters out of the two ends of a name, and refuses a name of nothing else.
     let (odd, _) = kit.create("<>,;:\"'", principals::Kind::Person, Role::Editor, None).await;
+    let (dots, _) = kit.create(" . ", principals::Kind::Person, Role::Editor, None).await;
     publish(&wiki, &owner, "One", vec![write("a.md", "a")]).await;
     publish(&wiki, &odd, "Two", vec![write("b.md", "b")]).await;
-    publish(&wiki, &owner, "Three", vec![write("c.md", "c")]).await;
+    publish(&wiki, &dots, "Three", vec![write("c.md", "c")]).await;
+    publish(&wiki, &owner, "Four", vec![write("d.md", "d")]).await;
     mirror.sync().await;
-    let problem = mirror.problem();
-    assert!(problem.starts_with("git commit: fatal: name consists only of disallowed characters"), "{problem}");
-    assert_eq!(git(&folder, &["log", "--format=%s"]), "One");
-    mirror.sync().await;
-    assert_eq!(mirror.problem(), problem);
+    assert_eq!(mirror.problem(), "");
+    let log = git(&folder, &["log", "--reverse", "--format=%an|%s"]);
+    let commits: Vec<&str> = log.lines().collect();
+    assert_eq!(commits.len(), 4, "{log}");
+    assert_eq!(commits[1..3], ["No name|Two", "No name|Three"]);
+    assert_eq!(files(&folder), ["a.md", "b.md", "c.md", "d.md"]);
 }
 
 #[tokio::test]
-async fn stops_at_a_name_longer_than_a_disk_holds() {
+async fn holds_the_longest_name_of_the_wiki_also_beside_the_folder_of_that_name() {
     let (_kit, wiki, owner, _agent) = filled().await;
     let scratch = Scratch::new();
     let folder = scratch.wiki();
     let mirror = Mirror::new(wiki.clone(), &folder, false);
-    // A path of the wiki has up to 400 characters, and a name on a disk up to 255 bytes.
-    let long = format!("{}.md", "x".repeat(300));
-    publish(&wiki, &owner, "One", vec![write("a.md", "a")]).await;
-    publish(&wiki, &owner, "Two", vec![write(&long, "b")]).await;
+    // A name of the wiki has up to 250 bytes, and a name on a disk up to 255.
+    let longest = format!("{}.md", "x".repeat(247));
+    let longer = format!("{}.md", "x".repeat(248));
+    assert_eq!(wiki.check(vec![write(&longer, "b")], &everything).await.unwrap_err().status(), 400);
+    publish(&wiki, &owner, "One", vec![write(&longest, "a")]).await;
+    publish(&wiki, &owner, "Two", vec![write(&format!("{longest}/b.md"), "b")]).await;
     publish(&wiki, &owner, "Three", vec![write("c.md", "c")]).await;
     mirror.sync().await;
-    let problem = mirror.problem();
-    assert!(problem.starts_with(&format!("The mirror in {0} could not write the file {0}/{long}: ", folder.display())), "{problem}");
-    assert_eq!(git(&folder, &["log", "--format=%s"]), "One");
-    mirror.sync().await;
-    assert_eq!(mirror.problem(), problem);
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(git(&folder, &["log", "--format=%s"]), "Three\nTwo\nOne");
+    assert_eq!(std::fs::read_to_string(folder.join(format!(".{longest}"))).unwrap(), "a");
+    assert_eq!(std::fs::read_to_string(folder.join(&longest).join("b.md")).unwrap(), "b");
 }
 
 #[tokio::test]
