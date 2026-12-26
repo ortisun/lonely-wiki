@@ -1638,7 +1638,7 @@ On 2026-12-24 the screens of `apps/web`, built with `pnpm build`, were used in a
 | **Access**: an editor and a proposer made by the owner. Each signed in with the address that the screen showed once | Each in their own browser, with their role, and without **Access** in the sidebar |
 | The proposer wrote a line in a page. The owner approved it, and then the proposal of the agent of the example | The proposer has no button **Publish**. The change went from "Waiting for review" to "Published", and the page has the line |
 | The editor commented and named the owner. The owner answered | A notice for the owner, "mentioned you in a comment", and the answer in the editor's browser |
-| The editor selected words of a page with the mouse, and added a note | The words marked in the page, and the passage with its note in **Highlights** |
+| The editor selected words of a page with the mouse, and added a note | The words marked in the page, and the passage with its note in **Notebook**, which was named Highlights that day |
 | The editor marked a page as a favorite | The page at the top of the editor's sidebar |
 | **Upkeep** | The open comment, the page that is linked and not written, the page that nothing links to, and the pages opened most |
 | The owner attached an image while editing, and published | `![[notes/square.png]]` in the text, and the image in the page |

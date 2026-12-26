@@ -140,7 +140,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
           {!me.visitor && link("/recent", t("Recent changes"), "recent")}
           {!me.visitor && link("/review", t("Review"), "review", waiting.data?.length)}
           {!me.visitor && link("/notices", t("Notices"), "bell", unread, t("{count} not read", { count: unread }))}
-          {!me.visitor && link("/highlights", t("Highlights"), "highlight")}
+          {!me.visitor && link("/highlights", t("Notebook"), "highlight")}
           {link("/graph", t("Graph"), "graph")}
         </div>
         {/* What is the wiki's own scrolls as one: the menu of the owner, the favorites of the person, the documents. */}

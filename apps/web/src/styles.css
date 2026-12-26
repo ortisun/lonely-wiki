@@ -472,6 +472,10 @@ mark.hl-mine:hover, mark.hl-mine:focus-visible { background: var(--mark); filter
 .highlights blockquote a:hover { text-decoration: underline; }
 .highlights li p { margin: 0 0 6px; }
 .highlights li .quiet-button { min-height: 24px; padding: 0 8px; margin-left: 8px; }
+.highlights li .line a { display: inline-flex; align-items: center; min-height: 24px; margin-left: 12px; }
+.highlights li form { margin: 0 0 8px; max-width: 560px; }
+.notebook-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.notebook-bar input { flex: 1 1 220px; max-width: 320px; }
 .edit { margin-top: 32px; }
 .two-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 figure { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
