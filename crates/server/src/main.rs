@@ -29,6 +29,10 @@
 //! ends after two seconds whatever is still open. It ends with 1, and says why in the standard
 //! error, when it cannot start: no database, a port that is taken, a storage that is missing,
 //! and when it is asked to stop before it listens, such as while its database does not answer.
+//!
+//! It holds its port before it makes the owner, gives the owner a new address or fills the
+//! example. A start on a port that another program uses writes nothing, so the next start
+//! still prints the address of the owner.
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -117,6 +121,22 @@ async fn run() -> Result<ExitCode> {
             Err(error) => Err(error),
         };
     }
+    // The port is held before anything is written. A start that cannot listen then leaves the
+    // wiki as it was: no owner whose address nobody read, no password forgotten by
+    // `--sign-in`, no example filled. The address of the owner is made once and printed
+    // once, so the start that makes it has to be one that goes on to print it.
+    let listener = match tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await {
+        Ok(listener) => listener,
+        Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
+            eprintln!("Another program uses the port {}. Choose one with PORT, such as PORT=4790.", config.port);
+            db.close();
+            return Ok(ExitCode::FAILURE);
+        }
+        Err(error) => {
+            db.close();
+            return Err(error.into());
+        }
+    };
     // Before the owner is made or given a new address: `--sign-in` forgets a password.
     if example && !the_example_may_use(&db).await? {
         eprintln!("{NOT_THE_EXAMPLE}");
@@ -128,14 +148,6 @@ async fn run() -> Result<ExitCode> {
     if example {
         example::fill(&wiki::of(&state), state.principals()).await?;
     }
-    let listener = match tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await {
-        Ok(listener) => listener,
-        Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
-            eprintln!("Another program uses the port {}. Choose one with PORT, such as PORT=4790.", config.port);
-            return Ok(ExitCode::FAILURE);
-        }
-        Err(error) => return Err(error.into()),
-    };
     println!("lonely-wiki is at {}", config.address);
     let notes = events::started(&state);
     if let Some(token) = token {
