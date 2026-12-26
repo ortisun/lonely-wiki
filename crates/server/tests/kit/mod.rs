@@ -51,10 +51,10 @@ async fn admin() -> Client {
     client
 }
 
-fn pool(database: &str, most: usize) -> Db {
+fn pool(database: &str, most: usize, limit: Option<std::time::Duration>) -> Db {
     let mut config: tokio_postgres::Config = server().parse().expect("TEST_DATABASE_URL is the address of a PostgreSQL");
     config.dbname(database);
-    Db::of(config, most).expect("a pool is built")
+    Db::of(config, most, limit).expect("a pool is built")
 }
 
 /// The name of the database that holds the tables of this list of migrations. A change of the
@@ -81,7 +81,7 @@ async fn template() -> String {
             .await
             .expect("what an earlier run left is dropped");
         admin.batch_execute(&format!("create database \"{building}\"")).await.expect("the template is created");
-        let db = pool(&building, 1);
+        let db = pool(&building, 1, None);
         db.migrate().await.expect("the migrations run");
         db.close();
         // The name is given once the tables are whole and nobody is connected.
@@ -133,7 +133,6 @@ impl Kit {
             .batch_execute(&format!("create database \"{database}\" template \"{template}\""))
             .await
             .expect("the database of the test is made");
-        let db = pool(&database, 4);
         let mut config = Config::read(|_| None);
         config.web = PathBuf::from("/nowhere");
         config.address = BASE.to_owned();
@@ -143,6 +142,9 @@ impl Kit {
         config.data = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(&database);
         config.lonely_chart = None;
         change(&mut config);
+        // The pool has the limit of time that the configuration names, as the one of a server:
+        // 30 seconds for a statement, unless the test names another.
+        let db = pool(&database, 4, config.statement_timeout);
         let now = Arc::new(AtomicI64::new(START));
         let read = Arc::clone(&now);
         let principals = Principals::with_clock(db.clone(), Arc::new(move || read.load(Ordering::SeqCst)));

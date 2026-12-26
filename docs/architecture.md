@@ -148,6 +148,7 @@ Every address of the API and every tool for agents reads through `View` (`view.r
 *   A story cannot draw a hidden diagram, so a story in an open folder over a drawing in a closed one does not play for everyone.
 *   An edit inside a closed folder is refused with that reason. The name of the folder is not a secret; its content is.
 *   Whoever follows a closed folder or page is told of a change there only while a rule names them, by themselves or by a group, and a webhook is told nothing of it.
+*   **Upkeep** names no path inside a closed folder: a link whose target is such a path is left out of what is linked and not written, whether a document is there or not, so the list does not say which paths of the folder exist. A link that finds a hidden document by its name alone stays a link to nothing, as in the page. Why the mirror, the search by meaning or the email failed is told to the owner alone, since the words of a failure may name the path of a document: everyone else is told that it failed.
 
 `crates/server/tests/groups.rs` asks the addresses as five people for the groups, the rule of one page and the folders that only some change.
 
@@ -367,7 +368,7 @@ flowchart LR
 *   Never the person who did it, never an agent, and never someone about a folder they do not read. The list is filtered again when it is read, since a folder can be closed afterwards.
 *   Whoever creates a document follows it. A change that creates more than 20 documents, such as an import, makes nobody follow them.
 *   The notice is written after the change is saved. If writing it fails, the change stays saved and the error goes to the log.
-*   **Email** (`mail.rs`) is off until the installation names a server. A notice waits five minutes for others, so ten saves are one message, in the language of the screens of the person. What the person read in the wiki meanwhile is not sent. A message that fails is tried again at the next turn, and **Upkeep** says why it failed. The same module sends the address of a new person and the address for someone who forgot the password, which works once and for half an hour.
+*   **Email** (`mail.rs`) is off until the installation names a server. A notice waits five minutes for others, so ten saves are one message, in the language of the screens of the person. What the person read in the wiki meanwhile is not sent. A message that fails is tried again at the next turn, and **Upkeep** tells the owner why it failed. The same module sends the address of a new person and the address for someone who forgot the password, which works once and for half an hour.
 *   The password of the server of email is in `SMTP_URL`, in the environment, and is never written to the log or to the database.
 
 ## What is counted
@@ -577,7 +578,7 @@ The search by words is the index of PostgreSQL, in Portuguese, in English and wi
 
 The search by meaning (`meaning.rs`) is off until the installation names a model ([decision 5](decisions/0005-the-installation-chooses-the-model-of-the-search.md)). After each publication it splits the text of the new versions into passages of up to 1,200 characters, asks the model for a vector of each, and keeps them in the table `passages`. A question becomes a vector too, and the server compares it with all of them in memory. With another model, everything is read again.
 
-The two answers stay apart on the screen, and an agent gets `found_by`. A document with the words is certain to have them; a document close in meaning can be about something else. When the model fails, the words still answer, and **Upkeep** says why.
+The two answers stay apart on the screen, and an agent gets `found_by`. A document with the words is certain to have them; a document close in meaning can be about something else. When the model fails, the words still answer, and **Upkeep** tells the owner why.
 
 ## In and out, as files
 
@@ -610,7 +611,7 @@ Only `wiki` knows that a name stands for bytes. It calls `keep` where a version 
 
 *   **Export** gives one zip of the current versions.
 *   **Import** reads a folder in the browser, asks `POST /api/check` what each file would do, and sends what is new or changed as changes of at most 100 documents. It deletes nothing. An edit that brings the content the wiki already has is left out of any change, so importing twice does nothing the second time.
-*   **The mirror** (`mirror.rs`) writes a commit for each published change, in the order of publication. The last revision copied is in the message of the commit, `Wiki-Revision: 41`, so it needs no state of its own: a folder that starts late, or a wiki that was stopped, catches up. It refuses a repository that has commits of someone else. What fails is shown in **Upkeep** and tried after the next change. Nobody reads the mirror back: an edit made there is lost at the next change of the same document.
+*   **The mirror** (`mirror.rs`) writes a commit for each published change, in the order of publication. The last revision copied is in the message of the commit, `Wiki-Revision: 41`, so it needs no state of its own: a folder that starts late, or a wiki that was stopped, catches up. It refuses a repository that has commits of someone else. What fails is shown to the owner in **Upkeep**, and to everyone else as a failure without its words, and is tried after the next change. Nobody reads the mirror back: an edit made there is lost at the next change of the same document.
 
 ## What the wiki does not trust
 

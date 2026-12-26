@@ -79,7 +79,7 @@ MAIL_FROM=Wiki <wiki@example.com>
 
 Then `docker compose up -d wiki`. The log no longer says `the wiki sends no email`. To try it, give access to a person with your own email and leave the box to send checked.
 
-A character of the password that is not a letter or a digit is written as in an address: `@` is `%40`, `:` is `%3A`. When a message fails, **Upkeep** shows why.
+A character of the password that is not a letter or a digit is written as in an address: `@` is `%40`, `:` is `%3A`. When a message fails, **Upkeep** shows the owner why.
 
 ## Keep the files in a bucket
 
@@ -121,7 +121,7 @@ WIKI_MIRROR=/data/mirror
 WIKI_MIRROR_PUSH=1        # optional: also push to the remote `origin` that you give that folder
 ```
 
-Then `docker compose up -d wiki`. The mirror is a copy: the database stays the source, and the backup is still the copy to keep. When the mirror fails, **Upkeep** says why.
+Then `docker compose up -d wiki`. The mirror is a copy: the database stays the source, and the backup is still the copy to keep. When the mirror fails, **Upkeep** tells the owner why.
 
 ## Update
 
@@ -140,7 +140,7 @@ Until that day the image held a server written in Node. The update is the same t
 *   **The build compiles the server,** which takes more memory and more time than the image of before: [build somewhere else](#build-somewhere-else) on a server with 2 GiB.
 *   **`docker compose exec wiki node apps/server/src/main.ts ...` no longer exists.** The program is `lonely-wiki`: `docker compose exec wiki lonely-wiki --new-owner-address`.
 *   **A certificate of a private authority is not trusted.** The server trusts the certificates of Mozilla that are compiled into it, and reads no `NODE_EXTRA_CA_CERTS`: an identity provider, a model, a bucket or an email server with such a certificate is not reached over TLS.
-*   **`SMTP_URL` takes fewer options:** `requireTLS`, `ignoreTLS`, `name`, `servername`, `authMethod` and `tls.rejectUnauthorized`. With another one every message fails, and **Upkeep** names the options that are known.
+*   **`SMTP_URL` takes fewer options:** `requireTLS`, `ignoreTLS`, `name`, `servername`, `authMethod` and `tls.rejectUnauthorized`. With another one every message fails, and **Upkeep** names the options that are known, to the owner.
 *   **To go back,** restore the copy of the database of before the update and build the commit of before it. While no migration is added after number 14, the database also opens as it is with the image of before.
 
 [What changed from the Node server](server-in-rust.md#what-changed-from-the-node-server) has the whole list.
@@ -155,7 +155,8 @@ Until that day the image held a server written in Node. The update is the same t
 | A picture does not open, and the wiki says `The storage of files … answered 403` | The key does not read the bucket, or `FILES_REGION` is not the region of the bucket. The message carries what the service answered |
 | The wiki says `The storage of files … does not have this file any more` | The object was deleted in the bucket. Put it back from the copy of the bucket, under the same name |
 | Two people edit the same page and do not see each other | The connection that carries the text (`/api/together`, a WebSocket) does not pass. The Caddy of this folder carries it. Another proxy, or a firewall in front, has to let the `Upgrade` header through. Each person still writes and saves, and the wiki joins the versions |
-| **Upkeep** says `The email was not sent` | The reason follows it. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
+| **Upkeep** says `The email was not sent` | The reason follows it, for the owner. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
+| An export, or the first copy of a mirror, fails on a very large wiki, and the log says `The database cut a statement that passed its limit of time` | One statement took more than 30 seconds. Write a longer limit in `.env`, such as `STATEMENT_TIMEOUT_SECONDS=300`, and `docker compose up -d wiki`. `0` is no limit |
 | You lost your password, or the phone with your second factor | `docker compose exec wiki lonely-wiki --new-owner-address` writes a new address for the owner. It forgets the password and turns the second factor off |
 | `docker compose up` says that the wiki is `unhealthy` | The wiki did not answer `/health`, which asks the database. `docker compose logs wiki` says why in one sentence |
 

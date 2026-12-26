@@ -29,6 +29,14 @@
 //! ends after two seconds whatever is still open. It ends with 1, and says why in the standard
 //! error, when it cannot start: no database, a port that is taken, a storage that is missing,
 //! and when it is asked to stop before it listens, such as while its database does not answer.
+//!
+//! A statement that the database runs for longer than `STATEMENT_TIMEOUT_SECONDS`, 30 when it
+//! is not set, is cut. The migrations and `--files-to-storage` have no such limit
+//! ([`limit_of_a_statement`]).
+//!
+//! It holds its port before it makes the owner, gives the owner a new address or fills the
+//! example. A start on a port that another program uses writes nothing, so the next start
+//! still prints the address of the owner.
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -98,7 +106,7 @@ async fn run() -> Result<ExitCode> {
         );
         return Ok(ExitCode::FAILURE);
     };
-    let db = Db::open(&url).await?;
+    let db = Db::open(&url, limit_of_a_statement(&flags, config.statement_timeout)).await?;
     let state = AppState::new(config.clone(), db.clone());
     if asked("--new-owner-address") {
         let token = state.principals().owner_token(true).await?.unwrap_or_default();
@@ -117,6 +125,22 @@ async fn run() -> Result<ExitCode> {
             Err(error) => Err(error),
         };
     }
+    // The port is held before anything is written. A start that cannot listen then leaves the
+    // wiki as it was: no owner whose address nobody read, no password forgotten by
+    // `--sign-in`, no example filled. The address of the owner is made once and printed
+    // once, so the start that makes it has to be one that goes on to print it.
+    let listener = match tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await {
+        Ok(listener) => listener,
+        Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
+            eprintln!("Another program uses the port {}. Choose one with PORT, such as PORT=4790.", config.port);
+            db.close();
+            return Ok(ExitCode::FAILURE);
+        }
+        Err(error) => {
+            db.close();
+            return Err(error.into());
+        }
+    };
     // Before the owner is made or given a new address: `--sign-in` forgets a password.
     if example && !the_example_may_use(&db).await? {
         eprintln!("{NOT_THE_EXAMPLE}");
@@ -128,14 +152,6 @@ async fn run() -> Result<ExitCode> {
     if example {
         example::fill(&wiki::of(&state), state.principals()).await?;
     }
-    let listener = match tokio::net::TcpListener::bind((config.host.as_str(), config.port)).await {
-        Ok(listener) => listener,
-        Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => {
-            eprintln!("Another program uses the port {}. Choose one with PORT, such as PORT=4790.", config.port);
-            return Ok(ExitCode::FAILURE);
-        }
-        Err(error) => return Err(error.into()),
-    };
     println!("lonely-wiki is at {}", config.address);
     let notes = events::started(&state);
     if let Some(token) = token {
@@ -163,6 +179,16 @@ async fn run() -> Result<ExitCode> {
         .await?;
     db.close();
     Ok(ExitCode::SUCCESS)
+}
+
+/// How long a statement of this start may take: the limit of the installation
+/// (`STATEMENT_TIMEOUT_SECONDS`), and none for `--files-to-storage`, whose first statement
+/// reads every version of every image and file that the database holds. That one is known to
+/// be long, it runs once, and whoever asked for it waits for it. `--new-owner-address` is read
+/// before that flag, and then nothing is moved.
+fn limit_of_a_statement(flags: &[String], installed: Option<Duration>) -> Option<Duration> {
+    let asked = |flag: &str| flags.iter().any(|one| one == flag);
+    if asked("--files-to-storage") && !asked("--new-owner-address") { None } else { installed }
 }
 
 /// `--files-to-storage`: moves the images and files that the database still holds to the
@@ -296,7 +322,23 @@ fn asked_to_stop() -> impl Future<Output = ()> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_port;
+    use std::time::Duration;
+
+    use super::{is_port, limit_of_a_statement};
+
+    #[test]
+    fn gives_every_start_the_limit_of_the_installation_but_the_move_of_the_files() {
+        let thirty = Some(Duration::from_secs(30));
+        let flags = |flags: &[&str]| flags.iter().map(|flag| (*flag).to_owned()).collect::<Vec<_>>();
+        for start in [&[][..], &["--sign-in"], &["--example", "--sign-in"], &["--new-owner-address"]] {
+            assert_eq!(limit_of_a_statement(&flags(start), thirty), thirty, "{start:?}");
+        }
+        // The move reads every version of every image and file in one statement.
+        assert_eq!(limit_of_a_statement(&flags(&["--files-to-storage"]), thirty), None);
+        // `--new-owner-address` is read first, and then nothing is moved.
+        assert_eq!(limit_of_a_statement(&flags(&["--files-to-storage", "--new-owner-address"]), thirty), thirty);
+        assert_eq!(limit_of_a_statement(&flags(&[]), None), None);
+    }
 
     #[test]
     fn takes_as_a_port_what_the_node_server_listens_on() {

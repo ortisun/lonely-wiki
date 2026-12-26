@@ -341,7 +341,11 @@ async fn the_screens_are_sent_as_files_and_any_other_address_is_their_page() {
     // Only GET reads the screens.
     let post = kit.send("POST", "/sign-in", &[], None).await;
     assert_eq!((post.status, post.text().as_str()), (404, "404 Not Found"));
-    assert_eq!(kit.send("GET", "/%E0%A4%A", &[], None).await.status, 500);
+    // An escape that is not one is an address that is not one, and the character zero names no file.
+    let wrong = kit.send("GET", "/%E0%A4%A", &[], None).await;
+    assert_eq!((wrong.status, wrong.text().as_str()), (400, "The address has an escape that is not one."));
+    let zero = kit.send("GET", "/manifest.json%00", &[], None).await;
+    assert_eq!((zero.status, zero.text().as_str()), (404, "Not found"));
     std::fs::remove_dir_all(folder).unwrap();
 
     // Without the built screens the server says how to build them.
