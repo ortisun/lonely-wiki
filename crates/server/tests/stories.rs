@@ -242,6 +242,51 @@ async fn gets_the_published_story_without_sending_one() {
     assert_eq!(kit.ask("GET", &format!("/render/{hash}"), "", None).await.status, 401);
 }
 
+/// The example of the guide, followed by lines that the compiler does not read, in exactly
+/// `bytes` bytes. `line` is one of those lines.
+fn long(bytes: usize, line: &str) -> String {
+    let mut story = guide(Kind::LonelyChart).example.to_owned();
+    while story.len() + line.len() <= bytes {
+        story.push_str(line);
+    }
+    story.push_str(&"#".repeat(bytes - story.len()));
+    story
+}
+
+#[tokio::test]
+async fn plays_a_story_as_large_as_a_document_may_be() {
+    // A story that is saved is a story that plays. A person who is signed in sends its text to
+    // `POST /api/story`, which once read 1 MiB of it while a document takes 8 MiB. A program
+    // stands for the command line, so that this runs on every machine.
+    let kit = Kit::with(|config| config.lonely_chart = Some(program("writes"))).await;
+    let cookie = kit.enter(json!({ "token": kit.owner_token().await })).await.cookie();
+    let large = long(3 * 1024 * 1024, "# a line that the compiler does not read\n");
+    assert_eq!(save(&kit, &cookie, json!([{ "action": "write", "path": "large.lcl", "content": large }])).await.status, 200);
+    let published = kit.ask("GET", "/api/story?path=large.lcl", &cookie, None).await.json();
+    assert_eq!(published["state"], "ready", "{published}");
+    let written = kit.ask("POST", "/api/story", &cookie, Some(json!({ "path": "large.lcl", "content": large }))).await;
+    assert_eq!((written.status, &written.json()["state"]), (200, &json!("ready")), "{}", written.text());
+    assert_eq!(written.json()["hash"], published["hash"]);
+    // The most that a document holds, to the byte. The bytes are counted, as for a document,
+    // and not the letters: this one has fewer letters than bytes.
+    let most = long(lonely_wiki_core::MAX_CONTENT, "# uma linha que o compilador não lê\n");
+    assert_eq!(most.len(), lonely_wiki_core::MAX_CONTENT);
+    let written = kit.ask("POST", "/api/story", &cookie, Some(json!({ "path": "most.lcl", "content": most }))).await;
+    assert_eq!((written.status, &written.json()["state"]), (200, &json!("ready")), "{}", written.text());
+    assert_eq!(save(&kit, &cookie, json!([{ "action": "write", "path": "most.lcl", "content": most }])).await.status, 200);
+    // One byte more is refused where it is played in the words that refuse it where it is saved.
+    let more = format!("{most}#");
+    let refused = kit.ask("POST", "/api/story", &cookie, Some(json!({ "path": "more.lcl", "content": more }))).await;
+    assert_eq!((refused.status, refused.error().as_str()), (400, "The content is larger than 8 MiB."));
+    let unsaved = save(&kit, &cookie, json!([{ "action": "write", "path": "more.lcl", "content": more }])).await;
+    assert_eq!(unsaved.status, 422);
+    assert!(unsaved.text().contains("The content is larger than 8 MiB."), "{}", unsaved.text());
+    // Letters of two bytes: fewer than 8 MiB of them, and more than 8 MiB of bytes.
+    let wide = format!("{}# {}", guide(Kind::LonelyChart).example, "é".repeat(5 * 1024 * 1024));
+    let refused = kit.ask("POST", "/api/story", &cookie, Some(json!({ "path": "wide.lcl", "content": wide }))).await;
+    assert_eq!((refused.status, refused.error().as_str()), (400, "The content is larger than 8 MiB."));
+}
+
 // ---------------------------------------------------------------------------------------------
 // With the command line of lonely-chart
 
@@ -392,6 +437,26 @@ async fn plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error_thr
     let refused = save(&kit, &cookie, json!([{ "action": "write", "path": "s.lcl", "content": "lcl: 1.0\nfoo" }])).await;
     assert_eq!(refused.status, 422);
     assert!(refused.error().contains("LCL-P016"), "{}", refused.error());
+}
+
+#[tokio::test]
+async fn plays_a_story_of_megabytes_that_the_compiler_built_when_it_was_saved() {
+    let Some((kit, cookie)) = played("plays_a_story_of_megabytes_that_the_compiler_built_when_it_was_saved").await else { return };
+    let large = long(2 * 1024 * 1024 + 7, "# a line that the compiler does not read\n");
+    let saved = save(&kit, &cookie, json!([{ "action": "write", "path": "large.lcl", "content": large }])).await;
+    assert_eq!(saved.status, 200, "{}", saved.text());
+    // The reader who is signed in sends the text, and gets the page that the save built.
+    let built = kit.ask("POST", "/api/story", &cookie, Some(json!({ "path": "large.lcl", "content": large }))).await.json();
+    assert_eq!(built["state"], "ready", "{built}");
+    assert_eq!(built["hash"], kit.ask("GET", "/api/story?path=large.lcl", &cookie, None).await.json()["hash"]);
+    let page = kit.ask("GET", &format!("/render/{}", built["hash"].as_str().unwrap()), &cookie, None).await;
+    assert_eq!(page.status, 200);
+    assert!(page.text().contains("<html"), "the page is a page of HTML");
+    // The compiler has the limit of a document too, and says so in its own words when asked.
+    let more = long(lonely_wiki_core::MAX_CONTENT + 1, "# a line that the compiler does not read\n");
+    let refused = stories::of(&kit.state).build(&more, &none()).await.unwrap();
+    let StoryResult::Refused { diagnostics } = &refused else { panic!("a story of more than 8 MiB is refused: {}", state(&refused)) };
+    assert!(diagnostics.contains("LCL-P012"), "{}", &diagnostics[..diagnostics.len().min(300)]);
 }
 
 #[tokio::test]
