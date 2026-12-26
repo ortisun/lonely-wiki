@@ -21,10 +21,11 @@ export function InPlaceDiagrams({ me, documents, onChanged, children }: { me: Me
     open: (next) => { setWaits(null); setBlock(null); setRequest(next); },
     openBlock: (next) => { setWaits(null); setRequest(null); setBlock(next); },
   } : null), [me.can.propose, turn]);
-  const saved = (result: Saved) => {
+  const saved = (result: Saved, document?: string) => {
     const path = request?.path ?? block?.page;
     if (path === undefined) return;
-    if (block) focusBlock(block.index);
+    // A diagram that became a document is now an embed of the page: the focus goes to its Edit.
+    if (block) focusAgain(document === undefined ? `[data-edit-block="${block.index}"]` : `[data-edit-embed="${CSS.escape(document)}"]`);
     setRequest(null);
     setBlock(null);
     setTurn((before) => before + 1);
@@ -53,12 +54,11 @@ export function InPlaceDiagrams({ me, documents, onChanged, children }: { me: Me
 /**
  * After a save the page is drawn again, and with it the button that opened the dialog, so the
  * focus that the dialog gives back lands on a button that is gone. For three seconds the focus
- * goes to the Edit of the same diagram whenever it is lost, or taken by a frame that finished
- * loading, and is left alone as soon as the person moves it.
+ * goes to the Edit of the same diagram, which `mine` finds, whenever it is lost, or taken by a
+ * frame that finished loading, and is left alone as soon as the person moves it.
  */
-function focusBlock(index: number): void {
+function focusAgain(mine: string): void {
   const until = Date.now() + 3000;
-  const mine = `[data-edit-block="${index}"]`;
   const look = () => {
     const now = document.activeElement;
     if (!now || now === document.body || !now.isConnected || now.tagName === "IFRAME") document.querySelector<HTMLElement>(mine)?.focus();

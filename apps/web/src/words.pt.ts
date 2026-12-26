@@ -564,6 +564,37 @@ export const PT: Readonly<Record<string, string>> = {
   "Replace their diagram with mine": "Trocar o diagrama da outra pessoa pelo meu",
   "Keep theirs, and put mine after it": "Manter o da outra pessoa, e pôr o meu depois",
   "This diagram has {size}, and a diagram written in the text of a page has 1 MiB at most. Draw it as a document of its own, and embed it in the page.": "Este diagrama tem {size}, e um diagrama escrito no texto de uma página tem no máximo 1 MiB. Desenhe-o como um documento próprio, e incorpore-o na página.",
+  // A diagram of a page that becomes a document of its own
+  "Make it a document": "Transformar em documento",
+  "Make a document of this diagram: {kind}": "Transformar este diagrama em documento: {kind}",
+  "Make a document of a diagram of {name}": "Transformar um diagrama de {name} em documento",
+  "The diagram leaves the text of this page and becomes a document of its own, with its name and its versions, which this page embeds and other pages can show. It is saved with the page, in the same change.":
+    "O diagrama sai do texto desta página e vira um documento próprio, com seu nome e suas versões, que esta página embute e outras páginas podem mostrar. Ele é salvo com a página, na mesma mudança.",
+  "Path of the document": "Caminho do documento",
+  "Checking the path…": "Verificando o caminho…",
+  "{page} story": "História de {page}",
+  "{page} drawing": "Desenho de {page}",
+  "{page} process": "Processo de {page}",
+  "{page} diagram": "Diagrama de {page}",
+  "`{path}` exists already. Choose another path.": "`{path}` já existe. Escolha outro caminho.",
+  "`{path}` already waits to be saved with this page. Choose another path.": "`{path}` já espera para ser salvo com esta página. Escolha outro caminho.",
+  "`{path}` has the extension of another kind. The document of this diagram ends in {extension}.":
+    "`{path}` tem a extensão de outro tipo. O documento deste diagrama termina em {extension}.",
+  "The wiki does not take this diagram as a document. {problems}": "A wiki não aceita este diagrama como documento. {problems}",
+  "This diagram is no longer in the text of the page, so there is nothing to make a document of.":
+    "Este diagrama não está mais no texto da página, então não há do que fazer um documento.",
+  "{path} is a document now. It waits for this page, and is saved with it, in the same change.":
+    "{path} agora é um documento. Ele espera por esta página, e é salvo com ela, na mesma mudança.",
+  "{path} is not embedded in the text any more, so it is not saved with this page.":
+    "{path} não está mais embutido no texto, então não é salvo com esta página.",
+  "This diagram is saved as the document {path}, which the page embeds in its place. Publish or propose to save both, in one change.":
+    "Este diagrama é salvo como o documento {path}, que a página embute no lugar dele. Publique ou proponha para salvar os dois, em uma mudança.",
+  "Keep it in the page": "Manter na página",
+  "Put it back in the page": "Pôr de volta na página",
+  "Put {path} back in the page": "Pôr {path} de volta na página",
+  "Forget {path}": "Esquecer {path}",
+  "This diagram has {size}, and a diagram written in the text of a page has 1 MiB at most. Make it a document, which takes 8 MiB: the page embeds it.":
+    "Este diagrama tem {size}, e um diagrama escrito no texto de uma página tem no máximo 1 MiB. Transforme-o em documento, que aceita 8 MiB: a página o embute.",
   "{kind}, before": "{kind}, antes",
   "{kind}, after": "{kind}, depois",
   "{kind}, new": "{kind}, novo",
