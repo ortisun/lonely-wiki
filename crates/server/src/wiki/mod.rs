@@ -425,7 +425,8 @@ pub struct Edge {
 pub struct Graph {
     /// The documents.
     pub nodes: Vec<Node>,
-    /// The links, each pair and relation once.
+    /// The links, each pair and relation once, in the order of the numbers of the two
+    /// documents and then of the relation.
     pub edges: Vec<Edge>,
 }
 
@@ -969,7 +970,10 @@ impl Wiki {
             .await
     }
 
-    /// The live documents and the links between them.
+    /// The live documents, in the order of their numbers, and the links between them, each
+    /// pair and relation once: in the order of the number of the document that links, then
+    /// of the one that is linked, then of the bytes of the relation, so `Uses` is before
+    /// `links`. The order is the same in every database, whatever the order of its language.
     ///
     /// # Errors
     /// When the database does not answer.
@@ -978,7 +982,10 @@ impl Wiki {
         let edges = self
             .db
             .query(
-                r#"select distinct l.from_id as "from", l.to_id as "to", l.relation from links l where l.to_id is not null and l.to_id <> l.from_id"#,
+                // Each pair and relation once, in one order whatever the database: by the
+                // numbers of the two documents, then by the bytes of the relation.
+                r#"select l.from_id as "from", l.to_id as "to", l.relation from links l where l.to_id is not null and l.to_id <> l.from_id
+       group by l.from_id, l.to_id, l.relation order by l.from_id, l.to_id, l.relation collate "C""#,
                 &[],
             )
             .await?;
@@ -1004,8 +1011,8 @@ impl Wiki {
     /// The live documents and the links from one of them to another: [`Wiki::graph`] without
     /// the links that lead to a deleted document, which no reader is shown. The wiki of a
     /// server keeps it for as long as no document changes, as it keeps the [`Catalog`]: the
-    /// nodes in the order of their numbers and the links in the order that the database gave
-    /// them in. A graph of more than 32 MiB is not kept.
+    /// nodes in the order of their numbers and the links in the order of [`Wiki::graph`]. A
+    /// graph of more than 32 MiB is not kept.
     ///
     /// # Errors
     /// When the database does not answer.
