@@ -14,8 +14,9 @@
 //! 1.  `git init --quiet --initial-branch=main`, when the folder has no `.git`.
 //! 2.  `git rev-parse --verify --quiet HEAD`. When it fails the folder has no commit, and the
 //!     copy starts at the first revision.
-//! 3.  Otherwise `git log -1 --grep=^Wiki-Revision:  --format=%(trailers:key=Wiki-Revision,valueonly)`:
-//!     the last revision that has a commit. A repository whose last such commit names none is
+//! 3.  Otherwise `git log -1 --grep=^Wiki-Revision:  --format=%B`: the message of the last
+//!     commit that has such a line. Its last line names the last revision that has a commit.
+//!     A repository without such a commit, or whose last one ends with another line, is
 //!     somebody else's, and is left alone.
 //! 4.  For each change published since, in the order of its first revision: the files that
 //!     moved or were deleted are removed and the others written, then
@@ -281,10 +282,9 @@ impl Mirror {
             return Ok(0);
         }
         let grep = format!("--grep=^{TRAILER}: ");
-        let format = format!("--format=%(trailers:key={TRAILER},valueonly)");
-        let found = self.git(&["log", "-1", &grep, &format], "", &[]).await?;
-        // `Number(found.trim())`: nothing found is 0, and what is no number is `NaN`.
-        let last = fetch::number(Some(&Value::String(found)));
+        let found = self.git(&["log", "-1", &grep, "--format=%B"], "", &[]).await?;
+        // What is no number is `NaN`, and so is a last line that names no revision.
+        let last = named(&found).map_or(f64::NAN, |number| fetch::number(Some(&Value::String(number.to_owned()))));
         if !last.is_finite() || last.fract() != 0.0 || last < 1.0 {
             return Err(Error::internal(format!(
                 "{} is a git repository with other commits. Give the mirror a folder of its own.",
@@ -488,6 +488,16 @@ impl Mirror {
     }
 }
 
+/// The revision that a message names in its last line, as it is written there. The mirror
+/// ends every message with that line, and nothing that a person writes comes after it: a line
+/// of the message of a change or of a name that looks the same is above it. Git is not asked
+/// for the last lines of the message, since it reads none after its cut line,
+/// `# ------------------------ >8 ------------------------`, which a message may hold.
+fn named(message: &str) -> Option<&str> {
+    let last = message.trim_end().rsplit('\n').next()?;
+    Some(last.strip_prefix(TRAILER)?.strip_prefix(':')?.trim())
+}
+
 /// The folder of a path, as `dirname` of Node gives it for a path of the wiki: what is before
 /// the last `/`, and `.` for a path without one.
 fn dirname(path: &str) -> &str {
@@ -583,6 +593,26 @@ mod tests {
         // What `dirname` of `node:path` answers for the same paths.
         for (path, folder) in [("a.md", "."), ("x/a.md", "x"), ("deep/er/a.md", "deep/er"), ("x", "."), ("", "."), ("/a.md", "/")] {
             assert_eq!(dirname(path), folder, "{path}");
+        }
+    }
+
+    #[test]
+    fn reads_the_revision_in_the_last_line_of_a_message_and_nowhere_else() {
+        for (message, revision) in [
+            ("One\n\nWiki-Revision: 7\n", Some("7")),
+            // `git log` ends what it prints with one more new line.
+            ("One\n\nApproved-By: Ana Lima\nWiki-Revision: 12\n\n", Some("12")),
+            ("Wiki-Revision: 3\n\nWiki-Revision: 4\n", Some("4")),
+            ("One\n\nApproved-By: Eva\nWiki-Revision: 0\nWiki-Revision: 1\n", Some("1")),
+            ("# ------------------------ >8 ------------------------\ndiff\n\nWiki-Revision: 2\n", Some("2")),
+            ("One\n\nWiki-Revision: seven\n", Some("seven")),
+            ("One\n\nWiki-Revision:\n", Some("")),
+            ("Wiki-Revision: 7\n\nAnd why\n", None),
+            ("One\n\nWiki-Revisions: 7\n", None),
+            ("Mine\n", None),
+            ("", None),
+        ] {
+            assert_eq!(named(message), revision, "{message:?}");
         }
     }
 

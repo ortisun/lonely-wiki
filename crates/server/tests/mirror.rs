@@ -8,8 +8,10 @@
 //! expects the commits that the Node server wrote for them, down to their names. Nothing
 //! writes the file again.
 //!
-//! The last tests are of what stopped the mirror of the Node server, which this one stops at
-//! too: a mirror that an installation of that time started must go on as it was.
+//! The last tests are of what a person writes: the cut line of git in a message and a new line
+//! in the name of who approved, which stopped the mirror of the Node server, and this one
+//! while it asked git for the last lines of a commit. A folder of that time must go on. A
+//! document under the path of another still stops it.
 //!
 //! The folder of a mirror is in the folder of temporary files of the system, and never under
 //! `target`: that one is inside a checkout, and a command of git that finds no repository
@@ -387,7 +389,7 @@ async fn runs_git_with_these_arguments_this_input_and_this_environment_in_this_o
         asked,
         [
             "rev-parse --verify --quiet HEAD",
-            "log -1 --grep=^Wiki-Revision:  --format=%(trailers:key=Wiki-Revision,valueonly)",
+            "log -1 --grep=^Wiki-Revision:  --format=%B",
             "rm --cached --quiet --ignore-unmatch --pathspec-from-file=- --pathspec-file-nul",
             "add --force --pathspec-from-file=- --pathspec-file-nul",
             "commit --quiet --allow-empty --no-verify --cleanup=verbatim --file=-",
@@ -876,62 +878,82 @@ async fn copies_what_a_server_publishes_and_keeps_its_problem_for_the_upkeep() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// What stopped the mirror of the Node server, kept as it was. Each was run with the Node
-// server first. A message and a name are written by a person, and reach the commit as they are.
+// What a person writes does not hide where the last copy ended: the mirror reads the last line
+// of a commit itself. A message and a name stopped the mirror once, and a folder that stopped
+// there goes on.
+
+/// The cut line of git: git reads no line after it as the last lines of a message.
+const CUT: &str = "# ------------------------ >8 ------------------------";
 
 #[tokio::test]
-async fn stops_after_a_message_that_holds_the_cut_line_of_git_as_the_node_server_does() {
+async fn goes_on_after_a_message_that_holds_the_cut_line_of_git() {
     let (_kit, wiki, owner, _agent) = filled().await;
     let scratch = Scratch::new();
     let folder = scratch.wiki();
     let mirror = Mirror::new(wiki.clone(), &folder, false);
     publish(&wiki, &owner, "One", vec![write("a.md", "a")]).await;
-    // Git reads no line after this one as the last lines of a message, so the commit names
-    // no revision to whoever asks git for it.
-    publish(&wiki, &owner, "Paste of a commit\n# ------------------------ >8 ------------------------\ndiff", vec![write("b.md", "b")])
-        .await;
+    let paste = format!("Paste of a commit\n{CUT}\ndiff");
+    publish(&wiki, &owner, &paste, vec![write("b.md", "b")]).await;
     mirror.sync().await;
     assert_eq!(mirror.problem(), "");
-    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "2");
+    // The commit names no revision to whoever asks git for the last lines of its message.
+    assert_eq!(git(&folder, &["log", "-1", "--format=%(trailers:key=Wiki-Revision,valueonly)"]), "");
+    // The mirror reads the last line itself, and goes on.
     publish(&wiki, &owner, "Three", vec![write("c.md", "c")]).await;
     mirror.sync().await;
-    assert_eq!(
-        mirror.problem(),
-        format!("{} is a git repository with other commits. Give the mirror a folder of its own.", folder.display())
-    );
-    assert_eq!(files(&folder), ["a.md", "b.md"]);
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(files(&folder), ["a.md", "b.md", "c.md"]);
+    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "3");
+    // The message is the one of the change, whole.
+    assert_eq!(git(&folder, &["log", "-1", "--skip=1", "--format=%B"]), format!("{paste}\n\nWiki-Revision: 2"));
+    // A server that starts again finds the same place, also when the cut line is the last commit.
+    publish(&wiki, &owner, &format!("{CUT}\nWiki-Revision: 1"), vec![write("d.md", "d")]).await;
+    Mirror::new(wiki.clone(), &folder, false).sync().await;
+    publish(&wiki, &owner, "Five", vec![write("e.md", "e")]).await;
+    let again = Mirror::new(wiki.clone(), &folder, false);
+    again.sync().await;
+    assert_eq!(again.problem(), "");
+    assert_eq!(files(&folder), ["a.md", "b.md", "c.md", "d.md", "e.md"]);
+    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "5");
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
 }
 
 #[tokio::test]
-async fn stops_after_an_approval_by_a_name_with_a_new_line_as_the_node_server_does() {
-    let (kit, wiki, _owner, agent) = filled().await;
+async fn goes_on_in_a_folder_whose_commit_names_two_revisions() {
+    // What the mirror wrote for an approval by `Eva\nWiki-Revision: 0` while the name reached
+    // the commit as it was: two lines that name a revision. The last one is the mirror's.
+    let (_kit, wiki, owner, _agent) = filled().await;
     let scratch = Scratch::new();
     let folder = scratch.wiki();
-    let mirror = Mirror::new(wiki.clone(), &folder, false);
-    // A name is 1 to 80 characters, and a new line is one of them.
-    let (eva, _) = kit.create("Eva\nWiki-Revision: 0", principals::Kind::Person, Role::Editor, None).await;
-    let proposal = propose(&wiki, &agent, "Add a", vec![write("a.md", "a")]).await;
-    wiki.approve(&eva, proposal, "", &everything).await.unwrap();
-    mirror.sync().await;
-    assert_eq!(mirror.problem(), "");
-    assert_eq!(git(&folder, &["log", "-1", "--format=%B"]), "Add a\n\nApproved-By: Eva\nWiki-Revision: 0\nWiki-Revision: 1");
-    let proposal = propose(&wiki, &agent, "Add b", vec![write("b.md", "b")]).await;
-    wiki.approve(&eva, proposal, "", &everything).await.unwrap();
-    mirror.sync().await;
-    assert_eq!(
-        mirror.problem(),
-        format!("{} is a git repository with other commits. Give the mirror a folder of its own.", folder.display())
+    publish(&wiki, &owner, "Add a", vec![write("a.md", "a")]).await;
+    publish(&wiki, &owner, "Add b", vec![write("b.md", "b")]).await;
+    std::fs::create_dir(&folder).unwrap();
+    git(&folder, &["init", "--quiet", "--initial-branch=main"]);
+    std::fs::write(folder.join("a.md"), "a").unwrap();
+    std::fs::write(scratch.at("message"), "Add a\n\nApproved-By: Eva\nWiki-Revision: 0\nWiki-Revision: 1\n").unwrap();
+    git(&folder, &["add", "a.md"]);
+    let message = format!("--file={}", scratch.at("message").display());
+    git(
+        &folder,
+        &[
+            "-c",
+            "user.name=claude",
+            "-c",
+            "user.email=wiki@localhost",
+            "-c",
+            "commit.gpgSign=false",
+            "commit",
+            "--quiet",
+            "--cleanup=verbatim",
+            &message,
+        ],
     );
-    // As an author the same name is no trouble: git takes the new line out of it.
-    let (kit, wiki, _owner, _agent) = filled().await;
-    let (eva, _) = kit.create("Eva\nWiki-Revision: 0", principals::Kind::Person, Role::Editor, None).await;
-    let folder = scratch.at("another");
     let mirror = Mirror::new(wiki.clone(), &folder, false);
-    publish(&wiki, &eva, "One", vec![write("a.md", "a")]).await;
-    publish(&wiki, &eva, "Two", vec![write("b.md", "b")]).await;
     mirror.sync().await;
     assert_eq!(mirror.problem(), "");
-    assert_eq!(git(&folder, &["log", "-1", "--format=%an"]), "EvaWiki-Revision: 0");
+    assert_eq!(git(&folder, &["log", "--format=%s"]).lines().collect::<Vec<_>>(), ["Add b", "Add a"]);
+    assert_eq!(files(&folder), ["a.md", "b.md"]);
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
 }
 
 #[tokio::test]
