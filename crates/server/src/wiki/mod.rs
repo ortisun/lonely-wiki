@@ -653,8 +653,12 @@ impl Wiki {
     /// found when no live one is there.
     ///
     /// # Errors
-    /// 404 when the wiki has no document there.
+    /// 404 when the wiki has no document there. A path with the character U+0000 is such a
+    /// path: PostgreSQL holds no text with it, so the database is not asked.
     pub async fn read(&self, path: &str) -> Result<Value> {
+        if path.contains('\0') {
+            return Err(Error::wiki(404, format!("There is no document at `{path}`.")));
+        }
         let mut path = Cow::Borrowed(path);
         loop {
             // The path as it was asked comes before the same path with `.md`, when the wiki has both.

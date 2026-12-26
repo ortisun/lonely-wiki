@@ -699,8 +699,8 @@ async fn a_question_that_is_wrong_is_no_document() {
         ("?path=%ZZ", 404, "There is no document at `%ZZ`."),
         ("?path=..%2F..%2Fetc%2Fpasswd", 404, "There is no document at `../../etc/passwd`."),
         ("?path=nothing.md&path=Home.md", 404, "There is no document at `nothing.md`."),
-        // PostgreSQL refuses the character zero in a text.
-        ("?path=Home.md%00", 500, "The wiki failed to answer. The error is in its log."),
+        // PostgreSQL holds no text with the character zero, so no document is there.
+        ("?path=Home.md%00", 404, "There is no document at `Home.md\u{0}`."),
     ] {
         let answer = world.get("Rui", &format!("/api/document{question}")).await;
         assert_eq!((answer.status, answer.error().as_str()), (status, error), "{question}");
@@ -708,7 +708,7 @@ async fn a_question_that_is_wrong_is_no_document() {
     // The first value that has the name is the one that is read.
     assert_eq!(world.get("Rui", "/api/document?path=Home.md&path=nothing.md").await.status, 200);
     assert_eq!(world.get("Rui", "/api/document?x=1&path=Home").await.json()["path"], "Home.md");
-    // A closed folder is refused before the database is asked, by a path that would break it too.
+    // A closed folder is refused as a path that names nothing is, with the character zero too.
     assert_eq!(world.get("Rui", "/api/document?path=staff/Pay.md%00").await.status, 404);
 }
 
@@ -841,4 +841,61 @@ async fn no_answer_of_the_four_holds_a_token() {
         assert!(!text.contains(&session) && !text.contains(world.token["Ana"].as_str()) && !text.contains("lw_"), "{path}");
         assert!(answer.set_cookies().is_empty(), "{path}");
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// A path that no document can have
+
+#[tokio::test]
+async fn a_path_with_the_character_zero_or_a_wrong_escape_is_refused_and_never_an_error_of_the_server() {
+    let web = std::env::temp_dir().join(format!("lonely-wiki-shell-web-{}", std::process::id()));
+    std::fs::create_dir_all(&web).unwrap();
+    std::fs::write(web.join("index.html"), "<!doctype html><title>wiki</title>").unwrap();
+    let folder = web.clone();
+    let world = world_with(move |config| config.web = folder).await.with_a_closed_folder().await;
+    world.open_to_visitors().await;
+    // PostgreSQL holds no text with the character zero, so no document is at such a path:
+    // each address that reads a document by its path says so, as for any path that names nothing.
+    let zero = [
+        ("/api/document?path=Home.md%00", "There is no document at `Home.md\u{0}`."),
+        ("/api/document?path=%00", "There is no document at `\u{0}`."),
+        ("/api/history?path=Home.md%00", "There is no document at `Home.md\u{0}`."),
+        ("/api/story?path=Home.md%00", "There is no document at `Home.md\u{0}`."),
+        ("/api/comments?path=Home.md%00", "There is no document at `Home.md\u{0}`."),
+        ("/api/highlights?path=Home.md%00", "There is no document at `Home.md\u{0}`."),
+    ];
+    for who in ["Ana", "Rui", "spy", ""] {
+        for (address, error) in zero {
+            let answer = world.get(who, address).await;
+            // Only a person highlights: an agent and a visitor are refused before the path is read.
+            if address.starts_with("/api/highlights") && !matches!(who, "Ana" | "Rui") {
+                assert_eq!(answer.status, if who.is_empty() { 401 } else { 403 }, "{who} {address}");
+                continue;
+            }
+            // A visitor reads a document, and is asked to sign in at some of the other addresses.
+            if who.is_empty() && answer.status == 401 && !address.starts_with("/api/document") {
+                continue;
+            }
+            assert_eq!((answer.status, answer.error().as_str()), (404, error), "{who} {address}");
+        }
+    }
+    for address in ["/api/read", "/api/favorite", "/api/follow"] {
+        let answer = world.kit.bearer(&world.token["Rui"], address, Some(json!({ "path": "Home.md\u{0}", "on": true }))).await;
+        assert_eq!((answer.status, answer.error().as_str()), (404, "There is no document at `Home.md\u{0}`."), "{address}");
+    }
+    // The page of a document: a public wiki looks for the document, a private one does not.
+    for who in ["Ana", ""] {
+        for address in ["/w/Home.md%00", "/w/%00", "/%00", "/w/staff/Pay.md%00"] {
+            let answer = world.get(who, address).await;
+            assert_eq!((answer.status, answer.text().as_str()), (404, "Not found"), "{who} {address}");
+        }
+        // An escape that is not one is an address that is not one.
+        for address in ["/w/%ZZ", "/w/Home.md%", "/%E0%A4%A", "/w/%C3"] {
+            let answer = world.get(who, address).await;
+            assert_eq!((answer.status, answer.text().as_str()), (400, "The address has an escape that is not one."), "{who} {address}");
+        }
+        assert_eq!(world.get(who, "/w/Home.md").await.status, 200);
+        assert_eq!(world.get(who, "/w/Nothing.md").await.status, 200);
+    }
+    let _ = std::fs::remove_dir_all(&web);
 }
