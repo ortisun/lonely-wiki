@@ -872,6 +872,42 @@ async fn reads_a_document_by_the_path_it_had_and_without_its_extension() {
 }
 
 #[tokio::test]
+async fn gives_the_links_of_the_graph_in_the_order_of_their_documents_and_their_relations() {
+    let world = world().await;
+    let wiki = &world.wiki;
+    // The links are written in another order than the one they are told in: the last
+    // document first, and the first document links last.
+    world.write("c.md", "# C\n", None).await.unwrap();
+    world.write("b.md", "[[c]]\n", None).await.unwrap();
+    world.write("a.md", "---\nUses: \"[[c]]\"\ndepends-on: \"[[b]]\"\n---\n[[c]] and ![[c]] and [[b]]\n", None).await.unwrap();
+    let c = world.read("c.md").await;
+    world.write("c.md", "# C\n\n[[a]] and [[b]]\n", Some(number(&c["revision"]))).await.unwrap();
+    let (a, b, c) = (number(&world.read("a.md").await["id"]), number(&world.read("b.md").await["id"]), number(&c["id"]));
+    assert!(c < b && b < a);
+    let told: Vec<(i32, i32, String)> =
+        wiki.graph().await.unwrap().edges.into_iter().map(|edge| (edge.from, edge.to, edge.relation)).collect();
+    let link = |from: i32, to: i32, relation: &str| (from, to, relation.to_owned());
+    // By the number of the document that links, then of the one that is linked, then by the
+    // relation, a capital before every small letter: the order of the bytes, which is the
+    // same in every database.
+    assert_eq!(
+        told,
+        [
+            link(c, b, "links"),
+            link(c, a, "links"),
+            link(b, c, "links"),
+            link(a, c, "Uses"),
+            link(a, c, "embeds"),
+            link(a, c, "links"),
+            link(a, b, "depends-on"),
+            link(a, b, "links"),
+        ]
+    );
+    // The graph that the wiki of a server keeps has the same order.
+    assert_eq!(wiki.live_graph().await.unwrap().edges, wiki.graph().await.unwrap().edges);
+}
+
+#[tokio::test]
 async fn lists_the_links_the_graph_and_what_the_wiki_lacks() {
     let world = world().await;
     let wiki = &world.wiki;
@@ -914,19 +950,19 @@ async fn lists_the_links_the_graph_and_what_the_wiki_lacks() {
     let graph = serde_json::to_value(wiki.graph().await.unwrap()).unwrap();
     assert_eq!(graph["nodes"].as_array().unwrap().len(), 5);
     assert_eq!(graph["nodes"][0], json!({ "id": a["id"], "path": "a.md", "title": "a", "kind": "page" }));
-    let mut edges: Vec<String> = graph["edges"].as_array().unwrap().iter().map(Value::to_string).collect();
-    edges.sort();
-    let edge = |from: &Value, to: &Value, relation: &str| json!({ "from": from, "to": to, "relation": relation }).to_string();
+    // In the order of the documents, as they were written here, and then of the relation.
+    let edge = |from: &Value, to: &Value, relation: &str| json!({ "from": from, "to": to, "relation": relation });
     let (d, s) = (d["id"].clone(), world.read("secret/s.md").await["id"].clone());
-    let mut expected = vec![
-        edge(&a["id"], &b["id"], "depends-on"),
-        edge(&a["id"], &b["id"], "links"),
-        edge(&a["id"], &d, "embeds"),
-        edge(&b["id"], &a["id"], "links"),
-        edge(&s, &b["id"], "links"),
-    ];
-    expected.sort();
-    assert_eq!(edges, expected);
+    assert_eq!(
+        graph["edges"],
+        json!([
+            edge(&a["id"], &b["id"], "depends-on"),
+            edge(&a["id"], &b["id"], "links"),
+            edge(&a["id"], &d, "embeds"),
+            edge(&b["id"], &a["id"], "links"),
+            edge(&s, &b["id"], "links"),
+        ])
+    );
 
     let upkeep = serde_json::to_value(wiki.upkeep(&[]).await.unwrap()).unwrap();
     assert_eq!(
