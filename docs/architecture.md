@@ -582,7 +582,7 @@ The two answers stay apart on the screen, and an agent gets `found_by`. A docume
 
 ## In and out, as files
 
-The path of a document is the path of a file, and its content is the file; only an image or another file of bytes is held in base64 and becomes bytes again.
+The path of a document is the path of a file, and its content is the file; only an image or another file of bytes is held in base64 and becomes bytes again. A path has 400 characters at most, and each of its names, between two `/`, 250 bytes, so that a disk holds every document as a file.
 
 A file that is not an image has the kind `file`: `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp`, `.csv`, `.txt` and `.zip`. The wiki checks that the first bytes are those of the format the name says: a PDF starts with `%PDF-`, the office formats and a zip with the mark of a zip, and a CSV or a text file is UTF-8 without a zero byte. The words of a CSV and of a text file go to the search. `GET /raw/<revision>` gives the bytes, always as a download and never as a page of the wiki: the answer says `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, under a security policy that runs nothing.
 

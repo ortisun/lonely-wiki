@@ -9,6 +9,11 @@ use crate::kinds::kind_of;
 
 const MAX_PATH: usize = 400;
 
+/// The bytes that one name of a path has at most, between two `/`. A disk holds a name of
+/// 255 bytes, and the mirror writes each document as a file, sometimes with a dot before its
+/// name, so a longer name would be a document that no folder can hold.
+const MAX_NAME: usize = 250;
+
 /// Characters that a link or a file system of some machine cannot hold.
 static FORBIDDEN: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"[\u0000-\u001f\\:*?"<>|[\]#^]"#, ""));
 static LEADING_SLASHES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\/+", ""));
@@ -43,6 +48,11 @@ pub fn check_path(input: &str) -> Result<String, String> {
         if part.is_empty() || part != trim(part) || part.starts_with('.') || part.ends_with('.') {
             return Err(format!("The path `{path}` has an empty part, or one that starts or ends with a dot or a space."));
         }
+    }
+    if path.split('/').any(|part| part.len() > MAX_NAME) {
+        return Err(format!(
+            "A name of the path, between two `/`, is longer than {MAX_NAME} bytes, and a disk holds no file with such a name."
+        ));
     }
     if kind_of(&path).is_none() {
         return Err(format!(
