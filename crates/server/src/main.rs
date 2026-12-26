@@ -152,13 +152,21 @@ async fn run() -> Result<ExitCode> {
     if example {
         example::fill(&wiki::of(&state), state.principals()).await?;
     }
-    println!("lonely-wiki is at {}", config.address);
-    let notes = events::started(&state);
+    // What a start says is written at once, so that whoever reads the first line finds the
+    // address of the owner under it.
+    let mut said = format!("lonely-wiki is at {}\n", config.address);
     if let Some(token) = token {
-        println!("Sign in as the owner: {}/sign-in#{token}", config.address);
+        said.push_str(&format!("Sign in as the owner: {}/sign-in#{token}\n", config.address));
     }
-    for note in notes {
-        println!("{note}");
+    for note in events::started(&state) {
+        said.push_str(&note);
+        said.push('\n');
+    }
+    {
+        use std::io::Write;
+        let mut out = std::io::stdout().lock();
+        out.write_all(said.as_bytes())?;
+        out.flush()?;
     }
     let stopping = state.clone();
     let closing = db.clone();

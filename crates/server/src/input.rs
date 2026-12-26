@@ -22,7 +22,7 @@ use lonely_wiki_core::js::{len16, number as written};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
-use crate::errors::{Error, Result};
+use crate::errors::{Error, LARGE, Result};
 
 /// The most bytes of a body: 24 MiB.
 pub const MOST_BYTES: usize = 24 * 1024 * 1024;
@@ -363,10 +363,15 @@ impl Input {
 
 fn typed<T: DeserializeOwned>(schema: &Schema, value: &Value) -> Result<T> {
     let checked = schema.check(value).map_err(Error::Invalid)?;
-    // What the schema accepted and the type does not take is a mistake of the code, or a
-    // number that the database does not hold, which fails there.
-    serde_json::from_value(checked)
-        .map_err(|error| Error::internal(format!("A request passed its schema and is not what the code reads: {error}")))
+    // What the schema accepted and the type does not take is a whole number past what the
+    // database holds, which the request is told, or a mistake of the code.
+    serde_json::from_value(checked).map_err(|error| {
+        if error.to_string().starts_with("invalid value: integer") {
+            Error::wiki(400, LARGE)
+        } else {
+            Error::internal(format!("A request passed its schema and is not what the code reads: {error}"))
+        }
+    })
 }
 
 impl<S: Send + Sync> FromRequest<S> for Input {

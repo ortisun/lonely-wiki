@@ -59,7 +59,7 @@ use tokio_postgres::types::private::BytesMut;
 use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
 use tokio_postgres::{NoTls, Row};
 
-use crate::errors::{Error, Result};
+use crate::errors::{Error, LARGE, Result};
 use crate::migrations::MIGRATIONS;
 
 /// A value given to a statement.
@@ -608,10 +608,10 @@ pub fn row_to_json(row: &Row) -> Result<Value> {
 }
 
 /// Numbers that came in a request as numbers of the database, which holds 32 bits. A number
-/// that does not fit is an error of the server, as it is when PostgreSQL refuses it for Node.
+/// that does not fit names nothing in the wiki, and the request is told so.
 ///
 /// # Errors
-/// When a number is outside what an `int` of PostgreSQL holds.
+/// 400 when a number is outside what an `int` of PostgreSQL holds.
 pub fn ints(numbers: &[i64]) -> Result<Vec<i32>> {
     numbers.iter().map(|number| int(*number)).collect()
 }
@@ -619,9 +619,9 @@ pub fn ints(numbers: &[i64]) -> Result<Vec<i32>> {
 /// One number that came in a request as a number of the database. See [`ints`].
 ///
 /// # Errors
-/// When the number is outside what an `int` of PostgreSQL holds.
+/// 400 when the number is outside what an `int` of PostgreSQL holds.
 pub fn int(number: i64) -> Result<i32> {
-    i32::try_from(number).map_err(|_| Error::internal(format!("value \"{number}\" is out of range for type integer")))
+    i32::try_from(number).map_err(|_| Error::wiki(400, LARGE))
 }
 
 /// Writes a number with a fraction as JavaScript does, and everything else as `serde_json`.

@@ -511,9 +511,12 @@ async fn refuses_a_change_that_is_not_one() {
         refused(wiki.check(vec![neither], &everything).await),
         (400, "The edit of `a.md` has neither content nor a new path.".to_owned())
     );
-    // A number that the database does not hold is refused by it, after every path was read.
+    // A number that the database does not hold names no revision, and is refused after every path was read.
     let far = EditInput { base_revision: Some(99_999_999_999), ..EditInput::write("a.md", "x", None) };
-    assert_eq!(refused(wiki.check(vec![far.clone()], &everything).await).0, 500);
+    assert_eq!(
+        refused(wiki.check(vec![far.clone()], &everything).await),
+        (400, "A number of the request is outside what the wiki holds.".to_owned())
+    );
     assert_eq!(refused(wiki.check(vec![far, EditInput::write("?.md", "x", None)], &everything).await).0, 400);
 }
 
