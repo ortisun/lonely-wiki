@@ -4,8 +4,10 @@
 //! keeps of a reading and what it does not.
 //!
 //! The first tests ask `Reads` with a clock of their own: the clock starts at noon of
-//! 2026-12-23, and a test moves it. The last of them asks `POST /api/read`, `/api/document`
-//! and `/api/upkeep`.
+//! 2026-12-23, and a test moves it. A test of what nobody opened also says when each
+//! document was written by that clock, and never by the clock of the machine, so that it
+//! answers the same on whatever day it runs. The last of them asks `POST /api/read`,
+//! `/api/document` and `/api/upkeep`.
 
 #![allow(clippy::unwrap_used, reason = "a helper of a test fails the test, as the test itself does")]
 
@@ -91,13 +93,29 @@ impl World {
         self.now.fetch_add(minutes * MINUTE, Ordering::SeqCst);
     }
 
-    /// The versions of a document were written some days ago.
+    /// The versions of a document were written some days ago, by the clock of the database:
+    /// for what the wiki asks the database's own clock, such as what nobody changed in a year.
     async fn aged(&self, path: &str, days: i32) {
         self.kit
             .db()
             .execute(
                 "update revisions set created_at = now() - make_interval(days => $2) where document_id = (select id from documents where path = $1)",
                 &[&path, &days],
+            )
+            .await
+            .unwrap();
+    }
+
+    /// The versions of a document were written some days before the moment that the clock
+    /// of the readings shows now. What nobody opened is counted by that clock, so a test of it
+    /// answers the same on whatever day it runs.
+    async fn written_before(&self, path: &str, days: i32) {
+        let at = Moment(self.now.load(Ordering::SeqCst));
+        self.kit
+            .db()
+            .execute(
+                "update revisions set created_at = $3::timestamptz - make_interval(days => $2) where document_id = (select id from documents where path = $1)",
+                &[&path, &days, &at],
             )
             .await
             .unwrap();
@@ -331,7 +349,7 @@ async fn gives_the_upkeep_the_most_opened_in_thirty_days_without_the_folders_tha
 async fn lists_what_nobody_opened_in_ninety_days_only_after_counting_for_ninety_days() {
     let world = world().await.filled().await;
     for path in ["Fees.md", "Rates.md", "board/Plan.md"] {
-        world.aged(path, 120).await;
+        world.written_before(path, 120).await;
     }
     world.opened(&world.ana, "Fees.md").await;
     let summary = world.reads.summary(&world.view(&world.ana).await).await.unwrap();
@@ -431,9 +449,6 @@ async fn counts_a_person_again_only_after_half_an_hour_document_by_document() {
 #[tokio::test]
 async fn keeps_out_of_the_upkeep_what_is_deleted_what_is_a_file_what_is_a_template_and_what_is_new() {
     let world = world().await.filled().await;
-    // The clock of the readings starts now, as the one of the database, so that this test
-    // does not depend on the day it runs.
-    world.now.store(Moment::now().0, Ordering::SeqCst);
     world
         .write(
             "More",
@@ -449,10 +464,10 @@ async fn keeps_out_of_the_upkeep_what_is_deleted_what_is_a_file_what_is_a_templa
         )
         .await;
     for path in ["Fees.md", "Rates.md", "board/Plan.md", "templates/Decision.md", "pictures/dot.png", "Gone.md"] {
-        world.aged(path, 120).await;
+        world.written_before(path, 120).await;
     }
     // Written thirty days from now: sixty-one days old when the clock is ninety-one days ahead.
-    world.aged("New.md", -30).await;
+    world.written_before("New.md", -30).await;
     world.opened(&world.ana, "Gone.md").await;
     world.opened(&world.ana, "Rates.md").await;
     let gone = world.wiki.read("Gone.md").await.unwrap();

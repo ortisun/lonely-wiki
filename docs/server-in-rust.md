@@ -512,6 +512,8 @@ A module that asks another server builds a `fetch::Request` and gives it to the 
 
 What depends on the time takes a `passwords::Clock`, so a test moves it. `Principals::with_clock` shows how. Random bytes come from `getrandom`.
 
+A test that moves a clock says by that same clock when a row was written, and not with `now()` of the database, which is the clock of the machine: the two drift apart as the days pass. `tests/reads.rs` has both cases. What nobody opened in ninety days is counted by the clock of the readings, so its tests age a document with `written_before`, which counts back from that clock. What nobody changed in a year is asked of the database's own clock, so its test ages a document with `aged`, which counts back from `now()`. A test that aged its documents by the machine and counted by a clock fixed at 2026-12-23 would have failed from 2027-04-23 on.
+
 ### Tests
 
 The tests of a module are in `crates/server/tests/<name>.rs` and start with `mod kit;`.
