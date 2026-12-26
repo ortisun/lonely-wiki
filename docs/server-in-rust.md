@@ -687,7 +687,7 @@ The port from the Node server kept every slow place where a change was written, 
 
 An approval is the same from step 2 on, with the decision in the place of step 3: 30 statements where it made 44. It examines the proposal twice, once for `view` to know that who approves reads every document of it, and once under the lock. A restore reads the version and where its document is in one statement, and then is a publication: 25 statements where it made 46. Before that, `view` asks whether the person reads the version, in one statement that does not carry its content.
 
-One kind of change is still written one edit after the other, with the statements that the Node server had: a change that deletes a document and writes another at the same path. There the order of the edits decides what is written. With the deletion first, the new page continues the document that was deleted. With the deletion last, the database refuses two documents at one path, and the server answers 500.
+One kind of change is still written one edit after the other, with the statements that the Node server had: a change that deletes a document and writes another at the same path. There the order of the edits decides what is written. With the deletion first, the new page continues the document that was deleted. With the deletion last, the page is still at its path when the other arrives, so the wiki refuses the edit that writes there, in the check of a change and in a publication, with 422 and `The change deletes the document at <path> after this edit. Put the deletion before it.` Nothing is written. The Node server answered 500 there.
 
 ### Why the rows are the same
 
@@ -851,7 +851,7 @@ The page of the screens is the one thing whose key is not exact: a file that is 
 | `the_list_and_the_count_of_the_documents_are_the_ones_of_each_reader_after_each_change` | The list, `about`, `list_documents`, `writing_guide` and the sitemap, for two agents with different rights, a person and a visitor, on two servers, after writes, a deletion by the other server, a folder that closes, and a person renamed in the database |
 | `the_first_page_of_a_public_wiki_is_the_one_a_visitor_may_read_after_each_change` | The first page as it is renamed, moved, replaced, closed, and as the wiki stops being public, on two servers |
 | `the_page_of_the_screens_is_the_one_of_its_file_each_time_the_file_changes`, in `tests/http.rs` | The file rewritten with another length at the same moment, with the same length at another moment, removed, and read by a second server |
-| Seven tests in `tests/db.rs` | A statement on a shared connection: its own rows, a failure that touches no other, a transaction that shares nothing |
+| Seven of the twelve tests in `tests/db.rs` | A statement on a shared connection: its own rows, a failure that touches no other, a transaction that shares nothing |
 
 Each store was also tested by breaking it: with the state ignored by the catalog, by the graph or by the list, with the list of what is closed left out of the key of a sight, with a drawing given again whatever its links find, the tests above fail. A program built for tests also asks the list of the documents as the Node server asked it, after each list that it tells, and stops when the two differ.
 
@@ -1539,7 +1539,6 @@ What is known to be missing, wrong, slow or never run, in one place. It is the l
 **Known defects**
 
 *   **The mirror stops on three things that the wiki accepts,** and then no change is copied until someone repairs the folder by hand: a message of a change that holds the cut line of git, `# ------------------------ >8 ------------------------`; an approval by a person whose name has a new line followed by `Wiki-Revision:`; and a document whose path is under the path of another, such as `a.md/b.md` beside `a.md`. `tests/mirror.rs` holds the three.
-*   **An error 500 where a refusal belongs:** a change that deletes a document and then writes another at the same path, with the deletion last.
 *   **A person whose name holds `{when}`** gets the day inside the name on a public page.
 *   **A mention is cut one unit late after the letter `İ`.**
 *   **`/mcp` takes the token of any principal:** an editor or an owner as well as an agent, and the token of a person's session, though the refusal asks for the token of an agent.
