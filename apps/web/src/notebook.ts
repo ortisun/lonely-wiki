@@ -29,3 +29,50 @@ export function notebookOf(all: HighlightedDocument[], only: Only, find: string)
   const every = all.flatMap((document) => document.highlights);
   return { shown, highlights: every.length, notes: every.filter((highlight) => highlight.note.trim() !== "").length, pages: all.length };
 }
+
+/** The notebook without the highlights that were removed and may still come back. */
+export function withoutRemoved(all: HighlightedDocument[], removed: ReadonlySet<number>): HighlightedDocument[] {
+  if (!removed.size) return all;
+  return all
+    .map((document) => ({ ...document, highlights: document.highlights.filter((highlight) => !removed.has(highlight.id)) }))
+    .filter((document) => document.highlights.length > 0);
+}
+
+/** The words and addresses that the Markdown of a notebook is written with. */
+export interface NotebookWords {
+  /** The heading of the file. */
+  title: string;
+  /** The words of the link to a passage. */
+  open: string;
+  /** The whole address of a page, or of a highlight in it. */
+  link: (path: string, highlight?: number) => string;
+  /** The day of a highlight, as it is written. */
+  day: (at: string) => string;
+}
+
+/** Text that Markdown reads as the same text: its marks inside a line, and at the start of one. */
+const literal = (text: string): string => text
+  .split("\n")
+  .map((line) => line
+    .replace(/[\\`*_[\]<]/g, "\\$&")
+    .replace(/^(\s*)([#>+-])/, "$1\\$2")
+    .replace(/^(\s*\d+)([.)])/, "$1\\$2"))
+  .join("\n");
+
+/**
+ * The notebook as a Markdown file: a heading for each page, and for each highlight the passage
+ * as a quotation, the note, and a link to its place with the day. What a person wrote is
+ * written as text, so a note that begins with `#` is not a heading in the file.
+ */
+export function notebookMarkdown(shown: HighlightedDocument[], words: NotebookWords): string {
+  const lines = [`# ${literal(words.title)}`, ""];
+  for (const document of shown) {
+    lines.push(`## [${literal(document.title)}](${words.link(document.path)})`, "");
+    for (const highlight of document.highlights) {
+      lines.push(literal(highlight.quote).split("\n").map((line) => `> ${line}`).join("\n"), "");
+      if (highlight.note.trim()) lines.push(literal(highlight.note.trim()), "");
+      lines.push(`[${literal(words.open)}](${words.link(document.path, highlight.id)}), ${words.day(highlight.created_at)}`, "");
+    }
+  }
+  return lines.join("\n");
+}
