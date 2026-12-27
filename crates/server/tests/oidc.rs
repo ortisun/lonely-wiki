@@ -741,6 +741,27 @@ fn installation(settings: &[(&str, &str)]) -> config::Config {
     config::Config::read(|name| settings.iter().find(|pair| pair.0 == name).map(|pair| pair.1.to_owned()))
 }
 
+#[tokio::test]
+async fn only_hodor_requests_the_confirmed_email_in_the_id_token() {
+    let (_server, provider) = begin().await;
+    for name in ["hodor", "keycloak"] {
+        let kit = Kit::with(|config| {
+            let issuer = provider.issuer();
+            let settings = installation(&[("IAM_PROVIDER", name), ("HODOR_ISSUER", &issuer), ("KEYCLOAK_ISSUER", &issuer)]);
+            config.iam = settings.iam;
+            config.oidc = settings.oidc;
+        })
+        .await;
+        let start = kit.send("GET", "/api/oidc/start", &[], None).await;
+        assert_eq!(start.status, 302, "{}", start.text());
+        let address = url::Url::parse(start.header("location")).unwrap();
+        let claims =
+            address.query_pairs().find(|(key, _)| key == "claims").map(|(_, value)| serde_json::from_str::<Value>(&value).unwrap());
+        let expected = (name == "hodor").then(|| json!({"id_token":{"email":null,"email_verified":null,"name":null}}));
+        assert_eq!(claims, expected);
+    }
+}
+
 #[test]
 fn hodor_is_the_default_and_explicit_providers_do_not_mix_secrets() {
     let hodor = installation(&[("HODOR_URL", "https://id.example.com/"), ("HODOR_TENANT", "acme"), ("HODOR_CLIENT_SECRET", "hide-this")]);
