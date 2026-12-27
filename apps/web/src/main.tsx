@@ -76,7 +76,8 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
   const changed = useCallback(() => { documents.reload(); waiting.reload(); notices.reload(); marked.reload(); }, [documents.reload, waiting.reload, notices.reload, marked.reload]);
   const list = documents.data ?? [];
 
-  useEffect(() => setOpen(false), [pathname]);
+  // On a phone the first keystroke changes the route. Keep the field visible until Search is pressed.
+  useEffect(() => { if (pathname !== "/search") setOpen(false); }, [pathname]);
   // An agent can propose at any time; returning to the window is when it matters.
   useEffect(() => {
     addEventListener("focus", changed);
@@ -132,7 +133,8 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
         <a className="brand" href="/"><Brand name={me.wiki.name} logo={me.wiki.logo} /></a>
         <div className="search">
           <Icon name="search" />
-          <input ref={field} type="search" aria-label={t("Search the wiki")} placeholder={t("Search")} key={pathname === "/search" ? "searching" : "idle"} defaultValue={words} autoFocus={pathname === "/search"}
+          <input ref={field} type="search" aria-label={t("Search the wiki")} placeholder={t("Search")} value={words} autoFocus={pathname === "/search"} enterKeyHint="search"
+            onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) setOpen(false); }}
             onChange={(event) => go(`/search?q=${encodeURIComponent(event.target.value)}`, { replace: pathname === "/search" })} />
           <kbd aria-hidden="true">{SHORTCUT}</kbd>
         </div>

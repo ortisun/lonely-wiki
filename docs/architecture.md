@@ -580,7 +580,7 @@ The boxes at the right are the lists of the panel. Crossref is the only part out
 
 ## Search, by words and by meaning
 
-The search by words is the index of PostgreSQL, in Portuguese, in English and without accents. It answers at each key.
+The search by words is the index of PostgreSQL, in Portuguese, in English and without accents. It answers at each key. When the last word has at least two letters or digits, the search also asks for words that start with it. For example, `ac` finds **Acquirer**. PostgreSQL builds the query from plain text before the prefix operator is added. Earlier words and `tag:` filters still apply. An exact title comes first, followed by titles that start with the query. The graph and the link picker share the same preference for titles over matches inside a path.
 
 The search by meaning (`meaning.rs`) is off until the installation names a model ([decision 5](decisions/0005-the-installation-chooses-the-model-of-the-search.md)). After each publication it splits the text of the new versions into passages of up to 1,200 characters, asks the model for a vector of each, and keeps them in the table `passages`. A question becomes a vector too, and the server compares it with all of them in memory. With another model, everything is read again.
 

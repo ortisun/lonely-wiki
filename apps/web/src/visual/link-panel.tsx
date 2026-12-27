@@ -6,24 +6,13 @@ import { fold } from "@lonely-wiki/core/links";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import type { DocumentEntry } from "../api.ts";
+import { documentsFor } from "../document-search.ts";
 import { kindName } from "../kind-names.ts";
 import { t } from "../words.ts";
 import { type LinkFound, removeLink, writeLink } from "./commands.ts";
 import { linkTarget } from "./marks.ts";
 
 const ADDRESS = /^(?:https?:\/\/|mailto:)\S+$/i;
-
-/** The documents that a typed text may mean: a title that starts with it first, then one that holds it, then a path that does. */
-export function documentsFor(typed: string, documents: readonly DocumentEntry[], most = 8): DocumentEntry[] {
-  const wanted = fold(typed.trim());
-  if (!wanted) return [];
-  const rank = (one: DocumentEntry): number => {
-    const title = fold(one.title);
-    return title.startsWith(wanted) ? 0 : title.includes(wanted) ? 1 : fold(one.path).includes(wanted) ? 2 : 3;
-  };
-  return documents.map((one) => ({ one, rank: rank(one) })).filter((found) => found.rank < 3)
-    .sort((a, b) => a.rank - b.rank || a.one.title.localeCompare(b.one.title)).slice(0, most).map((found) => found.one);
-}
 
 export function LinkPanel({ view, documents, found, onClose }: {
   view: EditorView; documents: readonly DocumentEntry[];
@@ -43,7 +32,7 @@ export function LinkPanel({ view, documents, found, onClose }: {
   const [first, second] = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)];
   // With words already there, what is missing is where they lead.
   useEffect(() => (found.words ? second : first).current?.focus(), []);
-  const offered = open && !chosen && !ADDRESS.test(to.trim()) ? documentsFor(to, documents) : [];
+  const offered = open && !chosen && !ADDRESS.test(to.trim()) ? documentsFor(to, documents, 8) : [];
   const at = Math.min(active, offered.length - 1);
   const pick = (document: DocumentEntry) => {
     setChosen(document);
