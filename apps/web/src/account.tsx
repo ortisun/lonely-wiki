@@ -2,9 +2,11 @@ import { type FormEvent, useEffect, useState } from "react";
 
 import { type Me, get, post } from "./api.ts";
 import { Brand } from "./brand.tsx";
+import { PasswordField } from "./controls.tsx";
 import { setWikiName, useAction, useApi, useTitle } from "./hooks.ts";
 import { roleName } from "./kind-names.ts";
 import { CodeStep, SecondFactor } from "./second-factor.tsx";
+import { Field, Form } from "./validation.tsx";
 import { language, languages, setLanguage, t } from "./words.ts";
 
 /** On the machine of whoever runs it, the address that the wiki prints is enough. */
@@ -87,19 +89,19 @@ export function SignIn({ visitor, onSignedIn }: { visitor: boolean; onSignedIn: 
         <p><a className="button primary" href="/api/oidc/start">{ways.provider_name ? t("Sign in with {provider}", { provider: ways.provider_name }) : t("Sign in with your account")}</a></p>
         <p className="quiet">{t("Or with a password of this wiki:")}</p>
       </>}
-      <form className="stack" onSubmit={enter}>
+      <Form className="stack" onChange={clear} onSubmit={enter}>
         {given ? <p>{t("This address signs you in.")}</p>
-          : useToken ? <label>{useFirebase ? t("Firebase ID token") : t("Access token")}<input type="password" required autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} /></label>
+          : useToken ? <Field label={useFirebase ? t("Firebase ID token") : t("Access token")} type="password" required autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} />
           : <>
-            <label>{t("Email")}<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-            <label>{t("Password")}<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+            <Field label={t("Email")} type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} />
+            <PasswordField title={t("Password")} required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
           </>}
         <div className="actions">
           <button className={ways?.provider && !given && !firebase ? "" : "primary"} disabled={busy}>{useFirebase ? t("Sign in with {provider}", { provider: "Firebase" }) : t("Sign in")}</button>
           {!useFirebase && !given && <button type="button" className="quiet-button" onClick={() => { setByToken(!byToken); clear(); }}>{byToken ? t("Use a password") : t("Use an access token")}</button>}
         </div>
         {error && <p className="problem" role="alert">{error}</p>}
-      </form>
+      </Form>
       {!useFirebase && !given && ways?.mail && (forgot ? <Forgot email={email} onClose={() => setForgot(false)} />
         : <p><button type="button" className="quiet-button" onClick={() => setForgot(true)}>{t("Forgot the password?")}</button></p>)}
       {!useFirebase && !given && <p className="quiet">{ways?.mail ? t("The first time, open the address that the owner of the wiki sent you.") : t("The first time, open the address that the owner of the wiki sent you. If you forgot the password, ask them for a new one.")}</p>}
@@ -124,15 +126,15 @@ function Forgot({ email: typed, onClose }: { email: string; onClose: () => void 
   };
   if (asked) return <p className="panel" role="status">{t("If {email} has access to this wiki, a message is on its way. The address in it signs you in once, within half an hour, and then you choose a new password.", { email })}</p>;
   return (
-    <form className="panel stack" onSubmit={ask}>
+    <Form className="panel stack" onSubmit={ask}>
       <h2>{t("Forgot the password?")}</h2>
-      <label>{t("Your email in this wiki")}<input type="email" required autoComplete="username" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+      <Field label={t("Your email in this wiki")} type="email" required autoComplete="username" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} />
       <div className="actions">
         <button className="primary" disabled={busy}>{t("Send me an address to sign in")}</button>
         <button type="button" className="quiet-button" onClick={onClose}>{t("Cancel")}</button>
       </div>
       {error && <p className="problem" role="alert">{error}</p>}
-    </form>
+    </Form>
   );
 }
 
@@ -162,16 +164,16 @@ export function AccountScreen({ me, onMe }: { me: Me; onMe: (me: Me) => void }) 
       <p>{t("You are {name}, with the role {role}.", { name: me.name, role: roleName(me.role) })}</p>
       <LanguageSwitch />
       {!owner && !me.email ? <p>{t("To choose a password you need an email here. Ask the owner of the wiki to give one to your access.")}</p> : (
-        <form className="panel stack" onSubmit={save}>
+        <Form className="panel stack" onSubmit={save}>
           <h2>{me.has_password ? t("Change the password") : t("Choose a password")}</h2>
           <p className="quiet">{me.has_password ? t("Your sessions in other browsers end.") : t("From then on you sign in with your email and it, and the address you came with stops working.")}</p>
-          <label>{t("Email")}<input type="email" required autoComplete="username" readOnly={!owner} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-          {me.has_password && <label>{t("Current password")}<input type="password" required autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>}
-          <label>{t("New password, of 12 characters or more")}<input type="password" required minLength={12} maxLength={200} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
+          <Field label={t("Email")} type="email" required autoComplete="username" readOnly={!owner} value={email} onChange={(event) => setEmail(event.target.value)} />
+          {me.has_password && <PasswordField title={t("Current password")} required autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />}
+          <PasswordField title={t("New password, of 12 characters or more")} required minLength={12} maxLength={200} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
           <div className="actions"><button className="primary" disabled={busy}>{t("Save the password")}</button></div>
           {error && <p className="problem" role="alert">{error}</p>}
           {saved && <p role="status">{t("The password is saved.")}</p>}
-        </form>
+        </Form>
       )}
       {(me.has_password || me.second_factor) && <SecondFactor me={me} onMe={onMe} />}
     </main>

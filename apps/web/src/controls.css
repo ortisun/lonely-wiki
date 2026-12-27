@@ -1,0 +1,249 @@
+/* Shared controls. Restrict custom form elements to the wiki so that embedded editors
+   and checklists in the text keep their own appearance. */
+:root {
+  --ring: color-mix(in srgb, var(--accent) 17%, transparent);
+  --tint: color-mix(in srgb, var(--selected) 57%, var(--panel));
+}
+:where(.panel, .stack, .row, .sign-in, .screen) :is(label, legend) { overflow-wrap: anywhere; }
+:where(.stack, .panel, .row) > * { min-width: 0; }
+.screen .panel > h2:first-child { margin-top: 0; font-size: 17px; letter-spacing: -0.01em; }
+.panel .quiet { font-size: 14px; }
+:is(.stack, .panel, .sign-in, .row) .actions > :is(button, a.button), .sign-in a.primary { min-height: 40px; white-space: normal; padding-block: 7px; }
+.sign-in { padding: 32px; border-radius: 16px; }
+.sign-in form.stack > .actions > .primary { width: 100%; justify-content: center; }
+.sign-in form.stack > .actions > .quiet-button { margin-inline: auto; }
+:is(.panel, .stack, .row, .sign-in, .editor-bar, .search, .graph-search, .write) :is(input:not([type=radio], [type=checkbox], [type=file]), textarea):focus,
+.day-input:focus-within, .path-field:focus-within, .picker[data-open] .picker-button, .picker-button[data-focus-visible] {
+  border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); outline: 1px solid var(--accent); outline-offset: -1px;
+}
+
+:is(.stack, .panel) :is(input, textarea):disabled { color: var(--muted); border-color: var(--line); background: var(--side); cursor: not-allowed; }
+button.danger:hover:enabled { color: var(--danger); background: var(--removed); }
+:is(.toolbar, .panel, .stack, .sign-in, .editor-bar, .actions) :is(button, .button):active:enabled { translate: 0 1px; }
+.secret-field > span:not(.field-issue) { position: relative; display: block; margin-top: 5px; }
+.secret-field > span input:not([type=file]) { padding-right: 46px; }
+.secret-field .icon-button { position: absolute; inset: 50% 4px auto auto; transform: translateY(-50%); }
+.path-field, .day-input { display: flex; align-items: center; padding: 0 12px; gap: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); margin-top: 5px; min-height: 42px; color: var(--muted); font-weight: 400; }
+.path-field input:not([type=file], [type=radio], [type=checkbox]), .stack .path-field input:not([type=file]):focus {
+  min-width: 0; border: 0; outline: none; box-shadow: none; padding-inline: 0;
+}
+.path-field code { flex: none; white-space: nowrap; padding: 1px 6px; background: var(--side); border-radius: 4px; }
+:is(.choice, .kind-choices, table.list) input:is([type=checkbox], [type=radio]) {
+  appearance: none; display: inline-grid; place-content: center; vertical-align: middle; flex: none;
+  margin: 0; width: 18px; height: 18px; border: 1.5px solid var(--border); border-radius: 5px;
+  cursor: pointer; background: var(--panel); color: var(--on-accent);
+}
+:is(.choice, .kind-choices, table.list) input[type=radio] { border-radius: 50%; }
+:is(.choice, .kind-choices, table.list) input:checked { border-color: var(--accent); background: var(--accent); }
+:is(.choice, .kind-choices, table.list) input:checked::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+}
+.choice input[type=checkbox]:checked::before {
+  width: 11px; height: 9px; border-radius: 0; clip-path: polygon(0 50%, 14% 33%, 39% 59%, 86% 0, 100% 17%, 40% 96%);
+}
+:is(.choice, table.list) input:disabled { cursor: not-allowed; opacity: 0.52; }
+label.choice, .choice label { cursor: pointer; }
+label.choice {
+  padding: 8px 12px; gap: 11px; min-height: 42px; font-size: 14px; border-radius: 8px;
+  background: var(--panel); border: 1px solid var(--line); overflow-wrap: anywhere;
+}
+label.choice + label.choice { margin-top: 6px; }
+label.choice:has(:checked) { background: var(--tint); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+label.choice:has(:disabled) { cursor: not-allowed; color: var(--muted); }
+label.choice:hover:has(:enabled), .kind-choices label:hover { border-color: var(--accent); }
+.segmented button[aria-pressed=true] { color: var(--accent); }
+
+/* Single choice and action lists share one surface. React Aria anchors them to
+   the trigger, including when the trigger lives inside a native dialog. */
+.picker { display: grid; min-width: 0; gap: 5px; grid-template-columns: minmax(0, 1fr); }
+.picker > .react-aria-Label, .review-panel .react-aria-Label, .link-destination .react-aria-Label { font-size: 14px; font-weight: 600; }
+:is(.graph-screen, .editor-tools) .picker > .react-aria-Label, .assistant-options .picker > .react-aria-Label { color: var(--muted); font-size: 13px; font-weight: 500; }
+.link-destination .react-aria-Input { margin-top: 5px; }
+.picker-button {
+  display: flex; width: 100%; min-width: 0; gap: 9px; min-height: 40px; padding: 7px 11px;
+  font-weight: 400; border-color: var(--border); text-align: left;
+}
+.picker-button:hover:enabled { background: var(--panel); border-color: var(--accent); }
+.picker-button .react-aria-SelectValue { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.picker-button .icon { color: var(--muted); }
+.picker-button .icon:last-child { rotate: 90deg; }
+.picker[data-open] .picker-button .icon:last-child { rotate: -90deg; color: var(--accent); }
+:is(.graph-screen, .editor-tools) .picker { display: flex; align-items: center; gap: 8px; }
+:is(.graph-screen, .editor-tools) .picker-button { width: auto; min-width: 96px; }
+.choices-popover {
+  z-index: 100; max-width: calc(100vw - 28px); min-width: min(calc(100vw - 28px), max(205px, var(--trigger-width, 0px)));
+  border: 1px solid var(--line); border-radius: 12px; background: var(--floating); color: var(--text); box-shadow: var(--shadow);
+  overflow: auto; overscroll-behavior: contain; transform-origin: var(--trigger-anchor-point);
+}
+.picker-list, .action-menu { padding: 5px; outline: none; }
+.picker-list { max-height: min(360px, 55dvh); overflow-y: auto; scroll-padding: 5px; }
+.picker-item, .menu-action {
+  display: flex; align-items: center; gap: 10px; min-height: 39px; padding: 8px 10px;
+  border-radius: 7px; outline: none; font-size: 14px; cursor: pointer; line-height: 1.35;
+}
+.picker-item > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.picker-item small { display: block; max-width: 36ch; margin-top: 3px; color: var(--muted); font-weight: 400; font-size: 13px; }
+.picker-item > .icon:last-child { visibility: hidden; }
+.picker-item[data-selected] { background: var(--selected); font-weight: 600; }
+.picker-item[data-selected] > .icon:last-child { visibility: visible; color: var(--accent); }
+.picker-item[data-disabled] { cursor: not-allowed; color: var(--muted); }
+:is(.picker-item, .menu-action):is([data-hovered], [data-focused]) { background: var(--hover); }
+:is(.picker-item, .menu-action)[data-focus-visible] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.menu-action.destructive { position: relative; color: var(--danger); margin-top: 9px; }
+.menu-action.destructive::before { content: ""; position: absolute; inset: -5px 6px auto; border-top: 1px solid var(--divider); }
+.menu-action.destructive:is([data-hovered], [data-focused]) { background: var(--removed); }
+.document-head .toolbar { container-type: inline-size; }
+.toolbar .more-actions { margin-inline-start: auto; }
+@container (max-width: 640px) {
+  .toolbar .more-actions span { display: none; }
+  .toolbar .quiet-button { padding-inline: 7px; }
+}
+@container (max-width: 520px) {
+  .toolbar .more-actions span { display: inline; }
+}
+.toolbar .more-actions[aria-expanded=true] { background: var(--selected); }
+.toolbar > :first-child:not(.quiet-button) { border-color: var(--accent); color: var(--accent); }
+.toolbar > :first-child:not(.quiet-button):hover { background: var(--tint); }
+
+/* New document */
+.new-document { margin-top: 26px; }
+.new-document > * + * { margin-top: 22px; }
+.kind-choices > div { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 4px; grid-auto-rows: 1fr; }
+.kind-choices label {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  background: var(--panel); padding: 16px 12px 13px; border-radius: 12px; border: 1px solid var(--line); cursor: pointer;
+}
+.kind-choices label:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--tint); }
+.kind-choices label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kind-choices label input[type=radio] { position: absolute; top: 12px; right: 12px; outline: none; }
+.kind-choices svg { margin-bottom: 7px; }
+.kind-choices .ink { stroke: var(--diagram); }
+.kind-choices label:nth-child(3n+1) .ink { stroke: var(--code-keyword); }
+.kind-choices label:nth-child(3n) .ink { stroke: var(--code-number); }
+.kind-choices label:has(:checked) .ink { stroke: var(--accent); }
+.kind-choices label span { line-height: 1.3; }
+.kind-choices small { margin-top: auto; font: 12px/1.4 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Review calendar */
+.review-panel { container-type: inline-size; }
+.review-layout { display: grid; grid-template-columns: 1fr minmax(280px, 1.2fr); gap: 22px; align-items: start; }
+.day-input .icon { color: var(--accent); }
+.day-input .react-aria-DateInput { display: flex; gap: 2px; color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums; }
+.react-aria-DateSegment { border-radius: 4px; padding: 0 2px; }
+.react-aria-DateSegment:focus { background: var(--accent); color: var(--on-accent); outline: none; }
+.react-aria-DateSegment[data-type=literal] { padding: 0; color: var(--muted); }
+.date-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; gap: 6px; }
+.date-shortcuts button { justify-content: center; white-space: normal; border-radius: 20px; font-size: 13px; min-height: 34px; padding: 0 11px; }
+.date-shortcuts button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); background: var(--tint); }
+.month { padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.month-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.month .month-bar :is(h2, h3) { margin: 0; font-size: 16px; }
+.month-bar button:first-child { rotate: 180deg; }
+.month table { table-layout: fixed; width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; font-size: 14px; }
+.month th { font-size: 12px; font-weight: 500; color: var(--muted); padding-bottom: 6px; }
+.month td { padding: 1px; }
+.month .day { position: relative; display: grid; place-items: center; min-height: 36px; border-radius: 8px; cursor: pointer; }
+.month .day[data-hovered] { background: var(--hover); }
+.month .day[data-disabled] { color: var(--muted); opacity: 0.54; cursor: not-allowed; }
+.month .day[data-today]::after { content: ""; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.month .day[data-selected] { color: var(--on-accent); background: var(--accent); font-weight: 600; }
+.month .day[data-focus-visible] { outline: 2px solid var(--accent); outline-offset: 0; }
+@container (max-width: 500px) {
+  .review-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .month { padding: 6px; }
+  .date-shortcuts { margin-top: 10px; }
+}
+
+/* Upload */
+.file-pick { margin-inline: auto; }
+.file-pick h2 { overflow-wrap: anywhere; margin-top: 0; }
+.drop-area {
+  width: 100%; display: flex; flex-direction: column; gap: 5px; justify-content: center;
+  min-height: 214px; padding: 24px; white-space: normal; text-align: center; font-weight: 400;
+  border: 1.5px dashed var(--border); border-radius: 12px; background-color: var(--panel);
+}
+.drop-area > * { pointer-events: none; }
+.drop-symbol { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 15px; background: var(--selected); color: var(--accent); margin-bottom: 6px; }
+.drop-area strong { font-size: 16px; font-weight: 600; }
+.drop-area .browse { background: var(--panel); color: var(--accent); font-weight: 600; padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; margin-top: 10px; }
+.drop-area:hover:enabled, .drop-area[data-over=true] { background: var(--tint); border-color: var(--accent); }
+.drop-area[data-over=true] { outline: 3px solid var(--ring); }
+.file-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.file-preview .picture { max-height: 45dvh; object-fit: contain; border-radius: 10px; }
+.file-preview .file-card { min-width: 0; }
+@media (max-width: 910px) and (min-width: 761px), (max-width: 620px) {
+  .kind-choices > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kind-choices label { padding: 10px; gap: 3px; }
+  .kind-choices label svg { width: 35px; height: 30px; margin-bottom: 2px; }
+  .kind-choices label span { font-size: 13px; }
+}
+@media (max-width: 760px) {
+  .panel { padding: 15px; }
+  .sign-in { margin: 6vh auto; padding: 24px; width: calc(100% - 32px); }
+  /* On short form screens the menu should never cover an input or a submit button. */
+  .shell:not(.menu-open):has(> main.screen:not(.document)) > .menu-button {
+    position: absolute; inset: 16px 16px auto auto; box-shadow: none; padding: 0 10px;
+  }
+  .shell > main.screen:not(.document) > h1:first-child { padding-right: 86px; min-height: 36px; }
+  .editor-bar input { flex-basis: 100%; font-size: 16px; }
+  .editor-bar button { min-height: 40px; }
+  .picker-item, .menu-action, .picker-button, label.choice { min-height: 44px; }
+  .secret-field .icon-button { width: 38px; min-height: 38px; }
+  :is(.panel, .stack, .sign-in) input:not([type=radio], [type=checkbox], [type=file]), .stack textarea { font-size: 16px; }
+  .toolbar .more-actions { margin-inline-start: 0; }
+  .toolbar .quiet-button { padding: 0 7px; }
+  .drop-area { padding: 18px 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(.screen, .sign-in, .editor-tools, .assistant-options) :is(button, .button, label, input, textarea), .picker-button .icon {
+    transition: background-color 140ms, border-color 140ms, box-shadow 140ms, rotate 140ms;
+  }
+  .choices-popover[data-entering] { animation: open-choices 130ms ease-out; }
+  @keyframes open-choices { from { opacity: 0; transform: scale(.98); } }
+}
+@media (forced-colors: active) {
+  :is(.choice, .kind-choices, table.list) input:is([type=radio], [type=checkbox]) { appearance: auto; }
+  .month .day[data-selected], .picker-item[data-selected], .date-shortcuts button[aria-pressed=true] { outline: 2px solid Highlight; }
+}
+
+/* A message belongs to its field. Longer failures from the server also have a
+   distinct shape, with room for paths and diagnostics to wrap. */
+.field-issue {
+  display: flex; align-items: flex-start; gap: 6px; margin-top: 6px; color: var(--danger);
+  font-size: 13px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere;
+}
+.field-issue .icon { margin-top: 2px; }
+form input[aria-invalid=true]:not([type=checkbox], [type=radio], [type=file]),
+.path-field:has(input[aria-invalid=true]), .react-aria-DateField[data-invalid] .day-input {
+  border-color: var(--danger); background: color-mix(in srgb, var(--removed) 42%, var(--panel));
+}
+form input[aria-invalid=true]:not([type=checkbox], [type=radio], [type=file]):focus,
+.path-field:has(input[aria-invalid=true]):focus-within, .react-aria-DateField[data-invalid] .day-input:focus-within {
+  outline-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+}
+form .path-field input[aria-invalid=true]:not([type=checkbox], [type=radio], [type=file]) { border: 0; background: transparent; box-shadow: none; }
+:is(p, pre, div).problem, .assistant-error[role=alert], .notice[role=alert] {
+  position: relative; padding: 12px 14px 12px 42px; border-radius: 10px; line-height: 1.55;
+  font-size: 14px; overflow-wrap: anywhere; color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--panel));
+  background: color-mix(in srgb, var(--removed) 60%, var(--panel));
+}
+:is(p, pre, div).problem::before, .assistant-error[role=alert]::before, .notice[role=alert]::before {
+  content: "!"; position: absolute; top: 13px; left: 13px; display: grid; place-items: center;
+  width: 18px; height: 18px; border: 1.5px solid currentColor; border-radius: 50%;
+  font: 700 13px/1 var(--sans);
+}
+:is(.stack, .panel) > .problem { margin-bottom: 0; }
+.actions > .field-issue { flex-basis: 100%; }
+.editor-tools label:has(.field-issue) { flex-wrap: wrap; }
+.editor-tools .field-issue { flex-basis: 100%; }
+form :is(input, textarea) { scroll-margin-block: 60px; }
+
+.leave-dialog {
+  width: min(390px, calc(100% - 32px)); padding: 24px; border: 1px solid var(--line);
+  border-radius: 16px; background: var(--floating); color: var(--text); box-shadow: var(--shadow);
+}
+.leave-dialog::backdrop { background: rgb(15 20 30 / 38%); }
+.leave-dialog > .icon { color: var(--warning); }
+.leave-dialog h2 { font-size: 19px; margin: 12px 0 22px; }
+.leave-dialog button { min-height: 40px; }

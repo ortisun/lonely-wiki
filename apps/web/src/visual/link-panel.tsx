@@ -8,6 +8,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState 
 import type { DocumentEntry } from "../api.ts";
 import { documentsFor } from "../document-search.ts";
 import { kindName } from "../kind-names.ts";
+import { Field, Form } from "../validation.tsx";
 import { t } from "../words.ts";
 import { type LinkFound, removeLink, writeLink } from "./commands.ts";
 import { linkTarget } from "./marks.ts";
@@ -67,11 +68,11 @@ export function LinkPanel({ view, documents, found, onClose }: {
     }
   };
   return (
-    <form className="link-panel" aria-label={t("Link")} onSubmit={save}
+    <Form className="link-panel" aria-label={t("Link")} onSubmit={save}
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } }}>
       <label>{t("Words")}<input ref={first} value={words} maxLength={400} onChange={(event) => setWords(event.target.value)} /></label>
       <label className="link-to">{t("Page or address")}
-        <input ref={second} value={to} required spellCheck={false} autoCapitalize="none" autoComplete="off" placeholder={t("The title of a page, or https://…")}
+        <Field ref={second} value={to} required spellCheck={false} autoCapitalize="none" autoComplete="off" placeholder={t("The title of a page, or https://…")}
           role="combobox" aria-autocomplete="list" aria-expanded={offered.length > 0} aria-controls={list} aria-activedescendant={offered.length ? `${list}-${at}` : undefined}
           onChange={(event) => { setTo(event.target.value); setChosen(null); setOpen(true); setActive(0); setProblem(""); }} onKeyDown={keys} onBlur={() => setOpen(false)} />
         <ul id={list} role="listbox" aria-label={t("Pages and documents of the wiki")} hidden={!offered.length}>
@@ -87,6 +88,6 @@ export function LinkPanel({ view, documents, found, onClose }: {
       {existing && <button type="button" onClick={() => { const spec = removeLink(view.state); if (spec) view.dispatch(spec); close(); }}>{t("Remove the link")}</button>}
       <button type="button" className="quiet-button" onClick={close}>{t("Cancel")}</button>
       {problem && <p className="problem" role="alert">{problem}</p>}
-    </form>
+    </Form>
   );
 }

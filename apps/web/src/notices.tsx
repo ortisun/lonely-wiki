@@ -6,6 +6,7 @@ import { type Following, type Me, type Notice, post } from "./api.ts";
 import { type Loaded, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { pageUrl } from "./router.tsx";
+import { Field, Form } from "./validation.tsx";
 import { plural, rich, t } from "./words.ts";
 
 const strong = (words: ReactNode) => <strong>{words}</strong>;
@@ -94,11 +95,11 @@ export function NoticesScreen({ me, notices, onMe }: { me: Me; notices: Loaded<N
           {!following.data.folders.length && !following.data.documents.length && <li className="quiet">{t("You follow nothing yet.")}</li>}
         </ul>
       )}
-      <form className="row follow-folder" onSubmit={add}>
-        <label>{t("Follow a folder")}<input required value={folder} onChange={(event) => setFolder(event.target.value)} placeholder={t("concepts")} spellCheck={false} /></label>
+      <Form className="row follow-folder" onSubmit={add}>
+        <Field label={t("Follow a folder")} required value={folder} onChange={(event) => setFolder(event.target.value)} placeholder={t("concepts")} spellCheck={false} />
         <button disabled={busy}>{t("Follow")}</button>
         {!wholeWiki && <button type="button" disabled={busy} onClick={() => void follow({ folder: "" }, true)}>{t("Follow the whole wiki")}</button>}
-      </form>
+      </Form>
 
       <h2>{t("By email")}</h2>
       {!me.sends_mail ? <p className="quiet">{t("This wiki sends no email. The notices are only here.")}</p>

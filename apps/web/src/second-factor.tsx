@@ -3,17 +3,17 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { type Me, get, post } from "./api.ts";
+import { PasswordField } from "./controls.tsx";
 import { useAction } from "./hooks.ts";
 import { groups, qrPath } from "./qr.ts";
+import { Field, Form } from "./validation.tsx";
 import { plural, rich, t } from "./words.ts";
 
 /** A field for a code. A browser offers the code of an app it knows, and never keeps what was typed. */
 function CodeField({ label, value, onChange, digits, focus = true }: { label: string; value: string; onChange: (value: string) => void; digits?: boolean; focus?: boolean }) {
   return (
-    <label>{label}
-      <input className="code-field" required autoFocus={focus} autoComplete="one-time-code" inputMode={digits ? "numeric" : "text"} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+    <Field label={label} className="code-field" required autoFocus={focus} autoComplete="one-time-code" inputMode={digits ? "numeric" : "text"} autoCapitalize="none" autoCorrect="off" spellCheck={false}
         maxLength={40} value={value} onChange={(event) => onChange(event.target.value)} />
-    </label>
   );
 }
 
@@ -33,7 +33,7 @@ export function CodeStep({ onSignedIn, onCancel }: { onSignedIn: () => Promise<v
     });
   };
   return (
-    <form className="stack" onSubmit={send}>
+    <Form className="stack" onSubmit={send}>
       <p>{recovery ? t("Type one of the recovery codes that you kept when you turned the second factor on. Each one works once.")
         : t("This account has a second factor. Type the code that your authenticator app shows for this wiki.")}</p>
       <CodeField key={recovery ? "recovery" : "app"} label={recovery ? t("Recovery code") : t("Code of the app")} value={code} onChange={setCode} digits={!recovery} />
@@ -44,7 +44,7 @@ export function CodeStep({ onSignedIn, onCancel }: { onSignedIn: () => Promise<v
       {error && <p className="problem" role="alert">{error}</p>}
       <p className="quiet">{rich("Without the phone and without the recovery codes, ask the owner of the wiki to reset your password, which turns the second factor off. The owner starts the server once with <code>--sign-in</code>.", { code: (inside) => <code>{inside}</code> })}</p>
       <p><button type="button" className="quiet-button" onClick={onCancel}>{t("Start again")}</button></p>
-    </form>
+    </Form>
   );
 }
 
@@ -102,7 +102,7 @@ export function SecondFactor({ me, onMe }: { me: Me; onMe: (me: Me) => void }) {
   });
   const failed = error && <p className="problem" role="alert">{error}</p>;
   const cancel = <button type="button" className="quiet-button" onClick={close}>{t("Cancel")}</button>;
-  const password = <label>{t("Current password")}<input type="password" required autoFocus autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} /></label>;
+  const password = <PasswordField title={t("Current password")} required autoFocus autoComplete="current-password" value={current} onChange={(event) => setCurrent(event.target.value)} />;
 
   if (made) return (
     <section ref={shown} tabIndex={-1} className="panel stack" aria-label={t("Second factor")} role="status">
@@ -122,19 +122,19 @@ export function SecondFactor({ me, onMe }: { me: Me; onMe: (me: Me) => void }) {
         <button onClick={() => setDoing("codes")}>{t("Make new recovery codes")}</button>
         <button onClick={() => setDoing("off")}>{t("Turn off the second factor")}</button>
       </div>}
-      {doing === "codes" && <form className="stack" onSubmit={renew}>
+      {doing === "codes" && <Form className="stack" onSubmit={renew}>
         <p className="quiet">{t("The recovery codes of before stop working.")}</p>
         <CodeField label={t("Code of the app, or a recovery code")} value={code} onChange={setCode} />
         <div className="actions"><button className="primary" disabled={busy}>{t("Make new recovery codes")}</button>{cancel}</div>
         {failed}
-      </form>}
-      {doing === "off" && <form className="stack" onSubmit={turnOff}>
+      </Form>}
+      {doing === "off" && <Form className="stack" onSubmit={turnOff}>
         <p className="quiet">{t("From then on your password alone signs you in.")}</p>
         {me.has_password && password}
         <CodeField label={t("Code of the app, or a recovery code")} value={code} onChange={setCode} focus={!me.has_password} />
         <div className="actions"><button className="danger" disabled={busy}>{t("Turn off the second factor")}</button>{cancel}</div>
         {failed}
-      </form>}
+      </Form>}
     </section>
   );
   return (
@@ -142,12 +142,12 @@ export function SecondFactor({ me, onMe }: { me: Me; onMe: (me: Me) => void }) {
       <h2>{t("Second factor")}</h2>
       <p className="quiet">{t("After your password, the wiki asks for a code that an authenticator app on your phone shows, such as Aegis, Google Authenticator or Microsoft Authenticator. Whoever learns your password does not get in without the phone.")}</p>
       {doing === null && <div className="actions"><button onClick={() => setDoing("on")}>{t("Turn on the second factor")}</button></div>}
-      {doing === "on" && !setup && <form className="stack" onSubmit={start}>
+      {doing === "on" && !setup && <Form className="stack" onSubmit={start}>
         {password}
         <div className="actions"><button className="primary" disabled={busy}>{t("Show the QR code")}</button>{cancel}</div>
         {failed}
-      </form>}
-      {setup && <form className="stack" onSubmit={confirm}>
+      </Form>}
+      {setup && <Form className="stack" onSubmit={confirm}>
         <p>{t("Scan this QR code with the authenticator app on your phone.")}</p>
         <QrCode rows={setup.qr} />
         {/* The groups are apart by a margin and not by spaces, so the key is copied whole. */}
@@ -156,7 +156,7 @@ export function SecondFactor({ me, onMe }: { me: Me; onMe: (me: Me) => void }) {
         <div className="actions"><button className="primary" disabled={busy}>{t("Turn it on")}</button>{cancel}</div>
         {failed}
         <p className="quiet">{t("Nothing changes until the code is right.")}</p>
-      </form>}
+      </Form>}
     </section>
   );
 }

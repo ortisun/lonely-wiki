@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 
 import { post, remove } from "./api.ts";
 import { useAction, useApi, when } from "./hooks.ts";
+import { Field, Form } from "./validation.tsx";
 import { t } from "./words.ts";
 
 interface Webhook {
@@ -51,8 +52,8 @@ export function Webhooks() {
           <button onClick={() => setSecret("")}>{t("I copied it")}</button>
         </div>
       )}
-      <form className="panel stack" onSubmit={add}>
-        <label>{t("Address of the other program")}<input type="url" required maxLength={1000} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://chat.example.com/hooks/wiki" spellCheck={false} /></label>
+      <Form className="panel stack" onSubmit={add}>
+        <Field label={t("Address of the other program")} type="url" required maxLength={1000} value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://chat.example.com/hooks/wiki" spellCheck={false} />
         <fieldset>
           <legend>{t("Tell it when")}</legend>
           {(data?.events ?? Object.keys(EVENT_WORDS)).map((name) => (
@@ -61,7 +62,7 @@ export function Webhooks() {
         </fieldset>
         <div className="actions"><button className="primary" disabled={busy || !events.length}>{t("Add the address")}</button></div>
         {failure && <p className="problem" role="alert">{failure}</p>}
-      </form>
+      </Form>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {data && data.webhooks.length > 0 && (
         <div className="scroll-x"><table className="list">

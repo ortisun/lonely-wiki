@@ -8,6 +8,7 @@ import { closing, lostOf, namesOf, namesWith } from "./attached.ts";
 import { PageBody, type Pending } from "./body.tsx";
 import { base64 } from "./bytes.ts";
 import { Compare } from "./compare.tsx";
+import { Picker } from "./controls.tsx";
 import { BlockDraw } from "./diagrams/block-edit.tsx";
 import { DocumentPlace } from "./diagrams/document-place.tsx";
 import { DrawioAddress } from "./diagrams/drawio.tsx";
@@ -23,6 +24,8 @@ import { Suggestions, useFound } from "./suggestions.tsx";
 import { blank, fill, isTemplate } from "./templates.ts";
 import { TogetherLine } from "./together-line.tsx";
 import { others, useTogether } from "./together-state.ts";
+import { Upload } from "./upload.tsx";
+import { Field, Form } from "./validation.tsx";
 import { type Drew, blocksOf, embedHeld, heldBlock, holdDiagram, putDiagram, putOnOwnLines } from "./visual/diagrams.ts";
 import { useFigures } from "./visual/figures.ts";
 import { type PageHandle, watched } from "./visual/handle.ts";
@@ -278,7 +281,12 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   // What refused the last attempt may be what the person just corrected.
   useEffect(clear, [clear, content]);
 
+  const [readingFile, setReadingFile] = useState(false);
+  const [picked, setPicked] = useState(false);
+  // A save waits for the shared text to arrive or the file to finish reading.
+  const waits = shared.stage === "away" || readingFile || (isBytes(kind) && !content && !picked);
   const save = (publish: boolean) => run(async () => {
+    if (waits) return;
     const words = message.trim() || (isNew ? t("Create {path}", { path }) : t("Edit {path}", { path }));
     // A file or a document whose embed was erased from the text is not saved: nothing would show it.
     const files = editsOf(pending, content);
@@ -299,8 +307,6 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
     if (!within) setUnsaved(false);
     onSaved(result);
   });
-  // While the connection of a session is down, a save would not carry what the others wrote.
-  const waits = shared.stage === "away";
   const discard = () => {
     localStorage.removeItem(draftKey);
     // With others in the text, the embed of a document that waits stays with them, so the document is kept for the next time.
@@ -324,7 +330,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   };
   return (
     <Root className="editor" ref={root as React.Ref<HTMLDivElement>} tabIndex={within ? -1 : undefined} onKeyDown={within ? escape : undefined}>
-      <form className="editor-bar" onSubmit={(event) => { event.preventDefault(); void save(opened.may_publish); }}>
+      <Form className="editor-bar" onSubmit={(event) => { event.preventDefault(); void save(opened.may_publish); }}>
         <h1>{isNew ? t("New: {path}", { path }) : path}</h1>
         {kind === "page" && <ModeSwitch mode={mode} found={found.links.length + found.places.length} />}
         <input aria-label={t("What changed and why")} placeholder={t("What changed and why")} value={message} maxLength={2000}
@@ -333,7 +339,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
         <button type="button" className={opened.may_publish ? "" : "primary"} disabled={busy || waits || (!unsaved && !isNew)} onClick={() => void save(false)}>{t("Propose")}</button>
         {/* With others in the text, closing the editor discards no text: it stays with them. A file that waits is discarded. */}
         <button type="button" className="quiet-button" onClick={discard}>{word === "close" ? t("Close") : word === "leave" ? t("Leave|the editor") : t("Discard")}</button>
-      </form>
+      </Form>
       <TogetherLine shared={shared} />
       {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
       {other && (
@@ -391,7 +397,9 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
       {kind === "page" && <Suspense fallback={null}><FormatBar text={text} documents={documents} /></Suspense>}
       {refusedFile && <p className="problem editor-problem" role="alert">{refusedFile}</p>}
       {hasCanvas(kind) ? <DiagramEdit kind={kind} content={draft ?? opened.content} onChange={setContent} />
-        : isBytes(kind) ? <FilePick path={path} kind={kind} onPick={setContent} />
+        : isBytes(kind) ? <FilePick path={path} kind={kind} chosen={content} original={opened.content} picked={picked}
+            onPick={(bytes) => { setPicked(bytes !== null); setContent(bytes ?? opened.content); }}
+            disabled={busy || readingFile} onReading={setReadingFile} />
           : (
             <div className="edit-sides">
               <Suspense fallback={<p className="quiet">{t("Loading the editor…")}</p>}>
@@ -501,21 +509,22 @@ function InsertDiagram({ page, documents, onDrawn, onDraw }: {
   return (
     <>
       {!open ? <button type="button" onClick={() => setOpen(true)}><Icon name="plus" />{t("Insert a diagram")}</button> : (
-        <form onSubmit={draw}>
-          <label>{t("Kind")} <select value={kind} autoFocus onChange={(event) => setKind(event.target.value as Kind)}>{DRAWN.map((info) => <option key={info.kind} value={info.kind}>{kindName(info.kind)}</option>)}</select></label>
+        <Form onSubmit={draw}>
+          <Picker label={t("Kind")} value={kind} autoFocus onChange={(value) => setKind(value as Kind)}
+            options={DRAWN.map(({kind}) => ({ value: kind, label: kindName(kind), icon: "graph" }))} />
           <fieldset className="choice">
             <legend>{t("Where it lives")}</legend>
             <label><input type="radio" name="diagram-place" checked={where === "page"} onChange={() => { setWhere("page"); setProblem(""); }} />{t("In this page")}</label>
             <label><input type="radio" name="diagram-place" checked={where === "document"} onChange={() => setWhere("document")} />{t("As a document of its own")}</label>
           </fieldset>
-          {where === "document" && <label>{t("Name")} <input value={name} onChange={(event) => { setName(event.target.value); setProblem(""); }} required spellCheck={false} placeholder={t("How a payment is authorized")} /></label>}
+          {where === "document" && <label>{t("Name")} <Field value={name} onChange={(event) => { setName(event.target.value); setProblem(""); }} required spellCheck={false} placeholder={t("How a payment is authorized")} /></label>}
           <button className="primary" disabled={undrawn && where === "page"}>{t("Draw it")}</button>
           <button type="button" className="quiet-button" onClick={() => { setOpen(false); setProblem(""); }}>{t("Cancel")}</button>
           <span className="quiet">{where === "page" ? t("Written in the text of this page, where the cursor is or at the end, and published with the page.")
             : folder ? rich("Saved in {folder}, and embedded where the cursor is, or at the end of the page.", { folder: <code>{folder}/</code> })
               : t("Saved in the top folder, and embedded where the cursor is, or at the end of the page.")}</span>
           {undrawn && <p className="notice">{t("draw.io is not connected to this wiki, so nothing here draws a draw.io diagram. One written as XML in the Markdown of the page is kept and found by the search, and it is drawn when draw.io is connected.")}</p>}
-        </form>
+        </Form>
       )}
       {problem && <p className="problem" role="alert">{problem}</p>}
     </>
@@ -575,19 +584,45 @@ function placeOf(file: File, page: string, taken: ReadonlySet<string>): { path: 
 }
 
 /** An image or another file is chosen from the machine: the wiki has no editor for it. */
-function FilePick({ path, kind, onPick }: { path: string; kind: Kind; onPick: (base64: string) => void }) {
-  const [chosen, setChosen] = useState("");
+function FilePick({ path, kind, chosen, original, picked, disabled, onPick, onReading }: {
+  path: string; kind: Kind; chosen: string; original: string; disabled: boolean;
+  picked: boolean; onPick: (base64: string | null) => void; onReading: (reading: boolean) => void;
+}) {
   const [problem, setProblem] = useState("");
-  const pick = (file: File | undefined) => {
-    if (!file) return;
-    base64(file).then((bytes) => { setChosen(bytes); setProblem(""); onPick(bytes); }, (reason: Error) => setProblem(reason.message));
-  };
   const extension = extensionOf(path);
+  const pick = async (files: File[]) => {
+    const file = files[0];
+    if (!file || files.length !== 1 || extensionOf(file.name) !== extension) {
+      setProblem(t("Choose one {format} file.", { format: extension }));
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      setProblem(t("{name} has {size}. The wiki keeps a file of at most {most}.", { name: file.name, size: fileSize(file.size), most: fileSize(MAX_BYTES) }));
+      return;
+    }
+    onReading(true);
+    setProblem("");
+    try {
+      onPick(await base64(file));
+    } catch {
+      setProblem(t("{name} cannot be read.", { name: file.name }));
+    } finally {
+      onReading(false);
+    }
+  };
+  const title = kind === "image" ? t("The image for {path}", { path }) : t("The file for {path}", { path });
   return (
-    <div className="screen">
-      <label>{kind === "image" ? t("The image for {path}", { path }) : t("The file for {path}", { path })}<input type="file" accept={extension} onChange={(event) => pick(event.target.files?.[0])} /></label>
+    <div className="screen file-pick stack">
+      <h2>{title}</h2>
+      <Upload label={title} disabled={disabled} accept={extension} onFiles={pick}
+        hint={t("{format} up to {size}", { format: extension.slice(1).toUpperCase(), size: fileSize(MAX_BYTES) })} />
       {problem && <p className="problem" role="alert">{problem}</p>}
-      {chosen && (kind === "image" ? <img className="picture" alt={t("The chosen file")} src={`data:${IMAGE_TYPES[extension]};base64,${chosen}`} /> : <FileCard path={path} content={chosen} />)}
+      {(chosen || picked) && <div className="file-preview" role="status">
+        {kind === "image" ? <img className="picture" alt={t("The chosen file")} src={`data:${IMAGE_TYPES[extension]};base64,${chosen}`} /> : <FileCard path={path} content={chosen} />}
+        {(chosen !== original || (picked && !original)) && <button type="button" disabled={disabled} onClick={() => { onPick(null); setProblem(""); }}>
+          <Icon name="close" />{original ? t("Restore") : t("Remove")}
+        </button>}
+      </div>}
     </div>
   );
 }

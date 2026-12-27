@@ -4,6 +4,8 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "katex/dist/katex.min.css";
 import "./styles.css";
+import "./controls.css";
+import { I18nProvider } from "react-aria-components";
 import { folderOf } from "@lonely-wiki/core/kinds";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -26,13 +28,13 @@ import { ahead, forget, setWikiName, taken, useApi } from "./hooks.ts";
 import { Icon, type IconName, KindMark } from "./icons.tsx";
 import { AccountScreen, SignIn } from "./account.tsx";
 import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-screens.tsx";
-import { go, pageUrl, useLocation } from "./router.tsx";
+import { go, LeaveDialog, pageUrl, useLocation } from "./router.tsx";
 import { useTheme } from "./theme.ts";
 import { roleName } from "./kind-names.ts";
 import { NoticesScreen } from "./notices.tsx";
 import { HighlightsScreen } from "./passages.tsx";
 import { SettingsScreen } from "./settings.tsx";
-import { language, t } from "./words.ts";
+import { language, locale, t } from "./words.ts";
 
 function App() {
   const [me, setMe] = useState<Me | null>(() => taken<Me>("/me"));
@@ -185,6 +187,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
           {!me.visitor && <button className="icon-button" aria-label={t("Sign out {name}", { name: me.name })} title={t("Sign out")} onClick={() => void remove("/session").then(() => location.assign("/"))}><Icon name="leave" /></button>}
         </div>
       </nav>
+      <LeaveDialog />
       <InPlaceDiagrams me={me} documents={list} onChanged={changed}>{screen()}</InPlaceDiagrams>
     </div></Favorites>
   );
@@ -246,7 +249,7 @@ async function start(): Promise<void> {
   const place = document.getElementById("app") as HTMLElement;
   const drawn = place.querySelector<HTMLElement>("[data-prepared]");
   if (!drawn) {
-    createRoot(place).render(<App />);
+    createRoot(place).render(<I18nProvider locale={locale}><App /></I18nProvider>);
     return;
   }
   const [section, rest] = split(location.pathname);
@@ -254,7 +257,7 @@ async function start(): Promise<void> {
   const reached = await ahead("/me", "/documents", query("/document", { path: section === "w" ? rest : drawn.dataset.prepared ?? "" }));
   // A wiki that does not answer leaves the text that came with the page, which is still read.
   if (!reached) return;
-  flushSync(() => createRoot(place).render(<App />));
+  flushSync(() => createRoot(place).render(<I18nProvider locale={locale}><App /></I18nProvider>));
   forget();
 }
 

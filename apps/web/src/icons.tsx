@@ -3,7 +3,17 @@
 // carries its name in `aria-label`.
 import type { Kind } from "@lonely-wiki/core/kinds";
 
+
 const PATHS = {
+  alert: "M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0ZM8 4.4v4.1M8 11.2v.2",
+  more: "M2.5 8h.5 M7.75 8h.5 M13 8h.5",
+  calendar: "M2 3.5h12V14H2z M5 2v3 M11 2v3 M2 7h12 M5 10h1 M9 10h1",
+  person: "M11 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM2.5 14v-1a5.5 4 0 0 1 11 0v1",
+  image: "M2 2.5h12v11H2z M2 11l3-3 2 2 3.5-4 3.5 4 M5 5.5h.3",
+  eye: "M1 8Q8-2 15 8Q8 18 1 8Z M10 8a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
+  eyeOff: "M2 2l12 12 M5 4Q10 1 15 8L13 10 M3 6L1 8Q6 15 11 12",
+  folder: "M1.5 3h5l2 2h6v8h-13z",
+  upload: "M8 11V2 M4.5 5.5L8 2l3.5 3.5 M2 10v4h12v-4",
   assistant: "M2 2.5h12v9H8l-4 2.5v-2.5H2z M5 6h6 M5 8.5h3",
   search: "M11.25 7a4.25 4.25 0 1 1-8.5 0 4.25 4.25 0 0 1 8.5 0z M10.2 10.2l3.3 3.3",
   recent: "M13.75 8a5.75 5.75 0 1 1-11.5 0 5.75 5.75 0 0 1 11.5 0z M8 4.75V8l2.25 1.5",
