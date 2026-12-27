@@ -104,6 +104,10 @@ What belongs to the wiki comes before what belongs to the product: the owner's l
 *   The menu, the favorites and the documents scroll as one, between what is above and below them, so a long list of favorites does not push the documents out of the window.
 *   On a phone the sidebar opens from the Menu button at the thumb, the whole of it scrolls as one page, and Escape closes it.
 
+## The assistant
+
+**AI assistant** opens a panel at the right of the document. On a phone it fills the screen. A native dialog keeps the keyboard inside and Escape closes it. The top row holds the current scope and model, and the message field stays at the bottom. **New conversation** starts with the open page when possible. A larger preview uses the wiki's comparison of lines and diagrams. [How an answer becomes a proposal](assistant.md).
+
 ## The name, the logo and the menu
 
 **Settings**, under **Manage**, is for the owner alone. It holds what makes the wiki belong to its people, and saves all of it with one button.

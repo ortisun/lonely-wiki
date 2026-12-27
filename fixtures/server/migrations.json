@@ -90,6 +90,10 @@
       "create index documents_name_key on documents ((translate(regexp_replace(normalize(regexp_replace(path, '^.*/', ''), NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))) where not deleted",
       "create index revisions_path_key on revisions ((translate(regexp_replace(normalize(path, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')))",
       "create index documents_gone on documents (path_key, id) where deleted"
+    ],
+    [
+      "create table assistant_chats (\n      id int generated always as identity primary key,\n      principal_id int not null references principals on delete cascade,\n      provider text not null,\n      scope text not null,\n      subject text not null,\n      turns jsonb not null,\n      revisions int[] not null,\n      updated_at timestamptz not null default now()\n    )",
+      "create index assistant_chats_of on assistant_chats (principal_id, updated_at desc)"
     ]
   ]
 }

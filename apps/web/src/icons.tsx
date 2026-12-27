@@ -4,6 +4,7 @@
 import type { Kind } from "@lonely-wiki/core/kinds";
 
 const PATHS = {
+  assistant: "M2 2.5h12v9H8l-4 2.5v-2.5H2z M5 6h6 M5 8.5h3",
   search: "M11.25 7a4.25 4.25 0 1 1-8.5 0 4.25 4.25 0 0 1 8.5 0z M10.2 10.2l3.3 3.3",
   recent: "M13.75 8a5.75 5.75 0 1 1-11.5 0 5.75 5.75 0 0 1 11.5 0z M8 4.75V8l2.25 1.5",
   review: "M2.75 3.25h10.5v9.5H2.75z M5.5 8.1l1.7 1.7 3.3-3.6",
