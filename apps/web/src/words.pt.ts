@@ -90,6 +90,9 @@ export const PT: Readonly<Record<string, string>> = {
   "Go to the first page": "Ir para a primeira página",
 
   // Signing in
+  "Sign in with {provider}": "Entrar com {provider}",
+  "Use a wiki account": "Usar uma conta da wiki",
+  "Firebase ID token": "Token de identidade do Firebase",
   "Sign in with your account": "Entrar com a sua conta",
   "Or with a password of this wiki:": "Ou com uma senha desta wiki:",
   "This address signs you in.": "Com este endereço você já entra.",

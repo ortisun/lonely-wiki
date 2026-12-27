@@ -74,7 +74,13 @@ async fn sign_in(State(state): State<AppState>, headers: HeaderMap) -> Result<Re
     let refused = cookie(&headers, REFUSED).unwrap_or_default();
     let brand = settings::brand_for_all(&state).await?;
     let mut answer = Map::new();
-    answer.insert("provider".to_owned(), json!(oidc::of(&state).is_some()));
+    answer.insert("provider".to_owned(), json!(oidc::of(&state).is_some() || state.config().iam.label() == Some("Firebase")));
+    if let Some(label) = state.config().iam.label().filter(|_| state.config().oidc.is_some()) {
+        answer.insert("provider_name".to_owned(), json!(label));
+        if label == "Firebase" {
+            answer.insert("firebase_password".to_owned(), json!(state.config().iam.firebase_key.is_some()));
+        }
+    }
     answer.insert("mail".to_owned(), json!(mail::of(&state).is_some()));
     answer.insert("refused".to_owned(), json!(refused));
     spread(&mut answer, brand)?;
@@ -112,7 +118,7 @@ async fn me(State(state): State<AppState>, view: View) -> Result<Response> {
     answer.insert("stories".to_owned(), json!(view.stories_checked()));
     // A question by meaning goes to a model that may cost money, so a visitor does not ask it.
     answer.insert("meaning".to_owned(), json!(meaning::of(&state).is_some() && !visitor));
-    answer.insert("provider".to_owned(), json!(oidc::of(&state).is_some()));
+    answer.insert("provider".to_owned(), json!(oidc::of(&state).is_some() || state.config().iam.label() == Some("Firebase")));
     // The words of a question for papers leave the wiki, so only who writes in it asks.
     answer.insert("sources".to_owned(), json!(sources::of(&state).is_some() && at_least(user, Role::Proposer)));
     // The name, the logo and the menu of the owner, so that the shell asks once.

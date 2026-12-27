@@ -19,8 +19,9 @@ use crate::principals::{Kind, Principal, SESSION_COOKIE};
 use crate::state::AppState;
 
 /// The addresses under `/api/` that answer without a sign-in: the ones that sign in.
-pub const OPEN: [(&str, &str); 6] = [
+pub const OPEN: [(&str, &str); 7] = [
     ("POST", "/api/session"),
+    ("POST", "/api/session/firebase"),
     ("POST", "/api/session/code"),
     ("GET", "/api/sign-in"),
     ("POST", "/api/forgot"),
@@ -179,6 +180,12 @@ async fn signed_in(state: &AppState, method: &Method, path: &str, headers: &Head
     };
     if let Some(user) = user {
         return Ok(user);
+    }
+    if state.config().iam.api.is_some()
+        && let Some(jwt) = bearer(headers)
+        && jwt.matches('.').count() == 2
+    {
+        return crate::oidc::bearer(state, method, path, jwt).await;
     }
     // A visitor reads, and tells the wiki that a page was opened, which says nothing about who opened it.
     let open = if method == Method::GET { for_visitors(path) } else { method == Method::POST && path == "/api/read" };

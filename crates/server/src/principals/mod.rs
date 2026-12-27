@@ -483,6 +483,12 @@ impl Principals {
         Ok(token)
     }
 
+    // An access token cannot link an account, issue a session or create an owner.
+    pub(crate) async fn linked(&self, subject: &str) -> Result<Option<Principal>> {
+        let sql = format!("select {} from principals p where subject = $1 and kind = 'person' and revoked_at is null", columns("p"));
+        self.db.first(&sql, &[&subject]).await?.as_ref().map(Principal::of).transpose()
+    }
+
     /// The first step for someone with a second factor, and the whole sign-in for anyone else.
     ///
     /// # Errors

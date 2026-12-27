@@ -64,6 +64,8 @@ In this order: a path beside the source, a path from the root, a path that a doc
 
 A person or an agent has an access, with a role. An agent proves who it is with a token. A person does it with an email and a password, with an identity provider, or with the address that the owner sent ([how each one works](sign-in.md)). The database keeps only a fingerprint of a token, a session or a password. The provider never says what someone may do.
 
+The [identity profile](sign-in.md#with-an-identity-provider) selects Hodor by default. The browser proves identity with an OpenID Connect code and PKCE or a Firebase ID token. The wiki binds the issuer and subject to a principal. A separate authorization server can vouch for an API audience and scope. The API then looks up that principal on every request, without creating a session or changing the person's role.
+
 ## The second factor
 
 Someone who signs in with a password can add the code of an authenticator app ([decision 8](decisions/0008-the-second-factor-is-the-code-of-an-app.md)). The functions are in `second_factor.rs`: the crates `hmac` and `sha1` make the codes, as RFC 6238 computes them. What the database keeps is written by `principals/mod.rs`.
