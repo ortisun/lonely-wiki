@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { Graph } from "./api.ts";
+import { documentsFor } from "./document-search.ts";
 import { type Point, type View, arrange, around, fit, labels, merged, project, rank, zoomAt } from "./graph-layout.ts";
 import { useApi, useTitle } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
@@ -39,8 +40,8 @@ export function GraphScreen({ center }: { center: string | null }) {
   const points = useMemo(() => project(layout, size, view), [layout, size, view]);
   const names = useMemo(() => labels(points, size, measureTitle, center), [points, size, center]);
   const byId = new Map(points.map((node) => [node.id, node]));
-  const term = query.trim().toLowerCase();
-  const matches = term ? points.filter((node) => (node.title + " " + node.path).toLowerCase().includes(term)) : [];
+  const term = query.trim();
+  const matches = useMemo(() => documentsFor(term, layout), [term, layout]);
   const hits = new Set(matches.map((node) => node.id));
   const match = matches[index];
   const active = pinned ?? hover ?? match?.id ?? null;

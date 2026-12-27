@@ -913,21 +913,35 @@ impl Wiki {
         // documents that have the words, on a text of four or five letters. If a version of
         // PostgreSQL counts otherwise, the plan is the one of before, and the answer the same.
         let matches = if words.is_empty() { "" } else { "and d.search @@ q.query and to_tsvector('simple', d.kind) is not null" };
+        // The last word may still be in progress. Add :* only to PostgreSQL's own quoted
+        // lexemes, never to user syntax. Keep earlier words and the complete queries in both
+        // languages. A single letter alone would read too much of the index at each first key.
+        let folded = fold(words);
+        let partial = folded
+            .split_whitespace()
+            .next_back()
+            .is_some_and(|last| last.chars().nth(1).is_some() && last.chars().all(char::is_alphanumeric));
         // Three readings of the words: as Portuguese, as English, and as written without accents.
         // The passage is read from the text without its drawings. The pattern holds braces
         // of its own, so it is given to the statement and not written in it.
         let statement = format!(
-            r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
+            r#"with terms as (select plainto_tsquery('simple', $2) as plain),
+       full_words as (select plain, plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plain as exact from terms),
+       q as (select exact, case when $6 and numnode(plain) > 0 then exact || (plain::text || ':*')::tsquery else exact end as query from full_words)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
-         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', {passage}, q.query,
+         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', {passage},
+           case when d.search @@ q.exact then q.exact else q.query end,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.tags @> $3::text[] {matches}
          and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
-       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#,
+       order by lower(d.title) = lower($1) desc, starts_with(lower(d.title), lower($1)) desc,
+         case when $6 then d.search @@ q.exact end desc,
+         case when $1 = '' then 0 when d.search @@ q.exact then ts_rank(d.search, q.exact) else ts_rank(d.search, q.query) end desc,
+         d.title limit $4"#,
             passage = without_drawings("left(r.content, 100000)"),
         );
-        self.db.json(&statement, &[&words, &fold(words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden]).await
+        self.db.json(&statement, &[&words, &folded, &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden, &partial]).await
     }
 
     /// The documents close to a text that is being written: those that have any of the words

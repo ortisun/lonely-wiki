@@ -310,6 +310,29 @@ async fn finds_portuguese_words_in_another_form_without_accents_and_by_tag() {
     assert_eq!(wiki.search("'; drop table documents; --", None, &[]).await.unwrap(), Vec::<Value>::new());
 }
 
+#[tokio::test]
+async fn finds_a_title_from_the_first_letters_as_the_reader_types() {
+    let world = world().await;
+    let wiki = &world.wiki;
+    for (path, content) in [
+        ("concepts/Acquirer.md", "---\ntags: [cards]\n---\n# Acquirer\nRoutes a payment."),
+        ("retry.md", "# A retry by the acquirer\nThe acquirer contacts the bank."),
+        ("body.md", "# Bank\nAccount access. Account access."),
+        ("another.md", "# Compensação\nAnother subject."),
+    ] {
+        world.write(path, content, None).await.unwrap();
+    }
+    for query in ["ac", " AC ", "acqui", "acquirer", "ac tag:cards", "tag:cards ac"] {
+        assert_eq!(paths(&wiki.search(query, Some(1), &[]).await.unwrap()), ["concepts/Acquirer.md"], "{query}");
+    }
+    assert_eq!(paths(&wiki.search("compensa", None, &[]).await.unwrap()), ["another.md"]);
+    assert_eq!(paths(&wiki.search("retry ac", None, &[]).await.unwrap()), ["retry.md"]);
+    assert_eq!(paths(&wiki.search("acqui", None, &["concepts/".to_owned()]).await.unwrap()), ["retry.md"]);
+    assert!(wiki.search("ac tag:other", None, &[]).await.unwrap().is_empty());
+    assert!(wiki.search("ac:* & !missing", None, &[]).await.unwrap().is_empty());
+    assert!(wiki.search("a", None, &[]).await.unwrap().iter().all(|hit| hit["path"] != "body.md"));
+}
+
 /// The statement of the search of the Node server, as it was there.
 const SEARCH_OF_NODE: &str = r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
@@ -343,10 +366,15 @@ async fn searches_as_the_statement_of_the_node_server_does_with_words_with_tags_
     let last = world.revision("notes/Gone.md").await;
     wiki.submit(&world.owner, change("Remove", true, vec![EditInput::delete("notes/Gone.md", Some(last))]), &everything).await.unwrap();
     assert!(gone > 0);
+    // The old search for "payment" missed the image: its title has only the plural.
+    // The prefix now finds it too, after full-word title hits and before body hits.
+    assert_eq!(
+        paths(&wiki.search("payment", None, &[]).await.unwrap()),
+        ["notes/Payments.md", "notes/Other.md", "pictures/payments.png", "liq.md", "staff/Pay.md", "flow.mmd"]
+    );
     let mut asked = 0;
     for query in [
         "payments",
-        "payment",
         "settlement",
         "liquidação",
         "liquidacoes",
