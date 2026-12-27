@@ -11,6 +11,7 @@ import { Icon, KindMark } from "./icons.tsx";
 import { agentMark, kindName, relationName } from "./kind-names.ts";
 import { FollowButton } from "./notices.tsx";
 import { MyHighlights, PassageLayer } from "./passages.tsx";
+import { ReadingStats } from "./reading.tsx";
 import { ReviewPanel, calendarDay, isDue } from "./review.tsx";
 import { editUrl, go, historyUrl, pageUrl } from "./router.tsx";
 import { printOnPaper } from "./theme.ts";
@@ -87,10 +88,13 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
           {shown.deleted && <p className="notice">{rich("This document was deleted. Its <link>history</link> can restore it.", { link: (words) => <a href={historyUrl(shown.path)}>{words}</a> })}</p>}
         </header>
         {shown.kind !== "page" ? <div className="sheet"><DiagramView {...shown} /></div>
-          : me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} />
-            : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}>
-              <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} read={writable ? read : undefined} />
-            </PassageLayer>}
+          : <div className="reading-body">
+            {!shown.deleted && <ReadingStats revision={shown.revision} />}
+            {me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} />
+              : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}>
+                <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} read={writable ? read : undefined} />
+              </PassageLayer>}
+          </div>}
         {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} said={said} lost={lost} />}
       </article>
       <aside className="margin" aria-label={t("About this document")}>
