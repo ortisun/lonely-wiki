@@ -91,11 +91,14 @@ const ALWAYS: [&str; 8] =
 /// What git does not get of the environment of the server: the secrets of the wiki, which a
 /// hook or a helper of git has no use for, and the variables that would send git to another
 /// repository than the folder of the mirror.
-const WITHHELD: [&str; 12] = [
+const WITHHELD: [&str; 15] = [
     "DATABASE_URL",
     "SMTP_URL",
     "FILES_SECRET",
     "OIDC_CLIENT_SECRET",
+    "HODOR_CLIENT_SECRET",
+    "KEYCLOAK_CLIENT_SECRET",
+    "FIREBASE_API_KEY",
     "EMBEDDINGS_KEY",
     "GIT_DIR",
     "GIT_WORK_TREE",

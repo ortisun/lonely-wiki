@@ -51,6 +51,7 @@ Started, the server answers `/health`, signs people in with a token, a password,
 | `sources.rs` | The papers of Crossref, and `GET /api/sources` |
 | `store.rs` | The bucket that keeps images and files, with the signature of S3 |
 | `meaning.rs` | The search by meaning: the passages, the model, and what is close to a question, at `GET /api/close` |
+| `iam.rs`, `oidc/grants.rs` | Identity profiles, the Firebase exchange and scope checks for a separate JWT authorization server. [Settings](sign-in.md#with-an-identity-provider) |
 | `oidc.rs` | Sign-in with an identity provider, `GET /api/oidc/start` and `GET /api/oidc/callback` |
 
 **The text of a page.**

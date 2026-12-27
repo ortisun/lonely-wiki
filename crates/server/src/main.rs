@@ -73,6 +73,10 @@ async fn run() -> Result<ExitCode> {
     if asked("--health") {
         return Ok(health(&config).await);
     }
+    if let Err(message) = config.iam.validate() {
+        eprintln!("Invalid IAM configuration. {message}");
+        return Ok(ExitCode::FAILURE);
+    }
     // From here on a signal is waited for. The first process of a container gets no signal
     // that it does not wait for, so without this a `docker stop` of a wiki that still waits
     // for its database would do nothing until Docker kills it, ten seconds later.

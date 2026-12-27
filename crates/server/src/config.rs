@@ -72,7 +72,9 @@ pub struct Config {
     /// `WIKI_URL` without a `/` at its end, or `http://<host>:<port>`: the address of the wiki
     /// as a browser opens it.
     pub address: String,
-    /// The identity provider, when `OIDC_ISSUER` and `OIDC_CLIENT_ID` are both set.
+    /// The identity and authorization profiles.
+    pub iam: crate::iam::Iam,
+    /// The configured identity provider.
     pub oidc: Option<Oidc>,
     /// `DATABASE_URL`. The server does not start without it.
     pub database_url: Option<String>,
@@ -169,6 +171,7 @@ impl std::fmt::Debug for Config {
             .field("port", &self.port)
             .field("host", &self.host)
             .field("address", &self.address)
+            .field("iam", &self.iam)
             .field("oidc", &self.oidc)
             // The address of the database holds its password.
             .field("database_url", &hidden(self.database_url.as_ref()))
@@ -252,17 +255,7 @@ impl Config {
         let port = get("PORT").map_or(4780, |port| number(&port).map_or(0, |port| port as u16));
         let host = get("HOST").unwrap_or_else(|| "127.0.0.1".to_owned());
         let address = set("WIKI_URL").unwrap_or_else(|| format!("http://{host}:{port}")).trim_end_matches('/').to_owned();
-        let oidc = match (set("OIDC_ISSUER"), set("OIDC_CLIENT_ID")) {
-            (Some(issuer), Some(client_id)) => Some(Oidc {
-                issuer,
-                client_id,
-                client_secret: get("OIDC_CLIENT_SECRET"),
-                role: get("OIDC_ROLE").and_then(|role| role.parse::<Role>().ok()).filter(|role| *role != Role::Owner),
-                trust_email: get("OIDC_TRUST_EMAIL").as_deref() == Some("1"),
-                wiki: address.clone(),
-            }),
-            _ => None,
-        };
+        let (iam, oidc) = crate::iam::Iam::read(&set, &address);
         let embeddings = match (set("EMBEDDINGS_URL"), set("EMBEDDINGS_MODEL")) {
             (Some(url), Some(model)) => Some(Embeddings { url, model, key: get("EMBEDDINGS_KEY") }),
             _ => None,
@@ -289,6 +282,7 @@ impl Config {
             port,
             host,
             address,
+            iam,
             oidc,
             database_url: get("DATABASE_URL"),
             statement_timeout: statement_timeout(get("STATEMENT_TIMEOUT_SECONDS")),
