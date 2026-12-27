@@ -166,14 +166,17 @@ Hodor is the default identity provider. The wiki trusts a tenant only after you 
 ### Hodor
 
 1.  Register a web client named `lonely-wiki` in your tenant. Allow the exact callback `https://wiki.example.com/api/oidc/callback`, authorization code with PKCE and the scopes `openid email profile`.
-2.  Set the public wiki address and the tenant issuer. A public client needs no secret. For a confidential client supply `HODOR_CLIENT_SECRET` through the process environment. Change `HODOR_CLIENT_ID` if your registration has another name.
+2.  Set the public wiki address and the tenant issuer. A public client needs no secret. For a confidential client supply `HODOR_CLIENT_SECRET` through the process environment. Set `HODOR_CLIENT_ID` to the client identifier returned by Hodor. Its generated identifier may differ from the display name. The default is `lonely-wiki`.
 
     ```bash
     WIKI_URL=https://wiki.example.com \
-    HODOR_URL=https://login.example.com HODOR_TENANT=team pnpm start
+    HODOR_URL=https://login.example.com HODOR_TENANT=team \
+    HODOR_CLIENT_ID=your-client-id pnpm start
     ```
 
 3.  In **Access**, give each person the email the provider confirms, yours too. Choose **Sign in with Hodor**. The first sign-in binds the account to its issuer and subject. A later email change at the provider does not transfer access. Moving to a new issuer requires reviewing those bindings in **Access**.
+
+The wiki requests `email`, `email_verified` and `name` in the signed ID token. Confirm the person’s email in Hodor before the first sign-in.
 
 `HODOR_ISSUER` can name the complete address instead of the two parts. For a local Hodor installation with tenant `t-01`, the issuer is `http://localhost:21080/t/t-01`. Use HTTPS outside loopback. Both the browser and the wiki must reach the issuer. Inside a container, localhost is the container itself.
 

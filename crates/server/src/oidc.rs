@@ -105,6 +105,7 @@ struct Provider {
 
 /// The sign-in with the identity provider of an installation.
 pub struct Oidc {
+    hodor: bool,
     required: Option<(String, String)>,
     options: config::Oidc,
     send: Sender,
@@ -432,7 +433,7 @@ impl Oidc {
     /// network.
     #[must_use]
     pub fn new(options: config::Oidc, send: Sender) -> Self {
-        Self { required: None, options, send, now: clock(), found: Mutex::new(None) }
+        Self { hodor: false, required: None, options, send, now: clock(), found: Mutex::new(None) }
     }
 
     /// The clock that says whether a token holds and whether the keys are fresh. A test gives
@@ -484,6 +485,13 @@ impl Oidc {
                 }
                 None => pairs.push((name.to_owned(), value.to_owned())),
             }
+        }
+        // Hodor returns the scoped profile at UserInfo. Ask for the signed claims
+        // here too, so the first sign-in can bind only a confirmed address.
+        if self.hodor {
+            pairs.retain(|(key, _)| key != "claims");
+            let claims = r#"{"id_token":{"email":null,"email_verified":null,"name":null}}"#;
+            pairs.push(("claims".to_owned(), claims.to_owned()));
         }
         address.query_pairs_mut().clear().extend_pairs(&pairs);
         Ok((address.into(), format!("{state}.{nonce}.{verifier}")))
@@ -719,6 +727,7 @@ impl Part for Installed {
         }
         Self(state.config().oidc.clone().map(|options| {
             let mut oidc = Oidc::new(options, fetch::of(state));
+            oidc.hodor = state.config().iam.label() == Some("Hodor");
             oidc.required.clone_from(&state.config().iam.required);
             Arc::new(oidc)
         }))
