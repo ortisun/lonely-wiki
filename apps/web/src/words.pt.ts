@@ -690,6 +690,21 @@ export const PT: Readonly<Record<string, string>> = {
   "From revision {from} to {to}": "Da revisão {from} à {to}",
   "There is one revision, so there is nothing to compare yet.": "Há uma revisão só, então ainda não há o que comparar.",
 
+  // Reading
+  "{seconds} sec": "{seconds} s",
+  "{minutes} min": "{minutes} min",
+  "{time} read": "{time} de leitura",
+  "{count} word": "{count} palavra",
+  "{count} words": "{count} palavras",
+  "{count} sec left": "Falta {count} s",
+  "{count} secs left": "Restam {count} s",
+  "{count} min left": "Falta {count} min",
+  "{count} mins left": "Restam {count} min",
+  "End of text": "Fim do texto",
+  "Estimated at 200 words per minute. Progress follows your scroll position.": "Estimativa de 200 palavras por minuto. O progresso acompanha a rolagem.",
+  "Reading progress": "Progresso da leitura",
+  "{percent}% · {remaining}": "{percent}% · {remaining}",
+
   // The graph
   "links to {to}, linked from {from}": "aponta para {to}, apontado por {from}",
   "Around {title}": "Em volta de {title}",
@@ -713,7 +728,13 @@ export const PT: Readonly<Record<string, string>> = {
   "Show the whole graph": "Mostrar o grafo inteiro",
   "Links to {count}": "Aponta para {count}",
   "Linked from {count}": "Apontado por {count}",
-  "Click opens it. Double-click shows what is around it.": "Um clique abre. Dois cliques mostram o que está em volta.",
+  "Find in graph": "Buscar no grafo",
+  "Use the up and down arrows to move between results. Enter shows the details.": "Use as setas para cima e para baixo para percorrer os resultados. Enter mostra os detalhes.",
+  "Select the shape to explore its links.": "Selecione o símbolo para explorar as conexões.",
+  "Result {index} of {total}": "Resultado {index} de {total}",
+  "No matching documents": "Nenhum documento encontrado",
+  "Open": "Abrir",
+  "Explore links": "Explorar conexões",
 
   // Search
   "Search: {words}": "Busca: {words}",

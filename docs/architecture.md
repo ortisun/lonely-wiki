@@ -375,6 +375,8 @@ flowchart LR
 
 ## What is counted
 
+The reading bar in `apps/web/src/reading.tsx` measures the rendered page in the browser. It estimates time at 200 words per minute, excluding the title, embedded diagrams and comments. On pages that need scrolling, the fraction of the way to the end of the text gives the estimated fraction read. The estimate changes when an image or diagram changes the height. The browser neither saves nor sends this position.
+
 The screen of a document tells the server that it was opened (`POST /api/read`), and `reads.rs` adds one to the number of that document for that day. The table `reads` has a document, a day and a number, and nothing else.
 
 *   **Never who.** No row says which person opened which document, so nobody, the owner included, can ask the wiki what a colleague read. To count a person once in half an hour, the server remembers in memory, and never writes, when each person opened each document last. A restart forgets it, and the next opening counts again.

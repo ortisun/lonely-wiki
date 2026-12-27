@@ -169,6 +169,7 @@ A wiki is trusted while its pages are true, and nobody knows which ones still ar
 *   **When the day passes the page says so above its text:** "This page was to be read again by 11 Dec 2026. It may be out of date." A reader is told before reading, and whoever writes has **I read it again** beside the sentence, which sets the next day, six months ahead unless they choose another.
 *   **Setting the day is a change like any other.** It has an author in the history, a proposer proposes it, and whoever follows the page is told. The message of the change says the day.
 *   **Upkeep opens with what waits:** the pages to read again, the latest first, each with how late it is in words and in the color of a warning, then what nobody changed in a year and that no day covers.
+*   **The line above the text shows the number of words and estimated reading time.** If the end is below the screen, a bar follows the scroll position and shows a percentage and the time left. It reaches the end with the text, before any comments. It stays off paper.
 *   **The margin says how many times the document was opened in the last 30 days,** and the upkeep lists the ten opened most and, after 90 days of counting, what nobody opened. Before those 90 days the list says since when the wiki counts, instead of calling every page unread.
 *   **A count, never a name.** No screen says who opened a page, because the wiki does not keep it. The upkeep says so under the lists.
 
@@ -378,13 +379,12 @@ A Mermaid diagram keeps the look of Mermaid, as a sketch of Excalidraw keeps its
 
 ## The graph
 
-*   The stage is tinted, and the legend, the zoom and the card float over it.
-*   A page is a circle and a diagram is a square. The size grows with the number of connections.
-*   A plain link is a thin line, an embed is dotted, and a relation with a name is darker.
-*   A line stops short of each shape. Under the pointer or the focus, the lines of a document turn dark and get arrows that show the direction, a named relation shows its name, and the rest fades.
-*   A card names the document under the pointer: its kind, its path, and how many documents it links to and is linked from.
-*   The documents that nothing links wait in a row below the others.
-*   Past 60 documents only the 24 most linked keep their name, until the picture is near or the pointer is on one.
-*   The buttons at the right zoom and show the whole graph again. The wheel zooms and dragging moves, as before.
+*   The graph fills the space between the controls and the legend. The shapes and their labels sit on a faint grid. Only the details of a document float over the picture.
+*   A page is a circle and a diagram is a square. The size grows with the number of connections. Documents without connections sit in rows below the others.
+*   A plain link is a thin line, an embed is dashed and a relation with a name is darker. Under the pointer or keyboard focus the connections turn blue, arrows show their direction, named relations show their names and the rest fades.
+*   Labels stay the same size through zooming. The central document and then those with the most connections get first choice of space. If a name would cover another name or a shape, zoom in, search or focus the shape to see it.
+*   Select a label to open its document. Select a shape with the pointer, Enter or Space to keep its details open, including the path and counts of incoming and outgoing links. **Open** goes to the document. **Explore links** shows the graph around it. Escape closes the details.
+*   **Find in graph** matches a title or path in the current view. The up and down arrows move between matches. Enter opens the details.
+*   Drag to move, turn the wheel to zoom around the pointer or use the zoom buttons beside the current scale. **Show the whole graph** fits the current graph again.
 
 The only motion is the fading of the graph, of 120 milliseconds, and it stops when the system asks for less motion.
