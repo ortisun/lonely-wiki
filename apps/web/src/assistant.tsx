@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 
 import { type DocumentEntry, type Edit, type EditReport, get, post, remove, submit } from "./api.ts";
 import { Compare } from "./compare.tsx";
+import { Picker } from "./controls.tsx";
 import { useAction, useApi, when } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { go, pageUrl } from "./router.tsx";
@@ -119,19 +120,18 @@ export function Assistant({ current, onNavigate, onChanged }: Props) {
       </div>}
       {data && !history && <>
         <div className="assistant-options">
-          <label>{t("Context")}
-            <select value={scope} disabled={!!chat || busy} onChange={(e) => { setTask("auto"); setScope(e.target.value); }}>
-              <option value="">{t("Whole wiki")}</option>
-              {page && <option value={page.path}>{page.title}</option>}
-              {scope && scope !== page?.path && <option value={scope}>{scope}</option>}
-            </select>
-          </label>
-          <label>{t("Model")}
-            <select value={provider} disabled={!!chat || busy || !data.providers.length} onChange={(e) => choose(e.target.value)}>
-              {!selected && <option value={provider}>{t("Unavailable")}</option>}
-              {data.providers.map((p) => <option key={p.id} value={p.id}>{providers[p.id]} · {p.model}</option>)}
-            </select>
-          </label>
+          <Picker label={t("Context")} portal={dialog.current} value={scope} disabled={!!chat || busy}
+            onChange={(value) => { setTask("auto"); setScope(value); }}
+            options={[
+              { value: "", label: t("Whole wiki"), icon: "graph" },
+              ...(page ? [{ value: page.path, label: page.title, icon: "file" as const, detail: page.path }] : []),
+              ...(scope && scope !== page?.path ? [{ value: scope, label: scope }] : []),
+            ]} />
+          <Picker label={t("Model")} portal={dialog.current} value={provider} disabled={!!chat || busy || !data.providers.length}
+            onChange={choose} options={[
+              ...(!selected ? [{ value: provider, label: t("Unavailable") }] : []),
+              ...data.providers.map((p) => ({ value: p.id, label: providers[p.id] + " · " + p.model, icon: "assistant" as const })),
+            ]} />
         </div>
         <div className="assistant-log" role="log" aria-label={t("Messages")}>
           {!selected && <div className="assistant-info">

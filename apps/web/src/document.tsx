@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useContext, useEffect, useState } from "re
 import { type Backlink, type Comment, type Highlighted, type Me, type OutgoingLink, type WikiDocument, post, query, submit } from "./api.ts";
 import { PageBody } from "./body.tsx";
 import { Comments } from "./comments.tsx";
+import { ActionMenu } from "./controls.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
 import { DiagramView } from "./diagrams/view.tsx";
 import { FavoriteButton } from "./favorites.tsx";
@@ -71,11 +72,12 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             <a className="button quiet-button" href={`/graph?around=${encodeURIComponent(shown.path)}`}><Icon name="graph" />{t("Graph")}</a>
             {!me.visitor && !shown.deleted && <FollowButton path={shown.path} follows={shown.follows} onChanged={reload} />}
             {!me.visitor && !shown.deleted && <FavoriteButton id={shown.id} path={shown.path} />}
-            {writable && <>
-              <button className="quiet-button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? null : "move")}><Icon name="move" />{t("Move")}</button>
-              <button className="quiet-button" aria-expanded={panel === "delete"} onClick={() => setPanel(panel === "delete" ? null : "delete")}><Icon name="trash" />{t("Delete")}</button>
-            </>}
-            <button className="quiet-button" onClick={() => void printOnPaper()}><Icon name="print" />{t("Print")}</button>
+            <ActionMenu actions={[
+              ...(writable && shown.kind === "page" ? [{ label: t("Schedule review"), icon: "calendar" as const, run: () => setPanel("review") }] : []),
+              ...(writable ? [{ label: t("Move"), icon: "move" as const, run: () => setPanel("move") }] : []),
+              { label: t("Print"), icon: "print", run: () => void printOnPaper() },
+              ...(writable ? [{ label: t("Delete"), icon: "trash" as const, danger: true, run: () => setPanel("delete") }] : []),
+            ]} />
           </div>
           {panel === "review" ? <ReviewPanel document={shown} onClose={() => setPanel(null)} onChanged={() => { reload(); onChanged(); }} />
             : panel && <ChangePath key={panel} action={panel} document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
@@ -202,7 +204,7 @@ function ChangePath({ action, document, onClose, onChanged }: { action: "move" |
         <button className={moving ? "primary" : "danger"} disabled={busy || (moving && path === document.path)}>
           {document.may_publish ? (moving ? t("Move") : t("Delete")) : moving ? t("Propose the move") : t("Propose the deletion")}
         </button>
-        <button type="button" onClick={onClose}>{t("Cancel")}</button>
+        <button type="button" autoFocus={!moving} onClick={onClose}>{t("Cancel")}</button>
       </div>
       {error && <p className="problem" role="alert">{error}</p>}
     </form>

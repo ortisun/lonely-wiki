@@ -2,13 +2,17 @@ import { KINDS, type Kind, extensionOf, kindOf, isBytes } from "@lonely-wiki/cor
 import { type FormEvent, useState } from "react";
 
 import { type DocumentEntry, type Found, get, post, query, remove } from "./api.ts";
-import { useAction, useApi, useSettled, useTitle, when } from "./hooks.ts";
-import { agentMark, kindName, roleName } from "./kind-names.ts";
+import { Picker } from "./controls.tsx";
 import { newUrl } from "./document.tsx";
-import { editUrl, go, pageUrl } from "./router.tsx";
+import { useAction, useApi, useSettled, useTitle, when } from "./hooks.ts";
+import { Icon } from "./icons.tsx";
+import { KindChoices } from "./kind-choices.tsx";
+import { agentMark, kindName, roleName } from "./kind-names.ts";
 import { calendarDay } from "./review.tsx";
+import { editUrl, go, pageUrl } from "./router.tsx";
 import { type Group, Groups, type Rule, Rules } from "./rules.tsx";
 import { templateName, templatesOf } from "./templates.ts";
+import { Field, Form, useIssue } from "./validation.tsx";
 import { Webhooks } from "./webhooks.tsx";
 import { plural, rich, t } from "./words.ts";
 
@@ -56,6 +60,13 @@ function Marked({ text }: { text: string }) {
   })}</>;
 }
 
+const formats: Record<string, string> = {
+  ".pdf": "PDF", ".docx": "Microsoft Word", ".xlsx": "Microsoft Excel", ".pptx": "Microsoft PowerPoint",
+  ".odt": "OpenDocument Text", ".ods": "OpenDocument Spreadsheet", ".odp": "OpenDocument Presentation",
+  ".csv": "CSV", ".txt": t("Plain text"), ".zip": "ZIP",
+  ".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WebP", ".gif": "GIF",
+};
+
 export function NewScreen({ suggested, documents }: { suggested: string; documents: readonly DocumentEntry[] }) {
   const [kind, setKind] = useState<Kind>(kindOf(suggested) ?? "page");
   // A template is a document kept in `templates/`. The choice is one of this kind, or the blank document.
@@ -68,7 +79,7 @@ export function NewScreen({ suggested, documents }: { suggested: string; documen
   // An image and a file have several formats, and the name says which. The other kinds have one.
   const extensions = KINDS.find((one) => one.kind === kind)?.extensions ?? [];
   const extension = isBytes(kind) && extensions.includes(wanted) ? wanted : extensions[0];
-  const { error, run, busy } = useAction();
+  const { error, run, busy, clear } = useAction();
   useTitle(t("New document"));
   const path = `${name.trim().replace(/^\/+/, "")}${extension}`;
   const create = (event: FormEvent) => {
@@ -82,32 +93,29 @@ export function NewScreen({ suggested, documents }: { suggested: string; documen
   return (
     <main className="screen">
       <h1>{t("New document")}</h1>
-      <form className="stack" onSubmit={create}>
-        <fieldset>
-          <legend>{t("Kind")}</legend>
-          {KINDS.map((one) => (
-            <label className="choice" key={one.kind}><input type="radio" name="kind" checked={kind === one.kind} onChange={() => setKind(one.kind)} /> {kindName(one.kind)}</label>
-          ))}
-        </fieldset>
-        {isBytes(kind) && <label>{t("Format")}<select value={extension} onChange={(event) => setExtension(event.target.value)}>{extensions.map((one) => <option key={one}>{one}</option>)}</select></label>}
-        {templates.length > 0 && (
-          <label>{t("Start from")}
-            <select value={template} onChange={(event) => setTemplate(event.target.value)}>
-              <option value="">{t("A blank document")}</option>
-              {templates.map((one) => <option key={one.path} value={one.path}>{t("The template {name}", { name: templateName(one.path) })}</option>)}
-            </select>
-          </label>
-        )}
-        <label>{t("Name, with its folder")}
-          <input required value={name} onChange={(event) => setName(event.target.value)} placeholder={t("payments/Authorization")} autoFocus spellCheck={false} />
-        </label>
+      <Form className="stack new-document" onChange={clear} onSubmit={create}>
+        <KindChoices value={kind} onChange={setKind} />
+        {isBytes(kind) && <Picker label={t("Format")} value={extension ?? ""} onChange={setExtension}
+          options={extensions.map((one) => ({ value: one, label: one, detail: formats[one], icon: kind === "image" ? "image" : "file" }))} />}
+        {templates.length > 0 && <Picker label={t("Start from")} value={template} onChange={setTemplate}
+          options={[{ value: "", label: t("A blank document"), icon: "file" },
+            ...templates.map((one) => ({ value: one.path, label: t("The template {name}", { name: templateName(one.path) }), detail: one.path, icon: "note" as const }))]} />}
+        <NameField name={name} extension={extension ?? ""} onChange={setName} />
         {name.trim() && <p className="quiet">{rich("It will be at {path}.", { path: <code>{path}</code> })}</p>}
         {template && <p className="quiet">{rich("It starts with the content of <link>{template}</link>. Where the template asks, it gets the name of the new document, today and your name.", { template, link: (words) => <a href={pageUrl(template)}>{words}</a> })}</p>}
-        <div className="actions"><button className="primary" disabled={busy || !name.trim()}>{t("Start writing")}</button></div>
+        <div className="actions"><button className="primary" disabled={busy}>{isBytes(kind) ? t("Choose a file") : t("Start writing")}<Icon name="move" /></button></div>
         {error && <p className="problem" role="alert">{error}</p>}
-      </form>
+      </Form>
     </main>
   );
+}
+
+function NameField({ name, extension, onChange }: { name: string; extension: string; onChange: (name: string) => void }) {
+  const { input, issue } = useIssue({ value: name, required: true });
+  return <div><label>{t("Name, with its folder")}
+    <span className="path-field"><Icon name="folder" /><input {...input} required value={name} onChange={(event) => onChange(event.target.value)}
+      placeholder={t("payments/Authorization")} autoFocus spellCheck={false} /><code>{extension}</code></span>
+  </label>{issue}</div>;
 }
 
 interface Upkeep {
@@ -229,19 +237,21 @@ export function AccessScreen({ provider, sendsMail }: { provider: boolean; sends
           <button onClick={() => setMade(null)}>{t("I copied it")}</button>
         </div>
       )}
-      <form className="panel stack" onSubmit={create}>
+      <Form className="panel stack" onSubmit={create}>
         <h2>{t("Give access")}</h2>
         <div className="row">
-          <label>{t("To")}<select value={kind} onChange={(event) => { setKind(event.target.value as "agent"); setRole("proposer"); }}><option value="agent">{t("An agent")}</option><option value="person">{t("A person")}</option></select></label>
-          <label>{t("Name")}<input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder={kind === "agent" ? "claude-code" : t("Name of the person")} /></label>
-          <label>{t("Role")}<select value={role} onChange={(event) => setRole(event.target.value)}>{roles.map((one) => <option key={one} value={one}>{roleName(one)}: {ROLE_WORDS[one]}</option>)}</select></label>
+          <Picker label={t("To")} value={kind} onChange={(value) => { setKind(value === "person" ? "person" : "agent"); setRole("proposer"); }}
+            options={[{ value: "agent", label: t("An agent"), icon: "assistant" }, { value: "person", label: t("A person"), icon: "person" }]} />
+          <Field label={t("Name")} required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} placeholder={kind === "agent" ? "claude-code" : t("Name of the person")} />
+          <Picker label={t("Role")} value={role} onChange={setRole}
+            options={roles.map((one) => ({ value: one, label: roleName(one), detail: ROLE_WORDS[one], icon: one === "editor" ? "edit" : one === "reader" ? "eye" : "review" }))} />
         </div>
         {role === "proposer" && <label>{t("Folders where it publishes without a review")}<input value={folders} onChange={(event) => setFolders(event.target.value)} placeholder={t("None. For example: drafts, meetings")} spellCheck={false} /></label>}
-        {kind === "person" && <label>{t("Email to sign in with")}<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={provider ? t("The one they have at the identity provider") : t("Needed to choose a password")} /></label>}
+        {kind === "person" && <Field label={t("Email to sign in with")} type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={provider ? t("The one they have at the identity provider") : t("Needed to choose a password")} />}
         {kind === "person" && sendsMail && email.trim() !== "" && <label className="choice"><input type="checkbox" checked={send} onChange={(event) => setSend(event.target.checked)} /> {t("Send the address to sign in to this email")}</label>}
         <div className="actions"><button className="primary" disabled={busy}>{t("Create the access")}</button></div>
         {failure && <p className="problem" role="alert">{failure}</p>}
-      </form>
+      </Form>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {data && <>
         <div className="scroll-x"><table className="list">
@@ -290,11 +300,11 @@ function EmailOf({ id, name, email, onChanged }: { id: number; name: string; ema
   const { busy, error, run } = useAction();
   if (value === null) return <>{email} <button onClick={() => setValue(email)}>{email ? t("Change|verb") : t("Give an email")}</button></>;
   return (
-    <form className="actions" onSubmit={(event) => { event.preventDefault(); void run(async () => { await post(`/access/${id}/email`, { email: value }); setValue(null); onChanged(); }); }}>
-      <input type="email" aria-label={t("Email of {name}", { name })} value={value} autoFocus onChange={(event) => setValue(event.target.value)} />
+    <Form className="actions" onSubmit={(event) => { event.preventDefault(); void run(async () => { await post(`/access/${id}/email`, { email: value }); setValue(null); onChanged(); }); }}>
+      <Field type="email" aria-label={t("Email of {name}", { name })} value={value} autoFocus onChange={(event) => setValue(event.target.value)} />
       <button disabled={busy}>{t("Save")}</button><button type="button" className="quiet-button" onClick={() => setValue(null)}>{t("Cancel")}</button>
       {error && <p className="problem" role="alert">{error}</p>}
-    </form>
+    </Form>
   );
 }
 

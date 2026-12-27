@@ -1,5 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
+import { Icon } from "./icons.tsx";
 import { t } from "./words.ts";
 
 const listeners = new Set<() => void>();
@@ -9,10 +10,43 @@ let unsaved = false;
 export function setUnsaved(value: boolean): void {
   unsaved = value;
 }
-const mayLeave = (): boolean => !unsaved || window.confirm(t("Leave without saving what you wrote?"));
+// Only navigation within the wiki can use its dialog. Closing the tab still needs beforeunload.
+let askToLeave: ((leave: () => void) => void) | null = null;
+
+export function LeaveDialog() {
+  const box = useRef<HTMLDialogElement>(null);
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    askToLeave = (leave) => {
+      pending.current = leave;
+      box.current?.showModal();
+    };
+    return () => { askToLeave = null; };
+  }, []);
+  return <dialog className="leave-dialog" ref={box} aria-labelledby="leave-title" onKeyDown={(event) => event.stopPropagation()}
+    onClose={() => { pending.current = null; }}>
+    <Icon name="alert" size={26} />
+    <h2 id="leave-title">{t("Leave without saving what you wrote?")}</h2>
+    <div className="actions">
+      <button autoFocus onClick={() => box.current?.close()}>{t("Keep editing")}</button>
+      <button className="danger" onClick={() => {
+        const leave = pending.current;
+        box.current?.close();
+        leave?.();
+      }}>{t("Leave without saving")}</button>
+    </div>
+  </dialog>;
+}
 
 export function go(to: string, options: { replace?: boolean } = {}): void {
-  if (!mayLeave()) return;
+  if (unsaved) {
+    askToLeave?.(() => navigate(to, options));
+    return;
+  }
+  navigate(to, options);
+}
+
+function navigate(to: string, options: { replace?: boolean }): void {
   unsaved = false;
   history[options.replace ? "replaceState" : "pushState"](null, "", to);
   for (const listener of listeners) listener();

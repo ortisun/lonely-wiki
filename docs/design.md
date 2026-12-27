@@ -19,7 +19,17 @@ The colors are the tokens of the light and dark themes of lonely-chart, so a sto
 | `--accent` | The main action of a screen, a link, and the current place in the sidebar. Nothing else |
 | `--diagram` | The square of a diagram, in the list and in the graph |
 
-A shadow means that something floats over the page. Only a dialog, the card of the graph and the menu button of a phone have one.
+A shadow means that something floats over the page. Dialogs, popovers, the graph card and the floating menu button use the same shadow.
+
+## Forms and choices
+
+*   **New document** shows an illustrated radio button for each kind. The extension follows the name. Use the arrow keys to change the kind or select a format or template. In Settings, the link destination suggests titles and paths as you type and accepts an outside address.
+*   **More actions** opens a keyboard menu. Escape returns to the button. **Schedule review** opens the calendar on a page. Type the date in the order of the language of the screen, choose a shortcut or move among days with the arrows. A past date cannot be saved. Saving or proposing the date follows the same rules as editing the page.
+*   **Files and folders** can be chosen with a button or dropped on the upload area. When the browser cannot read a dropped directory, use the folder button. The file editor previews a replacement before saving. Removing a replacement restores the published file. Import shows the plan first.
+*   **Validation** is in `validation.tsx`. Put controlled fields in `Form` and use `Field` or `useIssue` for a compound control. A field shows a message after leaving an incorrect entry or attempting to submit. The first invalid field receives focus. Errors from the server keep their details in a separate notice.
+*   **Leaving** by a link inside the wiki with unsaved work opens a dialog. Closing or reloading the tab is handled by the browser.
+
+The shared controls use React Aria Components, the wiki icons and the tokens in `controls.css`. A popover inside a modal stays inside that dialog. Both themes have visible focus, selected and disabled states. Motion follows the reduced motion setting.
 
 ## Type
 
@@ -102,7 +112,7 @@ What belongs to the wiki comes before what belongs to the product: the owner's l
 
 *   The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. A document that is in the menu, in the favorites and in the tree is marked in the three.
 *   The menu, the favorites and the documents scroll as one, between what is above and below them, so a long list of favorites does not push the documents out of the window.
-*   On a phone the sidebar opens from the Menu button at the thumb, the whole of it scrolls as one page, and Escape closes it.
+*   On a phone the sidebar opens from the Menu button, beside the heading on form screens and at the thumb while reading, the whole of it scrolls as one page, and Escape closes it.
 
 ## The assistant
 
@@ -143,7 +153,7 @@ A template is a document kept in the folder `templates/` at the top of the wiki:
 
 ## A document
 
-Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit, with **Follow** and **Favorite** among them, and the last of them Print ([on paper](#on-paper)). The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
+Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit, with **Follow** and **Favorite** among them, and **More actions** for scheduling a review, moving, printing and deleting when available. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
 
 ## Highlights and words that a conversation is about
 
@@ -199,7 +209,7 @@ Two things still change when the screens start. A person who is signed in sees t
 
 ## On paper
 
-Every document prints, from the menu of the browser or from **Print**, the last of the actions of a document. The button opens the print dialog of the browser, where "Save as PDF" makes the PDF. It is there for a visitor too, since printing changes nothing.
+Every document prints, from the menu of the browser or from **More actions** then **Print**. The button opens the print dialog of the browser, where "Save as PDF" makes the PDF. It is there for a visitor too, since printing changes nothing.
 
 *   **Paper is light.** The dark tokens are inside `@media screen`, so a sheet never gets a dark ground, which would spend ink and read badly.
 *   **What cannot be pressed is left out:** the sidebar, the actions, the buttons, the Menu button of a phone, the form of a comment and the column at the right. The comments themselves are printed, since they are text.

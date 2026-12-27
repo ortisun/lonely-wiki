@@ -8,6 +8,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { type DocumentEntry, type EditReport, post } from "../api.ts";
 import { useAction } from "../hooks.ts";
+import { Field, Form } from "../validation.tsx";
 import { t } from "../words.ts";
 import { type PlaceProblem, checkPlace, placeFor } from "./make-document.ts";
 import { Dialog } from "./shell.tsx";
@@ -78,12 +79,12 @@ export function DocumentPlace({ kind, page, content, documents, waiting, over = 
     }).then(() => field.current?.focus());
   };
   const form = (
-    <form className="document-place" aria-labelledby={title} onSubmit={make}
+    <Form className="document-place" aria-labelledby={title} onSubmit={make}
       onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
       <h2 id={title}>{t("Make it a document")}</h2>
       <p id={hint} className="quiet">{t("The diagram leaves the text of this page and becomes a document of its own, with its name and its versions, which this page embeds and other pages can show. It is saved with the page, in the same change.")}</p>
       <label>{t("Path of the document")}
-        <input ref={field} value={path} required spellCheck={false} autoComplete="off" aria-describedby={`${hint}${error ? ` ${problem}` : ""}`} aria-invalid={error ? true : undefined}
+        <Field ref={field} value={path} required spellCheck={false} autoComplete="off" aria-describedby={`${hint}${error ? ` ${problem}` : ""}`} aria-invalid={error ? true : undefined}
           onChange={(event) => { setPath(event.target.value); clear(); }} />
       </label>
       {error && <p id={problem} className="problem" role="alert">{error}</p>}
@@ -92,7 +93,7 @@ export function DocumentPlace({ kind, page, content, documents, waiting, over = 
         <button type="button" className="quiet-button" onClick={onClose}>{t("Cancel")}</button>
         {busy && <span className="quiet" role="status">{t("Checking the path…")}</span>}
       </div>
-    </form>
+    </Form>
   );
   return over ? <Dialog small label={t("Make a document of a diagram of {name}", { name: nameOf(page) })}>{form}</Dialog> : form;
 }

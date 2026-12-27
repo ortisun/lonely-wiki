@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { Graph } from "./api.ts";
+import { Picker } from "./controls.tsx";
 import { documentsFor } from "./document-search.ts";
 import { type Point, type View, arrange, around, fit, labels, merged, project, rank, zoomAt } from "./graph-layout.ts";
 import { useApi, useTitle } from "./hooks.ts";
@@ -95,8 +96,8 @@ export function GraphScreen({ center }: { center: string | null }) {
               }
             }} />
         </div>
-        <label>{t("Relation")} <select value={relationChosen} onChange={(event) => setRelation(event.target.value)}>
-          <option value="">{t("All")}</option>{relations.map((one) => <option key={one} value={one}>{relationName(one)}</option>)}</select></label>
+        <Picker label={t("Relation")} value={relationChosen} onChange={setRelation}
+          options={[{ value: "", label: t("All"), icon: "graph" }, ...relations.map((one) => ({ value: one, label: relationName(one), icon: "link" as const }))]} />
       </header>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {data && data.nodes.length === 0 && <p>{rich("The graph grows with the pages. <link>Write the first one</link>.", { link: (words) => <a href="/new">{words}</a> })}</p>}
