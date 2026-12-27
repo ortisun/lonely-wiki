@@ -284,4 +284,18 @@ pub const MIGRATIONS: &[&[&str]] = &[
         r#"create index revisions_path_key on revisions ((translate(regexp_replace(normalize(path, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')))"#,
         r#"create index documents_gone on documents (path_key, id) where deleted"#,
     ],
+    &[
+        // Private conversations. The revisions let the server check the reader's access again.
+        r#"create table assistant_chats (
+      id int generated always as identity primary key,
+      principal_id int not null references principals on delete cascade,
+      provider text not null,
+      scope text not null,
+      subject text not null,
+      turns jsonb not null,
+      revisions int[] not null,
+      updated_at timestamptz not null default now()
+    )"#,
+        "create index assistant_chats_of on assistant_chats (principal_id, updated_at desc)",
+    ],
 ];

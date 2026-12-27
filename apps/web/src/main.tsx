@@ -10,6 +10,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
 import { ApiError, type Change, type DocumentEntry, type Me, type Notice, get, post, query, remove } from "./api.ts";
+import { Assistant } from "./assistant.tsx";
 import { Brand } from "./brand.tsx";
 import { ChangeScreen, ChangesScreen } from "./changes.tsx";
 import { InPlaceDiagrams } from "./diagrams/dialog.tsx";
@@ -144,6 +145,8 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
           {!me.visitor && link("/notices", t("Notices"), "bell", unread, t("{count} not read", { count: unread }))}
           {!me.visitor && link("/highlights", t("Notebook"), "highlight")}
           {link("/graph", t("Graph"), "graph")}
+          {me.can.propose && !me.visitor && <Assistant current={list.find((doc) => doc.path === current || doc.path === current + ".md")}
+            onNavigate={() => setOpen(false)} onChanged={changed} />}
         </div>
         {/* What is the wiki's own scrolls as one: the menu of the owner, the favorites of the person, the documents. */}
         <div className="sidebar-own">

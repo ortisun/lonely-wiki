@@ -65,6 +65,8 @@ pub struct Files {
 /// Everything the installation says.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Config {
+    /// Models explicitly enabled for the assistant. Their keys stay on this server.
+    pub assistant: Vec<crate::assistant::Provider>,
     /// `PORT`, or 4780.
     pub port: u16,
     /// `HOST`, or `127.0.0.1`: only this machine, unless the installation says otherwise.
@@ -287,6 +289,7 @@ impl Config {
             database_url: get("DATABASE_URL"),
             statement_timeout: statement_timeout(get("STATEMENT_TIMEOUT_SECONDS")),
             lonely_chart: get("LONELY_CHART_BIN").map(PathBuf::from).or(found),
+            assistant: crate::assistant::providers(set),
             sources: get("SOURCES").as_deref() == Some("crossref"),
             mirror: get("WIKI_MIRROR").map(PathBuf::from),
             mirror_push: get("WIKI_MIRROR_PUSH").as_deref() == Some("1"),

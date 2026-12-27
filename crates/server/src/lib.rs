@@ -30,6 +30,7 @@ pub mod state;
 pub mod web;
 
 // The modules of the wiki, in the order of the alphabet.
+pub mod assistant;
 pub mod comments;
 pub mod example;
 pub mod favorites;

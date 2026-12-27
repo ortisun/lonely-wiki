@@ -578,6 +578,10 @@ The boxes at the right are the lists of the panel. Crossref is the only part out
 
 **A citation** (`apps/web/src/cite.ts`) is a note at the foot of the page, which the Markdown of the wiki already draws. Citing a work that the page cites already reuses its note.
 
+## The assistant
+
+The [sidebar assistant](assistant.md) uses `crates/server/src/assistant` and `apps/web/src/assistant.tsx`. The server reads the signed-in person's view, prepares bounded context, asks one of the installation's models through `fetch` and checks a proposed draft through `View::check`. The model receives no tools or credentials of the wiki. The conversation is private to its author. Only an explicit action sends edits through the ordinary proposal workflow with publication turned off.
+
 ## Search, by words and by meaning
 
 The search by words is the index of PostgreSQL, in Portuguese, in English and without accents. It answers at each key. When the last word has at least two letters or digits, the search also asks for words that start with it. For example, `ac` finds **Acquirer**. PostgreSQL builds the query from plain text before the prefix operator is added. Earlier words and `tag:` filters still apply. An exact title comes first, followed by titles that start with the query. The graph and the link picker share the same preference for titles over matches inside a path.
