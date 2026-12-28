@@ -54,3 +54,26 @@ jobs:
       # four tests of the server that need it are skipped and say so. tools/linux/check.sh
       # runs them on Linux when it is given one.
       - run: pnpm check
+
+  helm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.2
+      - name: Check and package the Kubernetes chart
+        run: |
+          chart=deploy/helm/wiki-pp
+          settings="host=app.example.org,existingSecret=server,image.repository=local/server"
+          helm lint "$chart" --strict --set "$settings"
+          helm template demo "$chart" --set "$settings" >/dev/null
+          helm template demo "$chart" --set "$settings,ingress.enabled=true,ingress.tlsSecret=tls,persistence.existingClaim=data" >/dev/null
+          if helm template demo "$chart" --set "$settings,ingress.enabled=true" >/dev/null 2>&1; then
+            echo "Ingress accepted without TLS"
+            exit 1
+          fi
+          helm package "$chart" --destination "$RUNNER_TEMP"

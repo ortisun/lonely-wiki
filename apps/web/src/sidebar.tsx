@@ -42,7 +42,7 @@ export function Sidebar({ me, pathname, current, words, documents, waiting, unre
   const list = documents.data ?? [];
   const root = useDropFolder("");
   const close = () => { expand(false); drawer.current?.close(); };
-  const show = () => drawer.current?.showModal();
+  const show = () => { if (drawer.current && !drawer.current.open) drawer.current.showModal(); };
   useEffect(() => {
     if (pathname !== "/search") close();
   }, [pathname]);

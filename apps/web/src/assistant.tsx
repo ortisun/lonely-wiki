@@ -108,14 +108,14 @@ export function Assistant({ current, onChanged }: Props) {
           <button className="quiet-button" disabled={busy} onClick={() => void run(async () => {
             const opened = await get<Chat>("/assistant/" + item.id);
             setChat(opened); setTask("auto"); setScope(opened.scope); showHistory(false); setMessage("");
-          })}>{item.subject}<small>{providers[item.provider]} · {when(item.updated_at)}</small></button>
+          })}>{item.subject}<small>{providers[item.provider] ?? item.provider} · {when(item.updated_at)}</small></button>
           {deleting === item.id ? <>
             <button className="danger" disabled={busy} onClick={() => void run(async () => {
               await remove("/assistant/" + item.id);
               if (chat?.id === item.id) { setChat(null); setMessage(""); setTask("auto"); setScope(page?.path ?? ""); }
               setDeleting(null); reload();
             })}>{t("Delete")}</button>
-            <button className="icon-button" aria-label={t("Cancel")} onClick={() => setDeleting(null)}><Icon name="close" /></button>
+            <button autoFocus className="icon-button" aria-label={t("Cancel")} onClick={() => setDeleting(null)}><Icon name="close" /></button>
           </> : <button className="icon-button" aria-label={t("Delete {title}?", {title:item.subject})} onClick={() => setDeleting(item.id)}><Icon name="trash" /></button>}
         </div>)}
       </div>}
@@ -150,7 +150,7 @@ export function Assistant({ current, onChanged }: Props) {
           </div>}
           {turns.map((turn, index) => <div className="assistant-turn" key={index}>
             <p className="assistant-user">{turn.prompt}</p>
-            <p className="assistant-author"><Icon name="assistant" />{providers[provider]}{turn.edits.length > 0 && <span className="quiet"> · {t("Draft")}</span>}</p>
+            <p className="assistant-author"><Icon name="assistant" />{providers[provider] ?? provider}{turn.edits.length > 0 && <span className="quiet"> · {t("Draft")}</span>}</p>
             <p className="assistant-answer">{turn.answer}</p>
             {!!turn.sources.length && <details>
               <summary>{plural(turn.sources.length, "{count} document consulted", "{count} documents consulted")}</summary>

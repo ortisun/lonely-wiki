@@ -2,6 +2,8 @@
 
 The wiki is a web server. On your machine it serves only you. This page puts it at an address of its own, such as `https://wiki.example.com`, where people and agents use it from a browser. Nothing is installed on their machines.
 
+For a cluster, follow [Install on Kubernetes](kubernetes.md).
+
 ## What you need
 
 *   A server with Linux and Docker with Compose, x86-64 or ARM. At rest the five services held 490 MiB of memory when they were measured: draw.io 283, PostgreSQL 91, Caddy 53 and the wiki 63. Under load the wiki itself reached 123 MiB, with fifty sessions of writing together open, and its PostgreSQL 296 MiB with the files it holds in memory ([what a small server needs](server-in-rust.md#what-a-small-server-needs)). So 2 GiB is comfortable, and one processor is enough for a team. The wiki and its PostgreSQL alone ran in 480 MiB with one processor, which a server of 512 MiB has, but not with draw.io beside them: it held 283 MiB at rest. Building the image needs more: see [Build somewhere else](#build-somewhere-else).

@@ -18,7 +18,7 @@ A password has at least 12 characters. A session lasts 30 days. Changing the pas
 
 ## When someone forgets the password
 
-What happens depends on whether the installation sends email (`SMTP_URL` and `MAIL_FROM`, in [the settings](../README.md#start-on-your-machine)).
+What happens depends on whether the installation sends email (`SMTP_URL` and `MAIL_FROM`, in [the settings](quick-start.md)).
 
 *   **With email.** The sign-in page has **Forgot the password?**. The person writes their email and gets a message with an address that signs in once, within half an hour. After it they choose a new password. The old password works until the address is used, so asking for someone else changes nothing for them. The page answers the same for an email with access and for one without, and one email gets at most three such messages in a quarter of an hour.
 *   **Without email.** **Reset the password** in **Access** ends their sessions and gives a new address, which the owner sends.

@@ -1,6 +1,6 @@
 import "./move.css";
 import { folderOf, kindOf } from "@wiki-pp/core/kinds";
-import { createContext, type DragEvent, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, type DragEvent, type ReactNode, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ApiError, type DocumentEntry, post, submit } from "./api.ts";
 import { Compare } from "./compare.tsx";
@@ -8,7 +8,8 @@ import { Picker } from "./controls.tsx";
 import { useAction } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
 import { type Move, type Plan, blocked, destination, foldersOf, inFolder, normalized, writes } from "./move-plan.ts";
-import { go, hasUnsaved, pageUrl } from "./router.tsx";
+import { go, pageUrl } from "./router.tsx";
+import { hasUnsaved, listenUnsaved } from "./unsaved.ts";
 import { plural, t } from "./words.ts";
 
 type Source = Pick<DocumentEntry, "path" | "current_revision_id">;
@@ -132,6 +133,7 @@ export function MoveDialog({ initial, onClose, onSent, proposeOnly = false }: Pr
   const [changed, setChanged] = useState(false);
   const [saving, save] = useState(false);
   const { busy, error, run, clear } = useAction();
+  const unsaved = useSyncExternalStore(listenUnsaved, hasUnsaved, hasUnsaved);
   const check = () => previewMoves(moves);
   const preview = () => run(async () => {
     setChanged(false);
@@ -144,11 +146,11 @@ export function MoveDialog({ initial, onClose, onSent, proposeOnly = false }: Pr
     const el = dialog.current!;
     el.showModal();
     setPortal(el);
-    if (initial.every((move) => !destination(move)) && !hasUnsaved()) void preview();
+    if (initial.every((move) => !destination(move)) && !unsaved) void preview();
     else el.querySelector<HTMLInputElement>(".move-fields label > input")?.focus();
     return () => el.close();
   }, []);
-  const cannotConfirm = !plan || blocked(plan) || hasUnsaved();
+  const cannotConfirm = !plan || blocked(plan) || unsaved;
   const publish = !!plan?.may_publish && !proposeOnly;
   const confirm = () => {
     if (cannotConfirm || !plan) return;
@@ -187,7 +189,7 @@ export function MoveDialog({ initial, onClose, onSent, proposeOnly = false }: Pr
       <button type="button" className="icon-button" aria-label={t("Close")} onClick={onClose} disabled={saving}><Icon name="close" /></button>
     </header>
     <div className="move-content" tabIndex={-1} ref={content}>
-      {hasUnsaved() ? <p className="notice">{t("Finish your current edits before moving documents.")}</p> :
+      {unsaved ? <p className="notice">{t("Finish your current edits before moving documents.")}</p> :
         plan ? <>
           {changed && <p className="notice" role="alert">{t("The wiki changed. Review the new preview and confirm again.")}</p>}
           {moves.map((one) => <div className="move-route" key={one.path}>
@@ -230,7 +232,7 @@ export function MoveDialog({ initial, onClose, onSent, proposeOnly = false }: Pr
     <footer>
       {plan && <button type="button" disabled={busy} onClick={() => edit(moves)}><Icon name="edit" />{t("Edit")}</button>}
       <button type="button" disabled={saving} onClick={onClose}>{t("Cancel")}</button>
-      {!hasUnsaved() && (plan
+      {!unsaved && (plan
         ? <button type="button" className="primary" disabled={busy || cannotConfirm} onClick={confirm}>
             {publish ? t("Confirm move") : t("Confirm and propose")}</button>
         : <button className="primary" disabled={busy || invalid} form="move-path">{t("Preview")}</button>)}

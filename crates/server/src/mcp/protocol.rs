@@ -302,8 +302,9 @@ fn reply(message: &Js, method: &str, id: &Id, agent: &Principal, meaning: bool) 
             Reply::Now(
                 ANSWERED,
                 id.result(&format!(
-                    "{{\"protocolVersion\":{},\"capabilities\":{{\"tools\":{{\"listChanged\":true}}}},\"serverInfo\":{{\"name\":\"wiki-pp\",\"version\":\"0.0.0\"}},\"instructions\":{}}}",
+                    "{{\"protocolVersion\":{},\"capabilities\":{{\"tools\":{{\"listChanged\":true}}}},\"serverInfo\":{{\"name\":\"wiki-pp\",\"version\":{}}},\"instructions\":{}}}",
                     quoted(version),
+                    quoted(env!("CARGO_PKG_VERSION")),
                     quoted(INSTRUCTIONS)
                 )),
             )

@@ -1,5 +1,7 @@
 # wiki++
 
+Every implementation change must update the relevant Markdown documentation under `docs/` in the same pull request. Include the steps to use or verify the change and any affected defaults, permissions or migration steps. A changelog entry alone is insufficient. See [docs/documentation.md](docs/documentation.md).
+
 A wiki with versions, linked subjects, diagrams and a layer for agents. Start with `README.md` and `docs/architecture.md`.
 
 *   `pnpm check` before a commit. `pnpm example` shows the result with real content, in a PostgreSQL of its own that it starts in Docker.

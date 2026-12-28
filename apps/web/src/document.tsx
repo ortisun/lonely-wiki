@@ -171,7 +171,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** The relations of a document, the typed ones first, since someone gave them a name. */
 export function Connections({ links, backlinks }: { links: readonly OutgoingLink[]; backlinks: readonly Backlink[] }) {
   const groups = new Map<string, OutgoingLink[]>();
-  for (const link of links) groups.set(link.relation, [...(groups.get(link.relation) ?? []), link]);
+  for (const link of links) {
+    const group = groups.get(link.relation);
+    if (group) group.push(link);
+    else groups.set(link.relation, [link]);
+  }
   const plain = (relation: string) => Number(["links", "embeds", "draws"].includes(relation));
   const order = [...groups.keys()].sort((a, b) => plain(a) - plain(b));
   return (

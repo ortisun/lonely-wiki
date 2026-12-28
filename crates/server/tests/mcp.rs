@@ -179,7 +179,17 @@ async fn answers_every_request_as_the_node_server_does() {
             kind: text("type"),
             allow: text("allow"),
             cache: text("cache"),
-            text: if answer["stream"] == true { None } else { text("text") },
+            // The original server identified its own build. Keep every other byte of the snapshot.
+            text: if answer["stream"] == true {
+                None
+            } else {
+                text("text").map(|body| {
+                    body.replace(
+                        r#""serverInfo":{"name":"wiki-pp","version":"0.0.0"}"#,
+                        concat!(r#""serverInfo":{"name":"wiki-pp","version":""#, env!("CARGO_PKG_VERSION"), r#""}"#),
+                    )
+                })
+            },
         });
         let got = got.map(|mut got| {
             got.text = got.text.map(|text| moment.replace_all(&text, |_| "<moment>".to_owned()).into_owned());
@@ -248,7 +258,7 @@ impl<'k> Client<'k> {
                 json!({ "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": { "name": "test", "version": "1" } }),
             )
             .await;
-        assert_eq!(started["serverInfo"], json!({ "name": "wiki-pp", "version": "0.0.0" }));
+        assert_eq!(started["serverInfo"], json!({ "name": "wiki-pp", "version": env!("CARGO_PKG_VERSION") }));
         assert_eq!(started["capabilities"], json!({ "tools": { "listChanged": true } }));
         client.version = started["protocolVersion"].as_str().unwrap().to_owned();
         let told = client.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).await;

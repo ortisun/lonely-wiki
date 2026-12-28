@@ -1,5 +1,7 @@
 # wiki++
 
+[Documentation](https://ortisun.github.io/wiki-pp/) · [Kubernetes](docs/kubernetes.md) · [Contributing to the manual](docs/documentation.md)
+
 A wiki where pages and diagrams are the same kind of thing: both have versions, both link to each other, and an agent can read and propose both.
 
 *   **Versions.** Every save is a change with an author and a message. A page shows who created it, who edited it last and how many revisions it has. Any revision can be read, compared and restored, a deleted one too.
