@@ -400,7 +400,7 @@ pub fn sender() -> Sender {
     let connections = connections().map_err(|reason| Failure::failed(format!("TLS is not ready: {reason}")));
     Arc::new(move |request| {
         let connections = connections.clone();
-        Box::pin(async move { send(&connections?, request).await })
+        Box::pin(async move { crate::telemetry::outbound(request.method.clone(), send(&connections?, request)).await })
     })
 }
 

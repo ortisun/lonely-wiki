@@ -26,6 +26,10 @@ flate2.workspace = true
 futures-util.workspace = true
 getrandom.workspace = true
 hmac.workspace = true
+opentelemetry.workspace = true
+opentelemetry_sdk.workspace = true
+opentelemetry-otlp.workspace = true
+reqwest.workspace = true
 qrcode.workspace = true
 scrypt.workspace = true
 serde.workspace = true
@@ -64,6 +68,8 @@ flate2.workspace = true
 nix.workspace = true
 
 [dev-dependencies]
+opentelemetry-proto.workspace = true
+prost.workspace = true
 http-body-util.workspace = true
 # The tests of writing together are the browser: a WebSocket over a real connection.
 tokio-tungstenite.workspace = true

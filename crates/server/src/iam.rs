@@ -8,6 +8,8 @@ use url::Url;
 pub struct Iam {
     name: Option<&'static str>,
     error: Option<&'static str>,
+    pub(crate) hodor: bool,
+    pub(crate) domain_hint: Option<String>,
     pub(crate) required: Option<(String, String)>,
     pub(crate) firebase_key: Option<String>,
     pub(crate) api: Option<Authority>,
@@ -27,6 +29,18 @@ impl std::fmt::Debug for Iam {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Iam").field("name", &self.name).field("error", &self.error).finish_non_exhaustive()
     }
+}
+
+fn domain(value: &str) -> bool {
+    value.len() <= 253
+        && value.contains('.')
+        && value.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+        })
 }
 
 fn segment(value: &str) -> bool {
@@ -88,16 +102,34 @@ impl Iam {
         };
         match profile {
             "local" => return Ok((iam, None)),
-            "hodor" | "holdor" | "keycloak" => {
+            "hodor" | "holdor" | "saml2" | "ldap" | "keycloak" => {
                 let hodor = profile != "keycloak";
                 let (prefix, part, field, label) =
                     if hodor { ("HODOR", "t", "TENANT", "Hodor") } else { ("KEYCLOAK", "realms", "REALM", "Keycloak") };
-                iam.name = Some(label);
+                iam.hodor = hodor;
+                iam.name = Some(match profile {
+                    "saml2" | "ldap" => {
+                        // Hodor routes this application to its upstream connector.
+                        if get("HODOR_CLIENT_ID").is_none() {
+                            return Err("Set HODOR_CLIENT_ID for the application routed to SAML 2.0 or LDAP.");
+                        }
+                        options.trust_email = false;
+                        if profile == "saml2" { "SAML 2.0" } else { "LDAP" }
+                    }
+                    _ => label,
+                });
+                if hodor && let Some(hint) = get("HODOR_DOMAIN_HINT") {
+                    if !domain(&hint) {
+                        return Err("Set HODOR_DOMAIN_HINT to a verified DNS domain.");
+                    }
+                    iam.domain_hint = Some(hint.to_ascii_lowercase());
+                }
                 options.issuer = if let Some(url) = named(prefix, "ISSUER") {
                     url
                 } else if let (Some(base), Some(tenant)) = (named(prefix, "URL"), named(prefix, field).filter(|id| segment(id))) {
                     format!("{}/{part}/{tenant}", base.trim_end_matches('/'))
                 } else if chosen.is_none()
+                    && iam.domain_hint.is_none()
                     && ["URL", "TENANT", "CLIENT_ID", "CLIENT_SECRET"].iter().all(|key| named(prefix, key).is_none())
                     && get("IAM_API_AUDIENCE").is_none()
                     && get("IAM_REQUIRED_CLAIM").is_none()
@@ -130,7 +162,7 @@ impl Iam {
                 iam.name = Some("Firebase");
                 iam.firebase_key = get("FIREBASE_API_KEY");
             }
-            _ => return Err("IAM_PROVIDER must be hodor, keycloak, firebase, oidc or local."),
+            _ => return Err("IAM_PROVIDER must be hodor, saml2, ldap, keycloak, firebase, oidc or local."),
         }
         if !legacy && (!endpoint(&options.issuer) || options.issuer.contains('?')) {
             return Err("Use an HTTPS issuer without a query, or HTTP on loopback.");

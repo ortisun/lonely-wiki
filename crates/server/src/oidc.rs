@@ -106,6 +106,7 @@ struct Provider {
 /// The sign-in with the identity provider of an installation.
 pub struct Oidc {
     hodor: bool,
+    domain_hint: Option<String>,
     required: Option<(String, String)>,
     options: config::Oidc,
     send: Sender,
@@ -433,7 +434,7 @@ impl Oidc {
     /// network.
     #[must_use]
     pub fn new(options: config::Oidc, send: Sender) -> Self {
-        Self { hodor: false, required: None, options, send, now: clock(), found: Mutex::new(None) }
+        Self { hodor: false, domain_hint: None, required: None, options, send, now: clock(), found: Mutex::new(None) }
     }
 
     /// The clock that says whether a token holds and whether the keys are fresh. A test gives
@@ -489,6 +490,10 @@ impl Oidc {
         // Hodor returns the scoped profile at UserInfo. Ask for the signed claims
         // here too, so the first sign-in can bind only a confirmed address.
         if self.hodor {
+            if let Some(domain) = &self.domain_hint {
+                pairs.retain(|(key, _)| key != "domain_hint");
+                pairs.push(("domain_hint".to_owned(), domain.clone()));
+            }
             pairs.retain(|(key, _)| key != "claims");
             let claims = r#"{"id_token":{"email":null,"email_verified":null,"name":null}}"#;
             pairs.push(("claims".to_owned(), claims.to_owned()));
@@ -727,7 +732,8 @@ impl Part for Installed {
         }
         Self(state.config().oidc.clone().map(|options| {
             let mut oidc = Oidc::new(options, fetch::of(state));
-            oidc.hodor = state.config().iam.label() == Some("Hodor");
+            oidc.hodor = state.config().iam.hodor;
+            oidc.domain_hint.clone_from(&state.config().iam.domain_hint);
             oidc.required.clone_from(&state.config().iam.required);
             Arc::new(oidc)
         }))
@@ -771,7 +777,9 @@ async fn callback(State(state): State<AppState>, headers: HeaderMap, RawQuery(ra
     let oidc = installed(&state)?;
     let kept = cookie(&headers, COMING_BACK).unwrap_or_default();
     let back: Vec<(String, String)> = url::form_urlencoded::parse(raw.unwrap_or_default().as_bytes()).into_owned().collect();
-    let (mut response, set) = match oidc.finish(state.principals(), &back, &kept).await {
+    let result = oidc.finish(state.principals(), &back, &kept).await;
+    crate::telemetry::sign_in(state.config().iam.label().unwrap_or("OIDC"), result.is_ok());
+    let (mut response, set) = match result {
         Ok(token) => (sent_to("/")?, session_cookie(&token, 30, &headers)),
         Err(error) => {
             let reason = match &error {

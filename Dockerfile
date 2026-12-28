@@ -48,8 +48,8 @@ RUN --mount=type=cache,id=lonely-wiki-cargo-$TARGETARCH,target=/usr/local/cargo/
 
 FROM debian:trixie-slim
 # git writes the mirror, when the installation asks for one. It pushes over SSH with
-# openssh-client and over HTTPS with ca-certificates. The server itself reads neither: the
-# certificates that it trusts are compiled in.
+# openssh-client and over HTTPS with ca-certificates. The OTLP client also uses the system
+# trust store. The application HTTP client has its own compiled roots.
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates openssh-client && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 1000 wiki && useradd --uid 1000 --gid wiki --home-dir /data --no-create-home --shell /usr/sbin/nologin wiki \
     && mkdir /data && chown wiki:wiki /data

@@ -30,6 +30,14 @@ use crate::{
 /// # Errors
 /// When `DRAWIO_URL` is not an address, since the policy of every page names its origin.
 pub fn app(state: AppState) -> Result<Router> {
+    observed(state, None)
+}
+
+/// Make the server with an optional telemetry layer inside path matching.
+///
+/// # Errors
+/// An invalid draw.io address prevents the page security policy from being built.
+pub fn observed(state: AppState, telemetry: Option<std::sync::Arc<crate::telemetry::Telemetry>>) -> Result<Router> {
     let policy = policy(state.config().drawio.as_deref())?;
     let routes = Router::new()
         .route("/health", get(health))
@@ -72,6 +80,10 @@ pub fn app(state: AppState) -> Result<Router> {
         .layer(middleware::from_fn(limit))
         .layer(middleware::from_fn_with_state(policy, headers))
         .with_state(state);
+    let routes = match telemetry {
+        Some(t) => routes.layer(middleware::from_fn_with_state(t, crate::telemetry::observe)),
+        None => routes,
+    };
     // The address is read as Hono reads it before any of the above looks for it. A layer of
     // the router runs after the address was found, so this stands outside the router.
     Ok(Router::new().fallback(move |mut request: Request| {

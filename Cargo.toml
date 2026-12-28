@@ -27,13 +27,19 @@ unwrap_used = "warn"
 # Each dependency is named here once, with its license in docs/server-in-rust.md.
 [workspace.dependencies]
 lonely-wiki-core = { path = "crates/core" }
-axum = { version = "0.8", default-features = false, features = ["http1", "query", "tokio"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "matched-path", "query", "tokio"] }
 base64 = "0.23"
 deadpool-postgres = { version = "0.15", default-features = false, features = ["rt_tokio_1"] }
 fancy-regex = "0.22"
 getrandom = "0.4"
 hmac = "0.13"
 http-body-util = "0.1"
+opentelemetry = { version = "0.33", default-features = false, features = ["logs", "metrics", "trace"] }
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["logs", "metrics", "trace"] }
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["http-proto", "logs", "metrics", "reqwest-blocking-client", "trace"] }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }
+opentelemetry-proto = { version = "0.33", default-features = false, features = ["gen-tonic-messages", "logs", "metrics", "trace"] }
+prost = "0.14"
 qrcode = { version = "0.15", default-features = false }
 scrypt = { version = "0.12", default-features = false }
 sha1 = "0.11"
