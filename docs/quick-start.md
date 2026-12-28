@@ -2,6 +2,8 @@
 
 This guide gets a private wiki++ running on your computer, signs in the first owner and publishes a first linked page. For a shared installation with HTTPS and backups, use [Put the wiki online](online.md).
 
+[Take the visual tour](visual-tour.md) to see the card payments example. The steps below start a separate wiki for your own pages.
+
 ## Before you start
 
 Install:
@@ -66,6 +68,10 @@ Every publish creates a revision. Open **History** on the page to compare revisi
 Use the search field in the sidebar, or press `Ctrl+K` on Windows and Linux or `Command+K` on macOS. Search only returns documents you may read. A query such as `tag:operations` finds pages with that tag.
 
 Open a document and choose its star to add it to **Favorites**. Favorites belong to your account and appear above the document tree. Choose the solid star again to remove one.
+
+In the sample wiki, a search for `ac` finds **Acquirer**. Your own wiki will show results from its published pages.
+
+[![Search results for ac show Acquirer first, with matching words highlighted.](assets/tour/search.jpg)](assets/tour/search.jpg)
 
 ## Present a page
 

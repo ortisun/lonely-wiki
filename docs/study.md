@@ -12,11 +12,17 @@ Open **Shortcuts → Study** or visit `/study`. Your notes, connections and revi
 
 For example, a note on authorization might explain that the issuer reserves the amount. A second note on capture might explain when the merchant confirms the charge. Connect the two and add a question to the first, such as “At what stage is the amount reserved?”
 
+[![The permanent note Capture confirms the charge links back to Authorization reserves funds.](assets/tour/study.jpg)](assets/tour/study.jpg)
+
+Open **Authorization reserves funds** under **Linked ideas** to trace the connection from capture back to the hold.
+
 ## Practice with spaced repetition
 
 A question turns a note into a card due immediately. The explanation is the answer. Leave the question empty for ideas you only want to consult.
 
 Choose **Start review** to practice the cards due now, oldest due time first. Try to recall each answer before pressing **Reveal answer** or Space. Each button shows the interval the server will use. You can also press the number keys after revealing the answer.
+
+[![Answer revealed for the authorization question, with four choices from Again in ten minutes to Easy in three days.](assets/tour/recall.jpg)](assets/tour/recall.jpg)
 
 | Key | Grade | First interval | Later reviews |
 | --- | --- | --- | --- |
