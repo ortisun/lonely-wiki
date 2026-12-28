@@ -298,4 +298,33 @@ pub const MIGRATIONS: &[&[&str]] = &[
     )"#,
         "create index assistant_chats_of on assistant_chats (principal_id, updated_at desc)",
     ],
+    &[
+        // A private slip can also be a review card. Sources and links survive renames.
+        r#"create table study_notes (
+      id int generated always as identity primary key,
+      principal_id int not null references principals on delete cascade,
+      document_id int references documents,
+      kind text not null check (kind in ('fleeting','literature','permanent')),
+      title text not null,
+      body text not null,
+      question text not null,
+      version int not null default 1,
+      stage int not null default 0,
+      reviews int not null default 0,
+      due_at timestamptz,
+      updated_at timestamptz not null default now(),
+      unique (principal_id, id),
+      check ((question = '') = (due_at is null))
+    )"#,
+        r#"create table study_links (
+      principal_id int not null,
+      origin int not null,
+      target int not null,
+      primary key (principal_id, origin, target),
+      foreign key (principal_id, origin) references study_notes(principal_id, id) on delete cascade,
+      foreign key (principal_id, target) references study_notes(principal_id, id) on delete cascade,
+      check (origin <> target)
+    )"#,
+        "create index study_links_back on study_links (principal_id, target)",
+    ],
 ];

@@ -99,7 +99,7 @@ export function Sidebar({ me, pathname, current, words, documents, waiting, unre
         <div className="group nav-actions">
           {me.visitor && !me.wiki.menu.length ? link("/graph", t("Graph"), "graph") : <>
             <button className="nav-toggle" type="button" ref={tools} aria-expanded={expanded} aria-controls="wiki-shortcuts"
-              data-active={["/recent", "/review", "/notices", "/highlights", "/graph"].includes(pathname)} onClick={() => expand(!expanded)}>
+              data-active={["/recent", "/review", "/notices", "/highlights", "/study", "/graph"].includes(pathname) || pathname.startsWith("/study/")} onClick={() => expand(!expanded)}>
               <Icon name="shortcuts" />{t("Shortcuts")}
               {!expanded && unread + waiting > 0 && <strong className="count" aria-label={t("{reviews} to review, {notices} unread", { reviews: waiting, notices: unread })}>{unread + waiting}</strong>}
               <Icon name="chevron" size={14} />
@@ -115,6 +115,7 @@ export function Sidebar({ me, pathname, current, words, documents, waiting, unre
               {!me.visitor && link("/recent", t("Recent changes"), "recent")}
               {!me.visitor && link("/review", t("Review"), "review", waiting)}
               {!me.visitor && link("/notices", t("Notices"), "bell", unread, t("{count} not read", { count: unread }))}
+              {!me.visitor && link("/study", t("Study"), "study")}
               {!me.visitor && link("/highlights", t("Notebook"), "highlight")}
               {link("/graph", t("Graph"), "graph")}
             </div>

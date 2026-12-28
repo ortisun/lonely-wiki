@@ -11,6 +11,7 @@ import { FavoriteButton } from "./favorites.tsx";
 import { day, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
 import { agentMark, kindName, relationName } from "./kind-names.ts";
+import { useStudy } from "./study.tsx";
 import { useMoves } from "./move.tsx";
 import { FollowButton } from "./notices.tsx";
 import { MyHighlights, PassageLayer } from "./passages.tsx";
@@ -28,6 +29,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   // A diagram of this page, or this diagram, was saved in the editor that opens over the page.
   useEffect(() => { if (turn) reload(); }, [turn, reload]);
   const moves = useMoves();
+  const study = useStudy();
   const [presenting, present] = useState(false);
   const [panel, setPanel] = useState<"delete" | "review" | null>(null);
   const shown = data?.path === path || data?.path === `${path}.md` || (data && !error) ? data : null;
@@ -84,6 +86,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             {!me.visitor && !shown.deleted && <FollowButton path={shown.path} follows={shown.follows} onChanged={reload} />}
             {!me.visitor && !shown.deleted && <FavoriteButton id={shown.id} path={shown.path} />}
             <ActionMenu actions={[
+              ...(!me.visitor && !shown.deleted ? [{ label: t("New study note"), icon: "study" as const, run: () => study({ path: shown.path }) }] : []),
               ...(writable && shown.kind === "page" ? [{ label: t("Schedule review"), icon: "calendar" as const, run: () => setPanel("review") }] : []),
               ...(writable && moves ? [{ label: t("Move"), icon: "move" as const, run: () => moves.start({ path: shown.path, current_revision_id: shown.revision }) }] : []),
               { label: t("Print"), icon: "print", run: () => void printOnPaper() },
