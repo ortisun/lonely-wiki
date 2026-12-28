@@ -105,7 +105,7 @@ export function useDebounced<T>(value: T, delay: number): T {
 }
 
 /** How a wiki is called until its owner gives it a name. */
-export const PRODUCT = "lonely-wiki";
+export const PRODUCT = "wiki++";
 
 let wikiName = "";
 const titles = new Set<() => void>();

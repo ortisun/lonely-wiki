@@ -4,14 +4,14 @@ mod kit;
 mod own;
 
 use kit::Kit;
-use lonely_wiki_server::{
+use own::{World, write};
+use serde_json::{Value, json};
+use std::sync::{Arc, Mutex};
+use wiki_pp_server::{
     assistant,
     fetch::{Answer, Fetch, Redirect, sender_of},
     principals::{Kind, Role},
 };
-use own::{World, write};
-use serde_json::{Value, json};
-use std::sync::{Arc, Mutex};
 
 async fn setup() -> World {
     let kit = Kit::with(|config| {

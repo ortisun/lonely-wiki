@@ -3,7 +3,7 @@
 //! a task, the `[[link]]`, the block of code named `mermaid`, the block that is a diagram of
 //! another kind, and the link to another site.
 
-use lonely_wiki_core::{extension_of, js};
+use wiki_pp_core::{extension_of, js};
 
 use super::common::{escape_html, push_escaped, unescape_all};
 use super::token::{Meta, Token};
@@ -311,7 +311,7 @@ fn footnote_number(token: &Token) -> usize {
 /// screens draw there. An image loads, a file is saved, and a diagram, which a script draws,
 /// is a link to its document with its title.
 fn embedded(found: &Target, still: &Still<'_>) -> String {
-    use lonely_wiki_core::Kind;
+    use wiki_pp_core::Kind;
     let url = escape_html(&page_url(&found.path));
     let title = escape_html(&found.title);
     match found.kind {

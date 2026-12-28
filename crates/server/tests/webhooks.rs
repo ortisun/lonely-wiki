@@ -15,17 +15,17 @@ use std::sync::{Arc, Mutex};
 
 use hmac::{Hmac, KeyInit as _, Mac as _};
 use kit::Kit;
-use lonely_wiki_server::comments::{Comments, NewComment};
-use lonely_wiki_server::events::Change;
-use lonely_wiki_server::fetch::{Answer, Failure, Keep, Redirect, Request, sender_of};
-use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::view::View;
-use lonely_wiki_server::webhooks::Webhooks;
-use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
 use serde_json::{Value, json};
 use sha2::Sha256;
+use wiki_pp_server::comments::{Comments, NewComment};
+use wiki_pp_server::events::Change;
+use wiki_pp_server::fetch::{Answer, Failure, Keep, Redirect, Request, sender_of};
+use wiki_pp_server::principals::{Kind, Mode, Principal, Role};
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::view::View;
+use wiki_pp_server::webhooks::Webhooks;
+use wiki_pp_server::wiki::{EditInput, Submit, Wiki, everything};
 
 /// What the other side was sent.
 struct Call {
@@ -184,7 +184,7 @@ async fn tells_an_address_what_was_published_signed_with_the_secret_it_was_given
         assert_eq!(call.url, "https://chat.test/hooks/wiki");
         assert_eq!(call.headers["content-type"], "application/json");
         assert_eq!(call.headers["x-lonely-wiki-event"], "published");
-        assert_eq!(call.headers["user-agent"], "lonely-wiki");
+        assert_eq!(call.headers["user-agent"], "wiki++");
         assert_eq!(call.headers["x-lonely-wiki-signature"], signature(&secret, &call.body));
         // The number of a delivery is one that `randomUUID` would give.
         let delivery = &call.headers["x-lonely-wiki-delivery"];

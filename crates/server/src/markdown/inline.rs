@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use lonely_wiki_core::{js, parse_wiki_link};
+use wiki_pp_core::{js, parse_wiki_link};
 
 use super::block::{Env, Footnotes, MAX_NESTING, Note};
 use super::common::{

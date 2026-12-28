@@ -13,7 +13,7 @@ use axum::extract::State;
 use axum::http::header::{ACCEPT_LANGUAGE, CACHE_CONTROL, CONTENT_TYPE, VARY};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
-use lonely_wiki_core::js::decode_uri_component;
+use wiki_pp_core::js::decode_uri_component;
 
 use crate::auth::header;
 use crate::errors::{Error, Result};

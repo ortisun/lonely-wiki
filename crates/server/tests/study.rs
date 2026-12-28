@@ -2,9 +2,9 @@
 #![allow(clippy::unwrap_used, reason = "test assertions")]
 mod kit;
 mod own;
-use lonely_wiki_server::db::Queries as _;
 use own::{moves, world, write};
 use serde_json::{Value, json};
+use wiki_pp_server::db::Queries as _;
 
 fn note(title: &str) -> Value {
     json!({"kind":"permanent","title":title,"body":"An idea","document":null,"links":[],"question":"Recall it?"})

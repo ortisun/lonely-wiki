@@ -23,15 +23,6 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use futures_util::{SinkExt as _, StreamExt as _};
 use kit::{Answer, Kit};
-use lonely_wiki_core::js::{encode_uri_component, number};
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::passwords;
-use lonely_wiki_server::principals::{Kind, Role};
-use lonely_wiki_server::together::awareness::{Awareness, entries};
-use lonely_wiki_server::together::json::{parse, stringify};
-use lonely_wiki_server::together::text::{apply, clocks, diff, doc, rewrite, seeded, settle, state, string, text, vector, waits};
-use lonely_wiki_server::together::wire::{Reader, awareness_frame, put_buffer, put_uint, sync_frame};
-use lonely_wiki_server::together::{self, CLOSED, COLORS, MOST_BYTES, MOST_PEOPLE, MOST_WAITING, Options, Session, Together};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -39,6 +30,15 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest as _;
 use tokio_tungstenite::tungstenite::{Error as Wire, Message};
+use wiki_pp_core::js::{encode_uri_component, number};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::passwords;
+use wiki_pp_server::principals::{Kind, Role};
+use wiki_pp_server::together::awareness::{Awareness, entries};
+use wiki_pp_server::together::json::{parse, stringify};
+use wiki_pp_server::together::text::{apply, clocks, diff, doc, rewrite, seeded, settle, state, string, text, vector, waits};
+use wiki_pp_server::together::wire::{Reader, awareness_frame, put_buffer, put_uint, sync_frame};
+use wiki_pp_server::together::{self, CLOSED, COLORS, MOST_BYTES, MOST_PEOPLE, MOST_WAITING, Options, Session, Together};
 use yrs::{Doc, Text as _, Transact as _};
 
 const PAGE: &str = "# Clearing\n\nThe bank sends the files at night.\n\nThe shop is paid the next day.\n";
@@ -1732,7 +1732,7 @@ fn keeps_the_cursors_byte_for_byte_as_y_protocols_does() {
 // what it costs
 
 /// The figures of docs/server-in-rust.md, "Writing together": run it with
-/// `cargo test --release -p lonely-wiki-server --test together measures -- --ignored --nocapture`.
+/// `cargo test --release -p wiki-pp-server --test together measures -- --ignored --nocapture`.
 #[test]
 #[ignore = "a measurement, which asserts nothing about time"]
 fn measures_what_an_update_and_a_new_browser_cost() {

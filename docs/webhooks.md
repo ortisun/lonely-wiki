@@ -31,7 +31,7 @@ The wiki sends a `POST` with a body in JSON.
 | Header | What it holds |
 |---|---|
 | `Content-Type` | `application/json` |
-| `User-Agent` | `lonely-wiki` |
+| `User-Agent` | `wiki++` |
 | `X-Lonely-Wiki-Event` | The event, as in the body |
 | `X-Lonely-Wiki-Delivery` | An identifier of the message. Each new try of the same message carries the same one, so the other program can do nothing the second time |
 | `X-Lonely-Wiki-Signature` | `sha256=` and the HMAC-SHA256 of the body with the secret, in hexadecimal |

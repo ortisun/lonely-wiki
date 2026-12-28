@@ -39,7 +39,7 @@ struct Region<'t> {
 /// The joined text, or `None` when the two edits meet.
 ///
 /// ```
-/// use lonely_wiki_server::merge::merge;
+/// use wiki_pp_server::merge::merge;
 /// let base = "one\ntwo\nthree\nfour\nfive\n";
 /// let joined = merge(base, "ONE\ntwo\nthree\nfour\nfive\n", "one\ntwo\nthree\nfour\nFIVE\n");
 /// assert_eq!(joined.as_deref(), Some("ONE\ntwo\nthree\nfour\nFIVE\n"));

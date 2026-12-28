@@ -1,4 +1,4 @@
-//! The program `lonely-wiki` as someone starts it: its flags, each line that it prints and in
+//! The program `wiki-pp` as someone starts it: its flags, each line that it prints and in
 //! which order, how it ends and with which code. The lines and their order are those that the
 //! Node server printed: each test was written from its code and from a run of it.
 //!
@@ -28,17 +28,16 @@ use axum::extract::{Request as Asked, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
 use kit::Kit;
-use lonely_wiki_core::js::Pattern;
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::fetch::{self, Keep, Request};
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
 use serde_json::{Value, json};
+use wiki_pp_core::js::Pattern;
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::fetch::{self, Keep, Request};
 
 const PIXEL: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
-const NO_STORIES: &str =
-    "The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.";
+const NO_STORIES: &str = "The command line of chart++ was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.";
 const NO_DRAWIO: &str = "DRAWIO_URL is not set: draw.io diagrams show their words only.";
 const NO_MAIL: &str = "SMTP_URL and MAIL_FROM are not set: the wiki sends no email.";
 
@@ -115,7 +114,7 @@ impl Program {
         for (name, value) in variables {
             environment.insert(name, (*value).to_owned());
         }
-        let child = Command::new(env!("CARGO_BIN_EXE_lonely-wiki"))
+        let child = Command::new(env!("CARGO_BIN_EXE_wiki-pp"))
             .args(flags)
             .env_clear()
             .envs(environment)
@@ -139,7 +138,7 @@ impl Program {
     /// Waits until the program says that it answers. A program that ends first fails the test.
     async fn answers(&mut self) {
         let until = Instant::now() + Duration::from_secs(60);
-        let first = format!("lonely-wiki is at {}", self.address());
+        let first = format!("wiki++ is at {}", self.address());
         while !self.printed().contains(&first) {
             if let Some(status) = self.child.try_wait().unwrap() {
                 panic!("the program ended with {status}: {}", std::fs::read_to_string(&self.err).unwrap());
@@ -215,11 +214,11 @@ async fn prints_the_lines_of_the_node_server_in_their_order_and_the_first_addres
     first.signal(Signal::SIGTERM);
     let ended = first.ended().await;
     assert_eq!(ended.code, Some(0), "{}", ended.err);
-    let address = ended.out[0].strip_prefix("lonely-wiki is at ").unwrap().to_owned();
+    let address = ended.out[0].strip_prefix("wiki++ is at ").unwrap().to_owned();
     assert_eq!(
         masked(&ended.out),
         [
-            format!("lonely-wiki is at {address}"),
+            format!("wiki++ is at {address}"),
             format!("Sign in as the owner: {address}/sign-in#lw_TOKEN"),
             NO_STORIES.to_owned(),
             NO_DRAWIO.to_owned(),
@@ -253,7 +252,7 @@ async fn prints_the_lines_of_the_node_server_in_their_order_and_the_first_addres
     assert_eq!(
         masked(&ended.out),
         [
-            "lonely-wiki is at https://wiki.example.com".to_owned(),
+            "wiki++ is at https://wiki.example.com".to_owned(),
             "Sign in as the owner: https://wiki.example.com/sign-in#lw_TOKEN".to_owned(),
             NO_STORIES.to_owned(),
             NO_MAIL.to_owned()
@@ -609,17 +608,17 @@ async fn says_with_health_whether_the_server_of_this_machine_answers() {
     );
 }
 
-/// The command line of lonely-chart, where the configuration of the server finds it.
+/// The command line of chart++, where the configuration of the server finds it.
 fn compiler() -> Option<PathBuf> {
     let named = std::env::var("LONELY_CHART_BIN").ok().map(PathBuf::from);
-    let beside = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../lonely-chart/target/release/lonely-chart");
+    let beside = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../chart-pp/target/release/chart-pp");
     named.or(Some(beside)).filter(|file| file.exists())
 }
 
 #[tokio::test]
 async fn keeps_the_stories_of_the_example_in_the_folder_example_of_the_data() {
     let Some(compiler) = compiler() else {
-        eprintln!("skipped: the command line of lonely-chart was not found. Set LONELY_CHART_BIN.");
+        eprintln!("skipped: the command line of chart++ was not found. Set LONELY_CHART_BIN.");
         return;
     };
     let (kit, scratch) = (Kit::new().await, Scratch::new());

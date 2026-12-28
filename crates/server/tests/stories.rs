@@ -1,15 +1,15 @@
-//! The stories of lonely-chart: what the tests of the Node server asked of its stories, asked
+//! The stories of chart++: what the tests of the Node server asked of its stories, asked
 //! of the module, the page of a story at `GET /render/{hash}`, and the cases of
 //! `fixtures/server/stories.json`.
 //!
 //! The file was made by the Node server that this server replaced: its `Stories` with a
-//! program that stands for the command line of lonely-chart: a script for `/bin/sh`, written at
+//! program that stands for the command line of chart++: a script for `/bin/sh`, written at
 //! a fixed time, so that the name of the page is the one that the Node server gave it. A case
 //! holds what the first build answers, the page that was kept, and what a second build
 //! answers. Nothing writes the file again; a change that is meant is made in the file.
 //!
 //! The tests with the real command line find it in `LONELY_CHART_BIN`, in
-//! `data/bin/lonely-chart` or in a checkout of lonely-chart beside this one, and are skipped
+//! `data/bin/chart-pp` or in a checkout of chart++ beside this one, and are skipped
 //! when there is none. Each of those story tests is here twice: asked of the module, and then
 //! through `POST /api/story`, `GET /render/{hash}` and a change that is published.
 
@@ -25,12 +25,12 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use kit::Kit;
-use lonely_wiki_core::Kind;
-use lonely_wiki_server::guides::guide;
-use lonely_wiki_server::stories::{self, Stories, StoryResult};
-use lonely_wiki_server::wiki::{self, EditInput, everything};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use wiki_pp_core::Kind;
+use wiki_pp_server::guides::guide;
+use wiki_pp_server::stories::{self, Stories, StoryResult};
+use wiki_pp_server::wiki::{self, EditInput, everything};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -128,7 +128,7 @@ fn none() -> HashMap<String, Vec<u8>> {
 }
 
 fn decode(base64: &str) -> Vec<u8> {
-    lonely_wiki_server::files::content_of(Some(Kind::File), base64)
+    wiki_pp_server::files::content_of(Some(Kind::File), base64)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -199,8 +199,7 @@ async fn sends_the_page_of_a_story_in_an_origin_of_its_own() {
     assert_eq!(page.header("content-security-policy"), "sandbox allow-scripts allow-downloads; frame-ancestors 'self'");
     assert_eq!((page.header("x-content-type-options"), page.header("referrer-policy")), ("nosniff", "same-origin"));
     // An agent reads it with its token.
-    let (_, bot) =
-        kit.create("claude", lonely_wiki_server::principals::Kind::Agent, lonely_wiki_server::principals::Role::Reader, None).await;
+    let (_, bot) = kit.create("claude", wiki_pp_server::principals::Kind::Agent, wiki_pp_server::principals::Role::Reader, None).await;
     assert_eq!(kit.bearer_as("GET", &bot, &format!("/render/{hash}"), None).await.status, 200);
     // A story that was not built, and what is not the name of one.
     for name in [
@@ -269,8 +268,8 @@ async fn plays_a_story_as_large_as_a_document_may_be() {
     assert_eq!(written.json()["hash"], published["hash"]);
     // The most that a document holds, to the byte. The bytes are counted, as for a document,
     // and not the letters: this one has fewer letters than bytes.
-    let most = long(lonely_wiki_core::MAX_CONTENT, "# uma linha que o compilador não lê\n");
-    assert_eq!(most.len(), lonely_wiki_core::MAX_CONTENT);
+    let most = long(wiki_pp_core::MAX_CONTENT, "# uma linha que o compilador não lê\n");
+    assert_eq!(most.len(), wiki_pp_core::MAX_CONTENT);
     let written = kit.ask("POST", "/api/story", &cookie, Some(json!({ "path": "most.lcl", "content": most }))).await;
     assert_eq!((written.status, &written.json()["state"]), (200, &json!("ready")), "{}", written.text());
     assert_eq!(save(&kit, &cookie, json!([{ "action": "write", "path": "most.lcl", "content": most }])).await.status, 200);
@@ -288,7 +287,7 @@ async fn plays_a_story_as_large_as_a_document_may_be() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// With the command line of lonely-chart
+// With the command line of chart++
 
 /// Where the tests find the command line, which is where the configuration of the server does.
 fn compiler() -> Option<PathBuf> {
@@ -296,13 +295,13 @@ fn compiler() -> Option<PathBuf> {
         return Some(PathBuf::from(named));
     }
     let data = std::env::var("WIKI_DATA").map_or_else(|_| root().join("data"), PathBuf::from);
-    [data.join("bin/lonely-chart"), root().join("../lonely-chart/target/release/lonely-chart")].into_iter().find(|file| file.exists())
+    [data.join("bin/chart-pp"), root().join("../chart-pp/target/release/chart-pp")].into_iter().find(|file| file.exists())
 }
 
 /// The stories of a test with the real command line, or nothing and a line that says so.
 fn real(test: &str) -> Option<Stories> {
     let Some(command) = compiler() else {
-        println!("skipped: {test} needs the command line of lonely-chart. Set LONELY_CHART_BIN.");
+        println!("skipped: {test} needs the command line of chart++. Set LONELY_CHART_BIN.");
         return None;
     };
     Some(Stories::new(Some(command), fresh("cache")))
@@ -350,7 +349,7 @@ async fn plays_a_story_in_an_origin_of_its_own_and_refuses_one_with_an_error() {
     let StoryResult::Refused { diagnostics } = &refused else { panic!("a story with an error is refused: {refused:?}") };
     assert!(diagnostics.contains("LCL-P016"), "{diagnostics}");
     // The folder of the build is in no sentence: the story has the name that the wiki gave it.
-    assert!(diagnostics.contains("story.lcl") && !diagnostics.contains("lonely-wiki-"), "{diagnostics}");
+    assert!(diagnostics.contains("story.lcl") && !diagnostics.contains("wiki-pp-"), "{diagnostics}");
 }
 
 #[tokio::test]
@@ -397,7 +396,7 @@ async fn lends_no_drawing_to_a_story_that_comes_without_it() {
 /// and a line that says so, where the machine has no command line.
 async fn played(test: &str) -> Option<(Kit, String)> {
     let Some(command) = compiler() else {
-        println!("skipped: {test} needs the command line of lonely-chart. Set LONELY_CHART_BIN.");
+        println!("skipped: {test} needs the command line of chart++. Set LONELY_CHART_BIN.");
         return None;
     };
     let kit = Kit::with(|config| config.lonely_chart = Some(command)).await;
@@ -453,7 +452,7 @@ async fn plays_a_story_of_megabytes_that_the_compiler_built_when_it_was_saved() 
     assert_eq!(page.status, 200);
     assert!(page.text().contains("<html"), "the page is a page of HTML");
     // The compiler has the limit of a document too, and says so in its own words when asked.
-    let more = long(lonely_wiki_core::MAX_CONTENT + 1, "# a line that the compiler does not read\n");
+    let more = long(wiki_pp_core::MAX_CONTENT + 1, "# a line that the compiler does not read\n");
     let refused = stories::of(&kit.state).build(&more, &none()).await.unwrap();
     let StoryResult::Refused { diagnostics } = &refused else { panic!("a story of more than 8 MiB is refused: {}", state(&refused)) };
     assert!(diagnostics.contains("LCL-P012"), "{}", &diagnostics[..diagnostics.len().min(300)]);
@@ -602,7 +601,7 @@ async fn builds_in_a_folder_of_its_own_and_removes_it() {
         let place = Path::new(place.trim_end());
         assert_eq!(place.parent().map(Path::to_path_buf), Some(std::env::temp_dir().components().collect::<PathBuf>()));
         let folder = place.file_name().unwrap().to_str().unwrap();
-        assert!(folder.starts_with("lonely-wiki-") && folder.len() == "lonely-wiki-".len() + 6, "{folder}");
+        assert!(folder.starts_with("wiki-pp-") && folder.len() == "wiki-pp-".len() + 6, "{folder}");
         assert!(!place.exists(), "the folder is removed");
     }
 }
@@ -612,9 +611,9 @@ async fn writes_no_file_outside_the_folder_of_the_story() {
     // The Node server wrote whatever path it was given, and its only caller gave safe ones.
     // This server refuses a path that climbs, so a later caller cannot write elsewhere.
     let stories = Stories::new(Some(program("writes")), fresh("cache"));
-    let outside = std::env::temp_dir().join("lonely-wiki-climbs.txt");
+    let outside = std::env::temp_dir().join("wiki-pp-climbs.txt");
     let _ = std::fs::remove_file(&outside);
-    for path in ["../lonely-wiki-climbs.txt", "a/../../lonely-wiki-climbs.txt", "a\\..\\b"] {
+    for path in ["../wiki-pp-climbs.txt", "a/../../wiki-pp-climbs.txt", "a\\..\\b"] {
         let refused = stories.build("story", &with(path, "x")).await.unwrap_err();
         assert_eq!(refused.status(), 500, "{path}");
     }
@@ -639,7 +638,7 @@ async fn names_a_page_by_the_story_its_files_and_the_program() {
         hash(stories.build("lcl: 1.0\n", &with("a.mmd", "y")).await.unwrap()),
         hash(stories.build("lcl: 1.0\n", &with("a.mmd", "x")).await.unwrap())
     );
-    // Another build of lonely-chart writes another page for the same story.
+    // Another build of chart++ writes another page for the same story.
     let other = Stories::new(Some(program("writes, otherwise")), cache.clone());
     assert_ne!(hash(other.build("lcl: 1.0\n", &none()).await.unwrap()), one);
     // A page is one file named by its content, and nothing is left beside it.
@@ -677,7 +676,7 @@ async fn keeps_the_pages_in_the_data_of_the_wiki_and_says_when_nothing_builds_th
     .await;
     assert_eq!(
         stories::note(&kit.state).as_deref(),
-        Some("The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.")
+        Some("The command line of chart++ was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.")
     );
     assert!(data.join("stories").is_dir(), "the folder of the pages is made when the server starts");
     assert_eq!(state(&stories::of(&kit.state).build("lcl: 1.0\n", &none()).await.unwrap()), "unchecked");

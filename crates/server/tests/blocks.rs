@@ -6,7 +6,7 @@
 //! that finds the blocks in `crates/core/tests`. Everything here goes through the addresses
 //! of the server and `wiki.check`, with a database of its own.
 //!
-//! A program of this file stands for the command line of lonely-chart, so that the tests of
+//! A program of this file stands for the command line of chart++, so that the tests of
 //! the stories run on every machine: it refuses a story with the word `refuse`, and one that
 //! names a file that is not beside it or that starts with the word `wrong`.
 
@@ -20,11 +20,11 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use kit::Kit;
-use lonely_wiki_core::{Kind, diagram_block};
-use lonely_wiki_server::guides::guide;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{self, EditInput, everything};
 use serde_json::{Value, json};
+use wiki_pp_core::{Kind, diagram_block};
+use wiki_pp_server::guides::guide;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::wiki::{self, EditInput, everything};
 
 const COMPILER: &str = r#"#!/bin/sh
 while IFS= read -r line; do
@@ -137,8 +137,8 @@ async fn warns_of_each_diagram_of_a_page_that_is_wrong_and_keeps_the_page() {
         "The Excalidraw drawing at line 3 of this page cannot be drawn. The drawing is not JSON.",
         "The draw.io diagram at line 7 of this page cannot be drawn. ",
         "The BPMN process at line 11 of this page cannot be drawn. ",
-        "The lonely-chart story at line 15 of this page cannot be played. error[LCL-P016]: the story is refused",
-        "The lonely-chart story at line 21 of this page cannot be played. ",
+        "The chart++ story at line 15 of this page cannot be played. error[LCL-P016]: the story is refused",
+        "The chart++ story at line 21 of this page cannot be played. ",
     ]) {
         assert!(warning.starts_with(starts) && warning.len() > starts.len() - 1, "{warning}");
     }
@@ -177,15 +177,11 @@ async fn checks_the_first_twenty_stories_of_a_page_and_says_so() {
     // Twenty stories are all checked: the last one is refused, and nothing else is said.
     let twenty = wiki.check(vec![EditInput::write("Twenty.md", &page(19, 20), None)], &everything).await.unwrap();
     assert_eq!(twenty[0].warnings.len(), 1, "{:?}", twenty[0].warnings);
-    assert!(
-        twenty[0].warnings[0].starts_with("The lonely-chart story at line 115 of this page cannot be played."),
-        "{:?}",
-        twenty[0].warnings
-    );
+    assert!(twenty[0].warnings[0].starts_with("The chart++ story at line 115 of this page cannot be played."), "{:?}", twenty[0].warnings);
     // With one more, the twenty-first is not built, and the page is told.
     let more = wiki.check(vec![EditInput::write("More.md", &page(20, 22), None)], &everything).await.unwrap();
     assert_eq!(more[0].problems, Vec::<String>::new());
-    assert_eq!(more[0].warnings, ["This page has 22 lonely-chart stories, and a change checks the first 20. The others are not checked."]);
+    assert_eq!(more[0].warnings, ["This page has 22 chart++ stories, and a change checks the first 20. The others are not checked."]);
 }
 
 #[tokio::test]
@@ -197,7 +193,7 @@ async fn says_that_nothing_checks_a_story_of_a_page_where_no_compiler_is() {
     assert_eq!(
         reports[0].warnings,
         [
-            "The lonely-chart story at line 1 of this page is not checked. The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path."
+            "The chart++ story at line 1 of this page is not checked. The command line of chart++ was not found. Set LONELY_CHART_BIN to its path."
         ]
     );
 }
@@ -351,8 +347,7 @@ async fn builds_the_story_of_a_page_with_the_files_beside_the_page() {
         reports[0]
             .warnings
             .iter()
-            .any(|warning| warning
-                == "The lonely-chart story at line 7 of this page cannot be played. error[LCL-F001]: flow.mmd is not found"),
+            .any(|warning| warning == "The chart++ story at line 7 of this page cannot be played. error[LCL-F001]: flow.mmd is not found"),
         "{:?}",
         reports[0].warnings
     );

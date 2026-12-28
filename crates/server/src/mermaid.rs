@@ -25,8 +25,8 @@ const UNKNOWN: &str = "Mermaid does not know this diagram. The first line names 
 ///
 /// ```no_run
 /// # async fn show() {
-/// use lonely_wiki_server::engine::Engine;
-/// use lonely_wiki_server::mermaid::mermaid_problem;
+/// use wiki_pp_server::engine::Engine;
+/// use wiki_pp_server::mermaid::mermaid_problem;
 ///
 /// let engine = Engine::new();
 /// assert_eq!(mermaid_problem(&engine, "flowchart LR\n a --> b\n").await, None);

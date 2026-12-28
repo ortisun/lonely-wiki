@@ -1,6 +1,6 @@
-import { extensionOf, folderOf } from "@lonely-wiki/core/kinds";
-import { fold } from "@lonely-wiki/core/links";
-import { checkPath } from "@lonely-wiki/core/paths";
+import { extensionOf, folderOf } from "@wiki-pp/core/kinds";
+import { fold } from "@wiki-pp/core/links";
+import { checkPath } from "@wiki-pp/core/paths";
 
 import type { ChangeEdit, Edit, EditReport } from "./api.ts";
 

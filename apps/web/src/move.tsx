@@ -1,5 +1,5 @@
 import "./move.css";
-import { folderOf, kindOf } from "@lonely-wiki/core/kinds";
+import { folderOf, kindOf } from "@wiki-pp/core/kinds";
 import { createContext, type DragEvent, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError, type DocumentEntry, post, submit } from "./api.ts";

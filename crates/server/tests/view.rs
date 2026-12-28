@@ -11,20 +11,20 @@ mod kit;
 use std::path::PathBuf;
 
 use kit::{Answer, Kit};
-use lonely_wiki_core::js::encode_uri_component;
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::principals::{Kind, Principal, Role};
-use lonely_wiki_server::view::{self, View};
 use serde_json::{Value, json};
+use wiki_pp_core::js::encode_uri_component;
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::principals::{Kind, Principal, Role};
+use wiki_pp_server::view::{self, View};
 
-/// The command line of lonely-chart, where the configuration of the server finds it.
+/// The command line of chart++, where the configuration of the server finds it.
 fn compiler() -> Option<PathBuf> {
     if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
         return Some(PathBuf::from(named));
     }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let data = std::env::var("WIKI_DATA").map_or_else(|_| root.join("data"), PathBuf::from);
-    [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")].into_iter().find(|file| file.exists())
+    [data.join("bin/chart-pp"), root.join("../chart-pp/target/release/chart-pp")].into_iter().find(|file| file.exists())
 }
 
 /// What every test starts from: the owner "Ana" and the editor "Eva".
@@ -72,9 +72,9 @@ impl World {
 
     /// What `/api/document` answers someone, and a visitor for the empty token: the document,
     /// or the refusal.
-    async fn document(&self, token: &str, path: &str) -> lonely_wiki_server::errors::Result<Value> {
+    async fn document(&self, token: &str, path: &str) -> wiki_pp_server::errors::Result<Value> {
         let answer = self.ask(token, &format!("/api/document?path={}", encode_uri_component(path)), None).await;
-        if answer.status == 200 { Ok(answer.json()) } else { Err(lonely_wiki_server::errors::Error::wiki(answer.status, answer.error())) }
+        if answer.status == 200 { Ok(answer.json()) } else { Err(wiki_pp_server::errors::Error::wiki(answer.status, answer.error())) }
     }
 
     /// What `/api/upkeep` answers someone.
@@ -100,8 +100,8 @@ impl World {
     }
 }
 
-fn status(result: &lonely_wiki_server::errors::Result<Value>) -> u16 {
-    result.as_ref().map_or_else(lonely_wiki_server::errors::Error::status, |_| 200)
+fn status(result: &wiki_pp_server::errors::Result<Value>) -> u16 {
+    result.as_ref().map_or_else(wiki_pp_server::errors::Error::status, |_| 200)
 }
 
 fn names_the_secret(text: &str) -> bool {
@@ -421,7 +421,7 @@ async fn lets_only_who_reads_a_whole_proposal_decide_it() {
 async fn lends_no_drawing_to_a_story_of_whoever_may_not_read_it() {
     if compiler().is_none() {
         println!(
-            "skipped: lends_no_drawing_to_a_story_of_whoever_may_not_read_it needs the command line of lonely-chart. Set LONELY_CHART_BIN."
+            "skipped: lends_no_drawing_to_a_story_of_whoever_may_not_read_it needs the command line of chart++. Set LONELY_CHART_BIN."
         );
         return;
     }
@@ -647,7 +647,7 @@ async fn shows_a_visitor_only_what_is_published_now() {
     assert_eq!(visitor.related("two words", "x.md", None).await.unwrap().len(), 1);
     assert_eq!(visitor.related("two words", "a.md", None).await.unwrap().len(), 0);
     let refused =
-        visitor.submit(lonely_wiki_server::wiki::Submit { message: "x".to_owned(), publish: true, edits: Vec::new() }).await.unwrap_err();
+        visitor.submit(wiki_pp_server::wiki::Submit { message: "x".to_owned(), publish: true, edits: Vec::new() }).await.unwrap_err();
     assert_eq!(refused.to_string(), "This needs the role proposer; Visitor has the role reader.");
 }
 

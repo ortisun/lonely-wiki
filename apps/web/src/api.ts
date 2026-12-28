@@ -1,4 +1,4 @@
-import type { Kind } from "@lonely-wiki/core/kinds";
+import type { Kind } from "@wiki-pp/core/kinds";
 
 import { t } from "./words.ts";
 

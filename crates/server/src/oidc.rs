@@ -62,10 +62,10 @@ use base64::Engine as _;
 use base64::alphabet::URL_SAFE;
 use base64::engine::DecodePaddingMode;
 use base64::engine::general_purpose::{GeneralPurpose, GeneralPurposeConfig, STANDARD, URL_SAFE_NO_PAD};
-use lonely_wiki_core::js::{encode_uri_component, start16, trim};
 use serde_json::{Map, Value};
 use sha2::{Digest as _, Sha256};
 use url::Url;
+use wiki_pp_core::js::{encode_uri_component, start16, trim};
 
 use crate::auth::{add_cookie, cookie, delete_cookie, over_https, session_cookie, set_cookie};
 use crate::config;
@@ -304,7 +304,7 @@ impl Algorithm {
 /// it. The text never has the token or a part of it.
 ///
 /// ```
-/// use lonely_wiki_server::oidc::verified;
+/// use wiki_pp_server::oidc::verified;
 /// let keys = serde_json::json!({ "keys": [] });
 /// // A token that nobody signed is not believed, whatever it says.
 /// let unsigned = "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.";

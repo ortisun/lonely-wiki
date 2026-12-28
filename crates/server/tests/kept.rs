@@ -21,16 +21,16 @@ use axum::body::Body;
 use axum::http::Request;
 use http_body_util::BodyExt as _;
 use kit::{Answer, Kit};
-use lonely_wiki_core::js::encode_uri_component;
-use lonely_wiki_server::app::app;
-use lonely_wiki_server::db::{Db, Queries};
-use lonely_wiki_server::engine::{Engine, Limits};
-use lonely_wiki_server::markdown::{Still, Target, draw_page};
-use lonely_wiki_server::principals::{Kind, NewPrincipal, Role};
-use lonely_wiki_server::state::AppState;
-use lonely_wiki_server::wiki;
 use serde_json::{Value, json};
 use tower::ServiceExt as _;
+use wiki_pp_core::js::encode_uri_component;
+use wiki_pp_server::app::app;
+use wiki_pp_server::db::{Db, Queries};
+use wiki_pp_server::engine::{Engine, Limits};
+use wiki_pp_server::markdown::{Still, Target, draw_page};
+use wiki_pp_server::principals::{Kind, NewPrincipal, Role};
+use wiki_pp_server::state::AppState;
+use wiki_pp_server::wiki;
 
 /// A wiki with the owner "Ana", the editor "Eva", the proposer "Caio", the reader "Rui" and the
 /// agent "spy", who reads. `""` is nobody: a visitor when the wiki is public.
@@ -468,7 +468,7 @@ async fn a_change_that_no_server_made_is_seen_when_it_adds_a_version() {
 
 /// A document that a link finds, for a drawing that a test asks for itself.
 fn target(path: &str, title: &str, revision: i32) -> Option<Target> {
-    Some(Target { path: path.to_owned(), kind: lonely_wiki_core::Kind::Page, title: title.to_owned(), revision })
+    Some(Target { path: path.to_owned(), kind: wiki_pp_core::Kind::Page, title: title.to_owned(), revision })
 }
 
 #[tokio::test]
@@ -509,9 +509,7 @@ async fn a_drawing_is_given_again_only_while_every_link_finds_the_same_document(
     assert!(with_newer.page().html.contains(r#"data-revision="9""#) && !Arc::ptr_eq(&with_chart, &with_newer));
     let image = |asked: &str| match asked {
         "Notes" => target("Notes.md", "Notes", 3),
-        "Chart" => {
-            Some(Target { path: "Chart.png".to_owned(), kind: lonely_wiki_core::Kind::Image, title: "Chart".to_owned(), revision: 9 })
-        }
+        "Chart" => Some(Target { path: "Chart.png".to_owned(), kind: wiki_pp_core::Kind::Image, title: "Chart".to_owned(), revision: 9 }),
         _ => None,
     };
     assert!(draw_page(&engine, text, &image, None, None).await.page().html.contains(r#"data-kind="image""#));
@@ -530,12 +528,12 @@ async fn a_drawing_is_given_again_only_while_every_link_finds_the_same_document(
     let (plain, named) = (draw_page(&engine, noted, &notes, None, None).await, draw_page(&engine, noted, &notes, Some("c5"), None).await);
     assert!(plain.page().html.contains(r##"href="#fn1""##) && named.page().html.contains(r##"href="#fn-c5-1""##), "{}", named.page().html);
     assert!(draw_page(&engine, noted, &notes, Some("c6"), None).await.page().html.contains(r##"href="#fn-c6-1""##));
-    let english = |_: lonely_wiki_core::Kind| "Diagram".to_owned();
-    let portuguese = |_: lonely_wiki_core::Kind| "Diagrama".to_owned();
+    let english = |_: wiki_pp_core::Kind| "Diagram".to_owned();
+    let portuguese = |_: wiki_pp_core::Kind| "Diagrama".to_owned();
     let chart = |asked: &str| {
         (asked == "Chart").then(|| Target {
             path: "Chart.mmd".to_owned(),
-            kind: lonely_wiki_core::Kind::Mermaid,
+            kind: wiki_pp_core::Kind::Mermaid,
             title: "Chart".to_owned(),
             revision: 2,
         })

@@ -17,12 +17,12 @@ use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use kit::Kit;
-use lonely_wiki_server::engine::{Engine, Limits, Problem};
-use lonely_wiki_server::mermaid::mermaid_problem;
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{self, EditInput, Wiki, everything};
 use serde_json::{Value, json};
+use wiki_pp_server::engine::{Engine, Limits, Problem};
+use wiki_pp_server::mermaid::mermaid_problem;
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::wiki::{self, EditInput, Wiki, everything};
 
 /// One engine for the tests that compare answers, so that Mermaid is loaded once.
 static ENGINE: LazyLock<Engine> = LazyLock::new(Engine::new);

@@ -1,7 +1,7 @@
 //! The tests of `packages/core/test/suggest.test.ts`, written again for the Rust of this crate.
 
-use lonely_wiki_core::js::slice16;
-use lonely_wiki_core::{Advice, AdviceKind, Kind, Named, advice, mentions, paragraph_at};
+use wiki_pp_core::js::slice16;
+use wiki_pp_core::{Advice, AdviceKind, Kind, Named, advice, mentions, paragraph_at};
 
 fn documents() -> Vec<Named> {
     let named = |path: &str, title: &str, kind: Kind| Named { path: path.to_owned(), title: title.to_owned(), kind };

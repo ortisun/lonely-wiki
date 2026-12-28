@@ -21,7 +21,7 @@
 //! no name and no number of a person.
 //!
 //! A passage is kept by its words and by the words around it, and is found again in the text
-//! of the page as it is now ([`lonely_wiki_core::locate`]). The places are counted in UTF-16
+//! of the page as it is now ([`wiki_pp_core::locate`]). The places are counted in UTF-16
 //! units, as the screens count them.
 //!
 //! [`Highlights::shared`] is what the tools for agents say of a page. That address belongs to
@@ -36,12 +36,12 @@ use axum::Router;
 use axum::extract::{Path, RawQuery, State};
 use axum::response::Response;
 use axum::routing::{get, post};
-use lonely_wiki_core::js::{len16, trim};
-use lonely_wiki_core::{MOST_QUOTE, Marked, Passage, Placed, locate, passage_at, popular, squeeze};
 use serde::ser::SerializeStruct as _;
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{Value, json};
 use tokio_postgres::Row;
+use wiki_pp_core::js::{len16, trim};
+use wiki_pp_core::{MOST_QUOTE, Marked, Passage, Placed, locate, passage_at, popular, squeeze};
 
 use crate::auth::query;
 use crate::auth::{User, number};
@@ -277,7 +277,7 @@ fn code_of(digits: &str, radix: u32) -> u32 {
 /// a passage chosen there is found here.
 ///
 /// ```
-/// use lonely_wiki_server::highlights::text_of;
+/// use wiki_pp_server::highlights::text_of;
 /// assert_eq!(text_of("<p>Fees &amp; <em>taxes</em></p>"), "Fees & taxes");
 /// // A name that is none of the six of a page stays as it is written.
 /// assert_eq!(text_of("&copy; &constructor;"), "&copy; &constructor;");
@@ -407,7 +407,7 @@ async fn text_of_page(engine: &Engine, view: &View, document: &Value) -> Result<
 /// Where the words that a reader chose are in the text of a page, with the words around them.
 ///
 /// ```
-/// use lonely_wiki_server::highlights::{Chosen, passage_in};
+/// use wiki_pp_server::highlights::{Chosen, passage_in};
 /// let chosen = Chosen { quote: " by  the acquirer ".to_owned(), prefix: None, suffix: None };
 /// let found = passage_in("One retry, by the acquirer.", "Retries.md", &chosen).unwrap();
 /// assert_eq!(found.passage.quote, "by the acquirer");

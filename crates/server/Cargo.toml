@@ -1,6 +1,6 @@
 [package]
-name = "lonely-wiki-server"
-description = "The server of lonely-wiki: the people and their rights, the database, and the addresses that the screens and the agents call."
+name = "wiki-pp-server"
+description = "The server of wiki++: the people and their rights, the database, and the addresses that the screens and the agents call."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,14 +12,14 @@ publish.workspace = true
 workspace = true
 
 [lib]
-name = "lonely_wiki_server"
+name = "wiki_pp_server"
 
 [[bin]]
-name = "lonely-wiki"
+name = "wiki-pp"
 path = "src/main.rs"
 
 [dependencies]
-lonely-wiki-core.workspace = true
+wiki-pp-core.workspace = true
 base64.workspace = true
 deadpool-postgres.workspace = true
 flate2.workspace = true
@@ -37,7 +37,7 @@ serde_json.workspace = true
 sha1.workspace = true
 sha2.workspace = true
 subtle.workspace = true
-# The command line of lonely-chart is a child process, and what it says is read as it comes.
+# The command line of chart++ is a child process, and what it says is read as it comes.
 tokio = { workspace = true, features = ["io-util", "process"] }
 tokio-postgres.workspace = true
 tower.workspace = true

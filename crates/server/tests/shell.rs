@@ -17,11 +17,11 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use kit::{Answer, Kit};
-use lonely_wiki_core::js::encode_uri_component;
-use lonely_wiki_server::config::{self, Config};
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::principals::{Kind, NewPrincipal, Role};
 use serde_json::{Value, json};
+use wiki_pp_core::js::encode_uri_component;
+use wiki_pp_server::config::{self, Config};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::principals::{Kind, NewPrincipal, Role};
 
 /// One transparent pixel, as a PNG in base64.
 const PIXEL: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -876,7 +876,7 @@ async fn the_upkeep_names_no_path_inside_a_closed_folder_to_whoever_does_not_rea
 #[tokio::test]
 async fn the_upkeep_says_why_a_part_of_the_installation_failed_to_the_owner_alone() {
     // A folder that cannot be made: its parent is a file.
-    let scratch = std::env::temp_dir().join(format!("lonely-wiki-shell-{}", std::process::id()));
+    let scratch = std::env::temp_dir().join(format!("wiki-pp-shell-{}", std::process::id()));
     std::fs::create_dir_all(&scratch).unwrap();
     std::fs::write(scratch.join("a file"), "x").unwrap();
     let folder = scratch.join("a file").join("mirror");
@@ -948,7 +948,7 @@ async fn no_answer_of_the_four_holds_a_token() {
 
 #[tokio::test]
 async fn a_path_with_the_character_zero_or_a_wrong_escape_is_refused_and_never_an_error_of_the_server() {
-    let web = std::env::temp_dir().join(format!("lonely-wiki-shell-web-{}", std::process::id()));
+    let web = std::env::temp_dir().join(format!("wiki-pp-shell-web-{}", std::process::id()));
     std::fs::create_dir_all(&web).unwrap();
     std::fs::write(web.join("index.html"), "<!doctype html><title>wiki</title>").unwrap();
     let folder = web.clone();

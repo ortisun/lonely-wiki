@@ -13,14 +13,14 @@ mod kit;
 mod written;
 
 use kit::{Answer, Kit};
-use lonely_wiki_server::comments::{Comments, NewComment, may_comment};
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::errors::Result;
-use lonely_wiki_server::notices::{self, Only};
-use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
-use lonely_wiki_server::view::View;
-use lonely_wiki_server::wiki::{EditInput, Submit};
 use serde_json::{Value, json};
+use wiki_pp_server::comments::{Comments, NewComment, may_comment};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::errors::Result;
+use wiki_pp_server::notices::{self, Only};
+use wiki_pp_server::principals::{Kind, Mode, Principal, Role};
+use wiki_pp_server::view::View;
+use wiki_pp_server::wiki::{EditInput, Submit};
 use written::{Written, page_with};
 
 /// What every test starts from.

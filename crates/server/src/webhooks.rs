@@ -34,13 +34,13 @@ use axum::routing::{delete, get, post};
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use hmac::{Hmac, KeyInit as _, Mac as _};
-use lonely_wiki_core::fold;
-use lonely_wiki_core::js::{encode_uri_component, len16, start16, stringify, trim};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use sha2::Sha256;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
+use wiki_pp_core::fold;
+use wiki_pp_core::js::{encode_uri_component, len16, start16, stringify, trim};
 
 use crate::auth::{User, number};
 use crate::db::{Db, Moment, Queries as _};
@@ -376,7 +376,7 @@ impl Webhooks {
         // An answer that sends the wiki elsewhere is not followed: the owner named this address.
         Ok(Request::post(target.url.clone(), body)
             .header("content-type", "application/json")
-            .header("user-agent", "lonely-wiki")
+            .header("user-agent", "wiki++")
             .header("x-lonely-wiki-event", event)
             // The same in every try, so that the other side does twice nothing.
             .header("x-lonely-wiki-delivery", uuid()?)

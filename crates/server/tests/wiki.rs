@@ -15,13 +15,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use kit::Kit;
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::principals::{Kind, NewPrincipal, Principal, Role};
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::view::View;
-use lonely_wiki_server::wiki::{Action, Does, EditInput, Saved, Submit, Wiki, everything, may_publish, walk};
 use serde_json::{Value, json};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::principals::{Kind, NewPrincipal, Principal, Role};
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::view::View;
+use wiki_pp_server::wiki::{Action, Does, EditInput, Saved, Submit, Wiki, everything, may_publish, walk};
 
 static MADE: AtomicU32 = AtomicU32::new(0);
 
@@ -70,16 +70,16 @@ fn change(message: &str, publish: bool, edits: Vec<EditInput>) -> Submit {
 
 impl World {
     /// The owner publishes one document.
-    async fn write(&self, path: &str, content: &str, base: Option<i32>) -> lonely_wiki_server::errors::Result<Saved> {
+    async fn write(&self, path: &str, content: &str, base: Option<i32>) -> wiki_pp_server::errors::Result<Saved> {
         self.write_as(&self.owner, path, content, base).await
     }
 
-    async fn write_as(&self, by: &Principal, path: &str, content: &str, base: Option<i32>) -> lonely_wiki_server::errors::Result<Saved> {
+    async fn write_as(&self, by: &Principal, path: &str, content: &str, base: Option<i32>) -> wiki_pp_server::errors::Result<Saved> {
         self.wiki.submit(by, change(&format!("Write {path}"), true, vec![EditInput::write(path, content, base)]), &everything).await
     }
 
     /// The agent sends one document.
-    async fn propose(&self, path: &str, content: &str, publish: bool, base: Option<i32>) -> lonely_wiki_server::errors::Result<Saved> {
+    async fn propose(&self, path: &str, content: &str, publish: bool, base: Option<i32>) -> wiki_pp_server::errors::Result<Saved> {
         self.wiki.submit(&self.agent, change("From the agent", publish, vec![EditInput::write(path, content, base)]), &everything).await
     }
 
@@ -102,12 +102,12 @@ fn number(value: &Value) -> i32 {
 }
 
 /// The words of a refusal, and its status.
-fn refused<T: std::fmt::Debug>(result: lonely_wiki_server::errors::Result<T>) -> (u16, String) {
+fn refused<T: std::fmt::Debug>(result: wiki_pp_server::errors::Result<T>) -> (u16, String) {
     let error = result.unwrap_err();
     (error.status(), error.to_string())
 }
 
-fn words<T: std::fmt::Debug>(result: lonely_wiki_server::errors::Result<T>) -> String {
+fn words<T: std::fmt::Debug>(result: wiki_pp_server::errors::Result<T>) -> String {
     refused(result).1
 }
 
@@ -413,7 +413,7 @@ async fn searches_as_the_statement_of_the_node_server_does_with_words_with_tags_
                 let expected = world
                     .kit
                     .db()
-                    .json(SEARCH_OF_NODE, &[&words, &lonely_wiki_core::fold(&words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden])
+                    .json(SEARCH_OF_NODE, &[&words, &wiki_pp_core::fold(&words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden])
                     .await
                     .unwrap();
                 assert_eq!(found, expected, "{query:?} with {hidden:?} closed and at most {limit:?}");
@@ -1245,14 +1245,14 @@ async fn keeps_an_image_and_a_file_and_what_a_document_says_to_the_search() {
 // What `wiki.check` says of the example and of the guides
 // ---------------------------------------------------------------------------------------------
 
-/// The command line of lonely-chart, where the configuration of the server finds it.
+/// The command line of chart++, where the configuration of the server finds it.
 fn compiler() -> Option<PathBuf> {
     if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
         return Some(PathBuf::from(named));
     }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let data = std::env::var("WIKI_DATA").map_or_else(|_| root.join("data"), PathBuf::from);
-    [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")].into_iter().find(|file| file.exists())
+    [data.join("bin/chart-pp"), root.join("../chart-pp/target/release/chart-pp")].into_iter().find(|file| file.exists())
 }
 
 /// A wiki whose stories are checked by the command line, where the machine has one.
@@ -1280,9 +1280,9 @@ fn example_edits() -> Vec<EditInput> {
         .iter()
         .filter_map(|file| {
             let path = file.strip_prefix(&folder).unwrap().to_str().unwrap().to_owned();
-            let kind = lonely_wiki_core::kind_of(&path)?;
+            let kind = wiki_pp_core::kind_of(&path)?;
             let bytes = std::fs::read(file).unwrap();
-            let content = if lonely_wiki_core::is_bytes(Some(kind)) {
+            let content = if wiki_pp_core::is_bytes(Some(kind)) {
                 base64::engine::general_purpose::STANDARD.encode(bytes)
             } else {
                 String::from_utf8(bytes).unwrap()
@@ -1308,7 +1308,7 @@ async fn ships_an_example_without_problems_with_one_page_left_to_write() {
 /// the file, and the story with the command line where the machine has one.
 #[tokio::test]
 async fn gives_a_valid_example_of_every_kind() {
-    use lonely_wiki_core::Kind as Document;
+    use wiki_pp_core::Kind as Document;
     let (_kit, wiki) = checked().await;
     let paths = [
         (Document::Page, "g.md"),
@@ -1320,8 +1320,8 @@ async fn gives_a_valid_example_of_every_kind() {
         (Document::Image, "g.png"),
         (Document::File, "g.csv"),
     ];
-    assert_eq!(lonely_wiki_server::guides::guides().count(), paths.len());
-    let edits = paths.iter().map(|(kind, path)| EditInput::write(path, lonely_wiki_server::guides::guide(*kind).example, None)).collect();
+    assert_eq!(wiki_pp_server::guides::guides().count(), paths.len());
+    let edits = paths.iter().map(|(kind, path)| EditInput::write(path, wiki_pp_server::guides::guide(*kind).example, None)).collect();
     let reports = wiki.check(edits, &everything).await.unwrap();
     assert_eq!(reports.len(), paths.len());
     assert_eq!(reports.iter().flat_map(|one| one.problems.clone()).collect::<Vec<_>>(), Vec::<String>::new());

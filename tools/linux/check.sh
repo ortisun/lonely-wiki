@@ -2,7 +2,7 @@
 # Runs the checks of the wiki on Linux, in a container, beside a PostgreSQL 17 of its own:
 #
 #   tools/linux/check.sh                      pnpm install --frozen-lockfile && pnpm check
-#   tools/linux/check.sh cargo test -p lonely-wiki-server --test mirror
+#   tools/linux/check.sh cargo test -p wiki-pp-server --test mirror
 #   LINUX_PLATFORM=linux/amd64 tools/linux/check.sh cargo test --workspace
 #   tools/linux/check.sh --stop               removes the containers, the network, the volumes and the image
 #
@@ -23,12 +23,12 @@
 #
 # LINUX_PLATFORM names another processor than the one of this machine, which Docker then
 # imitates, slowly. LINUX_PREFIX names the containers, the network, the volumes and the image,
-# `lonely-wiki-linux` when absent. LONELY_CHART_BIN names a command line of lonely-chart built
+# `wiki-pp-linux` when absent. LONELY_CHART_BIN names a command line of chart++ built
 # for that Linux, which four tests need and skip without.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-PREFIX=${LINUX_PREFIX:-lonely-wiki-linux}
+PREFIX=${LINUX_PREFIX:-wiki-pp-linux}
 PLATFORM=${LINUX_PLATFORM:-}
 CPUS=${LINUX_CPUS:-2}
 MEMORY=${LINUX_MEMORY:-3500m}
@@ -80,10 +80,10 @@ if [ "$#" -eq 0 ]; then
   set -- sh -c 'pnpm install --frozen-lockfile && pnpm check'
 fi
 
-# The command line of lonely-chart, when one is named, is read from the container at one place.
+# The command line of chart++, when one is named, is read from the container at one place.
 STORIES=
 if [ -n "${LONELY_CHART_BIN:-}" ]; then
-  STORIES="--volume $LONELY_CHART_BIN:/usr/local/bin/lonely-chart:ro --env LONELY_CHART_BIN=/usr/local/bin/lonely-chart"
+  STORIES="--volume $LONELY_CHART_BIN:/usr/local/bin/chart-pp:ro --env LONELY_CHART_BIN=/usr/local/bin/chart-pp"
 fi
 
 cd "$ROOT"

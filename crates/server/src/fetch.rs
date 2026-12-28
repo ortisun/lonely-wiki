@@ -25,8 +25,8 @@
 //! that sends elsewhere are the words of Node. Any other cause is in the words of this code.
 //!
 //! ```no_run
-//! # async fn example(state: &lonely_wiki_server::state::AppState) {
-//! use lonely_wiki_server::fetch::{self, Keep, Redirect, Request};
+//! # async fn example(state: &wiki_pp_server::state::AppState) {
+//! use wiki_pp_server::fetch::{self, Keep, Redirect, Request};
 //! let request = Request::get("https://api.crossref.org/works?rows=1")
 //!     .header("accept", "application/json")
 //!     .wait(8000)
@@ -55,9 +55,9 @@ use hyper_rustls::HttpsConnector;
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::HttpConnector;
 use hyper_util::rt::TokioExecutor;
-use lonely_wiki_core::js::{is_space, number as written};
 use serde_json::Value;
 use url::Url;
+use wiki_pp_core::js::{is_space, number as written};
 
 use crate::state::{AppState, Part};
 
@@ -69,7 +69,7 @@ const MOST_REDIRECTS: usize = 20;
 /// it in a message and nothing else.
 pub const MOST_REFUSAL: usize = 64 * 1024;
 /// Who asks, when the request does not say. Node says `node`.
-const AGENT: &str = "lonely-wiki";
+const AGENT: &str = "wiki++";
 
 /// What the wiki does when an answer sends it to another address: the `redirect` of `fetch`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -380,7 +380,7 @@ pub type Sender = Arc<dyn Fn(Request) -> Asked + Send + Sync>;
 /// A sender made of a function, for a test: it answers each request as the function says.
 ///
 /// ```
-/// use lonely_wiki_server::fetch::{Answer, Request, Sender, sender_of};
+/// use wiki_pp_server::fetch::{Answer, Request, Sender, sender_of};
 /// let sender: Sender = sender_of(|request: Request| async move { Ok(Answer::new(200, request.url)) });
 /// ```
 pub fn sender_of<F, A>(answer: F) -> Sender
@@ -619,7 +619,7 @@ mod tests {
         let (base, send) = (listen().await, sender());
         let answer = send(whole(Request::get(format!("{base}/echo?a=1#part")))).await.unwrap();
         assert_eq!((answer.status, answer.ok()), (200, true));
-        assert_eq!(answer.text(), "GET /echo?a=1 agent=lonely-wiki accept=*/* type=- key=- body=");
+        assert_eq!(answer.text(), "GET /echo?a=1 agent=wiki++ accept=*/* type=- key=- body=");
         let posted = Request::post(format!("{base}/echo"), "{\"a\":1}")
             .header("Content-Type", "application/json")
             .header("user-agent", "another")
@@ -638,9 +638,9 @@ mod tests {
         let (base, send) = (listen().await, sender());
         // A form that was posted is read with GET where it was sent, without its body.
         let posted = whole(Request::post(format!("{base}/moved"), "x").header("content-type", "text/plain"));
-        assert_eq!(send(posted.clone()).await.unwrap().text(), "GET /echo?moved agent=lonely-wiki accept=*/* type=- key=- body=");
+        assert_eq!(send(posted.clone()).await.unwrap().text(), "GET /echo?moved agent=wiki++ accept=*/* type=- key=- body=");
         let put = whole(Request::put(format!("{base}/kept"), "x").header("authorization", "k"));
-        assert_eq!(send(put).await.unwrap().text(), "PUT /echo?kept agent=lonely-wiki accept=*/* type=- key=k body=x");
+        assert_eq!(send(put).await.unwrap().text(), "PUT /echo?kept agent=wiki++ accept=*/* type=- key=k body=x");
         let refused = send(posted.clone().redirect(Redirect::Refuse)).await.unwrap_err();
         assert_eq!((refused.message.as_str(), refused.reason()), ("fetch failed", "unexpected redirect"));
         let left = send(posted.redirect(Redirect::Leave)).await.unwrap();

@@ -1,4 +1,4 @@
-//! The stories of lonely-chart. Its command line checks a story and writes it as one page that
+//! The stories of chart++. Its command line checks a story and writes it as one page that
 //! plays with no network; the wiki shows that page in an isolated frame. The pages are a cache,
 //! named by their content, so the folder can be deleted at any time.
 //!
@@ -38,13 +38,13 @@ use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE};
 use axum::http::{HeaderValue, StatusCode, Uri};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::get;
-use lonely_wiki_core::MAX_CONTENT;
-use lonely_wiki_core::js::{self, Pattern, decode_uri_component, len16};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use tokio::io::{AsyncRead, AsyncReadExt as _};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
+use wiki_pp_core::MAX_CONTENT;
+use wiki_pp_core::js::{self, Pattern, decode_uri_component, len16};
 
 use crate::auth::query;
 use crate::errors::{Error, Result};
@@ -90,13 +90,12 @@ async fn render(State(state): State<AppState>, address: Uri) -> Result<Response>
     Ok((StatusCode::OK, headers, page).into_response())
 }
 
-/// What the server says when it starts, when the command line of lonely-chart was not found:
+/// What the server says when it starts, when the command line of chart++ was not found:
 /// the line about `LONELY_CHART_BIN`.
 #[must_use]
 pub fn note(state: &AppState) -> Option<String> {
-    (!of(state).available()).then(|| {
-        "The command line of lonely-chart was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.".to_owned()
-    })
+    (!of(state).available())
+        .then(|| "The command line of chart++ was not found: stories are saved but not checked or played. Set LONELY_CHART_BIN.".to_owned())
 }
 
 /// The stories of this server: the command line that the installation names, and the folder
@@ -136,7 +135,7 @@ pub enum StoryResult {
     },
 }
 
-/// The command line of lonely-chart, and the pages that it built.
+/// The command line of chart++, and the pages that it built.
 #[derive(Debug)]
 pub struct Stories {
     command: Option<PathBuf>,
@@ -170,7 +169,7 @@ impl Stories {
     }
 
     /// Build a story with the files it names, each by the path that the story gives it. The
-    /// caller chooses the paths: `files_of_story` of `lonely-wiki-core` gives only paths that
+    /// caller chooses the paths: `files_of_story` of `wiki-pp-core` gives only paths that
     /// stay inside the folder of the story.
     ///
     /// # Errors
@@ -180,7 +179,7 @@ impl Stories {
     pub async fn build(&self, content: &str, files: &HashMap<String, Vec<u8>>) -> Result<StoryResult> {
         let Some(command) = self.command.as_deref().filter(|command| command.exists()) else {
             return Ok(StoryResult::Unchecked {
-                diagnostics: "The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path.".to_owned(),
+                diagnostics: "The command line of chart++ was not found. Set LONELY_CHART_BIN to its path.".to_owned(),
             });
         };
         // The caller gives paths that stay inside the folder of the story. One that climbs out
@@ -188,7 +187,7 @@ impl Stories {
         if let Some(path) = files.keys().find(|path| path.split(['/', '\\']).any(|part| part == "..")) {
             return Err(Error::internal(format!("A file of a story has a path that leaves its folder: `{path}`.")));
         }
-        // Another build of lonely-chart writes another page for the same story.
+        // Another build of chart++ writes another page for the same story.
         let written = tokio::fs::metadata(command).await?;
         let mut digest = Sha256::new();
         digest.update(format!("{}:{}\n{}\n{content}", js::number(milliseconds(&written)), written.len(), len16(content)));
@@ -281,7 +280,7 @@ fn letters(count: usize) -> Result<String> {
 }
 
 /// A folder of its own for one build, in the folder of temporary files, as `mkdtemp` makes
-/// it: `lonely-wiki-` and six letters, open to this user only. It is removed when dropped.
+/// it: `wiki-pp-` and six letters, open to this user only. It is removed when dropped.
 struct Folder(PathBuf);
 
 impl Folder {
@@ -291,7 +290,7 @@ impl Folder {
         std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
         let mut last = None;
         for _ in 0..16 {
-            let folder = std::env::temp_dir().join(format!("lonely-wiki-{}", letters(6)?));
+            let folder = std::env::temp_dir().join(format!("wiki-pp-{}", letters(6)?));
             match builder.create(&folder) {
                 Ok(()) => return Ok(Self(folder)),
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => last = Some(error),
@@ -463,9 +462,9 @@ mod tests {
 
     #[test]
     fn puts_a_path_inside_the_folder_as_join_of_node_does() {
-        let folder = Folder(PathBuf::from("/tmp/lonely-wiki-abc123-not-made"));
-        assert_eq!(folder.at("story.lcl"), PathBuf::from("/tmp/lonely-wiki-abc123-not-made/story.lcl"));
-        assert_eq!(folder.at("deep/er/a.mmd"), PathBuf::from("/tmp/lonely-wiki-abc123-not-made/deep/er/a.mmd"));
-        assert!(folder.at("/etc/x").starts_with("/tmp/lonely-wiki-abc123-not-made"));
+        let folder = Folder(PathBuf::from("/tmp/wiki-pp-abc123-not-made"));
+        assert_eq!(folder.at("story.lcl"), PathBuf::from("/tmp/wiki-pp-abc123-not-made/story.lcl"));
+        assert_eq!(folder.at("deep/er/a.mmd"), PathBuf::from("/tmp/wiki-pp-abc123-not-made/deep/er/a.mmd"));
+        assert!(folder.at("/etc/x").starts_with("/tmp/wiki-pp-abc123-not-made"));
     }
 }

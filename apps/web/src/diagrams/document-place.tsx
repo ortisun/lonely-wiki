@@ -3,7 +3,7 @@
 // a path of the wiki, one of another kind, one that a document or a waiting document has, and
 // what the wiki itself refuses, such as a folder that is closed to the person. The rule of the
 // text is in `make-document.ts`.
-import { type Kind, nameOf } from "@lonely-wiki/core/kinds";
+import { type Kind, nameOf } from "@wiki-pp/core/kinds";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { type DocumentEntry, type EditReport, post } from "../api.ts";

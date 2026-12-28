@@ -14,7 +14,7 @@ use crate::js::{len16, slice16};
 pub enum Kind {
     /// A page of Markdown, `.md`.
     Page,
-    /// A story of lonely-chart, `.lcl` or `.lcl.xml`.
+    /// A story of chart++, `.lcl` or `.lcl.xml`.
     LonelyChart,
     /// An Excalidraw drawing, `.excalidraw`.
     Excalidraw,
@@ -34,7 +34,7 @@ impl Kind {
     /// The name of the kind as the database and the API write it.
     ///
     /// ```
-    /// use lonely_wiki_core::Kind;
+    /// use wiki_pp_core::Kind;
     /// assert_eq!(Kind::LonelyChart.as_str(), "lonely-chart");
     /// ```
     #[must_use]
@@ -93,7 +93,7 @@ pub struct KindInfo {
 /// Every kind, in the order in which the screens offer them.
 pub const KINDS: [KindInfo; 8] = [
     KindInfo { kind: Kind::Page, extensions: &[".md"], label: "Page" },
-    KindInfo { kind: Kind::LonelyChart, extensions: &[".lcl", ".lcl.xml"], label: "lonely-chart story" },
+    KindInfo { kind: Kind::LonelyChart, extensions: &[".lcl", ".lcl.xml"], label: "chart++ story" },
     KindInfo { kind: Kind::Excalidraw, extensions: &[".excalidraw"], label: "Excalidraw drawing" },
     KindInfo { kind: Kind::Drawio, extensions: &[".drawio"], label: "draw.io diagram" },
     KindInfo { kind: Kind::Bpmn, extensions: &[".bpmn"], label: "BPMN process" },
@@ -115,7 +115,7 @@ pub const MAX_BYTES: usize = (MAX_CONTENT / 4) * 3;
 /// An image and a file are bytes, which the wiki holds in base64. Every other kind is text.
 ///
 /// ```
-/// use lonely_wiki_core::{Kind, is_bytes};
+/// use wiki_pp_core::{Kind, is_bytes};
 /// assert!(is_bytes(Some(Kind::Image)));
 /// assert!(!is_bytes(Some(Kind::Page)));
 /// assert!(!is_bytes(None));
@@ -146,7 +146,7 @@ pub const FILE_TYPES: [(&str, &str); 10] = [
 /// The type of an image with this extension, as [`extension_of`] gives it.
 ///
 /// ```
-/// use lonely_wiki_core::image_type;
+/// use wiki_pp_core::image_type;
 /// assert_eq!(image_type(".jpg"), Some("image/jpeg"));
 /// assert_eq!(image_type(".pdf"), None);
 /// ```
@@ -158,7 +158,7 @@ pub fn image_type(extension: &str) -> Option<&'static str> {
 /// The type of a file with this extension, as [`extension_of`] gives it.
 ///
 /// ```
-/// use lonely_wiki_core::file_type;
+/// use wiki_pp_core::file_type;
 /// assert_eq!(file_type(".csv"), Some("text/csv"));
 /// ```
 #[must_use]
@@ -175,7 +175,7 @@ fn file_name(path: &str) -> &str {
 /// of a story has an extension of two parts.
 ///
 /// ```
-/// use lonely_wiki_core::extension_of;
+/// use wiki_pp_core::extension_of;
 /// assert_eq!(extension_of("stories/Pay.LCL.XML"), ".lcl.xml");
 /// assert_eq!(extension_of("a/b.PNG"), ".png");
 /// assert_eq!(extension_of("a/.hidden"), "");
@@ -195,7 +195,7 @@ pub fn extension_of(path: &str) -> String {
 /// The kind of a path, or nothing when no kind has its extension.
 ///
 /// ```
-/// use lonely_wiki_core::{Kind, kind_of};
+/// use wiki_pp_core::{Kind, kind_of};
 /// assert_eq!(kind_of("a/b.lcl.xml"), Some(Kind::LonelyChart));
 /// assert_eq!(kind_of("b.xml"), None);
 /// ```
@@ -208,7 +208,7 @@ pub fn kind_of(path: &str) -> Option<Kind> {
 /// The name of a path without its folder and its extension.
 ///
 /// ```
-/// use lonely_wiki_core::name_of;
+/// use wiki_pp_core::name_of;
 /// assert_eq!(name_of("rules/Fees 2026.pdf"), "Fees 2026");
 /// ```
 #[must_use]
@@ -225,7 +225,7 @@ pub fn name_of(path: &str) -> String {
 /// The folder of a path, without the `/` at its end, or the empty text at the root.
 ///
 /// ```
-/// use lonely_wiki_core::folder_of;
+/// use wiki_pp_core::folder_of;
 /// assert_eq!(folder_of("a/b/c.md"), "a/b");
 /// assert_eq!(folder_of("c.md"), "");
 /// ```

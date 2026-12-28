@@ -20,14 +20,14 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 use kit::Kit;
-use lonely_wiki_core::{Kind as Sort, extract, fold};
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::principals::{Kind, NewPrincipal, Principal, Role};
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{EditInput, Saved, Submit, Wiki, everything, key, key_in_sql};
+use wiki_pp_core::{Kind as Sort, extract, fold};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::principals::{Kind, NewPrincipal, Principal, Role};
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::wiki::{EditInput, Saved, Submit, Wiki, everything, key, key_in_sql};
 
-type Answer<T> = lonely_wiki_server::errors::Result<T>;
+type Answer<T> = wiki_pp_server::errors::Result<T>;
 
 static MADE: AtomicU32 = AtomicU32::new(0);
 
@@ -233,7 +233,7 @@ async fn postgresql_gives_every_text_the_key_of_its_folded_form() {
 }
 
 fn status<T: std::fmt::Debug>(result: &Answer<T>) -> u16 {
-    result.as_ref().map_or_else(lonely_wiki_server::errors::Error::status, |_| 200)
+    result.as_ref().map_or_else(wiki_pp_server::errors::Error::status, |_| 200)
 }
 
 /// Numbers that are the same in every run: a test that fails can be run again.

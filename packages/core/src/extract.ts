@@ -128,7 +128,7 @@ function fromPage(content: string, found: Extraction, path: string): void {
   }
 }
 
-// lonely-chart. The compiler of lonely-chart says whether a story is valid; this only reads
+// lonely-chart. The compiler of chart++ says whether a story is valid; this only reads
 // its words, line by line, because the compiler has no command that lists them.
 
 /**

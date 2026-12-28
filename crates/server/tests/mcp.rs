@@ -29,14 +29,14 @@ use axum::body::Body;
 use axum::http::Request;
 use http_body_util::BodyExt as _;
 use kit::Kit;
-use lonely_wiki_core::js::Pattern;
-use lonely_wiki_server::config::Embeddings;
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::fetch::{Answer, Fetch, Request as Asked, sender_of};
-use lonely_wiki_server::meaning;
-use lonely_wiki_server::principals::{Kind, Mode, NewPrincipal, Role};
 use serde_json::{Value, json};
 use tower::ServiceExt as _;
+use wiki_pp_core::js::Pattern;
+use wiki_pp_server::config::Embeddings;
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::fetch::{Answer, Fetch, Request as Asked, sender_of};
+use wiki_pp_server::meaning;
+use wiki_pp_server::principals::{Kind, Mode, NewPrincipal, Role};
 
 const ACCEPT: &str = "application/json, text/event-stream";
 const NO_TOKEN: &str = r#"{"error":"Send the token of an agent as `Authorization: Bearer <token>`."}"#;
@@ -248,7 +248,7 @@ impl<'k> Client<'k> {
                 json!({ "protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": { "name": "test", "version": "1" } }),
             )
             .await;
-        assert_eq!(started["serverInfo"], json!({ "name": "lonely-wiki", "version": "0.0.0" }));
+        assert_eq!(started["serverInfo"], json!({ "name": "wiki-pp", "version": "0.0.0" }));
         assert_eq!(started["capabilities"], json!({ "tools": { "listChanged": true } }));
         client.version = started["protocolVersion"].as_str().unwrap().to_owned();
         let told = client.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" })).await;
@@ -363,11 +363,11 @@ async fn says_what_the_wiki_is_and_what_this_agent_may_do_in_it() {
     };
     let token = kit.principals().create(&scribe).await.unwrap().token;
     let about = Client::connect(&kit, &token).await.call("about", json!({})).await.json();
-    assert_eq!(about["wiki"], "lonely-wiki");
+    assert_eq!(about["wiki"], "wiki++");
     let you = &about["you"];
     assert_eq!((&you["name"], &you["role"]), (&json!("scribe"), &json!("proposer")));
     assert_eq!((&you["publishes_alone_under"], &you["only_some_change"]), (&json!(["drafts/"]), &json!(["decisions/"])));
-    // The kit names no compiler of lonely-chart, so no story is checked here.
+    // The kit names no compiler of chart++, so no story is checked here.
     assert_eq!((&about["documents"], &about["stories_checked"]), (&json!(0), &json!(false)));
     let kinds: Vec<&str> = about["kinds"].as_array().unwrap().iter().map(|one| one["kind"].as_str().unwrap()).collect();
     assert_eq!(kinds, ["page", "lonely-chart", "excalidraw", "drawio", "bpmn", "mermaid", "image", "file"]);

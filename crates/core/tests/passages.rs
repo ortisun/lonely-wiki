@@ -1,6 +1,6 @@
 //! The tests of `packages/core/test/passages.test.ts`, written again for the Rust of this crate.
 
-use lonely_wiki_core::{Marked, Passage, Popular, Stretch, locate, passage_at, popular, squeeze};
+use wiki_pp_core::{Marked, Passage, Popular, Stretch, locate, passage_at, popular, squeeze};
 
 fn text() -> String {
     squeeze("The acquirer retries once.\n\nThe  issuer never retries. After a refusal, the acquirer retries once more, a day later.")

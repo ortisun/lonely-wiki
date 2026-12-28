@@ -13,8 +13,8 @@
 
 use std::sync::LazyLock;
 
-use lonely_wiki_core::js::stringify;
 use serde_json::Value;
+use wiki_pp_core::js::stringify;
 
 use super::json::{Js, number_value, quoted};
 use super::tools::{self, Found, Tool};
@@ -302,7 +302,7 @@ fn reply(message: &Js, method: &str, id: &Id, agent: &Principal, meaning: bool) 
             Reply::Now(
                 ANSWERED,
                 id.result(&format!(
-                    "{{\"protocolVersion\":{},\"capabilities\":{{\"tools\":{{\"listChanged\":true}}}},\"serverInfo\":{{\"name\":\"lonely-wiki\",\"version\":\"0.0.0\"}},\"instructions\":{}}}",
+                    "{{\"protocolVersion\":{},\"capabilities\":{{\"tools\":{{\"listChanged\":true}}}},\"serverInfo\":{{\"name\":\"wiki-pp\",\"version\":\"0.0.0\"}},\"instructions\":{}}}",
                     quoted(version),
                     quoted(INSTRUCTIONS)
                 )),

@@ -49,5 +49,5 @@ case "$(printf '%s' "$WIKI_CHAT_ENABLED" | tr '[:upper:]' '[:lower:]' | sed 's/^
 esac
 pnpm build
 pnpm bundles
-cargo build -p lonely-wiki-server
-tools/local-db.sh example target/debug/lonely-wiki --example
+cargo build -p wiki-pp-server
+tools/local-db.sh example target/debug/wiki-pp --example

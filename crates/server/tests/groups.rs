@@ -12,9 +12,9 @@ mod kit;
 use std::collections::HashMap;
 
 use kit::Kit;
-use lonely_wiki_core::js::encode_uri_component;
-use lonely_wiki_server::principals::{Kind, Limits, Mode, NewPrincipal, Principal, Role};
 use serde_json::{Value, json};
+use wiki_pp_core::js::encode_uri_component;
+use wiki_pp_server::principals::{Kind, Limits, Mode, NewPrincipal, Principal, Role};
 
 fn write(path: &str, content: &str, base: Option<i64>) -> Value {
     json!({ "action": "write", "path": path, "content": content, "base_revision": base })

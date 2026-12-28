@@ -7,7 +7,7 @@
 //! A place is a byte where the JavaScript has a UTF-16 unit: the rules look for ASCII
 //! characters, and no byte of a longer character is one.
 
-use lonely_wiki_core::js;
+use wiki_pp_core::js;
 
 use super::common::{ascii_trim, byte, is_space, normalize_reference, parse_link_destination, parse_link_title};
 use super::mdurl;

@@ -10,11 +10,11 @@ The wiki is a web server. On your machine it serves only you. This page puts it 
 
 ## Start it
 
-Until the first release, the wiki is in the branch `develop`. The repository is private, so the server needs a key that reads it, or the files sent from your machine: `git archive develop | ssh server 'mkdir -p lonely-wiki && tar -x -C lonely-wiki'`.
+Until the first release, use the `develop` branch of [wiki++](https://github.com/ortisun/wiki-pp).
 
 ```bash
-git clone --branch develop https://github.com/ortisun/lonely-wiki.git
-cd lonely-wiki/deploy
+git clone --branch develop https://github.com/ortisun/wiki-pp.git
+cd wiki-pp/deploy
 cp .env.example .env      # write the two names, your name and a password for the database
 docker compose up -d --build
 docker compose logs wiki
@@ -25,7 +25,7 @@ On the first start, the wiki creates the administrator named by `WIKI_OWNER` wit
 The log ends with the address of the owner:
 
 ```
-lonely-wiki is at https://wiki.example.com
+wiki++ is at https://wiki.example.com
 Sign in as the owner: https://wiki.example.com/sign-in#lw_…
 ```
 
@@ -44,7 +44,7 @@ flowchart LR
   wiki -.->|when you name one| bucket[(a bucket of S3 or R2)]
 ```
 
-Only the proxy answers the internet, and it starts when the wiki is healthy, which is when the wiki and its database both answer. The database is in a network without a way out. The wiki is one program, `lonely-wiki`, in an image without Node ([the image](server-in-rust.md#the-image)). It runs as a user without rights, over a disk it cannot write, except its own volume and `/tmp`. Every secret comes from `.env`.
+Only the proxy answers the internet, and it starts when the wiki is healthy, which is when the wiki and its database both answer. The database is in a network without a way out. The wiki is one program, `wiki-pp`, in an image without Node ([the image](server-in-rust.md#the-image)). It runs as a user without rights, over a disk it cannot write, except its own volume and `/tmp`. Every secret comes from `.env`.
 
 **What was run, and what was not.** The whole installation was started on 2026-12-25 on a machine of tests, over HTTP and without a name of its own: the sign-in of the owner, a change, two people writing together through the proxy, an agent, a backup that was restored, a new address for the owner. It has not run on a rented server, and the certificates of Caddy, draw.io behind its own name, a bucket, an email server and an identity provider were not part of that trial ([the installation](server-in-rust.md#the-installation)).
 
@@ -113,7 +113,7 @@ Images and attachments are in the database unless you name a bucket. With many o
 4.  Move there what the database already had. It can run again: it moves only what is left.
 
     ```bash
-    docker compose exec wiki lonely-wiki --files-to-storage
+    docker compose exec wiki wiki-pp --files-to-storage
     ```
 
 From then on the wiki reads the bucket and gives each file to the browser. The bucket stays private, and nobody gets an address of it.
@@ -148,7 +148,7 @@ The wiki changes its tables by itself when it starts. To go back to the version 
 Until that day the image held a server written in Node. The update is the same three commands, and what the installation keeps is the same: the database, the volume of the wiki, `.env`, the names of the services, and the number of the user that owns the volume, 1000. What changes:
 
 *   **The build compiles the server,** which takes more memory and more time than the image of before: [build somewhere else](#build-somewhere-else) on a server with 2 GiB.
-*   **`docker compose exec wiki node apps/server/src/main.ts ...` no longer exists.** The program is `lonely-wiki`: `docker compose exec wiki lonely-wiki --new-owner-address`.
+*   **`docker compose exec wiki node apps/server/src/main.ts ...` no longer exists.** The program is `wiki-pp`: `docker compose exec wiki wiki-pp --new-owner-address`.
 *   **A certificate of a private authority is not trusted.** The server trusts the certificates of Mozilla that are compiled into it, and reads no `NODE_EXTRA_CA_CERTS`: an identity provider, a model, a bucket or an email server with such a certificate is not reached over TLS.
 *   **`SMTP_URL` takes fewer options:** `requireTLS`, `ignoreTLS`, `name`, `servername`, `authMethod` and `tls.rejectUnauthorized`. With another one every message fails, and **Upkeep** names the options that are known, to the owner.
 *   **To go back,** restore the copy of the database of before the update and build the commit of before it. While no migration is added after number 14, the database also opens as it is with the image of before.
@@ -167,19 +167,19 @@ Until that day the image held a server written in Node. The update is the same t
 | Two people edit the same page and do not see each other | The connection that carries the text (`/api/together`, a WebSocket) does not pass. The Caddy of this folder carries it. Another proxy, or a firewall in front, has to let the `Upgrade` header through. Each person still writes and saves, and the wiki joins the versions |
 | **Upkeep** says `The email was not sent` | The reason follows it, for the owner. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
 | An export, or the first copy of a mirror, fails on a very large wiki, and the log says `The database cut a statement that passed its limit of time` | One statement took more than 30 seconds. Write a longer limit in `.env`, such as `STATEMENT_TIMEOUT_SECONDS=300`, and `docker compose up -d wiki`. `0` is no limit |
-| You lost your password, or the phone with your second factor | `docker compose exec wiki lonely-wiki --new-owner-address` writes a new address for the owner. It forgets the password and turns the second factor off |
+| You lost your password, or the phone with your second factor | `docker compose exec wiki wiki-pp --new-owner-address` writes a new address for the owner. It forgets the password and turns the second factor off |
 | `docker compose up` says that the wiki is `unhealthy` | The wiki did not answer `/health`, which asks the database. `docker compose logs wiki` says why in one sentence |
 
 ## Build somewhere else
 
-The build compiles two programs from their source, the command line of lonely-chart and the server of the wiki, and that asks for more memory than the wiki does when it runs. With 2 processors and 2 GiB the build of the server passed at the edge of the memory, with nothing else running ([the image](server-in-rust.md#the-image)), and a server also runs PostgreSQL, Caddy and draw.io. On a small server, build on your machine and send the result. Say the kind of processor of the server:
+The build compiles two programs from their source, the command line of chart++ and the server of the wiki, and that asks for more memory than the wiki does when it runs. With 2 processors and 2 GiB the build of the server passed at the edge of the memory, with nothing else running ([the image](server-in-rust.md#the-image)), and a server also runs PostgreSQL, Caddy and draw.io. On a small server, build on your machine and send the result. Say the kind of processor of the server:
 
 ```bash
 docker compose build wiki
-docker save lonely-wiki | gzip | ssh server 'gunzip | docker load'
-ssh server 'cd lonely-wiki/deploy && docker compose up -d --no-build'
+docker save wiki-pp | gzip | ssh server 'gunzip | docker load'
+ssh server 'cd wiki-pp/deploy && docker compose up -d --no-build'
 ```
 
 When the two processors are not the same, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the first command. It takes much longer.
 
-`LONELY_CHART_SOURCE` in `.env` names another source of lonely-chart: a folder, or an address of git with a branch or a tag.
+`LONELY_CHART_SOURCE` in `.env` names another source of chart++: a folder, or an address of git with a branch or a tag.

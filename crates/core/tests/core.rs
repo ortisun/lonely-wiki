@@ -6,7 +6,7 @@ use std::io::Write;
 
 use flate2::Compression;
 use flate2::write::DeflateEncoder;
-use lonely_wiki_core::{
+use wiki_pp_core::{
     BLOCK_KINDS, DiagramBlock, Former, Kind, Link, MAX_CONTENT, Resolvable, Resolver, block_kind, check_path, diagram_block,
     diagram_blocks, extract, files_of_story, kind_of, links_in_text,
 };

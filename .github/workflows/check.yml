@@ -50,7 +50,7 @@ jobs:
       # packages/core and apps/web. Nothing of the server runs in it.
       # `pnpm check` builds the scripts of the interpreter (`pnpm bundles`) before cargo runs.
       # The runner has git and unzip, which the tests of the mirror and of the export run. It
-      # has no command line of lonely-chart, whose repository this workflow does not read: the
+      # has no command line of chart++, whose repository this workflow does not read: the
       # four tests of the server that need it are skipped and say so. tools/linux/check.sh
       # runs them on Linux when it is given one.
       - run: pnpm check

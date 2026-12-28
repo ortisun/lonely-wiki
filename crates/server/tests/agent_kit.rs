@@ -11,9 +11,9 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use kit::Kit;
-use lonely_wiki_core::js::Pattern;
-use lonely_wiki_server::principals::{Kind, Role};
 use serde_json::{Value, json};
+use wiki_pp_core::js::Pattern;
+use wiki_pp_server::principals::{Kind, Role};
 
 fn folder() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../agent-kit")
@@ -67,7 +67,7 @@ fn read(name: &str) -> Skill {
         let section = section.first(&body).map(|found| found.group(1).to_owned()).unwrap_or_default();
         Pattern::new(r"^\*\s+`([a-z_]+)`", "gm").all(&section).iter().map(|found| found.group(1).to_owned()).collect()
     };
-    Skill { fields, tools: listed("Tools"), outside: listed("Tools of lonely-chart"), body }
+    Skill { fields, tools: listed("Tools"), outside: listed(r"Tools of chart\+\+"), body }
 }
 
 /// The names of the tools that the wiki offers an agent that proposes, asked with the
@@ -152,7 +152,7 @@ async fn offers_every_tool_of_the_wiki_in_at_least_one_skill() {
 #[test]
 fn names_the_tools_of_lonely_chart_as_its_own_server_names_them() {
     // The wiki cannot ask that server, which is another product: these are the names that
-    // `lonely-chart mcp` lists for writing a story. A name it does not have sends the agent nowhere.
+    // `chart-pp mcp` lists for writing a story. A name it does not have sends the agent nowhere.
     assert_eq!(read("publish-a-story").outside, ["guide", "draft", "validate", "storyboard", "build"]);
     for name in skills().iter().filter(|name| *name != "publish-a-story") {
         assert!(read(name).outside.is_empty(), "{name}");
@@ -163,9 +163,9 @@ fn names_the_tools_of_lonely_chart_as_its_own_server_names_them() {
 fn starts_the_server_of_a_wiki_whose_address_and_token_come_from_the_environment() {
     let servers: Value = serde_json::from_str(&file(".mcp.json")).unwrap();
     let servers = servers["mcpServers"].as_object().unwrap();
-    assert_eq!(servers.keys().collect::<Vec<_>>(), ["lonely-wiki"]);
+    assert_eq!(servers.keys().collect::<Vec<_>>(), ["wiki-pp"]);
     assert_eq!(
-        servers["lonely-wiki"],
+        servers["wiki-pp"],
         json!({ "type": "http", "url": "${LONELY_WIKI_URL:-http://127.0.0.1:4780}/mcp", "headers": { "Authorization": "Bearer ${LONELY_WIKI_TOKEN}" } })
     );
 }
@@ -174,7 +174,7 @@ fn starts_the_server_of_a_wiki_whose_address_and_token_come_from_the_environment
 fn has_a_manifest_with_the_name_and_the_version_of_the_wiki() {
     let manifest: Value = serde_json::from_str(&file(".claude-plugin/plugin.json")).unwrap();
     let package: Value = serde_json::from_str(&file("../package.json")).unwrap();
-    assert_eq!(manifest["name"], "lonely-wiki");
+    assert_eq!(manifest["name"], "wiki-pp");
     assert_eq!((&manifest["version"], &manifest["license"]), (&package["version"], &package["license"]));
     assert!(manifest["description"].as_str().unwrap().len() > 20);
 }

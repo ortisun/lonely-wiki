@@ -5,13 +5,13 @@
 //!
 //! The texts are in `src/guides/texts.rs`, which people edit. The same examples go through
 //! `wiki.check`, which also asks the type of a file, the diagrams in the text of a page and the
-//! compiler of lonely-chart, in `tests/wiki.rs`. `tests/mcp.rs` asks for them through the tool
+//! compiler of chart++, in `tests/wiki.rs`. `tests/mcp.rs` asks for them through the tool
 //! `writing_guide`, and `tests/stories.rs` builds the example of a story with the compiler.
 
-use lonely_wiki_core::{KINDS, Kind, extract, kind_of};
-use lonely_wiki_server::files::content_of;
-use lonely_wiki_server::guides::{guide, guides};
 use serde_json::json;
+use wiki_pp_core::{KINDS, Kind, extract, kind_of};
+use wiki_pp_server::files::content_of;
+use wiki_pp_server::guides::{guide, guides};
 
 /// A path for each kind.
 const PATHS: [(Kind, &str); 8] = [

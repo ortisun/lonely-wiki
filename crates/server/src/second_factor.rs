@@ -4,10 +4,10 @@
 //! keeps what these functions make and check.
 
 use hmac::{Hmac, KeyInit as _, Mac as _};
-use lonely_wiki_core::js::{encode_uri_component, is_space};
 use qrcode::{Color, EcLevel, QrCode};
 use sha1::Sha1;
 use subtle::ConstantTimeEq;
+use wiki_pp_core::js::{encode_uri_component, is_space};
 
 use crate::errors::{Error, Result};
 
@@ -22,7 +22,7 @@ const ALPHABET: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 /// Bytes as base32 (RFC 4648), without the `=` at the end, as an app expects a secret.
 ///
 /// ```
-/// use lonely_wiki_server::second_factor::base32;
+/// use wiki_pp_server::second_factor::base32;
 /// assert_eq!(base32(b"foobar"), "MZXW6YTBOI");
 /// ```
 #[must_use]
@@ -67,7 +67,7 @@ pub fn from_base32(text: &str) -> Result<Vec<u8>> {
 /// The code of a counter (HOTP, RFC 4226): the HMAC-SHA-1 of the counter, cut to some digits.
 ///
 /// ```
-/// use lonely_wiki_server::second_factor::hotp;
+/// use wiki_pp_server::second_factor::hotp;
 /// assert_eq!(hotp(b"12345678901234567890", 0, 6), "755224");
 /// ```
 #[must_use]
@@ -131,7 +131,7 @@ pub fn new_secret() -> Result<Vec<u8>> {
 pub fn otpauth(secret: &[u8], account: &str, issuer: &str) -> String {
     // A colon separates the wiki from the person, so neither has one.
     let wiki: String = issuer.chars().filter(|one| !matches!(one, ':' | '[' | ']')).collect();
-    let wiki = if wiki.is_empty() { "lonely-wiki".to_owned() } else { wiki };
+    let wiki = if wiki.is_empty() { "wiki++".to_owned() } else { wiki };
     let person = account.replace(':', "");
     let values = url::form_urlencoded::Serializer::new(String::new())
         .append_pair("secret", &base32(secret))
@@ -187,7 +187,7 @@ pub enum Typed {
 /// recovery code the letters that it never has are read as the digits they look like.
 ///
 /// ```
-/// use lonely_wiki_server::second_factor::{Typed, typed};
+/// use wiki_pp_server::second_factor::{Typed, typed};
 /// assert_eq!(typed(" 123 456 "), Typed::App("123456".to_owned()));
 /// assert_eq!(typed("7K2M-9XW4-COIL"), Typed::Recovery("7k2m9xw4c011".to_owned()));
 /// ```
@@ -290,7 +290,7 @@ mod tests {
         );
         assert_eq!(
             otpauth(SECRET, "x", ":"),
-            "otpauth://totp/lonely-wiki:x?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=lonely-wiki&algorithm=SHA1&digits=6&period=30"
+            "otpauth://totp/wiki%2B%2B:x?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=wiki%2B%2B&algorithm=SHA1&digits=6&period=30"
         );
         assert_eq!(
             otpauth(SECRET, "x", "wiki of ana"),

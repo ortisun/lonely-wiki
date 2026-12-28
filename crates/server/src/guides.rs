@@ -8,8 +8,8 @@
 mod texts;
 
 use axum::Router;
-use lonely_wiki_core::Kind;
 use serde::Serialize;
+use wiki_pp_core::Kind;
 
 use crate::state::AppState;
 
@@ -31,8 +31,8 @@ pub struct Guide {
 /// The guide of a kind.
 ///
 /// ```
-/// use lonely_wiki_core::Kind;
-/// use lonely_wiki_server::guides::guide;
+/// use wiki_pp_core::Kind;
+/// use wiki_pp_server::guides::guide;
 /// assert!(guide(Kind::Mermaid).example.starts_with("flowchart LR\n"));
 /// assert!(guide(Kind::Image).how.contains("base64"));
 /// ```
@@ -44,7 +44,7 @@ pub const fn guide(kind: Kind) -> Guide {
 /// Every kind with its guide, in the order of `guides/texts.rs`.
 ///
 /// ```
-/// use lonely_wiki_server::guides::guides;
+/// use wiki_pp_server::guides::guides;
 /// assert_eq!(guides().map(|(kind, _)| kind.as_str()).collect::<Vec<_>>().join(" "), "page lonely-chart excalidraw mermaid drawio bpmn image file");
 /// ```
 pub fn guides() -> impl Iterator<Item = (Kind, Guide)> {

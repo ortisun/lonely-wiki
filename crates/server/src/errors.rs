@@ -43,7 +43,7 @@ impl Error {
     /// A refusal with a status and a message.
     ///
     /// ```
-    /// use lonely_wiki_server::errors::Error;
+    /// use wiki_pp_server::errors::Error;
     /// let refused = Error::wiki(404, "There is no such group.");
     /// assert_eq!(refused.status(), 404);
     /// assert_eq!(refused.to_string(), "There is no such group.");

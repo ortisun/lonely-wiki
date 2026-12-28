@@ -2,7 +2,7 @@
 // saved with the page, in the same change. A file is bytes and may have megabytes, so the
 // browser keeps none of it: it keeps the names of the files that wait, to say after a reload
 // which ones are missing. Nothing here touches the screen: the tests read every answer.
-import { isBytes, kindOf } from "@lonely-wiki/core/kinds";
+import { isBytes, kindOf } from "@wiki-pp/core/kinds";
 
 import { isEmbedded } from "./diagrams/make-document.ts";
 

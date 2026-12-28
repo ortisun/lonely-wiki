@@ -1,9 +1,9 @@
 {
-  "name": "lonely-wiki",
+  "name": "wiki-pp",
   "version": "0.0.0",
-  "description": "Read, write and keep a lonely-wiki from an agent: its tools over the Model Context Protocol, and four skills that say how to use them.",
+  "description": "Read, write and keep a wiki++ from an agent: its tools over the Model Context Protocol, and four skills that say how to use them.",
   "author": {
-    "name": "The lonely-wiki project"
+    "name": "The wiki++ project"
   },
   "license": "MIT",
   "keywords": [

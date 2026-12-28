@@ -6,10 +6,10 @@
 //! asks `/api/sign-in`, and [`World::read`] reads a document at `/api/document`.
 #![allow(dead_code, clippy::missing_panics_doc, clippy::must_use_candidate)]
 
-use lonely_wiki_core::js::encode_uri_component;
-use lonely_wiki_server::principals::{Kind, Principal, Role};
-use lonely_wiki_server::view::{self, View};
 use serde_json::{Map, Value, json};
+use wiki_pp_core::js::encode_uri_component;
+use wiki_pp_server::principals::{Kind, Principal, Role};
+use wiki_pp_server::view::{self, View};
 
 use crate::kit::{Answer, Kit};
 

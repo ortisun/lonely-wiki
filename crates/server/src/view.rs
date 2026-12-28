@@ -43,13 +43,13 @@ use axum::http::request::Parts;
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use lonely_wiki_core::js::{encode_uri_component, trim};
-use lonely_wiki_core::{
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use wiki_pp_core::js::{encode_uri_component, trim};
+use wiki_pp_core::{
     Kind, ReferenceNotice, Resolver, RewriteInput, check_path, diagram_blocks, extension_of, extract, file_type, fold, image_type,
     rewrite_references,
 };
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 use crate::auth::{User, number, query};
 use crate::db::{Kept, Queries as _, json_answer};
@@ -554,7 +554,7 @@ impl View {
         self.wiki.story(path, content, &|path| self.sees(path)).await
     }
 
-    /// Whether the compiler of lonely-chart is here to check a story. Without it a story is
+    /// Whether the compiler of chart++ is here to check a story. Without it a story is
     /// saved as it is written.
     #[must_use]
     pub fn stories_checked(&self) -> bool {

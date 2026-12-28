@@ -11,8 +11,8 @@
 //! answered (`tests/node/mcp.json`): the lists of tools, byte for byte, and what each wrong
 //! request is told.
 
-use lonely_wiki_core::js::number;
 use serde_json::{Map, Value, json};
+use wiki_pp_core::js::number;
 
 use super::json::{Js, SAFE, is_safe_integer, number_value};
 

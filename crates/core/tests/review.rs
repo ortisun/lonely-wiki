@@ -1,6 +1,6 @@
 //! The tests of `packages/core/test/review.test.ts`, written again for the Rust of this crate.
 
-use lonely_wiki_core::{Extraction, Kind, extract, with_review};
+use wiki_pp_core::{Extraction, Kind, extract, with_review};
 
 fn review(front: &str) -> Extraction {
     extract(Kind::Page, "a.md", &format!("---\n{front}\n---\nText\n"))

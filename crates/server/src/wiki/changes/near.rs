@@ -1,6 +1,6 @@
 //! The documents that some links can find, read for those links alone.
 //!
-//! A link finds its document by a path or by a name ([`lonely_wiki_core::Resolver`]). Reading
+//! A link finds its document by a path or by a name ([`wiki_pp_core::Resolver`]). Reading
 //! every live document and every former path answers any link. A change names a few links, so
 //! this module asks the database for what those links can find, and builds the same `Resolver`
 //! over those documents: it answers those links as the one over the whole wiki does.
@@ -18,7 +18,7 @@
 
 use std::collections::BTreeSet;
 
-use lonely_wiki_core::{Former, Resolvable, Resolver, Sought};
+use wiki_pp_core::{Former, Resolvable, Resolver, Sought};
 
 use super::super::LiveDocument;
 use crate::db::Queries;
@@ -43,7 +43,7 @@ pub(super) use key_of;
 /// `crates/server/tests/writes.rs` asks of the database for every character.
 ///
 /// ```
-/// use lonely_wiki_server::wiki::key_in_sql;
+/// use wiki_pp_server::wiki::key_in_sql;
 /// assert!(key_in_sql("l.target").starts_with("translate(regexp_replace(normalize(l.target, NFD), "));
 /// ```
 #[must_use]
@@ -54,8 +54,8 @@ pub fn key_in_sql(text: &str) -> String {
 /// The key of a text that is folded already: its letters of ASCII and its digits.
 ///
 /// ```
-/// use lonely_wiki_core::fold;
-/// use lonely_wiki_server::wiki::key;
+/// use wiki_pp_core::fold;
+/// use wiki_pp_server::wiki::key;
 /// assert_eq!(key(&fold("Liquidação, 2ª via.md")), "liquidacao2viamd");
 /// assert_eq!(key(&fold("日本語")), "");
 /// ```

@@ -2,11 +2,11 @@
 mod kit;
 
 use kit::Kit;
-use lonely_wiki_server::{
+use serde_json::{Value, json};
+use wiki_pp_server::{
     config::{Config, Features},
     principals::{Kind, Role},
 };
-use serde_json::{Value, json};
 
 fn settings(pairs: &[(&str, &str)]) -> Config {
     Config::read(|name| pairs.iter().find(|(key, _)| *key == name).map(|(_, value)| (*value).to_owned()))
@@ -185,11 +185,11 @@ async fn installation_creates_one_owner_and_only_that_owner_can_change_the_defau
 
 #[tokio::test]
 async fn a_key_is_encrypted_and_can_be_rotated_without_revealing_it_to_a_browser() {
-    use lonely_wiki_server::{
+    use std::time::Duration;
+    use wiki_pp_server::{
         db::Queries,
         fetch::{Answer, Fetch, sender_of},
     };
-    use std::time::Duration;
     const MASTER: &str = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
     let kit = Kit::with(|cfg| {
         let mut env = settings(&[("WIKI_AI_MASTER_KEY", MASTER), ("WIKI_AI_OPENAI_KEY", "old-env")]);

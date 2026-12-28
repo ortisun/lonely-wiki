@@ -22,7 +22,7 @@
 //!
 //! ```no_run
 //! # async fn show() {
-//! use lonely_wiki_server::engine::Engine;
+//! use wiki_pp_server::engine::Engine;
 //!
 //! let engine = Engine::new();
 //! let colors = engine.color("let a = 1;", "js").await;

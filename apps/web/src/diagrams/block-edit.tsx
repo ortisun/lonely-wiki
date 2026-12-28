@@ -3,8 +3,8 @@
 // Over the page that is read, saving is a change of the page with that block replaced, through
 // the ordinary path of a change. Over the editor of a page, Done writes the block in the text,
 // and nothing is published until the page is.
-import { diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
-import { type Kind, nameOf } from "@lonely-wiki/core/kinds";
+import { diagramBlock, diagramBlocks } from "@wiki-pp/core/blocks";
+import { type Kind, nameOf } from "@wiki-pp/core/kinds";
 import { Component, type ReactNode, Suspense, lazy, useEffect, useRef, useState } from "react";
 
 import { ApiError, type DocumentEntry, type EditReport, type WikiDocument, get, query, submit } from "../api.ts";

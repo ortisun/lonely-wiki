@@ -1,6 +1,6 @@
 [package]
-name = "lonely-wiki-core"
-description = "What a document of lonely-wiki says, by kind: its title, words, links, tags and problems. No file, no database, no network."
+name = "wiki-pp-core"
+description = "What a document of wiki++ says, by kind: its title, words, links, tags and problems. No file, no database, no network."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

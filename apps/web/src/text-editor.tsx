@@ -3,7 +3,7 @@ import { markdown } from "@codemirror/lang-markdown";
 import { Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
-import type { Kind } from "@lonely-wiki/core/kinds";
+import type { Kind } from "@wiki-pp/core/kinds";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";

@@ -10,10 +10,10 @@ mod kit;
 mod own;
 
 use kit::Answer;
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::favorites;
 use own::{World, deletes, moves, world, write};
 use serde_json::{Value, json};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::favorites;
 
 /// What the tests of the favorites start from.
 async fn filled() -> World {

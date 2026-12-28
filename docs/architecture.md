@@ -8,7 +8,7 @@ flowchart LR
   server --> core[crates/core<br/>links, words, problems]
   web --> webcore[packages/core<br/>the same rules, in the browser]
   server --> db[(PostgreSQL)]
-  server -->|build --html| lcl[lonely-chart<br/>command line]
+  server -->|build --html| lcl[chart++<br/>command line]
   web -.->|isolated frame| story[A story, one HTML page]
   web -.->|frame, messages| drawio[draw.io, optional]
 ```
@@ -17,7 +17,7 @@ flowchart LR
 |---|---|
 | `crates/core` | What a document says, by kind: its title, words, links, tags and problems. It also checks paths and finds what a link names. It reads no file, no database and no network |
 | `packages/core` | The same rules in TypeScript, for the screens. The cases of `fixtures/core/` are read by the tests of both, so the two cannot come apart without a test failing |
-| `crates/server` | The server: one program, `lonely-wiki`, that touches the database, the network and the disk ([the server](server-in-rust.md)). The rows below are files of `crates/server/src` |
+| `crates/server` | The server: one program, `wiki++`, that touches the database, the network and the disk ([the server](server-in-rust.md)). The rows below are files of `crates/server/src` |
 | `wiki/` | The one place that writes documents. The API and the agents both go through it |
 | `app.rs`, `shell.rs`, `mcp.rs` | The doors: what stands in front of every address, the addresses that the screens ask first, and the tools for agents |
 | `agent-kit` | The plugin that an agent installs: the address of the tools, and four skills that say how to use them. It holds no code and no token, and a test compares it with the tools the server offers ([the kit](agents.md#the-kit)) |
@@ -30,7 +30,7 @@ flowchart LR
 | `public.rs` | What a public wiki sends to a reader without scripts: the page inside the shell of the screens, `robots.txt`, the sitemap and the feed ([what a reader without scripts gets](#what-a-reader-without-scripts-gets)) |
 | `webhooks.rs` | The addresses of other programs that the wiki tells, and the signed messages it sends them ([webhooks](webhooks.md)) |
 | `settings.rs`, `favorites.rs` | The name, the logo and the menu that the owner gives the wiki, and the documents that each person marked ([the wiki of its people](#the-wiki-of-its-people)) |
-| `stories.rs` | Runs lonely-chart and caches the pages by their content |
+| `stories.rs` | Runs chart++ and caches the pages by their content |
 | `markdown/`, `engine/`, `mermaid.rs` | The text of a page as HTML, and the interpreter of JavaScript that colors code, draws formulas and checks a Mermaid diagram ([the text of a page](#the-text-of-a-page)) |
 | `apps/web/src/diagrams` | How each kind is drawn and edited |
 | `apps/web/src/visual` | The visual editor of a page: what it finds in the text, what it draws over it, and the commands of the toolbar ([the visual editor](#the-visual-editor-of-a-page)) |
@@ -64,7 +64,7 @@ In this order: a path beside the source, a path from the root, a path that a doc
 
 `POST /api/move-preview` takes up to eight moves with the current path, destination and base revision of each. The server compares resolution before and after all the moves. The link index identifies incoming links, outgoing references whose meaning depends on the source folder and references whose resolution could change because a name is reused. The preview reads the affected sources and returns both versions of each text it would change. It writes nothing.
 
-The planner handles the wiki’s indexed links and embeds, including links in supported diagram blocks and local sources of lonely-chart stories. It keeps labels and anchors. External URLs, literal examples in code and earlier revisions stay as written. A reference that would start resolving receives a warning. A closed source, an unsafe rewrite or an oversized plan stops the operation. A preview covers up to 100,000 indexed references, 100 affected documents and 8 MiB of affected source text, subject to the API request size limit.
+The planner handles the wiki’s indexed links and embeds, including links in supported diagram blocks and local sources of chart++ stories. It keeps labels and anchors. External URLs, literal examples in code and earlier revisions stay as written. A reference that would start resolving receives a warning. A closed source, an unsafe rewrite or an oversized plan stops the operation. A preview covers up to 100,000 indexed references, 100 affected documents and 8 MiB of affected source text, subject to the API request size limit.
 
 The web client requests a fresh plan at confirmation. If it differs, the person must review it again. The client submits the reviewed edits together to `POST /api/changes`, omitting the comparison texts. Under the publication lock, `move_revision` guards against a publication since the preview, including new incoming links. On approval the interface checks a new plan against the proposal. If any required reference update is missing, it asks for a new proposal. The same revision guard covers the approval transaction. A direct change by another client still applies the explicit edits supplied by that client. The former-path lookup remains available for older links. Favorites, comments, history and configured menu entries follow the document ID.
 
@@ -223,7 +223,7 @@ The rules, each with its reason:
 
 *   **The answer is what a visitor reads, whoever asks.** The server does not look at the cookie here. An answer that changed with the person could stay in a cache, or in the preview that a chat makes of a link, and show a closed page to someone else. A person who is signed in gets the screens a moment later, with everything they may see.
 *   **What a visitor does not read is the plain shell,** the same bytes as before, with `X-Robots-Tag: noindex`: a private wiki, a closed folder, a deleted or missing document, a proposal, and every screen that is not a document. The status stays 200, since the screens then show the sign-in or "Nothing is published here". The header keeps a search engine from listing an empty page.
-*   **The page says whose wiki it is.** The name that the owner gave the wiki is in the title of the tab, in `og:site_name`, beside the logo at the top, and in the title of the feed. `public.rs` gets both from `Settings::brand`, read as a visitor reads, so a logo in a closed folder is the mark again. Without a name the wiki is "lonely-wiki".
+*   **The page says whose wiki it is.** The name that the owner gave the wiki is in the title of the tab, in `og:site_name`, beside the logo at the top, and in the title of the feed. `public.rs` gets both from `Settings::brand`, read as a visitor reads, so a logo in a closed folder is the mark again. Without a name the wiki is "wiki++".
 *   **The text is drawn by `render_page`,** the function that draws it for the screens, so HTML in a page is text here too. The server adds no script and the security policy does not change: `crates/server/tests/public.rs` counts the `<script` of the answer and compares the policy.
 *   **A figure that needs a script is a link.** An embedded diagram or story is a line with its title, which leads to its document, and its kind. A block of code named `mermaid` is its source. A diagram of another kind [written in the text of the page](#a-diagram-in-the-text-of-a-page) is one quiet line that names its kind, and not its JSON or XML. An image is an `<img>` that loads, and a file is its name with a link to download it. The screens draw the real figure when they start.
 *   **A document that is not a page** has its title and the words that the search knows about it: the labels of a diagram, the text of a CSV. An image has its picture, which is also the `og:image` of the page.
@@ -234,15 +234,15 @@ The test wiki of the example, started with `WIKI_URL=https://wiki.example.com` o
 
 ```console
 $ curl -s http://127.0.0.1:4802/w/concepts/Issuer.md | grep -E "<title>|description|canonical|og:|alternate"
-    <title>Issuer · lonely-wiki</title>
+    <title>Issuer · wiki++</title>
     <meta name="description" content="The bank that gave the card to the buyer. It answers each Authorization, and carries the risk when it says yes.">
     <link rel="canonical" href="https://wiki.example.com/w/concepts/Issuer.md">
     <meta property="og:type" content="article">
-    <meta property="og:site_name" content="lonely-wiki">
+    <meta property="og:site_name" content="wiki++">
     <meta property="og:title" content="Issuer">
     <meta property="og:description" content="The bank that gave the card to the buyer. It answers each Authorization, and carries the risk when it says yes.">
     <meta property="og:url" content="https://wiki.example.com/w/concepts/Issuer.md">
-    <link rel="alternate" type="application/atom+xml" title="lonely-wiki: the last changes" href="https://wiki.example.com/feed.xml">
+    <link rel="alternate" type="application/atom+xml" title="wiki++: the last changes" href="https://wiki.example.com/feed.xml">
 ```
 
 A page of the closed folder `staff` answers the shell, and its text is nowhere in the answer:
@@ -310,11 +310,11 @@ $ curl -s http://127.0.0.1:4802/feed.xml | head -17
 <?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <id>https://wiki.example.com/</id>
-  <title>lonely-wiki: the last changes</title>
+  <title>wiki++: the last changes</title>
   <updated>2026-12-23T21:32:28.355Z</updated>
   <link rel="self" type="application/atom+xml" href="https://wiki.example.com/feed.xml"/>
   <link rel="alternate" type="text/html" href="https://wiki.example.com/"/>
-  <generator>lonely-wiki</generator>
+  <generator>wiki++</generator>
   <entry>
     <id>https://wiki.example.com/feed.xml#change-3</id>
     <title>A long guide to print and 1 other document</title>
@@ -453,7 +453,7 @@ A page is Markdown, and the server draws it as HTML (`crates/server/src/markdown
 | `text[^why]` and `[^why]: the note` | A number that leads to the note at the foot, and back | The reader of Markdown of the server, by the rules of `markdown-it-footnote` 4.1.0 |
 | `- [ ] to do`, `- [x] done` | A list of tasks with boxes | A rule of the wiki |
 | ` ```mermaid ` | A diagram | Mermaid, in the browser |
-| ` ```excalidraw `, ` ```drawio `, ` ```bpmn `, ` ```lonely-chart ` | [A diagram of that kind](#a-diagram-in-the-text-of-a-page) | The viewer of the kind, in the browser |
+| ` ```excalidraw `, ` ```drawio `, ` ```bpmn `, ` ```chart++ ` | [A diagram of that kind](#a-diagram-in-the-text-of-a-page) | The viewer of the kind, in the browser |
 
 *   **Code** is colored only when the block names a language that highlight.js knows. A block with no name or an unknown one stays plain: a guess would color text wrongly. The colors are four tokens of the wiki, light and dark.
 *   **A formula** is drawn by the server with the same KaTeX whose styles and fonts the screens load, and a test keeps the two versions equal: another version names its classes differently and the indexes fall out of place. `$5 and $10` is not a formula, since a formula does not close before a digit. A wrong formula is shown in the color of an error. KaTeX trusts no input, so a command that would write a link or HTML is refused.
@@ -501,15 +501,15 @@ flowchart LR
 
 ## A story over the drawings of the wiki
 
-A story of lonely-chart can show a BPMN process, an Excalidraw sketch, a draw.io diagram, a Mermaid diagram or an image that is another document of the wiki, and tell it part by part. It names the file as the compiler asks: a path from its own folder that stays inside it, `source: authorization.bpmn`.
+A story of chart++ can show a BPMN process, an Excalidraw sketch, a draw.io diagram, a Mermaid diagram or an image that is another document of the wiki, and tell it part by part. It names the file as the compiler asks: a path from its own folder that stays inside it, `source: authorization.bpmn`.
 
 *   `files_of_story` finds those names in both spellings, `.lcl` and `.lcl.xml`. Each one is a link with the relation `draws`, so the drawing shows which stories use it.
 *   To build, the server gives the compiler the story and those documents in a folder of their own. The name is resolved as a link is, so a drawing that moved is still found under its former path.
 *   The build is kept under a hash of the story and of its files. A new version of the drawing is drawn at the next reading.
 *   A change to a drawing builds the stories that show it, and warns when one would stop playing. It warns and does not refuse: the drawing is right by itself, and whoever edits it may not be who tells the story.
-*   lonely-chart tells a flowchart or a sequence diagram of Mermaid. The diagram alone, of any kind, is drawn by Mermaid itself.
+*   chart++ tells a flowchart or a sequence diagram of Mermaid. The diagram alone, of any kind, is drawn by Mermaid itself.
 *   A story written in the text of a page is built the same way, from the folder of the page, and a change to a drawing warns for it too. A drawing written in a page has no name, so no story tells it.
-*   **A story that is saved is a story that plays.** A story has the 8 MiB of any document, which is also the most that the compiler of lonely-chart reads, and 15 seconds to build. A change builds the story before it writes it, so a story that the compiler refuses, or that takes longer, is refused where it is saved, and the page that the save built is the one that is played. A person who is signed in sends the text of the story to `POST /api/story`, which takes the same 8 MiB, counted in bytes as a document counts them. Past that it answers what the save answers, "The content is larger than 8 MiB.". The limit is one number, `MAX_CONTENT` of the core, so that the two cannot differ: when the address read 1 MiB, a story between the two sizes was saved and then played for nobody who was signed in. The editor of a story sends the whole text each time the typing stops for half a second, and each text that plays leaves its page in the folder `stories`: [what a large story costs](server-in-rust.md#limits-and-known-defects).
+*   **A story that is saved is a story that plays.** A story has the 8 MiB of any document, which is also the most that the compiler of chart++ reads, and 15 seconds to build. A change builds the story before it writes it, so a story that the compiler refuses, or that takes longer, is refused where it is saved, and the page that the save built is the one that is played. A person who is signed in sends the text of the story to `POST /api/story`, which takes the same 8 MiB, counted in bytes as a document counts them. Past that it answers what the save answers, "The content is larger than 8 MiB.". The limit is one number, `MAX_CONTENT` of the core, so that the two cannot differ: when the address read 1 MiB, a story between the two sizes was saved and then played for nobody who was signed in. The editor of a story sends the whole text each time the typing stops for half a second, and each text that plays leaves its page in the folder `stories`: [what a large story costs](server-in-rust.md#limits-and-known-defects).
 
 ## Mermaid
 
@@ -532,7 +532,7 @@ flowchart LR
 
 ## A diagram in the text of a page
 
-A diagram of any kind is a document, or a block in the text of a page named by its kind: ` ```mermaid `, ` ```excalidraw `, ` ```drawio `, ` ```bpmn ` or ` ```lonely-chart ` ([decision 14](decisions/0014-a-diagram-of-any-kind-is-written-in-the-text-of-a-page.md)). The block holds the diagram in its own format, as text: JSON, XML or LCL. It has no name, no versions and no page of its own: it is text of the page, and changes with it. This is built in the Rust server. In the Node server, which the Rust server replaces, a block of a kind other than Mermaid is code.
+A diagram of any kind is a document, or a block in the text of a page named by its kind: ` ```mermaid `, ` ```excalidraw `, ` ```drawio `, ` ```bpmn ` or ` ```chart++ ` ([decision 14](decisions/0014-a-diagram-of-any-kind-is-written-in-the-text-of-a-page.md)). The block holds the diagram in its own format, as text: JSON, XML or LCL. It has no name, no versions and no page of its own: it is text of the page, and changes with it. This is built in the Rust server. In the Node server, which the Rust server replaces, a block of a kind other than Mermaid is code.
 
 ```mermaid
 flowchart TD
@@ -627,7 +627,7 @@ Only `wiki` knows that a name stands for bytes. It calls `keep` where a version 
 *   A proposal holds its bytes in the database. They go to the bucket when it is published, inside the same step that writes the version: when the bucket refuses, nothing is published and the person reads what it answered.
 *   The browser asks the wiki, never the bucket. The wiki keeps up to 64 MiB of what it read in memory.
 *   Nothing is deleted from the bucket, because the history may read any version.
-*   `lonely-wiki --files-to-storage` moves there what the database held before the bucket was named. It can run twice.
+*   `wiki-pp --files-to-storage` moves there what the database held before the bucket was named. It can run twice.
 
 *   **Export** gives one zip of the current versions.
 *   **Import** reads a folder in the browser, asks `POST /api/check` what each file would do, and sends what is new or changed as changes of at most 100 documents. It deletes nothing. An edit that brings the content the wiki already has is left out of any change, so importing twice does nothing the second time.
@@ -660,6 +660,6 @@ Only `wiki` knows that a name stands for bytes. It calls `keep` where a version 
 | Someone without a session who asks for the logo | The address names no document. It gives the one image that the owner chose, read as a visitor reads, so never from a closed folder, and with a type the browser may not guess again |
 | A page that gives orders to an agent | The agent is told that documents are information. What really limits it is its role: it proposes, and a person decides |
 
-A frame in a column of text asks for the embedded player, with `&embed`: the stage over one line of controls. It came to lonely-chart on 2026-12-16. An older build ignores the word and shows the whole player, cut in a narrow frame.
+A frame in a column of text asks for the embedded player, with `&embed`: the stage over one line of controls. It came to chart++ on 2026-12-16. An older build ignores the word and shows the whole player, cut in a narrow frame.
 
 Opening a page asks nothing of another server. The security policy blocks it, so an image at an outside address does not load.

@@ -33,16 +33,16 @@ use axum::response::{IntoResponse, Response};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kit::Kit;
-use lonely_wiki_core::Kind;
-use lonely_wiki_core::js::Pattern;
-use lonely_wiki_server::config;
-use lonely_wiki_server::errors::Error;
-use lonely_wiki_server::fetch::{self, Answer, Request, Sender, sender_of};
-use lonely_wiki_server::principals::{self, Principal, Role};
-use lonely_wiki_server::store::{self, Files, Store, s3};
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
 use serde_json::{Value, json};
+use wiki_pp_core::Kind;
+use wiki_pp_core::js::Pattern;
+use wiki_pp_server::config;
+use wiki_pp_server::errors::Error;
+use wiki_pp_server::fetch::{self, Answer, Request, Sender, sender_of};
+use wiki_pp_server::principals::{self, Principal, Role};
+use wiki_pp_server::store::{self, Files, Store, s3};
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::wiki::{EditInput, Submit, Wiki, everything};
 
 const PIXEL: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
@@ -298,7 +298,7 @@ impl Kept {
     }
 
     async fn in_database(&self, path: &str) -> Vec<String> {
-        use lonely_wiki_server::db::Queries as _;
+        use wiki_pp_server::db::Queries as _;
         let rows = self.kit.db().query("select r.content from revisions r where r.path = $1 order by r.id", &[&path]).await.unwrap();
         rows.iter().map(|row| row.get("content")).collect()
     }

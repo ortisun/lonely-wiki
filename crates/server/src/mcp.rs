@@ -54,9 +54,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::any;
 use futures_util::stream;
 use http_body_util::BodyExt as _;
-use lonely_wiki_core::js::trim;
 use tokio::sync::mpsc;
 use tokio::time::{Instant, interval_at};
+use wiki_pp_core::js::trim;
 
 use self::json::{Js, quoted};
 use self::protocol::{Answers, Reply, VERSIONS};

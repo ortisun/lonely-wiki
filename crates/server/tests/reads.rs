@@ -17,14 +17,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use kit::{Answer, BASE, Kit};
-use lonely_wiki_server::db::{Day, Moment, Queries as _};
-use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
-use lonely_wiki_server::reads::Reads;
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::view::View;
-use lonely_wiki_server::wiki::{Action, EditInput, Submit, Wiki, everything};
 use serde_json::{Value, json};
+use wiki_pp_server::db::{Day, Moment, Queries as _};
+use wiki_pp_server::principals::{Kind, Mode, Principal, Role};
+use wiki_pp_server::reads::Reads;
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::view::View;
+use wiki_pp_server::wiki::{Action, EditInput, Submit, Wiki, everything};
 
 /// Noon of 2026-12-23 in UTC.
 const NOON: i64 = 1_798_027_200_000;

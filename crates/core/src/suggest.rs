@@ -211,7 +211,7 @@ fn resolver_of(documents: &[Named]) -> Resolver {
 /// have, a template, a name of fewer than four letters, and the page itself.
 ///
 /// ```
-/// use lonely_wiki_core::{Kind, Named, mentions};
+/// use wiki_pp_core::{Kind, Named, mentions};
 /// let documents = [Named { path: "payments/Chargeback.md".into(), title: "Chargeback".into(), kind: Kind::Page }];
 /// let found = mentions("A chargeback returns the money.", &documents, "notes.md");
 /// assert_eq!((found[0].from, found[0].to), (2, 12));
@@ -320,7 +320,7 @@ fn title_of(content: &str) -> String {
 /// a rule with a number or a fact behind it, never a taste. [`AdviceKind`] lists them.
 ///
 /// ```
-/// use lonely_wiki_core::{AdviceKind, advice};
+/// use wiki_pp_core::{AdviceKind, advice};
 /// let found = advice("This is is left for later: TODO.", &[], "notes.md");
 /// assert_eq!(found[0].kind, AdviceKind::RepeatedWord);
 /// assert_eq!((found[0].from, found[0].to, found[0].words.as_str()), (5, 10, "is is"));
@@ -426,7 +426,7 @@ pub fn advice(content: &str, documents: &[Named], path: &str) -> Vec<Advice> {
 /// the properties, the first.
 ///
 /// ```
-/// use lonely_wiki_core::paragraph_at;
+/// use wiki_pp_core::paragraph_at;
 /// let page = "---\ntitle: Fees\n---\nFirst.\n\nSecond.\n";
 /// assert_eq!(paragraph_at(page, 0), "First.");
 /// assert_eq!(paragraph_at(page, 30), "Second.");

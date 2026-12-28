@@ -20,16 +20,16 @@ use std::process::Command;
 use std::sync::Arc;
 
 use kit::Kit;
-use lonely_wiki_core::{Kind, is_bytes, kind_of};
-use lonely_wiki_server::db::Moment;
-use lonely_wiki_server::files::{Leaf, Today, content_of, zip_of};
-use lonely_wiki_server::principals::{self, Principal, Role};
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{Does, EditInput, Submit, Wiki, everything};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
+use wiki_pp_core::{Kind, is_bytes, kind_of};
+use wiki_pp_server::db::Moment;
+use wiki_pp_server::files::{Leaf, Today, content_of, zip_of};
+use wiki_pp_server::principals::{self, Principal, Role};
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::wiki::{Does, EditInput, Submit, Wiki, everything};
 
 const PIXEL: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
@@ -278,7 +278,7 @@ fn archive() -> (Vec<Written>, Vec<u8>) {
 }
 
 fn kept(name: &str, zip: &[u8]) -> PathBuf {
-    let file = std::env::temp_dir().join(format!("lonely-wiki-test-{}-{name}.zip", std::process::id()));
+    let file = std::env::temp_dir().join(format!("wiki-pp-test-{}-{name}.zip", std::process::id()));
     std::fs::write(&file, zip).unwrap();
     file
 }
@@ -312,7 +312,7 @@ async fn filled() -> (Kit, Wiki, Principal) {
     (kit, wiki, owner)
 }
 
-async fn publish(wiki: &Wiki, owner: &Principal, message: &str, edits: Vec<EditInput>) -> lonely_wiki_server::errors::Result<i32> {
+async fn publish(wiki: &Wiki, owner: &Principal, message: &str, edits: Vec<EditInput>) -> wiki_pp_server::errors::Result<i32> {
     Ok(wiki.submit(owner, Submit { message: message.to_owned(), publish: true, edits }, &everything).await?.id)
 }
 

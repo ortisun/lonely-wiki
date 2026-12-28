@@ -17,11 +17,11 @@ use std::path::{Path, PathBuf};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kit::Kit;
-use lonely_wiki_core::{is_bytes, kind_of};
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::example::{example_edits, fill};
-use lonely_wiki_server::wiki::{self, everything};
 use serde_json::{Value, json};
+use wiki_pp_core::{is_bytes, kind_of};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::example::{example_edits, fill};
+use wiki_pp_server::wiki::{self, everything};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

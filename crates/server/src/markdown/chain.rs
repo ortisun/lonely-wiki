@@ -8,7 +8,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 
-use lonely_wiki_core::js;
+use wiki_pp_core::js;
 
 use super::block::{self, Env};
 use super::token::{Meta, Token};

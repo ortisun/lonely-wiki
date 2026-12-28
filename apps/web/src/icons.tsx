@@ -1,7 +1,7 @@
 // The icons of the wiki, drawn for it on a grid of 16: square ends and sharp corners, as the
 // mark of the product. An icon is decoration beside its words; a button of an icon alone
 // carries its name in `aria-label`.
-import type { Kind } from "@lonely-wiki/core/kinds";
+import type { Kind } from "@wiki-pp/core/kinds";
 
 
 const PATHS = {

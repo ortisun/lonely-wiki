@@ -32,14 +32,14 @@ use std::time::{Duration, Instant};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kit::Kit;
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::example;
-use lonely_wiki_server::mirror::{self, Mirror};
-use lonely_wiki_server::principals::{self, Principal, Role};
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
 use serde_json::{Value, json};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::example;
+use wiki_pp_server::mirror::{self, Mirror};
+use wiki_pp_server::principals::{self, Principal, Role};
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::wiki::{EditInput, Submit, Wiki, everything};
 
 const PIXEL: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 /// What every command of the mirror starts with.
@@ -465,7 +465,7 @@ async fn writes_a_restore_an_image_a_file_and_a_path_outside_ascii_as_the_wiki_h
     paths.sort_unstable();
     assert_eq!(files(&folder), paths);
     for document in &contents {
-        let bytes = lonely_wiki_server::files::content_of(Some(document.kind), &document.content);
+        let bytes = wiki_pp_server::files::content_of(Some(document.kind), &document.content);
         assert_eq!(std::fs::read(folder.join(&document.path)).unwrap(), bytes, "{}", document.path);
     }
     assert_eq!(std::fs::read(folder.join("rules/Fees 2026.pdf")).unwrap(), b"%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n\xff\x00\xfe");

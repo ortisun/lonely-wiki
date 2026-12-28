@@ -1,4 +1,4 @@
-# lonely-wiki
+# wiki++
 
 A wiki where pages and diagrams are the same kind of thing: both have versions, both link to each other, and an agent can read and propose both.
 
@@ -12,7 +12,7 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Reading progress.** A page estimates the reading time from its word count. On longer pages a bar follows the text as you scroll and shows the time left. The estimate stays in the browser.
 *   **Linked subjects.** `[[Page]]` links, links back, relations with a name such as `depends-on`, and a graph. A shape inside a diagram links to a page as a word does. Search the graph by title or path, open a document from its label or select its shape to explore its connections.
 *   **[Move documents](docs/design.md#moving-documents).** Drag a page, diagram or attachment onto a folder or choose **Move**. Review the destination and the changes to internal references before confirming.
-*   **Living diagrams.** Stories of [lonely-chart](https://github.com/ortisun/lonely-chart), Excalidraw, draw.io, BPMN and Mermaid, each with its own editor. A diagram is a document of its own, with its versions, or is written in the text of one page, in a block named by its kind, such as ` ```excalidraw `: **Insert a diagram** draws it there without a name and without another document to save, and **Make it a document** moves it to a document of its own when a second page needs it. Mermaid 13 draws every kind of diagram it knows. A story is edited as text. The editor of a diagram opens over the page that shows it, where the page is read and where it is written.
+*   **Living diagrams.** Stories of [chart++](https://github.com/ortisun/chart-pp), Excalidraw, draw.io, BPMN and Mermaid, each with its own editor. A diagram is a document of its own, with its versions, or is written in the text of one page, in a block named by its kind, such as ` ```excalidraw `: **Insert a diagram** draws it there without a name and without another document to save, and **Make it a document** moves it to a document of its own when a second page needs it. Mermaid 13 draws every kind of diagram it knows. A story is edited as text. The editor of a diagram opens over the page that shows it, where the page is read and where it is written.
 *   **Files.** A page carries images and attachments: PDF, Word, Excel, PowerPoint, OpenDocument, CSV, text and zip. Paste a picture or drop a file in the text, and it is saved with the page, with its own versions. The words of a CSV or a text file are searched. The bytes can live in a bucket of S3 or R2.
 *   **[Study](docs/study.md).** Keep private Zettelkasten notes, connect ideas across documents and turn questions into cards for spaced repetition. Open **Shortcuts → Study** or select a passage while reading.
 *   **Highlights.** A person selects words of a page and highlights them, with a note or without one, as in a reader of books. The highlight is theirs alone, and **Notebook** lists them all, page by page, each with its note and the way to its passage, and writes them to a Markdown file. Once three people highlighted the same words, everyone sees them underlined with how many did, and never who. A comment can be about some words too, and `@` with a name tells that person.
@@ -23,9 +23,15 @@ A wiki where pages and diagrams are the same kind of thing: both have versions, 
 *   **Read by search engines, by feeds and on paper.** A public wiki sends each page as HTML that needs no script, with its title, a description and its own address, lists its pages in `/sitemap.xml` and tells its last changes in a feed at `/feed.xml`. Every document prints: **Print** opens the dialog of the browser, where "Save as PDF" makes the PDF.
 *   **Groups and rules.** The owner puts people and agents in groups, closes a folder or one page to all but some, and lets only some change a folder that everyone reads. The others propose there, and one of those people decides ([how](docs/sign-in.md#who-reads-and-who-changes-a-folder-or-a-page)).
 *   **A second factor.** Whoever signs in with a password can add the code of an authenticator app, with recovery codes for a lost phone. The owner sees who has it on ([how](docs/sign-in.md#a-second-factor)).
-*   **Its own.** The owner gives the wiki a name and a logo, which replace "lonely-wiki" on the screens, and chooses links for **Shortcuts**. Each person keeps favorites above the document tree. A document in the folder `templates/` is a template that **New document** starts from.
-*   **Agents.** A server of the Model Context Protocol with search, reading, the graph, what changed lately, and proposals. A person approves what an agent writes, except in the folders you name. A kit for Claude Code adds four skills: answer from the wiki, write in it, keep it true, and publish a story of lonely-chart.
+*   **Its own.** The owner gives the wiki a name and a logo, which replace "wiki++" on the screens, and chooses links for **Shortcuts**. Each person keeps favorites above the document tree. A document in the folder `templates/` is a template that **New document** starts from.
+*   **Agents.** A server of the Model Context Protocol with search, reading, the graph, what changed lately, and proposals. A person approves what an agent writes, except in the folders you name. A kit for Claude Code adds four skills: answer from the wiki, write in it, keep it true, and publish a story of chart++.
 *   **Two languages.** The screens speak English and Brazilian Portuguese. The language of the browser chooses the first time, and each person changes it in **Your account** or on the sign-in page. A document stays in the language it was written in.
+
+## Upgrading from lonely-wiki
+
+The product is **wiki++**. The repository, executable, container image, package scope and MCP client name use `wiki-pp`. In an existing checkout, run `git remote set-url origin https://github.com/ortisun/wiki-pp.git`. The command for [chart++](https://github.com/ortisun/chart-pp) is `chart-pp`. The wiki also looks for the previous compiler binary when upgrading.
+
+Keep existing database volumes, session cookies, local preferences, drafts, the identity provider client ID and webhook headers. The deployment keeps its Compose project name to reuse its volumes. Story documents and Markdown fences still use the `lonely-chart` kind and the LCL 1.0 XML namespace is unchanged. The MCP kit still reads `LONELY_WIKI_URL` and `LONELY_WIKI_TOKEN`. Existing installations can keep their telemetry service name with `OTEL_SERVICE_NAME`.
 
 ## Put it online
 
@@ -45,7 +51,7 @@ Each builds the screens and the server, starts a PostgreSQL in Docker when it is
 
 | Variable | What it does | Without it |
 |---|---|---|
-| `LONELY_CHART_BIN` | The command line of lonely-chart, which checks and builds stories | Uses `data/bin/lonely-chart`, then `../lonely-chart/target/release/lonely-chart`, when one exists. Otherwise stories are saved, unchecked, and do not play |
+| `LONELY_CHART_BIN` | The command line of chart++, which checks and builds stories | Uses `data/bin/chart-pp`, then `../chart-pp/target/release/chart-pp`, when one exists. Otherwise stories are saved, unchecked, and do not play |
 | `DRAWIO_URL` | A draw.io of your own, such as `http://localhost:8088` after `docker compose up -d drawio` | draw.io diagrams are saved and searched, not drawn |
 | `DATABASE_URL` | The PostgreSQL that keeps the wiki, such as `postgres://wiki:<password>@127.0.0.1:5432/wiki`. The server does not start without one | `pnpm start` starts one in Docker, the container `lonely-wiki-db` on `127.0.0.1:54332`, and gives its address to the server. `pnpm example` never reads this variable: the example has a container of its own, or the database of `EXAMPLE_DATABASE_URL` |
 | `STATEMENT_TIMEOUT_SECONDS` | How long PostgreSQL runs one statement of the wiki before it cuts it, in seconds, which may have a fraction. The request that asked is answered with an error and the others go on. `0` is no limit. The migrations of a start and `--files-to-storage` have none ([the server](docs/server-in-rust.md#a-statement-has-a-limit-of-time)) | 30 |
@@ -85,7 +91,7 @@ MCP and chat run independently. To allow external agents without the chat button
 In **Access**, give access to an agent. The wiki shows the command for Claude Code once:
 
 ```bash
-claude mcp add --transport http lonely-wiki http://127.0.0.1:4780/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http wiki-pp http://127.0.0.1:4780/mcp --header "Authorization: Bearer <token>"
 ```
 
 With the kit, the agent also gets the skills that say how to use the tools, and the token stays in the environment:
@@ -101,7 +107,7 @@ claude --plugin-dir agent-kit
 
 `pnpm check` runs the types, the tests and the build of the screens, and then the checks of the server: `cargo fmt`, `cargo clippy`, `cargo test` and `cargo deny`. Besides what a start needs, it needs [`cargo-deny`](https://github.com/EmbarkStudios/cargo-deny), and Docker, where it starts a PostgreSQL for the tests, or a PostgreSQL of your own in `TEST_DATABASE_URL`. `tools/linux/check.sh` runs the same checks on Linux, in a container.
 
-The screens are in `apps/web`, in TypeScript, and the server is in `crates/`, in Rust. `cargo run -p lonely-wiki-server` starts the server alone, on the database of `DATABASE_URL`, and `pnpm web` starts the screens with their changes shown as they are saved. [The architecture](docs/architecture.md) says where things are, [the server](docs/server-in-rust.md) says how the server is built, run and tested and what it costs, [how the wiki looks](docs/design.md) gives the rules of the screens, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
+The screens are in `apps/web`, in TypeScript, and the server is in `crates/`, in Rust. `cargo run -p wiki-pp-server` starts the server alone, on the database of `DATABASE_URL`, and `pnpm web` starts the screens with their changes shown as they are saved. [The architecture](docs/architecture.md) says where things are, [the server](docs/server-in-rust.md) says how the server is built, run and tested and what it costs, [how the wiki looks](docs/design.md) gives the rules of the screens, [the roadmap](docs/roadmap.md) says what comes next, and `docs/decisions/` says why.
 
 ## License
 

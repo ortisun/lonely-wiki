@@ -1,6 +1,6 @@
 ---
 name: keep-the-wiki-true
-description: Find what is broken, missing or out of date in a lonely-wiki, and propose the repairs. Use when the person asks to review the wiki, to clean it up, to check what is stale or what nobody reads, to answer its open comments, or to say what changed in it lately.
+description: Find what is broken, missing or out of date in a wiki++, and propose the repairs. Use when the person asks to review the wiki, to clean it up, to check what is stale or what nobody reads, to answer its open comments, or to say what changed in it lately.
 ---
 
 # Keep the wiki true

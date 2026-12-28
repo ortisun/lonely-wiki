@@ -274,7 +274,7 @@
         "available": false,
         "built": {
           "state": "unchecked",
-          "diagnostics": "The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path."
+          "diagnostics": "The command line of chart++ was not found. Set LONELY_CHART_BIN to its path."
         }
       }
     },
@@ -288,7 +288,7 @@
         "available": false,
         "built": {
           "state": "unchecked",
-          "diagnostics": "The command line of lonely-chart was not found. Set LONELY_CHART_BIN to its path."
+          "diagnostics": "The command line of chart++ was not found. Set LONELY_CHART_BIN to its path."
         }
       }
     },

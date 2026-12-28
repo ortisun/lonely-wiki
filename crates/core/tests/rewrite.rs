@@ -4,7 +4,7 @@ use std::io::Write;
 
 use flate2::Compression;
 use flate2::write::DeflateEncoder;
-use lonely_wiki_core::{Kind, ReferenceNotice, Resolvable, Resolver, RewriteErrorKind, RewriteInput, extract, rewrite_references};
+use wiki_pp_core::{Kind, ReferenceNotice, Resolvable, Resolver, RewriteErrorKind, RewriteInput, extract, rewrite_references};
 
 fn document(id: i32, path: &str, title: &str) -> Resolvable {
     Resolvable { id, path: path.to_owned(), title: title.to_owned() }
@@ -50,7 +50,7 @@ fn rewrite(
     source_after: &str,
     before: &Resolver,
     after: &Resolver,
-) -> lonely_wiki_core::ReferenceRewrite {
+) -> wiki_pp_core::ReferenceRewrite {
     rewrite_references(RewriteInput { kind, content, source_before, source_after, before, after }).expect("the document can be rewritten")
 }
 

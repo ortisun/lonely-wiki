@@ -3,8 +3,8 @@
 // where the installation asks for them, papers to cite. Each one is found by a rule that the
 // person can check, never by a model, and nothing changes in the text without a press.
 import type { EditorView } from "@codemirror/view";
-import { Resolver, parseWikiLink } from "@lonely-wiki/core/links";
-import { type Advice, MOST_PARAGRAPH, MOST_SENTENCE, type Mention, advice, mentions, paragraphAt } from "@lonely-wiki/core/suggest";
+import { Resolver, parseWikiLink } from "@wiki-pp/core/links";
+import { type Advice, MOST_PARAGRAPH, MOST_SENTENCE, type Mention, advice, mentions, paragraphAt } from "@wiki-pp/core/suggest";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { type DocumentEntry, post, get, query } from "./api.ts";

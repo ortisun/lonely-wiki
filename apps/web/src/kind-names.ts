@@ -1,4 +1,4 @@
-import type { Kind } from "@lonely-wiki/core/kinds";
+import type { Kind } from "@wiki-pp/core/kinds";
 
 import { t } from "./words.ts";
 
@@ -6,7 +6,7 @@ import { t } from "./words.ts";
 // test holds the two lists together: in English, `kindName` answers the label of the core.
 const KIND_NAMES: Readonly<Record<Kind, string>> = {
   page: t("Page"),
-  "lonely-chart": t("lonely-chart story"),
+  "lonely-chart": t("chart++ story"),
   excalidraw: t("Excalidraw drawing"),
   drawio: t("draw.io diagram"),
   bpmn: t("BPMN process"),

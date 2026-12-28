@@ -68,10 +68,10 @@ use lettre::address::Envelope;
 use lettre::transport::smtp::authentication::{Credentials, Mechanism};
 use lettre::transport::smtp::client::{AsyncSmtpConnection, CertificateStore, TlsParameters};
 use lettre::transport::smtp::extension::ClientId;
-use lonely_wiki_core::js::{decode_uri_component, encode_uri_component};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use url::Url;
+use wiki_pp_core::js::{decode_uri_component, encode_uri_component};
 
 use crate::db::{Moment, Queries as _};
 use crate::errors::{Error, Result};
@@ -138,7 +138,7 @@ impl Outbox {
     /// how long a notice waits for others, in milliseconds, so that ten saves are one message.
     ///
     /// ```
-    /// use lonely_wiki_server::mail::{Message, Outbox};
+    /// use wiki_pp_server::mail::{Message, Outbox};
     ///
     /// // A test keeps what would be sent, and sends nothing.
     /// let sent = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
@@ -479,8 +479,8 @@ fn page_url(address: &str, path: &str) -> String {
 /// a change points at `/changes/null`. The wiki writes no such notice.
 ///
 /// ```
-/// use lonely_wiki_server::mail::digest;
-/// use lonely_wiki_server::notices::Notice;
+/// use wiki_pp_server::mail::digest;
+/// use wiki_pp_server::notices::Notice;
 ///
 /// let notice: Notice = serde_json::from_value(serde_json::json!({
 ///     "id": 1, "kind": "change", "created_at": "2026-01-01T00:00:00.000Z", "read": false, "more": 2, "change_id": 7,
@@ -540,7 +540,7 @@ pub fn digest(notices: &[Notice], language: &str, address: &str) -> (String, Str
 /// them in.
 ///
 /// ```
-/// use lonely_wiki_server::mail::invitation;
+/// use wiki_pp_server::mail::invitation;
 /// let (subject, text) = invitation("Davi Luz", "en", "Ana Lima", "https://wiki.example.com", "lw_a_token_that_was_made_up");
 /// assert_eq!(subject, "Ana Lima gave you access to the wiki");
 /// assert!(text.ends_with("\n\nhttps://wiki.example.com/sign-in#lw_a_token_that_was_made_up"));
@@ -554,7 +554,7 @@ pub fn invitation(name: &str, language: &str, by: &str, address: &str, token: &s
 /// The subject and the text of the message for who forgot the password.
 ///
 /// ```
-/// use lonely_wiki_server::mail::forgotten;
+/// use wiki_pp_server::mail::forgotten;
 /// let (subject, text) = forgotten("Bia Reis", "pt", "https://wiki.example.com", "lw_a_token_that_was_made_up");
 /// assert_eq!(subject, "Um endereço para entrar na wiki");
 /// assert!(text.starts_with("Bia Reis, alguém pediu um jeito de entrar na wiki em https://wiki.example.com"));

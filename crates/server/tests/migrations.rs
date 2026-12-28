@@ -13,9 +13,9 @@ mod kit;
 use std::path::PathBuf;
 
 use kit::Kit;
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::migrations::MIGRATIONS;
 use serde::{Deserialize, Serialize};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::migrations::MIGRATIONS;
 
 /// `fixtures/server/migrations.json`: what the file is, and the statements of each version.
 #[derive(Deserialize, Serialize)]
@@ -56,7 +56,7 @@ fn the_published_migrations_are_never_edited() {
     // version that it already holds.
     assert!(
         std::env::var("UPDATE_FIXTURES").as_deref() == Ok("1"),
-        "migrations.rs has {} versions and fixtures/server/migrations.json has {}. Add the new ones to the file: UPDATE_FIXTURES=1 cargo test -p lonely-wiki-server --test migrations the_published",
+        "migrations.rs has {} versions and fixtures/server/migrations.json has {}. Add the new ones to the file: UPDATE_FIXTURES=1 cargo test -p wiki-pp-server --test migrations the_published",
         ours.len(),
         published.versions.len()
     );
@@ -116,7 +116,7 @@ async fn a_row_is_written_as_json_as_the_driver_of_node_writes_it() {
         .unwrap();
     // The text is what `JSON.stringify` writes for the row that `pg` of Node gives for the same statement.
     assert_eq!(
-        lonely_wiki_core::js::stringify(&row),
+        wiki_pp_core::js::stringify(&row),
         r#"{"whole":7,"large":"7","part":1.5,"round":2,"yes":true,"words":"x","nothing":null,"numbers":[1,2],"texts":["a",null],"none":[],"held":{"a":[1]},"moment":"2026-12-24T12:00:00.123Z","given":5}"#
     );
     let refused = kit.db().json("select '1 day'::interval as waited", &[]).await.unwrap_err();

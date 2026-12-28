@@ -1,5 +1,5 @@
 {
-  "name": "@lonely-wiki/web",
+  "name": "@wiki-pp/web",
   "private": true,
   "version": "0.0.0",
   "license": "MIT",
@@ -21,7 +21,7 @@
     "@lezer/common": "1.5.7",
     "@lezer/highlight": "1.2.5",
     "@lezer/markdown": "1.8.3",
-    "@lonely-wiki/core": "workspace:*",
+    "@wiki-pp/core": "workspace:*",
     "bpmn-js": "18.33.1",
     "codemirror": "6.0.2",
     "d3-force": "3.0.1",

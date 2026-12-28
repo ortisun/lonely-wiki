@@ -17,13 +17,13 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 
 use kit::Kit;
-use lonely_wiki_core::Kind;
-use lonely_wiki_server::engine::Engine;
-use lonely_wiki_server::markdown::{MOST_WORDS, Still, Target, mermaid_of, page_url, render_page, slug, words_of};
-use lonely_wiki_server::principals::{Kind as Who, Role};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use wiki_pp_core::Kind;
+use wiki_pp_server::engine::Engine;
+use wiki_pp_server::markdown::{MOST_WORDS, Still, Target, mermaid_of, page_url, render_page, slug, words_of};
+use wiki_pp_server::principals::{Kind as Who, Role};
 
 /// One engine for every test, so that each library is loaded once.
 static ENGINE: LazyLock<Engine> = LazyLock::new(Engine::new);
@@ -132,7 +132,7 @@ async fn compare(family: &str) -> usize {
         if headings != case.headings {
             wrong.push(format!("{family}: {} (headings)\n  Node: {:?}\n  Rust: {:?}", case.name, case.headings, headings));
         }
-        let first = page.headings.first().map_or("Clearing", |heading| lonely_wiki_core::js::trim(&heading.text));
+        let first = page.headings.first().map_or("Clearing", |heading| wiki_pp_core::js::trim(&heading.text));
         for (what, expected, answer) in [
             ("words", &case.words, words_of(&case.content, &find, "", MOST_WORDS)),
             ("words with a title", &case.words_titled, words_of(&case.content, &find, first, MOST_WORDS)),
@@ -193,7 +193,7 @@ family!(draws_marks_in_any_order_as_node_does, "soup", 2500);
 /// from that time, in the shape of a fixture:
 ///
 /// ```text
-/// MARKDOWN_MORE=/tmp/more.json cargo test -p lonely-wiki-server --test markdown more
+/// MARKDOWN_MORE=/tmp/more.json cargo test -p wiki-pp-server --test markdown more
 /// ```
 #[tokio::test]
 async fn draws_more_pages_as_node_does_when_a_file_of_them_is_named() {
@@ -451,7 +451,7 @@ async fn draws_links_embeds_missing_targets_and_headings() {
         assert!(page.html.contains(part), "{part} in {}", page.html);
     }
     assert_eq!(page.headings.iter().map(|heading| heading.id.as_str()).collect::<Vec<_>>(), ["ola-b", "ola-b-1"]);
-    assert_eq!(page.headings[0], lonely_wiki_server::markdown::Heading { level: 1, text: "Olá b".to_owned(), id: "ola-b".to_owned() });
+    assert_eq!(page.headings[0], wiki_pp_server::markdown::Heading { level: 1, text: "Olá b".to_owned(), id: "ola-b".to_owned() });
 }
 
 // "Colors code, draws formulas, numbers the notes and shows the tasks of a page". That the
@@ -539,7 +539,7 @@ async fn draws_the_place_of_a_diagram_of_any_kind_written_in_a_page() {
     assert!(!html.contains("<x") && !html.contains("<b>") && !html.contains("<mxfile"), "{html}");
     assert_eq!(times(&html, "diagram-block"), 4);
     // The words that a reader marks and a search of the page reads are the prose alone.
-    assert_eq!(lonely_wiki_server::highlights::text_of(&html), "Before let a;");
+    assert_eq!(wiki_pp_server::highlights::text_of(&html), "Before let a;");
     // Lines that end with a return, as a page written on Windows has them, find the same places.
     let returns = draw(&text.replace('\n', "\r\n"), None).await;
     assert_eq!(returns, html);

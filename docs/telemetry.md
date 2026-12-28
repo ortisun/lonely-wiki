@@ -8,7 +8,7 @@ Enable the OTLP HTTP receiver on a collector you trust. Set these variables in t
 
 ```sh
 OTEL_EXPORTER_OTLP_ENDPOINT=https://collector.example.com:4318
-OTEL_SERVICE_NAME=lonely-wiki
+OTEL_SERVICE_NAME=wiki-pp
 OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=production
 OTEL_METRIC_EXPORT_INTERVAL=60000
 ```
@@ -19,7 +19,7 @@ For authentication, inject `OTEL_EXPORTER_OTLP_HEADERS` from a secret store in [
 
 ## Check the result
 
-Request `/health` and look for service `lonely-wiki` in the collector's destination. Allow one metric interval. A successful request produces a server span called `GET /health`, a log named `wiki.http.request` with the same trace and span IDs, and a measurement with status 200. The server accepts the W3C `traceparent` header. It ignores incoming baggage and trace state.
+Request `/health` and look for service `wiki-pp` in the collector's destination. Allow one metric interval. A successful request produces a server span called `GET /health`, a log named `wiki.http.request` with the same trace and span IDs, and a measurement with status 200. The server accepts the W3C `traceparent` header. It ignores incoming baggage and trace state.
 
 | Question | Where to look |
 |---|---|

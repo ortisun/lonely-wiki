@@ -30,12 +30,12 @@ use axum::http::Method;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use hmac::{Hmac, KeyInit as _, Mac as _};
-use lonely_wiki_core::js::{Pattern, decode_uri_component, encode_uri_component, len16, start16, trim};
-use lonely_wiki_core::{Kind, is_bytes, kind_of};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use std::sync::LazyLock;
 use url::Url;
+use wiki_pp_core::js::{Pattern, decode_uri_component, encode_uri_component, len16, start16, trim};
+use wiki_pp_core::{Kind, is_bytes, kind_of};
 
 use crate::config;
 use crate::db::Moment;

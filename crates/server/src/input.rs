@@ -8,7 +8,7 @@
 //! role, so that someone without the role gets 403 and not 400.
 //!
 //! ```
-//! use lonely_wiki_server::input::{array, int, object, string};
+//! use wiki_pp_server::input::{array, int, object, string};
 //! let schema = object([("name", string().max(200)), ("members", array(int()).max(10_000))]);
 //! let read = schema.check(&serde_json::json!({ "name": "People", "members": [1, 2.0], "other": true }));
 //! assert_eq!(read.unwrap(), serde_json::json!({ "name": "People", "members": [1, 2] }));
@@ -18,9 +18,9 @@
 
 use axum::body::Bytes;
 use axum::extract::{FromRequest, Request};
-use lonely_wiki_core::js::{len16, number as written};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
+use wiki_pp_core::js::{len16, number as written};
 
 use crate::errors::{Error, LARGE, Result};
 

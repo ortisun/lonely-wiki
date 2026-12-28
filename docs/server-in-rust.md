@@ -1,6 +1,6 @@
 # The server
 
-The server of the wiki is one program, `lonely-wiki`, written in Rust ([decision 12](decisions/0012-the-server-is-written-in-rust.md)), with a PostgreSQL beside it. Node builds the screens and the three scripts of the interpreter, and is not in the program. This page says what the server is, how to build, run and test it, which crates it uses, what it keeps in memory, what it costs, and its limits and known defects.
+The server of the wiki is one program, `wiki-pp`, written in Rust ([decision 12](decisions/0012-the-server-is-written-in-rust.md)), with a PostgreSQL beside it. Node builds the screens and the three scripts of the interpreter, and is not in the program. This page says what the server is, how to build, run and test it, which crates it uses, what it keeps in memory, what it costs, and its limits and known defects.
 
 Until 2026-12-25 the wiki had a server written in Node, in `apps/server`. This server was written to answer as that one did, and took its place. [How it replaced the Node server](#how-it-replaced-the-node-server), at the end of the page, is the history of that: what was measured of both, what stayed, what changed for whoever ran the Node server, and how to go back.
 
@@ -21,7 +21,7 @@ Until 2026-12-25 the wiki had a server written in Node, in `apps/server`. This s
 Two crates. Every address that the screens and the agents ask is answered by `crates/server`.
 
 *   **`crates/core`.** What a document says, by kind: `kinds`, `paths`, `links`, `extract`, `blocks`, `passages`, `review` and `suggest`, the rules that `packages/core` holds in TypeScript for the screens. It reads no file, no database and no network. It also holds what the rules need and JavaScript gave for free: `js` (how JavaScript compares, cuts and writes text, and writes JSON), `xml` (the reader of draw.io and BPMN) and `yaml` (the front matter of a page).
-*   **`crates/server`.** Everything that touches the database, the network and the disk, and the program `lonely-wiki`. The tables below say what each file holds.
+*   **`crates/server`.** Everything that touches the database, the network and the disk, and the program `wiki-pp`. The tables below say what each file holds.
 
 Started, the server answers `/health`, signs people in with a token, a password, a second factor and an identity provider, keeps accounts, gives and takes access, keeps groups and the rules of folders, keeps the addresses of webhooks and tests one when asked, and asks Crossref for papers. It sends the files of the built screens. It keeps the documents: a person or an agent checks, publishes and proposes changes, a person approves, rejects and restores, and everyone reads the list, the history, the versions, the search, the graph, the stories and the export that their role, their groups and the rules of folders allow. A change that is published tells who follows, the email, the webhooks, the mirror, the search by meaning and the storage of files. It sends email when the installation names a server: the address of a new person, an address for who forgot the password, and, each minute, what gathered for who follows something. A text that is being written is drawn at `POST /api/preview`, a Mermaid diagram is checked before it is saved, and the page that a reader opens is drawn by `GET /api/document`. Several people write one text in a session, and agents reach the wiki at `/mcp`.
 
@@ -40,7 +40,7 @@ Started, the server answers `/health`, signs people in with a token, a password,
 | `input.rs` | The shape of a body, with the same words when it is wrong |
 | `app.rs`, `web.rs`, `reply.rs` | The headers, the limit of a body, `/health`, the files of the screens, and how an answer is written |
 | `state.rs`, `events.rs` | What the handlers share, and what one module tells the others |
-| `main.rs` | The program `lonely-wiki` |
+| `main.rs` | The program `wiki-pp` |
 | `fetch.rs` | One way to ask another server: the time it may take, how much of the answer is read, and what happens when it sends the wiki elsewhere |
 
 **The modules that ask another server,** each through `fetch.rs`.
@@ -73,9 +73,9 @@ Started, the server answers `/health`, signs people in with a token, a password,
 | `mentions.rs` | Who a comment names with `@`, and the marks around each name in its HTML. A name is found in the text in lower case and marked where it is written: the letter `İ` is longer in lower case, so each place is counted again in the text as written |
 | `guides.rs`, `guides/texts.rs` | How each kind of document is written, with an example that the tests check. The texts are in `guides/texts.rs`, which people edit |
 | `files.rs` | The bytes of a document, and every document in one zip |
-| `stories.rs` | The command line of lonely-chart: what it runs with, its limits of time and of output, and the pages it built |
+| `stories.rs` | The command line of chart++: what it runs with, its limits of time and of output, and the pages it built |
 
-Four of the six answer an address. `GET /render/{hash}` of `stories` sends the page of a story that was built, with the headers that give it an origin of its own. `POST /api/related` of `related`, `GET` and `POST /api/story` of `stories` and `GET /api/export` of `files` read documents through the view of who asks. The server also says at its start when it finds no command line of lonely-chart.
+Four of the six answer an address. `GET /render/{hash}` of `stories` sends the page of a story that was built, with the headers that give it an origin of its own. `POST /api/related` of `related`, `GET` and `POST /api/story` of `stories` and `GET /api/export` of `files` read documents through the view of who asks. The server also says at its start when it finds no command line of chart++.
 
 **The notices and the email.** What they keep is their own tables, and what `wiki` tells them is small: which change, and whether it was proposed, published or refused.
 
@@ -172,13 +172,13 @@ Both build the screens and the program, start a PostgreSQL in Docker when none i
 ```bash
 pnpm bundles                          # the scripts of the interpreter, in packages/engine/dist
 pnpm build                            # the screens, in apps/web/dist
-cargo build --release                 # target/release/lonely-wiki
-DATABASE_URL=postgres://wiki:password@localhost:5432/wiki cargo run -p lonely-wiki-server
+cargo build --release                 # target/release/wiki-pp
+DATABASE_URL=postgres://wiki:password@localhost:5432/wiki cargo run -p wiki-pp-server
 ```
 
 `pnpm bundles` builds the three scripts that the interpreter runs. They are not in git, and `cargo` packs them into the program. Without them the build stops and says: "The scripts of the interpreter are not built (packages/engine/dist/hljs.js is missing). Run `pnpm install` and `pnpm bundles` at the root of the repository, then build again." `pnpm program`, `pnpm check` and `pnpm check:rust` run it first. A build needs a C compiler, for the interpreter as for the cryptography.
 
-Nothing watches the source: after a change, `cargo run -p lonely-wiki-server` builds and starts the server again. `pnpm web` serves the screens with their source watched, and sends what they ask to a server at `127.0.0.1:4780`.
+Nothing watches the source: after a change, `cargo run -p wiki-pp-server` builds and starts the server again. `pnpm web` serves the screens with their source watched, and sends what they ask to a server at `127.0.0.1:4780`.
 
 The server reads the variables of [the table of the README](../README.md#start-on-your-machine). Four things about them:
 
@@ -201,7 +201,7 @@ The server reads the variables of [the table of the README](../README.md#start-o
 
 ```bash
 createdb -h localhost -U wiki wiki_example
-DATABASE_URL=postgres://wiki:password@localhost:5432/wiki_example cargo run --release -p lonely-wiki-server -- --example
+DATABASE_URL=postgres://wiki:password@localhost:5432/wiki_example cargo run --release -p wiki-pp-server -- --example
 ```
 
 **`--example` does not start on a database that holds another wiki.** Before this rule it filled any wiki that had no change yet, and `pnpm example` also passes `--sign-in`, which forgets the password, the second factor and the sessions of the owner: the address of a real wiki left in `DATABASE_URL` would have cost its owner the way in. The server now takes a database for the example in three cases only, and otherwise ends with 1, changes nothing, and says: "The database of DATABASE_URL holds a wiki that is not the example, so --example changes nothing in it and does not start."
@@ -214,7 +214,7 @@ A wiki with an owner and no document yet is refused: that is a real wiki on its 
 
 ### What the server says and how it ends
 
-The server prints, in this order: where the wiki is, the address for the owner to sign in when there is a new one, and one line for each thing that the installation does not have or names wrongly (the command line of lonely-chart, draw.io, the bucket, the email, the mirror). The token of the owner is printed once, on the standard output, and is written to no log and to no error. `tests/main.rs` starts the program and reads both outputs.
+The server prints, in this order: where the wiki is, the address for the owner to sign in when there is a new one, and one line for each thing that the installation does not have or names wrongly (the command line of chart++, draw.io, the bucket, the email, the mirror). The token of the owner is printed once, on the standard output, and is written to no log and to no error. `tests/main.rs` starts the program and reads both outputs.
 
 *   **It ends with 0** after `--new-owner-address`, after `--files-to-storage`, and when it is told to end.
 *   **It ends with 1 and one sentence** without `DATABASE_URL`, with a database that it cannot reach (the sentence does not hold the password of the address), with a `PORT` that is not a port, with a port that another program holds, with `--example` on a database that holds another wiki, and when it is asked to stop before it listens.
@@ -239,17 +239,17 @@ On 2026-12-26 `pnpm check` ran 1,230 tests of the TypeScript in 15 files and 880
 The tests of the server need a PostgreSQL. `TEST_DATABASE_URL` names one that may create databases. Without it, `tools/test-db.sh` starts a container named `lonely-wiki-test-db` on `127.0.0.1:54330`, with its data in memory, and prints its address. `tools/test-db.sh --stop` removes it. To run one test file by hand:
 
 ```bash
-TEST_DATABASE_URL="$(tools/test-db.sh)" cargo test -p lonely-wiki-server --test groups
+TEST_DATABASE_URL="$(tools/test-db.sh)" cargo test -p wiki-pp-server --test groups
 ```
 
 Each test has a database of its own. The first test migrates a template database, named after the migrations, so a new migration makes a new template. Every test then asks PostgreSQL for a copy of it, which is much faster than migrating again, and drops the copy at the end.
 
-The tests of the stories run a script for `/bin/sh` in the place of the command line of lonely-chart. Nine of them need the real one: four stories, each asked of the module and then through the addresses, and a story of megabytes that is saved and played. They find it in `LONELY_CHART_BIN`, then in `data/bin/lonely-chart`, then in a checkout of lonely-chart beside this one, and without it they are skipped and say so. One test of the export opens the archive with `unzip`, and is skipped on a machine that does not have it. The tests of the email that leaves start a server of email inside the test, on `127.0.0.1` and without TLS, and read the message that arrives: no test asks another machine. The tests of the mirror need `git`. Each makes its folder in the folder of temporary files of the system and not under `target`, which is inside a checkout: a command of git that finds no repository where it runs looks for one above. They refuse to run when a variable such as `GIT_DIR` would send git to another repository.
+The tests of the stories run a script for `/bin/sh` in the place of the command line of chart++. Nine of them need the real one: four stories, each asked of the module and then through the addresses, and a story of megabytes that is saved and played. They find it in `LONELY_CHART_BIN`, then in `data/bin/chart-pp`, then in a checkout of chart++ beside this one, and without it they are skipped and say so. One test of the export opens the archive with `unzip`, and is skipped on a machine that does not have it. The tests of the email that leaves start a server of email inside the test, on `127.0.0.1` and without TLS, and read the message that arrives: no test asks another machine. The tests of the mirror need `git`. Each makes its folder in the folder of temporary files of the system and not under `target`, which is inside a checkout: a command of git that finds no repository where it runs looks for one above. They refuse to run when a variable such as `GIT_DIR` would send git to another repository.
 
 **What the tests are held to.** This server took the place of one written in Node, and most of what its tests expect is what that server answered. Five things hold the answers:
 
 *   **`fixtures/core/`,** 8 files, holds the cases that the two languages must agree on. `crates/core/tests/fixtures.rs` and `packages/core/test/fixtures.test.ts` read the same files, so `packages/core` and `crates/core` cannot come apart without a test failing. The TypeScript writes them: `UPDATE_FIXTURES=1 pnpm vitest run packages/core/test/fixtures.test.ts`.
-*   **`fixtures/server/migrations.json`** holds every published migration, as a list of statements for each number. `tests/migrations.rs` fails when `migrations.rs` says one of them differently, leaves one out, or has one that the file does not. After a migration is added at the end of `migrations.rs`, `UPDATE_FIXTURES=1 cargo test -p lonely-wiki-server --test migrations the_published` adds it to the file, and changes nothing that the file already holds. So the rule that a published migration is never edited has a test.
+*   **`fixtures/server/migrations.json`** holds every published migration, as a list of statements for each number. `tests/migrations.rs` fails when `migrations.rs` says one of them differently, leaves one out, or has one that the file does not. After a migration is added at the end of `migrations.rs`, `UPDATE_FIXTURES=1 cargo test -p wiki-pp-server --test migrations the_published` adds it to the file, and changes nothing that the file already holds. So the rule that a published migration is never edited has a test.
 *   **`fixtures/server/`,** its other 11 files, holds what the Node code answered for the modules that take a text and give a text, `merge`, `related`, `mentions`, `files` and `stories`, on inputs written by hand and made by chance from a seed, and for seven things more. `follows.json` is the folder of a path. `mail.json` is the subject and the text of 369 messages, in both languages. `notices.json` is not made of calls: the Node code lived twelve short stories through its real modules, and the file keeps the rows that were written, what `notices` was told, every answer it gave and every message that went out. The tests put the same rows in a database, tell the module the same, and compare each answer. `highlights.json` is the text of 486 pieces of HTML and of 1,605 pages, and 521 passages found or refused. The answers of the 44 pieces that hold `&constructor;` were written by hand, with the name as it is written: the Node code answered `function Object() { [native code] }` for it. `public.json` is 50 values as text of HTML, 41 headers `Accept-Language`, 625 days in both languages, and a wiki that lived, with the rows it wrote and the bytes of 184 answers. `together.json` is 839 cases of `yjs`, `lib0` and `y-protocols` ([writing together](#writing-together)).
 *   **`crates/server/tests/node/`,** 6 files, holds what the Node code answered for the modules whose other side is another server: the signatures of `aws4fetch`, what `jose` said of 164 tokens, the passages and the vectors of the search by meaning, the papers of Crossref. `example.json` has the edits of the example, the rows of a wiki after it was filled, and the commits that the mirror of the Node server wrote for that wiki and for three changes after it, with the clock of the revisions fixed. `mcp.json` has what the Node server answered at `/mcp` ([the layer for agents](#the-layer-for-agents)).
 *   **`fixtures/markdown/`,** 24 files, holds what the Node server answered for 6,605 pages, and for the libraries that read an address in a text. `crates/server/tests/markdown.rs` and the tests beside `markdown/linkify.rs`, `mdurl.rs`, `punycode.rs` and `unicode.rs` ask this server the same. [The pages](#the-proof) says what is in them.
@@ -271,7 +271,7 @@ Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with 
 | Crate | License | Used by | Why |
 |---|---|---|---|
 | `axum` 0.8 | MIT | server | The addresses and the middleware, on `tokio` and `hyper`. Without its default features: only HTTP/1, the query and the `tokio` listener |
-| `tokio` 1 | MIT | server | The runtime: the network, the timers, the signals, and the threads where a fingerprint is computed. With its `process` and `io-util` features in the server, for the command line of lonely-chart |
+| `tokio` 1 | MIT | server | The runtime: the network, the timers, the signals, and the threads where a fingerprint is computed. With its `process` and `io-util` features in the server, for the command line of chart++ |
 | `tokio-postgres` 0.7 | MIT or Apache-2.0 | server | The client of PostgreSQL. A statement is plain SQL with `$1`, and a row is read by the names of its columns |
 | `deadpool-postgres` 0.15 | MIT or Apache-2.0 | server | The pool, with a cache of prepared statements for each connection |
 | `serde` 1, `serde_json` 1 | MIT or Apache-2.0 | core, server | JSON in and out. `serde_json` keeps the order of the keys, as JavaScript does |
@@ -423,7 +423,7 @@ Three longer comparisons were made with the Node server and are not kept:
 *   **The 652 examples of the CommonMark specification** and 502 other texts of the tests of `pulldown-cmark`, read from the copy that `cargo` keeps on the machine. All agree.
 *   **360,000 texts given to the libraries that read an address.** All agree.
 
-A file of more pages, in the form of the fixtures, is still read by `MARKDOWN_MORE=/tmp/more.json cargo test --release -p lonely-wiki-server --test markdown more`. The tool that wrote such a file left with the Node server.
+A file of more pages, in the form of the fixtures, is still read by `MARKDOWN_MORE=/tmp/more.json cargo test --release -p wiki-pp-server --test markdown more`. The tool that wrote such a file left with the Node server.
 
 The tests also pass on Linux ([the checks on Linux](#the-checks-on-linux)).
 
@@ -455,9 +455,9 @@ Resident memory of a program that draws pages, after each step:
 
 The last row is the reading of a long page, not the interpreter: its tokens take about 10 MB while it is drawn. Linux gives that memory back. The allocator of macOS kept 260 MB of it after a hundred draws, and no more after six hundred. In the server itself on Linux the same page leaves about 4 MiB, drawn once and kept ([memory that is held, and the C library](#memory-that-is-held-and-the-c-library)).
 
-The program `lonely-wiki` itself, built for release and asked at its addresses on macOS, held 9.9 MB when it started, 13.1 MB after the pages of `examples/` without code or formulas were drawn 50 times at `POST /api/preview`, 22.5 MB after the ones with code or formulas, and 65.1 MB after the first diagram was checked at `POST /api/check`, which took 181 ms; a second diagram took 4.5 ms. `docs/architecture.md` drawn 100 times at the address took 2.7 ms each, with the search for its links in the database, and left 66.7 MB. A page of 134 kB drawn 100 times left 80.6 MB.
+The program `wiki-pp` itself, built for release and asked at its addresses on macOS, held 9.9 MB when it started, 13.1 MB after the pages of `examples/` without code or formulas were drawn 50 times at `POST /api/preview`, 22.5 MB after the ones with code or formulas, and 65.1 MB after the first diagram was checked at `POST /api/check`, which took 181 ms; a second diagram took 4.5 ms. `docs/architecture.md` drawn 100 times at the address took 2.7 ms each, with the search for its links in the database, and left 66.7 MB. A page of 134 kB drawn 100 times left 80.6 MB.
 
-The program `lonely-wiki` built for release is 9,117,952 bytes without the pages, with `Wiki::mermaid_problems` empty and no `POST /api/preview`, and 11,702,352 bytes with them: 2.58 MB more, of which 1.04 MB are the three scripts.
+The program `wiki-pp` built for release is 9,117,952 bytes without the pages, with `Wiki::mermaid_problems` empty and no `POST /api/preview`, and 11,702,352 bytes with them: 2.58 MB more, of which 1.04 MB are the three scripts.
 
 ### What the image needs for the pages
 
@@ -465,7 +465,7 @@ Three things of [the image](#the-image) are there for the pages:
 
 *   A stage with Node runs `pnpm install --frozen-lockfile` and `pnpm bundles`. It needs `deny.toml`, which the build of the scripts reads for the licenses that are allowed.
 *   The stage that runs `cargo build --release` copies `packages/engine/dist` first, and needs a C compiler.
-*   The image carries `packages/engine/dist/NOTICES.txt` beside the program, in `/usr/share/doc/lonely-wiki`.
+*   The image carries `packages/engine/dist/NOTICES.txt` beside the program, in `/usr/share/doc/wiki-pp`.
 
 ## How a module is written
 
@@ -620,7 +620,7 @@ The words of a wrong argument are those of `zod` (`Invalid input: expected strin
 
 *   **What the Node server answered.** A script started the Node server in its own process and kept, in `tests/node/mcp.json`: `tools/list` for 12 askers (a reader, an agent that proposes, one that publishes alone under two folders, an editor and an owner, then the same where only some people change two folders, and two where a model is configured); 491 requests with the status, the headers and the body of each answer; the 107 calls that were kept after them; and what `Date.parse` makes of 382 texts. `tests/mcp.rs` asks this server the same and expects the same bytes, and the unit test of `mcp/moment.rs` reads the 382 texts. The requests are every method of the protocol, every method of HTTP, the headers `Accept`, `Content-Type` and `MCP-Protocol-Version` in each wrong shape, bodies that are no message, batches, cancellations, and each tool with right and wrong arguments.
 *   **Both servers, side by side.** Both were sent those 491 requests over a real connection, then every way to reach a tool without the right to it, the lists and the calls that each server kept: 657 requests, and the two servers answered the same. Started with a model and asked the tool `search`: 37 requests, the same.
-*   **The client of the SDK**, `@modelcontextprotocol/sdk` 1.32.2 on Node 26.13.1, against the Rust server alone on port 47911, with a database of its own. As `scribe`, an agent that proposes: `connect` gave `lonely-wiki` 0.0.0, the protocol `2025-11-25` and no session; `listTools` gave the 15 tools; `about`, `search` for `fee` and `read_document` of `Fees.md` answered; `read_document` of a page that does not exist came back as an error of the tool with `There is no document at ...`; `search` with no arguments came back with the words of `zod`; `propose_change` gave change 2 as `proposed`, and `get_change` read it; `propose_change` with `publish: true` was refused with `scribe may publish nowhere without a review. Propose the change instead.`; `comment` on a passage gave comment 1. The client then waited 17 seconds with the stream of the server open, past its first sign of life, and a `ping` after it answered. As `publisher`, which publishes alone under `drafts/`: the same, and `propose_change` with `publish: true` under `drafts/` gave change 4 as `published`, and outside it was refused with `publisher may publish only under drafts/. Propose the change instead.` As `reader`: `listTools` gave the 10 tools that read, and `propose_change` came back as `Tool propose_change not found`. The client reported no error in the three runs.
+*   **The client of the SDK**, `@modelcontextprotocol/sdk` 1.32.2 on Node 26.13.1, against the Rust server alone on port 47911, with a database of its own. As `scribe`, an agent that proposes: `connect` gave `wiki-pp` 0.0.0, the protocol `2025-11-25` and no session; `listTools` gave the 15 tools; `about`, `search` for `fee` and `read_document` of `Fees.md` answered; `read_document` of a page that does not exist came back as an error of the tool with `There is no document at ...`; `search` with no arguments came back with the words of `zod`; `propose_change` gave change 2 as `proposed`, and `get_change` read it; `propose_change` with `publish: true` was refused with `scribe may publish nowhere without a review. Propose the change instead.`; `comment` on a passage gave comment 1. The client then waited 17 seconds with the stream of the server open, past its first sign of life, and a `ping` after it answered. As `publisher`, which publishes alone under `drafts/`: the same, and `propose_change` with `publish: true` under `drafts/` gave change 4 as `published`, and outside it was refused with `publisher may publish only under drafts/. Propose the change instead.` As `reader`: `listTools` gave the 10 tools that read, and `propose_change` came back as `Tool propose_change not found`. The client reported no error in the three runs.
 *   **Claude Code** 2.1.358, as `claude -p` with `--mcp-config` and `--strict-mcp-config` and a file that names the Rust server as `agent-kit/.mcp.json` does, with the model `claude-haiku-5-5`. It reported the server as connected, with the 15 tools. As `publisher` it was asked to call `about`, `search`, `read_document`, `propose_change` with `publish: true` under `drafts/` and `get_change`: the five calls answered, and change 5 was published. As `scribe` it was asked to propose, and then to publish alone: change 6 was proposed, the second call came back as an error of the tool with the words of the wiki, and `get_change` read change 6 as `proposed`.
 
 ### Who reaches a tool
@@ -1087,23 +1087,23 @@ The server ran on Linux for the first time on 2026-12-25, in containers of Docke
 `Dockerfile` builds the image, and `.dockerignore` names what the build does not read.
 
 ```bash
-docker build --build-context lonely-chart=../lonely-chart -t lonely-wiki .
+docker build --build-context chart-pp=../chart-pp -t wiki-pp .
 ```
 
-The context `lonely-chart` is a checkout of lonely-chart whose command line takes `build --html --play-only`, which is how the server builds a story. Its branch `develop` has the flag since its commit `f300b405` of 2026-12-12, and `deploy/compose.yml` takes that branch from GitHub. With an older checkout the image builds and no story plays: the command line refuses the flag.
+The context `chart-pp` is a checkout of chart++ whose command line takes `build --html --play-only`, which is how the server builds a story. Its branch `develop` has the flag since its commit `f300b405` of 2026-12-12, and `deploy/compose.yml` takes that branch from GitHub. With an older checkout the image builds and no story plays: the command line refuses the flag.
 
-**Built and started on 2026-12-25, after the Node server was removed.** The image was built in a builder limited to 4 processors and 4 GiB, with the `develop` of lonely-chart of that day as the context. The stages `stories` and `program` compiled side by side, the second in 2 minutes 53 seconds with its crates fetched, and the builder reached 2.2 GiB. Started with `--example` on an empty database of its own, with 512 MiB, a file system that is not written and no capability, as `deploy/compose.yml` starts it, the container answered `/health` and became healthy, sent the screens, gave the owner a page with its diagram, built a story with the command line inside it and sent its page, answered `POST /mcp` with its 15 tools and the guide of a page, answered 401 to `/api/document` and to `/mcp` without a token, held 34 MiB, and ended at `docker stop` in 0.3 seconds.
+**Built and started on 2026-12-25, after the Node server was removed.** The image was built in a builder limited to 4 processors and 4 GiB, with the `develop` of chart++ of that day as the context. The stages `stories` and `program` compiled side by side, the second in 2 minutes 53 seconds with its crates fetched, and the builder reached 2.2 GiB. Started with `--example` on an empty database of its own, with 512 MiB, a file system that is not written and no capability, as `deploy/compose.yml` starts it, the container answered `/health` and became healthy, sent the screens, gave the owner a page with its diagram, built a story with the command line inside it and sent its page, answered `POST /mcp` with its 15 tools and the guide of a page, answered 401 to `/api/document` and to `/mcp` without a token, held 34 MiB, and ended at `docker stop` in 0.3 seconds.
 
 | Stage | Image | What it does |
 |---|---|---|
-| `stories` | `rust:1.98.0-slim-trixie` | Compiles the command line of lonely-chart from the build context named `lonely-chart` |
+| `stories` | `rust:1.98.0-slim-trixie` | Compiles the command line of chart++ from the build context named `chart-pp` |
 | `screens` | `node:24-trixie-slim`, on the processor of the machine that builds | `pnpm build` and `pnpm bundles`: the screens and the three scripts of the interpreter. It installs only what `apps/web` and `packages/engine` need, and reads `deny.toml` for the licenses that a package inside a script may have |
-| `program` | `rust:1.100.0-slim-trixie` | `cargo build --release --locked` of the program `lonely-wiki`. The image of Rust has the C compiler that `aws-lc-sys` and QuickJS-NG are built with. The stage stops when `rust-toolchain.toml` names another version than its own |
-| the last | `debian:trixie-slim` | The program, the screens, the notices of the 41 packages inside the scripts, `git`, and the command line of lonely-chart |
+| `program` | `rust:1.100.0-slim-trixie` | `cargo build --release --locked` of the program `wiki-pp`. The image of Rust has the C compiler that `aws-lc-sys` and QuickJS-NG are built with. The stage stops when `rust-toolchain.toml` names another version than its own |
+| the last | `debian:trixie-slim` | The program, the screens, the notices of the 41 packages inside the scripts, `git`, and the command line of chart++ |
 
-**What the last image holds.** Debian 13.8 in its slim form, which is 78 packages, and 40 more that `git`, `openssh-client` and `ca-certificates` bring: 118 in all. Then five things of the wiki: `/usr/local/bin/lonely-wiki` (14.2 MB), `/app/apps/web/dist` (16.1 MB), `/usr/local/bin/lonely-chart` (31.7 MB), and `NOTICES.txt` and `LICENSE` in `/usr/share/doc/lonely-wiki`. There is no Node, no Python, no `curl` and no `wget` in it. There is a Perl, because the `git` of Debian asks for one: it is 51 MB of the 120 MB that `git` adds.
+**What the last image holds.** Debian 13.8 in its slim form, which is 78 packages, and 40 more that `git`, `openssh-client` and `ca-certificates` bring: 118 in all. Then five things of the wiki: `/usr/local/bin/wiki-pp` (14.2 MB), `/app/apps/web/dist` (16.1 MB), `/usr/local/bin/chart-pp` (31.7 MB), and `NOTICES.txt` and `LICENSE` in `/usr/share/doc/wiki-pp`. There is no Node, no Python, no `curl` and no `wget` in it. There is a Perl, because the `git` of Debian asks for one: it is 51 MB of the 120 MB that `git` adds.
 
-**`LONELY_CHART_BIN` is set,** to `/usr/local/bin/lonely-chart`, and stories are checked and built: the example built its two in the container.
+**`LONELY_CHART_BIN` is set,** to `/usr/local/bin/chart-pp`, and stories are checked and built: the example built its two in the container.
 
 **The base and its license.** Debian is free software under many licenses. The programs of the base that the wiki runs or links are `git` (GPL 2), which the server runs as a program of its own for the mirror, and the C library (LGPL 2.1 or later), which the program links as every program of Linux does. The base also holds programs under the GPL that the wiki never runs, such as `bash` and the core utilities. None of it is linked into the program or changed, and the image of the Node server held the same Debian and the same `git`. The program itself links `libc`, `libm` and `libgcc_s` and nothing else.
 
@@ -1111,7 +1111,7 @@ The context `lonely-chart` is a checkout of lonely-chart whose command line take
 
 **It runs as the user `wiki`, number 1000,** which was the number of the user `node` in the image of the Node server, so a volume that the Node server wrote is read by this one. `/data` belongs to that user. The image exposes the port 4780 and nothing else.
 
-**The health check needs no other program.** `HEALTHCHECK` runs `lonely-wiki --health`, which asks `/health` of the server in the same container ([the flags](#the-flags)). `/health` asks the database, so the container is healthy when the wiki and its database both answer.
+**The health check needs no other program.** `HEALTHCHECK` runs `wiki-pp --health`, which asks `/health` of the server in the same container ([the flags](#the-flags)). `/health` asks the database, so the container is healthy when the wiki and its database both answer.
 
 **Sizes,** of this image and of the image of the Node server, built on the same day for `linux/arm64`:
 
@@ -1120,7 +1120,7 @@ The context `lonely-chart` is a checkout of lonely-chart whose command line take
 | This image | 385 MB | 93.3 MB |
 | The image of the Node server | 741 MB | 167.0 MB |
 
-The second column is `docker save` of the image, which keeps its layers compressed: what `docker save lonely-wiki \| gzip` of [the install page](online.md#build-somewhere-else) sends. The image for `linux/amd64` travels as 93.3 MB. Of the 385 MB, 110 are Debian, 120 are `git` with what it needs, 32 are lonely-chart, and 30 are the wiki.
+The second column is `docker save` of the image, which keeps its layers compressed: what `docker save wiki-pp \| gzip` of [the install page](online.md#build-somewhere-else) sends. The image for `linux/amd64` travels as 93.3 MB. Of the 385 MB, 110 are Debian, 120 are `git` with what it needs, 32 are chart++, and 30 are the wiki.
 
 **Building it.** With the layers of an earlier build kept, the stage `program` took 1 minute 31 seconds for `linux/arm64`, and the whole image for `linux/amd64`, imitated, 4 minutes 31 seconds with the stage of Node already built. **On a server with 2 processors and 2 GiB the build is at the edge.** Run in a container with those limits and no swap, `pnpm bundles` and then `cargo build --release` passed, the second in 2 minutes, and the container reached the limit of 2 GiB 3,477 times without a process being ended: the system gave back the memory it kept for files each time. A server that also runs PostgreSQL, Caddy and draw.io has less than that. Build on another machine and send the image, as [the install page](online.md#build-somewhere-else) says.
 
@@ -1140,7 +1140,7 @@ It copies the checkout as git sees it into a container, so `node_modules`, `targ
 
 **What the image of the checks adds to `rust:1.100.0-slim-trixie`,** and the image of the wiki does not have: `git` and `unzip`, which tests run; `rustfmt` and `clippy`; Node 24 with pnpm, copied from `node:24-trixie-slim`; and `cargo-deny` 0.19.9. The C compiler was already there. Nothing else was missing: no `cmake`, no `clang`, no `pkg-config`. `aws-lc-sys` builds with the C compiler alone, and `rquickjs` brings the bindings of QuickJS-NG for both processors, so nothing generates them.
 
-**On `linux/arm64`, `pnpm check` passes whole,** as one command. On 2026-12-25, after the Node server was removed, it passed with 2 processors and 3 GiB: 1,226 tests of the TypeScript in 14 files and 864 tests of Rust, in 11 minutes 5 seconds with every package and crate fetched and compiled in the run, and in 6 minutes 13 seconds with them fetched before and nothing compiled. The tests that need the command line of lonely-chart ran with one built for Linux, and so did the one that needs `unzip`. **No test failed for Linux: the suite found no defect of the server there and no test that assumes macOS.** The same command passed there on the same day before the Node server was removed, with 2 processors and 4.3 GiB, in 7 minutes 32 seconds with the crates already compiled: 3,772 tests of the TypeScript in 38 files, of which the tests of the Node server were most, and 793 tests of Rust.
+**On `linux/arm64`, `pnpm check` passes whole,** as one command. On 2026-12-25, after the Node server was removed, it passed with 2 processors and 3 GiB: 1,226 tests of the TypeScript in 14 files and 864 tests of Rust, in 11 minutes 5 seconds with every package and crate fetched and compiled in the run, and in 6 minutes 13 seconds with them fetched before and nothing compiled. The tests that need the command line of chart++ ran with one built for Linux, and so did the one that needs `unzip`. **No test failed for Linux: the suite found no defect of the server there and no test that assumes macOS.** The same command passed there on the same day before the Node server was removed, with 2 processors and 4.3 GiB, in 7 minutes 32 seconds with the crates already compiled: 3,772 tests of the TypeScript in 38 files, of which the tests of the Node server were most, and 793 tests of Rust.
 
 What failed on the way was the run and not the wiki, and each is corrected in the script:
 
@@ -1415,17 +1415,17 @@ The server of that morning was built for musl, the C library of Alpine, and for 
 *   **For memory, musl is the better base.** It gives back what the server frees: 46 MiB after the sessions where glibc holds 156, and nothing kept of the long page. It also starts lower.
 *   **It costs speed where an answer is many small pieces:** the list of the documents and the graph were answered about half as often, in one run. The other addresses did not change.
 *   **`MALLOC_ARENA_MAX=2` saves about a tenth** and gives nothing back. It is not set.
-*   **The image stays on Debian and glibc for now.** A server of 2 GiB has sixteen times the 123 MiB that the wiki held at its highest, so the memory that musl gives back buys nothing there today, and the speed it costs is paid on every list. Every test of the suite ran on glibc, and the musl build ran only this measurement: the command line of lonely-chart was not built for it, and the image of the trial had no stories. The trial is not in the repository. It says what an Alpine image would be: the program is 13.8 MB and links nothing, and with `git`, which needs no Perl there, the image was 78 MB on the disk without lonely-chart, where the Debian one is 353 MB without it.
+*   **The image stays on Debian and glibc for now.** A server of 2 GiB has sixteen times the 123 MiB that the wiki held at its highest, so the memory that musl gives back buys nothing there today, and the speed it costs is paid on every list. Every test of the suite ran on glibc, and the musl build ran only this measurement: the command line of chart++ was not built for it, and the image of the trial had no stories. The trial is not in the repository. It says what an Alpine image would be: the program is 13.8 MB and links nothing, and with `git`, which needs no Perl there, the image was 78 MB on the disk without chart++, where the Debian one is 353 MB without it.
 
 ### What only Linux shows
 
 Run in the image, with the disk of the container closed to writing, no capability kept, and `/data` on a volume.
 
-*   **HTTPS to another server.** With `SOURCES=crossref`, `GET /api/sources?q=two-phase+commit+protocol` made the server ask `https://api.crossref.org/works`, and it answered a list of works. Once from the program for arm64, with `/etc/ssl/certs` hidden under an empty folder, and once from the program for x86-64. So the roots that are compiled in and the cryptography of `aws-lc-rs`, which is C and assembly, work on both. The two requests carried the words of the search and the name `lonely-wiki`, and nothing of a person.
+*   **HTTPS to another server.** With `SOURCES=crossref`, `GET /api/sources?q=two-phase+commit+protocol` made the server ask `https://api.crossref.org/works`, and it answered a list of works. Once from the program for arm64, with `/etc/ssl/certs` hidden under an empty folder, and once from the program for x86-64. So the roots that are compiled in and the cryptography of `aws-lc-rs`, which is C and assembly, work on both. The two requests carried the words of the search and the name `wiki-pp`, and nothing of a person.
 *   **`docker stop`.** A server with nothing open ended in 0.18 seconds with the code 0. With half of a request open it ended in 2.16 seconds with 0, which is the wait of 2 seconds of [how it ends](#what-the-server-says-and-how-it-ends). A server that still waited for its database did not end by itself, and that is corrected (the same section).
 *   **The mirror.** With `WIKI_MIRROR=/data/mirror`, a published change of two documents, one with a name outside ASCII, became one commit by the `git` 2.47.3 of the image, with its author and its day, and a clean folder. `/api/upkeep` showed no problem of the mirror. The home of the user is `/data`, so `git` keeps what it writes for itself on the volume and not on the closed disk.
 *   **The volume.** A new volume at `/data` belongs to the user 1000 from the first start, because the folder of the image does. The server made `stories` and `mirror` in it, each with the rights 755 of that user.
-*   **The health check.** Docker showed the container as `healthy`, and `lonely-wiki --health` ended with 0 inside it.
+*   **The health check.** Docker showed the container as `healthy`, and `wiki-pp --health` ended with 0 inside it.
 
 ### The installation
 
@@ -1460,7 +1460,7 @@ Run through the proxy, the two things that stay open pass as they are:
 5.  Two editors wrote together, as above.
 6.  An agent with the role proposer listed the tools over `/mcp`, called `search`, which found the page, and `propose_change`, which made a proposal.
 7.  `docker compose run --rm backup once` wrote a copy of 61 kB. It was restored into a second database of the same PostgreSQL, a second server was started on it, and there the password of the owner signed in and the two documents, their revisions and the two changes were the ones of the first.
-8.  `docker compose exec wiki lonely-wiki --new-owner-address` printed a new address beside the running server.
+8.  `docker compose exec wiki wiki-pp --new-owner-address` printed a new address beside the running server.
 9.  `docker compose stop wiki` took 0.2 seconds. Everything was then removed, volumes included.
 
 **Not run:** HTTPS and the certificates of Caddy, since the trial had no name of its own; draw.io behind its own name; a bucket; an email server; an identity provider. Their parts of the file are the ones that the installation of the Node server had: the wiki is the only service that changed.
@@ -1516,7 +1516,7 @@ What is known to be missing, wrong, slow or never run, in one place. It is the l
 *   **PostgreSQL, and nothing else,** keeps the wiki. A laptop needs Docker or a PostgreSQL ([the example and its database](#the-example-and-its-database)).
 *   **The interpreter** stops a block of code, a formula and the check of a diagram at a limit of time and of memory ([the limits of the interpreter](#the-limits-of-the-interpreter)).
 *   **The layer for agents:** 4 MiB for a body, 100 messages in a request, 128 levels in a body ([the limits](#the-limits)). A cursor of a session nested more than 128 deep closes its connection. So an agent writes through `/mcp` a document of less than 4 MiB, where a person writes 8 MiB through `POST /api/changes`, and is given the first 200,000 units of one.
-*   **A story** has the 8 MiB of a document where it is saved and where it is played: `POST /api/story` reads `MAX_CONTENT` bytes of text, and the compiler of lonely-chart refuses a file of more than 8 MiB itself (`LCL-P012`), and a single text of more than 1 MiB inside it (`LCL-P013`). The command line has 15 seconds and 4 MiB on each output, and four run at once. A change builds a story before it writes it, so one that is too slow is refused at the save, and what is played afterwards is the page that the save kept. A page that was kept is built again when the folder `stories` was emptied or when the command line was replaced, and a story that was near the 15 seconds may then stop playing, with the sentence "The story took longer than 15 seconds to build.". **What a large story costs,** measured on 2026-12-26 with the command line of `data/bin`, twice each, on a Mac with 16 cores that ran other builds at the same time, so the times say what is possible and not what is usual:
+*   **A story** has the 8 MiB of a document where it is saved and where it is played: `POST /api/story` reads `MAX_CONTENT` bytes of text, and the compiler of chart++ refuses a file of more than 8 MiB itself (`LCL-P012`), and a single text of more than 1 MiB inside it (`LCL-P013`). The command line has 15 seconds and 4 MiB on each output, and four run at once. A change builds a story before it writes it, so one that is too slow is refused at the save, and what is played afterwards is the page that the save kept. A page that was kept is built again when the folder `stories` was emptied or when the command line was replaced, and a story that was near the 15 seconds may then stop playing, with the sentence "The story took longer than 15 seconds to build.". **What a large story costs,** measured on 2026-12-26 with the command line of `data/bin`, twice each, on a Mac with 16 cores that ran other builds at the same time, so the times say what is possible and not what is usual:
 
     | The story | Its text | The build | Its page |
     |---|---|---|---|
@@ -1681,7 +1681,7 @@ On 2026-12-24 the screens of `apps/web`, built with `pnpm build`, were used in a
 | **Upkeep** | The open comment, the page that is linked and not written, the page that nothing links to, and the pages opened most |
 | The owner attached an image while editing, and published | `![[notes/square.png]]` in the text, and the image in the page |
 | **Settings**: a name, the image as the logo, and two links in the menu, one of them to another site | "The settings are saved.", and the name, the logo and the menu in the editor's sidebar and in the title of the tab |
-| Each kind of diagram opened in its editor and as a page: Mermaid, Excalidraw, BPMN, draw.io and a story of lonely-chart | The text and the drawing of Mermaid, the canvas of Excalidraw, the process of BPMN, and the first scene of the story in its frame, with the controls to play it. draw.io says that it is not connected, since no draw.io ran |
+| Each kind of diagram opened in its editor and as a page: Mermaid, Excalidraw, BPMN, draw.io and a story of chart++ | The text and the drawing of Mermaid, the canvas of Excalidraw, the process of BPMN, and the first scene of the story in its frame, with the controls to play it. draw.io says that it is not connected, since no draw.io ran |
 | Writing together: the owner and the editor opened the editor of one page and typed at once, and the editor published | Each saw the other's words and cursor, and "Writing this with". Both texts were the same. The page was saved under the editor's name with the words of both, and the owner's window said "Eva published this text. You go on from that version." |
 | The owner opened the wiki to anyone. A browser with scripts turned off asked for the new page and for the home page | The page with its title, its formulas, its code in colors and its image, the Mermaid diagram as its text, and links to other pages. `/feed.xml`, `/sitemap.xml` and `/robots.txt` answered |
 | A visitor with scripts on | The page and a sidebar without what a visitor may not do. `/api/me` says `visitor: true` |
@@ -1786,9 +1786,9 @@ The Node server kept a wiki in PGlite, in `data/db` or `data/example/db`, when n
 ```bash
 git worktree add ../lonely-wiki-node "$(git log --diff-filter=D --format=%H -1 -- tools/pglite-to-postgres.mjs)^"
 cd ../lonely-wiki-node && pnpm install --frozen-lockfile
-tools/local-db.sh wiki node tools/pglite-to-postgres.mjs ../lonely-wiki/data/db
-tools/local-db.sh example node tools/pglite-to-postgres.mjs ../lonely-wiki/data/example/db
-DATABASE_URL=postgres://wiki:password@127.0.0.1:5432/wiki node tools/pglite-to-postgres.mjs ../lonely-wiki/data/db
+tools/local-db.sh wiki node tools/pglite-to-postgres.mjs ../wiki-pp/data/db
+tools/local-db.sh example node tools/pglite-to-postgres.mjs ../wiki-pp/data/example/db
+DATABASE_URL=postgres://wiki:password@127.0.0.1:5432/wiki node tools/pglite-to-postgres.mjs ../wiki-pp/data/db
 ```
 
 **The recipe was run once after the deletion,** on 2026-12-25, as far as a wiki of its own allows: the commit before the deletion was unpacked into a folder, `pnpm install --frozen-lockfile` brought its packages, and the test of the tool, which makes a wiki in PGlite with the code of the Node server and copies it into a new database of the PostgreSQL of the tests, passed its 4 tests. The lines that copy the wiki of a person were not run again that day: they are the ones that copied the two wikis below, before the deletion.
@@ -1812,7 +1812,7 @@ Two wikis were copied on 2026-12-25 and opened with the Rust server in its image
 
 *   **A PostgreSQL is required.** The Node server started with nothing but Node, and kept the wiki in a PGlite inside its own process. This server needs Docker or a PostgreSQL, and Rust with a C compiler to be built.
 *   **The example is in a database,** the one that `pnpm example` starts, and not in `data/example/db`. The server marks that database, and refuses `--example` on one that holds another wiki.
-*   **`node apps/server/src/main.ts` is `lonely-wiki`,** with the same flags and one more, `--health`.
+*   **`node apps/server/src/main.ts` is `wiki-pp`,** with the same flags and one more, `--health`.
 *   **The screens and the data are found from the folder where the server starts,** or from `WIKI_WEB` and `WIKI_DATA`, and not from the place of the program.
 *   **The days and the moments are in UTC:** the day under the title of a public page, the times of the files of an export, and a `since` without a zone in `recent_changes`. The Node server used the time zone of its machine. In a container the two are the same.
 *   **Certificates:** those of Mozilla, compiled in. `NODE_EXTRA_CA_CERTS` and the certificates of the system are not read.
@@ -1834,7 +1834,7 @@ Two wikis were copied on 2026-12-25 and opened with the Rust server in its image
 *   When the folder of the built stories cannot be made, the Node server does not start, as its code reads, and the Rust server starts and answers 500 to a story that is built. The Rust server makes the folder again when it was deleted while the server ran. Neither was run.
 *   The folder of a build is in `TMPDIR` or `/tmp`. Node also reads `TMP` and `TEMP`.
 *   A file of a story whose path has a `..` in it is refused by the Rust server with an error 500, and the Node server writes it where the path leads. The only caller gives paths that stay inside the folder of the story, so no story of today shows the difference: the Rust server holds the rule where the file is written, for a caller that comes later.
-*   What the command line of lonely-chart says is read as UTF-8, and cut at 4 MiB on each output. Where the cut falls inside a letter outside ASCII, the two servers may keep a different last letter. It was compared with a text in ASCII only.
+*   What the command line of chart++ says is read as UTF-8, and cut at 4 MiB on each output. Where the cut falls inside a letter outside ASCII, the two servers may keep a different last letter. It was compared with a text in ASCII only.
 *   A mention is cut one unit late in both servers after the letter `İ`, which is two units of JavaScript in lower case and one as written. When that place falls inside a character of two units, such as in `İ@Ana𝒜`, the Node server sends two halves of the character and the Rust server sends U+FFFD twice.
 *   The letters of a word, in `related` and `mentions`, are those of the Unicode that each program knows: a letter that only one of the two versions has is a letter in one server only. No such letter was compared.
 *   **Half of a character.** JavaScript cuts a text at a number of UTF-16 units, which can leave half of a character such as an emoji: the first words of a page (`wordsOf`), the formula that KaTeX quotes in the message of an error, and an address of more than 10,000 units. Node keeps the half in JSON, and writes U+FFFD in its place when it sends HTML. A text in Rust holds no half, so the Rust server writes U+FFFD in both. `POST /api/preview` answers in JSON, so there the two servers differ for such a formula: `\ud83d` from Node, U+FFFD from Rust. 16 of the answers of `fixtures/markdown/` have one, and are kept with U+FFFD.
@@ -1847,7 +1847,7 @@ Two wikis were copied on 2026-12-25 and opened with the Rust server in its image
 
 The modules that speak to other servers add these. None changes an answer of the wiki that `pnpm compare` or a test found.
 
-*   **What the other server sees.** The `fetch` of Node adds headers by itself: `accept-language`, `sec-fetch-mode`, `accept-encoding`, and `user-agent: node`, or `jose/v6.3.1` when it asks for the keys of an identity provider. The Rust server sends `user-agent: lonely-wiki` and `accept: */*` where a module names none, and asks for no compression. What a module names itself is the same in both: the signature of a webhook, the form and the secret that go to an identity provider, the headers that S3 signs.
+*   **What the other server sees.** The `fetch` of Node adds headers by itself: `accept-language`, `sec-fetch-mode`, `accept-encoding`, and `user-agent: node`, or `jose/v6.3.1` when it asks for the keys of an identity provider. The Rust server sends `user-agent: wiki-pp` and `accept: */*` where a module names none, and asks for no compression. What a module names itself is the same in both: the signature of a webhook, the form and the secret that go to an identity provider, the headers that S3 signs.
 *   **The size of an answer.** The Node server reads an answer whatever its size. The Rust server reads at most 32 MiB of Crossref, 64 MiB of a file of the bucket and of a model, and 1 MiB of an identity provider, and fails as for an answer that did not come. Of what the bucket says when it refuses a write, it reads 64 KiB. It reads nothing of the answer to a webhook, as the Node server.
 *   **The time of the bucket.** `store.ts` sets no limit. The Rust server waits 300 seconds for a file.
 *   **The certificates.** The Node server trusts the certificates of Node and those of `NODE_EXTRA_CA_CERTS`. The Rust server trusts the certificates of Mozilla that are compiled in, and no variable adds one: a provider, a model or a bucket with a certificate of a private authority is not reached over HTTPS yet.

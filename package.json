@@ -1,5 +1,5 @@
 {
-  "name": "lonely-wiki",
+  "name": "wiki-pp",
   "private": true,
   "version": "0.0.0",
   "description": "A wiki with versioned pages, linked subjects, living diagrams and a layer for agents.",
@@ -10,12 +10,12 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "start": "pnpm build && pnpm program && tools/local-db.sh wiki target/release/lonely-wiki",
-    "web": "pnpm --filter @lonely-wiki/web dev",
-    "build": "pnpm --filter @lonely-wiki/web build",
-    "bundles": "pnpm --filter @lonely-wiki/engine build",
-    "example": "pnpm build && pnpm program && tools/local-db.sh example target/release/lonely-wiki --example --sign-in",
-    "program": "pnpm bundles && cargo build --release -p lonely-wiki-server",
+    "start": "pnpm build && pnpm program && tools/local-db.sh wiki target/release/wiki-pp",
+    "web": "pnpm --filter @wiki-pp/web dev",
+    "build": "pnpm --filter @wiki-pp/web build",
+    "bundles": "pnpm --filter @wiki-pp/engine build",
+    "example": "pnpm build && pnpm program && tools/local-db.sh example target/release/wiki-pp --example --sign-in",
+    "program": "pnpm bundles && cargo build --release -p wiki-pp-server",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "check": "pnpm typecheck && pnpm test && pnpm build && pnpm check:rust",
