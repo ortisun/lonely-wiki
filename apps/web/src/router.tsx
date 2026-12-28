@@ -5,6 +5,7 @@ import { t } from "./words.ts";
 
 const listeners = new Set<() => void>();
 let unsaved = false;
+export const hasUnsaved = () => unsaved;
 
 /** While this is true, leaving the screen asks first. */
 export function setUnsaved(value: boolean): void {

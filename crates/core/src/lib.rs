@@ -25,6 +25,7 @@ pub mod links;
 pub mod passages;
 pub mod paths;
 pub mod review;
+pub mod rewrite;
 pub mod suggest;
 mod xml;
 mod yaml;
@@ -39,5 +40,6 @@ pub use links::{Former, Link, Resolvable, Resolver, Sought, WikiLink, fold, link
 pub use passages::{MOST_QUOTE, Marked, Passage, Placed, Popular, Stretch, locate, passage_at, popular, squeeze};
 pub use paths::check_path;
 pub use review::{FRONT_MATTER, is_day, with_review};
+pub use rewrite::{ReferenceChange, ReferenceNotice, ReferenceRewrite, RewriteError, RewriteErrorKind, RewriteInput, rewrite_references};
 pub use suggest::{Advice, AdviceKind, MOST_PARAGRAPH, MOST_SENTENCE, Mention, Named, advice, mentions, paragraph_at};
 pub use yaml::Value;

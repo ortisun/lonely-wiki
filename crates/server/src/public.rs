@@ -134,7 +134,7 @@ pub fn language_of(accept: Option<&str>) -> Language {
 }
 
 /// The screens that are not a document. A crawler stays out: they need a sign-in, or a script.
-const SCREENS: [&str; 16] = [
+const SCREENS: [&str; 17] = [
     "/edit/",
     "/history/",
     "/changes/",
@@ -145,6 +145,7 @@ const SCREENS: [&str; 16] = [
     "/graph",
     "/notices",
     "/highlights",
+    "/admin",
     "/upkeep",
     "/files",
     "/account",

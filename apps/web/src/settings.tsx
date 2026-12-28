@@ -124,7 +124,7 @@ function SettingsForm({ first, documents, onMe }: { first: WikiSettings; documen
 
       <section className="panel stack" aria-labelledby="settings-menu">
         <h2 id="settings-menu">{t("Menu")}</h2>
-        <p className="quiet">{t("Links that the sidebar shows before the documents. Each one goes to a document of the wiki, or to an outside address that starts with https://, which opens in a new tab. A link to a document in a closed folder is shown only to who reads the folder.")}</p>
+        <p className="quiet">{t("Links that appear first in Shortcuts. Each one goes to a document of the wiki, or to an outside address that starts with https://, which opens in a new tab. A link to a document in a closed folder is shown only to who reads the folder.")}</p>
         {rows.length === 0 && <p>{t("The menu has no link yet. Add the first one, such as the page where a new person starts.")}</p>}
         <ol className="menu-links" ref={list}>
           {rows.map((row, index) => (

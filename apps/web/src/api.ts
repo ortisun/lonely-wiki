@@ -102,6 +102,7 @@ export interface Change {
   protected?: string | null;
 }
 export interface ChangeEdit {
+  base_revision_id: number | null;
   id: number; action: "write" | "delete"; path: string; new_path: string | null; kind: Kind;
   before: string | null; after: string | null; merged: boolean; problems: string[]; warnings: string[];
 }
@@ -118,7 +119,7 @@ export interface Comment {
   passage: Passage | null;
   resolved_by: string | null; resolved_at: string | null; may_resolve: boolean; may_remove: boolean;
 }
-export interface EditReport { path: string; does: "create" | "edit" | "move" | "delete" | "nothing"; problems: string[]; warnings: string[]; conflict?: number }
+export interface EditReport { path: string; does: "create" | "edit" | "move" | "delete" | "nothing"; problems: string[]; warnings: string[]; conflict?: number; merged?: boolean }
 export interface Edit { action: "write" | "delete"; path: string; new_path?: string; content?: string; base_revision?: number | null }
 export interface Found { path: string; title: string; kind: Kind; tags: string[]; revision: number; snippet: string }
 export interface Graph { nodes: { id: number; path: string; title: string; kind: Kind }[]; edges: { from: number; to: number; relation: string }[] }
@@ -160,5 +161,5 @@ export const removeOnLeave = (path: string): void => {
   void fetch(`/api${path}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: "{}", keepalive: true }).catch(() => undefined);
 };
 export const query = (path: string, values: Record<string, string>) => `${path}?${new URLSearchParams(values)}`;
-export const submit = (message: string, edits: Edit[], publish: boolean) =>
-  post<{ id: number; status: string; merged: string[] }>("/changes", { message, edits, publish });
+export const submit = (message: string, edits: Edit[], publish: boolean, move_revision?: number) =>
+  post<{ id: number; status: string; merged: string[] }>("/changes", { message, edits, publish, move_revision });

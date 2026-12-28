@@ -1,6 +1,6 @@
 # The AI assistant
 
-Open **AI assistant** below **Graph** in the sidebar. On a phone, open **Menu** first. Anyone signed in as a person who can propose a change can use it. A reader, a visitor and an agent cannot.
+Choose the floating sparkle button **AI assistant**. It sits at the lower right while reading and beside the toolbar while editing. Anyone signed in as a person who can propose a change can use it. A reader, a visitor and an agent cannot.
 
 ## Write and review
 
@@ -8,6 +8,8 @@ Open **AI assistant** below **Graph** in the sidebar. On a phone, open **Menu** 
 2. Ask a question, or choose **Draft a page**, **Edit this page**, **Draw a diagram** or **Organize pages**. The last choice uses the catalog of the whole wiki. Describe what to change, then press Enter. Shift+Enter adds a line.
 3. Open the preview. It shows the changed lines, the diagram or each move. Check facts, links, paths and warnings. **Edit** lets you correct the draft or leave a file out. **Check and preview** checks it again. These corrections belong to the proposal. The conversation keeps the original answer.
 4. **Send for review** creates a proposal in your name. The message names the draft path. A person with permission can approve or reject it in **Review**. A reply alone cannot change the wiki, even if the model describes a change in the past tense.
+
+For **Organize pages**, the [move preview](design.md#moving-documents) includes updates to references across the wiki. Choose **Confirm and propose** to submit the moves together for review. If one response includes both moves and text drafts, use **Edit** to remove one group. Reopen the original response to review the other group separately.
 
 The history button reopens your conversations. To remove one, choose its trash button and confirm. Deleting a conversation leaves proposals and published documents in place. A conversation holds up to 24 exchanges. The model receives the recent turns that fit the context budget.
 

@@ -4,6 +4,8 @@ import { type Change, type ChangeEdit, type Me, post } from "./api.ts";
 import { Compare } from "./compare.tsx";
 import { useAction, useApi, useTitle, when } from "./hooks.ts";
 import { agentMark } from "./kind-names.ts";
+import { coversReferences } from "./move-plan.ts";
+import { previewMoves } from "./move.tsx";
 import { historyUrl, pageUrl } from "./router.tsx";
 import { plural, rich, t } from "./words.ts";
 
@@ -43,7 +45,19 @@ export function ChangeScreen({ id, me, onChanged }: { id: string; me: Me; onChan
   if (!change) return <main className="screen"><p className="quiet">{t("Loading the change…")}</p></main>;
   const decide = (decision: "approve" | "reject") => run(async () => {
     try {
-      await post(`/changes/${id}/${decision}`, { note });
+      let move_revision: number | undefined;
+      if (decision === "approve") {
+        const moves = change.edits.flatMap((edit) => edit.new_path && edit.base_revision_id ?
+          [{ path: edit.path, new_path: edit.new_path, base_revision: edit.base_revision_id }] : []);
+        if (moves.length) {
+          const plan = await previewMoves(moves);
+          if (!coversReferences(plan, change.edits)) {
+            throw new Error(t("References changed while this move was waiting for review. Request a new proposal before publishing."));
+          }
+          move_revision = plan.move_revision;
+        }
+      }
+      await post(`/changes/${id}/${decision}`, { note, move_revision });
     } finally {
       reload();
       onChanged();

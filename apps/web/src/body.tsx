@@ -100,8 +100,8 @@ const Html = memo(function Html({ html, pending, onPlaces }: { html: string; pen
  * its files from there, and each diagram gets the line that says its kind. `links` are what
  * the page links to, a link of a diagram among them. `read` lets the reader edit a diagram.
  */
-export function PageBody({ html, pending = NOTHING, path, links = NO_LINKS, read }: {
-  html: string; pending?: Pending; path?: string | undefined; links?: readonly OutgoingLink[]; read?: PageRead | undefined;
+export function PageBody({ html, pending = NOTHING, path, links = NO_LINKS, read, followHash = true }: {
+  html: string; followHash?: boolean; pending?: Pending; path?: string | undefined; links?: readonly OutgoingLink[]; read?: PageRead | undefined;
 }) {
   const [{ embeds, written, blocks, waiting }, setPlaces] = useState<Places>({ embeds: [], written: [], blocks: [], waiting: [] });
   // The server draws a Mermaid diagram as it always did, without its number: it is found in the text of the page.
@@ -110,8 +110,8 @@ export function PageBody({ html, pending = NOTHING, path, links = NO_LINKS, read
     [written, read?.content],
   );
   useEffect(() => {
-    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
-  }, [html]);
+    if (followHash && location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  }, [html, followHash]);
   return (
     <>
       <Html html={html} pending={pending} onPlaces={setPlaces} />

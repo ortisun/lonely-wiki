@@ -94,7 +94,7 @@ label.choice:hover:has(:enabled), .kind-choices label:hover { border-color: var(
 .menu-action.destructive:is([data-hovered], [data-focused]) { background: var(--removed); }
 .document-head .toolbar { container-type: inline-size; }
 .toolbar .more-actions { margin-inline-start: auto; }
-@container (max-width: 640px) {
+@container (max-width: 760px) {
   .toolbar .more-actions span { display: none; }
   .toolbar .quiet-button { padding-inline: 7px; }
 }

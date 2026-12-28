@@ -16,6 +16,7 @@
 //! | `GET /api/changes?status=` | signed in | The last 200 changes. |
 //! | `POST /api/changes` | a proposer | Publishes or proposes a change. |
 //! | `POST /api/check` | a proposer | Says what is wrong with some edits, and saves nothing. |
+//! | `POST /api/move-preview` | a proposer | Plans moves and reference rewrites, and saves nothing. |
 //! | `GET /api/changes/{id}` | signed in | A change with its edits. |
 //! | `POST /api/changes/{id}/approve`, `POST /api/changes/{id}/reject` | an editor who is a person | Decides a proposal. |
 //! | `GET /raw/{revision}` | anyone who reads | The bytes of an image or of a file. |
@@ -43,21 +44,24 @@ use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use lonely_wiki_core::js::{encode_uri_component, trim};
-use lonely_wiki_core::{Kind, Resolver, diagram_blocks, extension_of, file_type, fold, image_type};
+use lonely_wiki_core::{
+    Kind, ReferenceNotice, Resolver, RewriteInput, check_path, diagram_blocks, extension_of, extract, file_type, fold, image_type,
+    rewrite_references,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::auth::{User, number, query};
-use crate::db::{Kept, json_answer};
+use crate::db::{Kept, Queries as _, json_answer};
 use crate::errors::{Error, Result};
 use crate::files::content_of;
-use crate::input::{Input, Schema, array, boolean, int, object, one_of, string};
+use crate::input::{Input, MOST_BYTES, Schema, array, boolean, int, object, one_of, string};
 use crate::principals::{Principal, Role, covers, require_role};
 use crate::state::{AppState, Part};
 use crate::stories::StoryResult;
 use crate::wiki::{
     self, Catalog, ChangeView, Content, EditInput, EditReport, Graph, Listing, LiveDocument, Neighbors, News, Saved, Stamp, Submit, Upkeep,
-    Wiki, protected_among, walk,
+    Wiki, may_publish, protected_among, walk,
 };
 
 /// The addresses of this module.
@@ -71,10 +75,65 @@ pub fn routes() -> Router<AppState> {
         .route("/api/graph", get(graph))
         .route("/api/changes", get(changes).post(submit))
         .route("/api/check", post(check))
+        .route("/api/move-preview", post(move_preview))
         .route("/api/changes/{id}", get(change))
         .route("/api/changes/{id}/approve", post(approve))
         .route("/api/changes/{id}/reject", post(reject))
         .route("/raw/{revision}", get(raw))
+}
+
+const MOST_MOVES: usize = 8;
+
+/// One move whose reference-preserving edits are to be planned.
+#[derive(Debug, Clone, Deserialize)]
+struct ProposedMove {
+    path: String,
+    new_path: String,
+    base_revision: i64,
+}
+
+/// Both request shapes are read together so a request cannot silently send both of them.
+#[derive(Debug, Deserialize)]
+struct MovePreviewInput {
+    path: Option<String>,
+    new_path: Option<String>,
+    base_revision: Option<i64>,
+    moves: Option<Vec<ProposedMove>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct PreviewEdit {
+    action: wiki::Action,
+    path: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    new_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    content: Option<String>,
+    base_revision: i64,
+    /// The exact current text, present whenever `content` is present. The client uses it for
+    /// the confirmation diff and removes it before sending the ordinary change input.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    before: Option<String>,
+}
+
+impl PreviewEdit {
+    fn input(&self) -> EditInput {
+        EditInput {
+            action: self.action,
+            path: self.path.clone(),
+            new_path: self.new_path.clone(),
+            content: self.content.clone(),
+            base_revision: Some(self.base_revision),
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct MovePreview {
+    edits: Vec<PreviewEdit>,
+    reports: Vec<EditReport>,
+    may_publish: bool,
+    move_revision: i32,
 }
 
 /// The wiki as one person or agent may see it.
@@ -530,6 +589,269 @@ impl View {
         Ok(SeenChange { change, protected })
     }
 
+    /// Plan moves and the textual edits that preserve every reference the reader may change.
+    /// The link index, rather than hidden content, is enough to refuse generically when a
+    /// reference in a closed document would change. Nothing is written.
+    async fn move_preview(&self, proposed: Vec<ProposedMove>) -> Result<MovePreview> {
+        const MOST_REFERENCES: usize = 100_000;
+        const MOST_SOURCE_BYTES: i64 = 8 * 1024 * 1024;
+
+        if proposed.is_empty() || proposed.len() > MOST_MOVES {
+            return Err(Error::wiki(400, format!("A move preview has 1 to {MOST_MOVES} moves.")));
+        }
+
+        let catalog = self.wiki.catalog().await?;
+        let mut paths = HashMap::new();
+        for document in catalog.documents() {
+            paths.insert(fold(&document.path), document);
+        }
+
+        let mut moved = HashMap::new();
+        let mut moves = Vec::with_capacity(proposed.len());
+        let mut sources = HashSet::new();
+        let mut destinations = HashSet::new();
+        for one in proposed {
+            let path = check_path(&one.path).map_err(|problem| Error::wiki(400, problem))?;
+            let new_path = check_path(&one.new_path).map_err(|problem| Error::wiki(400, problem))?;
+            let path_key = fold(&path);
+            let new_key = fold(&new_path);
+            if path_key == new_key {
+                return Err(Error::wiki(400, format!("`{path}` already has that path.")));
+            }
+            if !sources.insert(path_key.clone()) {
+                return Err(Error::wiki(400, format!("The preview moves `{path}` twice.")));
+            }
+            if !destinations.insert(new_key.clone()) {
+                return Err(Error::wiki(400, format!("Two moves have the destination `{new_path}`.")));
+            }
+            // Closed folder names are not secret, and this is the same refusal as an ordinary
+            // edit. Check both sides before looking up the source document.
+            self.require_open(&[EditInput {
+                action: wiki::Action::Write,
+                path: path.clone(),
+                new_path: Some(new_path.clone()),
+                content: None,
+                base_revision: Some(one.base_revision),
+            }])?;
+            let Some(document) = paths.get(&path_key).copied().filter(|document| self.sees(&document.path)) else {
+                return Err(Error::wiki(404, format!("There is no document at `{path}`.")));
+            };
+            if i64::from(document.current_revision_id) != one.base_revision {
+                return Err(Error::with_details(
+                    409,
+                    format!("`{path}` changed after the revision used for this preview."),
+                    json!({"code": "stale", "path": path}),
+                ));
+            }
+            moved.insert(document.id, new_path.clone());
+            moves.push((document.clone(), path, new_path, one.base_revision));
+        }
+
+        // A destination occupied by another live document cannot be represented safely. A
+        // destination that is itself one of the sources permits swaps and longer cycles.
+        let moved_ids: HashSet<i32> = moved.keys().copied().collect();
+        for (_, _, new_path, _) in &moves {
+            if let Some(occupant) = paths.get(&fold(new_path))
+                && !moved_ids.contains(&occupant.id)
+            {
+                return Err(Error::with_details(
+                    409,
+                    format!("A document already exists at `{new_path}`."),
+                    json!({"code": "occupied", "path": new_path}),
+                ));
+            }
+        }
+
+        let (before_seen, _) = catalog.resolver(&|path| self.sees(path));
+        let after_seen = catalog.resolver_after(&|path| self.sees(path), &moved);
+        let (before_all, _) = catalog.resolver(&|_| true);
+        let after_all = catalog.resolver_after(&|_| true, &moved);
+
+        // Read only the reference index first. It has targets and source paths, but no document
+        // content. This lets an ACL refusal happen before any text is loaded.
+        let link_rows = self
+            .wiki
+            .db()
+            .query(
+                "select l.from_id, l.target, l.relation, s.path from links l join documents s on s.id = l.from_id where not s.deleted order by l.id limit $1",
+                &[&i64::try_from(MOST_REFERENCES + 1).unwrap_or(i64::MAX)],
+            )
+            .await?;
+        if link_rows.len() > MOST_REFERENCES {
+            return Err(Error::wiki(409, "This wiki has too many references to guarantee a safe move preview."));
+        }
+
+        // Analyze every moved textual source even when its extraction produced no indexed
+        // links. This catches malformed structured formats and outgoing references whose
+        // relative meaning depends on the source path.
+        let mut affected = moved_ids.clone();
+        let mut expected = HashMap::<i32, HashSet<(String, i32)>>::new();
+        for row in &link_rows {
+            let source_id: i32 = row.try_get("from_id")?;
+            let source_before: String = row.try_get("path")?;
+            let target: String = row.try_get("target")?;
+            let source_after = moved.get(&source_id).map_or(source_before.as_str(), String::as_str);
+            let found_before = before_all.resolve(&target, &source_before);
+            let found_after = after_all.resolve(&target, source_after);
+            if let Some(id) = found_before.or(found_after) {
+                expected.entry(source_id).or_default().insert((row.try_get("relation")?, id));
+            }
+            let changes =
+                moved.contains_key(&source_id) || found_before != found_after || found_before.is_some_and(|id| moved.contains_key(&id));
+            if !changes {
+                continue;
+            }
+            // Removing hidden documents from a resolver can make the same spelling select a
+            // different visible document. Never let the rewriting core mistake that document
+            // for the hidden target, before or after the moves.
+            if before_seen.resolve(&target, &source_before) != found_before || after_seen.resolve(&target, source_after) != found_after {
+                return Err(Error::with_details(
+                    409,
+                    "The moves could retarget a reference whose destination is closed to you, so their integrity cannot be guaranteed.",
+                    json!({"code":"closed"}),
+                ));
+            }
+            if !self.sees(&source_before) {
+                return Err(Error::with_details(
+                    409,
+                    "The moves could change a reference in content that is closed to you, so their integrity cannot be guaranteed.",
+                    json!({"code":"closed"}),
+                ));
+            }
+            affected.insert(source_id);
+        }
+
+        // Every moved document is one edit. Every other affected source can add one more.
+        let most_edits = moved_ids.len() + affected.difference(&moved_ids).count();
+        if most_edits > 100 {
+            return Err(Error::wiki(409, "The moves would require more than 100 edits, which one change cannot hold."));
+        }
+
+        let affected_ids: Vec<i32> = affected.iter().copied().collect();
+        if !affected_ids.is_empty() {
+            let bytes: i64 = self
+                .wiki
+                .db()
+                .one(
+                    "select coalesce(sum(octet_length(r.content)), 0)::bigint as bytes from documents d join revisions r on r.id = d.current_revision_id where d.id = any($1) and d.kind not in ('image', 'file')",
+                    &[&affected_ids],
+                )
+                .await?
+                .try_get("bytes")?;
+            if bytes > MOST_SOURCE_BYTES {
+                return Err(Error::wiki(409, "The documents affected by these moves are too large for one safe preview."));
+            }
+        }
+        let content_rows = self
+            .wiki
+            .db()
+            .query(
+                "select d.id, d.path, d.kind, d.current_revision_id, r.content from documents d join revisions r on r.id = d.current_revision_id where d.id = any($1) and not d.deleted and d.kind not in ('image', 'file') order by d.path_key",
+                &[&affected_ids],
+            )
+            .await?;
+
+        let mut rewrites = HashMap::new();
+        let mut notices = Vec::new();
+        for row in &content_rows {
+            let id: i32 = row.try_get("id")?;
+            let source_before: String = row.try_get("path")?;
+            let source_after = moved.get(&id).map_or(source_before.as_str(), String::as_str);
+            let kind_name: String = row.try_get("kind")?;
+            let kind: Kind = kind_name.parse().map_err(Error::internal)?;
+            let content: String = row.try_get("content")?;
+            let rewritten = rewrite_references(RewriteInput {
+                kind,
+                content: &content,
+                source_before: &source_before,
+                source_after,
+                before: &before_seen,
+                after: &after_seen,
+            })
+            .map_err(|problem| Error::wiki(422, format!("`{source_before}` cannot be rewritten safely: {}", problem.message)))?;
+            // A syntactically valid change can still silently break a relation, e.g. when
+            // quoting in structured data changes its meaning. Re-read exactly what would be
+            // saved with the ordinary indexer, comparing identities across the whole wiki.
+            let checked = extract(kind, source_after, rewritten.content.as_deref().unwrap_or(&content));
+            let resolved: HashSet<_> = checked
+                .links
+                .into_iter()
+                .filter_map(|link| after_all.resolve(&link.target, source_after).map(|target| (link.relation, target)))
+                .collect();
+            if !checked.problems.is_empty() || resolved != expected.remove(&id).unwrap_or_default() {
+                return Err(Error::with_details(
+                    422,
+                    format!("The move cannot preserve all references in `{source_before}`."),
+                    json!({"code": "references", "path": source_before}),
+                ));
+            }
+            for notice in rewritten.notices {
+                let ReferenceNotice::BecameResolved { target, .. } = notice;
+                notices.push((id, format!("The reference `{target}` would resolve after these moves.")));
+            }
+            if let Some(content_after) = rewritten.content {
+                rewrites.insert(id, (source_before, content, content_after, i64::from(row.try_get::<_, i32>("current_revision_id")?)));
+            }
+        }
+
+        let mut edits = Vec::with_capacity(most_edits);
+        for (document, path, new_path, base_revision) in moves {
+            let rewrite = rewrites.remove(&document.id);
+            edits.push(PreviewEdit {
+                action: wiki::Action::Write,
+                path,
+                new_path: Some(new_path),
+                content: rewrite.as_ref().map(|(_, _, after, _)| after.clone()),
+                base_revision,
+                before: rewrite.map(|(_, before, _, _)| before),
+            });
+        }
+        for (id, (path, before, content, base_revision)) in rewrites {
+            debug_assert!(!moved_ids.contains(&id));
+            edits.push(PreviewEdit {
+                action: wiki::Action::Write,
+                path,
+                new_path: None,
+                content: Some(content),
+                base_revision,
+                before: Some(before),
+            });
+        }
+        edits.sort_by(|left, right| {
+            // Keep requested moves first, in their request order; sort only the generated
+            // backlink rewrites. A move always has `new_path`.
+            match (left.new_path.is_some(), right.new_path.is_some()) {
+                (true, false) => std::cmp::Ordering::Less,
+                (false, true) => std::cmp::Ordering::Greater,
+                (false, false) => fold(&left.path).cmp(&fold(&right.path)),
+                (true, true) => std::cmp::Ordering::Equal,
+            }
+        });
+
+        // A change between the catalog and the content read would make the two resolvers an
+        // answer about another state. Ask the caller to preview again instead of guessing.
+        if self.wiki.stamp().await? != catalog.stamp() {
+            return Err(Error::wiki(409, "The wiki changed while the moves were being previewed. Preview them again."));
+        }
+
+        let inputs: Vec<EditInput> = edits.iter().map(PreviewEdit::input).collect();
+        let mut reports = self.check(inputs).await?;
+        for (id, warning) in notices {
+            let path = catalog.documents().iter().find(|document| document.id == id).map(|document| document.path.as_str());
+            let place = path.and_then(|path| edits.iter().position(|edit| edit.path == path)).unwrap_or(0);
+            if let Some(report) = reports.get_mut(place) {
+                report.warnings.push(warning);
+            }
+        }
+        let paths: Vec<&str> = edits.iter().flat_map(|edit| [Some(edit.path.as_str()), edit.new_path.as_deref()]).flatten().collect();
+        let preview =
+            MovePreview { may_publish: may_publish(&self.user, &paths), move_revision: catalog.stamp().revision(), edits, reports };
+        if serde_json::to_vec(&preview).map_err(Error::internal)?.len() > MOST_BYTES {
+            return Err(Error::wiki(409, "The move preview is larger than the API can safely confirm as one change."));
+        }
+        Ok(preview)
+    }
+
     /// Say what is wrong with some edits, without saving anything.
     ///
     /// # Errors
@@ -546,8 +868,13 @@ impl View {
     /// 403 when an edit is in a folder that is closed to this reader, and what
     /// [`Wiki::submit`] refuses.
     pub async fn submit(&self, input: Submit) -> Result<Saved> {
+        self.submit_at(input, None).await
+    }
+
+    /// Save a change only if the wiki is still at the revision of its move preview.
+    async fn submit_at(&self, input: Submit, move_revision: Option<i32>) -> Result<Saved> {
         self.require_open(&input.edits)?;
-        self.wiki.submit(&self.user, input, &|path| self.sees(path)).await
+        self.wiki.submit_at(&self.user, input, &|path| self.sees(path), move_revision).await
     }
 
     /// Publish a proposal.
@@ -556,8 +883,12 @@ impl View {
     /// 403 when the change also touches what this reader may not see, or a document that only
     /// some people change, and what [`Wiki::approve`] refuses.
     pub async fn approve(&self, id: i32, note: &str) -> Result<()> {
+        self.approve_at(id, note, None).await
+    }
+
+    async fn approve_at(&self, id: i32, note: &str, move_revision: Option<i32>) -> Result<()> {
         self.require_whole(id).await?;
-        self.wiki.approve(&self.user, id, note, &|path| self.sees(path)).await
+        self.wiki.approve_at(&self.user, id, note, &|path| self.sees(path), move_revision).await
     }
 
     /// Refuse a proposal.
@@ -646,9 +977,43 @@ async fn changes(view: View, RawQuery(raw): RawQuery) -> Result<Response> {
     Ok(json_answer(&view.changes(query(raw.as_deref(), "status").as_deref()).await?))
 }
 
+#[derive(Deserialize)]
+struct SubmitAt {
+    #[serde(flatten)]
+    input: Submit,
+    move_revision: Option<i32>,
+}
+
 async fn submit(view: View, input: Input) -> Result<Response> {
-    let input: Submit = input.read(&object([("message", string()), ("edits", array(edit_schema())), ("publish", boolean())]))?;
-    Ok(json_answer(&view.submit(input).await?))
+    let input: SubmitAt = input.read(&object([
+        ("message", string()),
+        ("edits", array(edit_schema())),
+        ("publish", boolean()),
+        ("move_revision", int().optional()),
+    ]))?;
+    Ok(json_answer(&view.submit_at(input.input, input.move_revision).await?))
+}
+
+async fn move_preview(view: View, input: Input) -> Result<Response> {
+    require_role(view.user(), Role::Proposer)?;
+    let move_schema = object([("path", string()), ("new_path", string()), ("base_revision", int())]);
+    let input: MovePreviewInput = input.read(&object([
+        ("path", string().optional()),
+        ("new_path", string().optional()),
+        ("base_revision", int().optional()),
+        ("moves", array(move_schema).min(1).max(MOST_MOVES).optional()),
+    ]))?;
+    let proposed = match (input.path, input.new_path, input.base_revision, input.moves) {
+        (Some(path), Some(new_path), Some(base_revision), None) => vec![ProposedMove { path, new_path, base_revision }],
+        (None, None, None, Some(moves)) => moves,
+        _ => {
+            return Err(Error::wiki(
+                400,
+                "Send either one move as `path`, `new_path` and `base_revision`, or a `moves` list, but not both.",
+            ));
+        }
+    };
+    Ok(json_answer(&view.move_preview(proposed).await?))
 }
 
 #[derive(Deserialize)]
@@ -669,6 +1034,7 @@ async fn change(view: View, Path(id): Path<String>) -> Result<Response> {
 #[derive(Deserialize)]
 struct Note {
     note: String,
+    move_revision: Option<i32>,
 }
 
 fn note_of(input: &Input) -> Result<String> {
@@ -676,8 +1042,8 @@ fn note_of(input: &Input) -> Result<String> {
 }
 
 async fn approve(view: View, Path(id): Path<String>, input: Input) -> Result<Response> {
-    let note = note_of(&input)?;
-    view.approve(number(&id)?, &note).await?;
+    let note: Note = input.read(&object([("note", string().max(2000).default(json!(""))), ("move_revision", int().optional())]))?;
+    view.approve_at(number(&id)?, &note.note, note.move_revision).await?;
     Ok(json_answer(&json!({})))
 }
 

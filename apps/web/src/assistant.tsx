@@ -8,6 +8,7 @@ import { Compare } from "./compare.tsx";
 import { Picker } from "./controls.tsx";
 import { useAction, useApi, when } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
+import { MoveDialog } from "./move.tsx";
 import { go, pageUrl } from "./router.tsx";
 import { language, plural, t } from "./words.ts";
 
@@ -20,9 +21,9 @@ interface Index {
 }
 const providers: Record<string, string> = { ollama: "Ollama", openai: "OpenAI", claude: "Claude", gemini: "Gemini" };
 
-interface Props { current?: DocumentEntry; onNavigate: () => void; onChanged: () => void }
+interface Props { current?: DocumentEntry; onChanged: () => void }
 
-export function Assistant({ current, onNavigate, onChanged }: Props) {
+export function Assistant({ current, onChanged }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -52,7 +53,7 @@ export function Assistant({ current, onNavigate, onChanged }: Props) {
     clear();
     requestAnimationFrame(() => input.current?.focus());
   };
-  const navigate = () => { dialog.current?.close(); onNavigate(); };
+  const navigate = () => { dialog.current?.close(); };
   const send = () => {
     if (!message.trim() || !selected || busy || full) return;
     void run(async () => {
@@ -82,14 +83,14 @@ export function Assistant({ current, onNavigate, onChanged }: Props) {
     { task: "organize", icon: "move", title: t("Organize pages"), text: t("Suggest a folder structure and prepare moves for related pages. Preserve their contents.") },
   ] as const;
   return <>
-    <button type="button" className="assistant-open" aria-haspopup="dialog" onClick={() => {
+    <button type="button" className="assistant-open" aria-label={name} aria-controls="wiki-assistant" aria-haspopup="dialog" onClick={() => {
       if (!chat && !message) setScope(page?.path ?? "");
       if (opened) reload();
       setOpened(true);
       dialog.current?.showModal();
       requestAnimationFrame(() => input.current?.focus());
-    }}><Icon name="assistant" />{name}</button>
-    {createPortal(<dialog className="assistant" ref={dialog} aria-label={name}
+    }}><Icon name="spark" size={25} /><span aria-hidden="true">{name}</span></button>
+    {createPortal(<dialog id="wiki-assistant" className="assistant" ref={dialog} aria-label={name}
       onClick={(event) => { if (event.target === dialog.current && event.clientX < dialog.current.getBoundingClientRect().left) dialog.current.close(); }}
       onKeyDown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}>
       <header>
@@ -197,8 +198,13 @@ function Review({ turn, onClose, onSent }: ReviewProps) {
   const [drafts, setDrafts] = useState(turn.edits);
   const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
-  useEffect(() => { const el = dialog.current!; el.showModal(); return () => el.close(); }, []);
-  const blocked = drafts.some((edit) => !edit.report || edit.report.problems.length || edit.report.conflict)
+  useEffect(() => {
+    const el = dialog.current;
+    el?.showModal();
+    return () => el?.close();
+  }, []);
+  const hasMoves = drafts.some((edit) => edit.new_path !== undefined);
+  const blocked = hasMoves || drafts.some((edit) => !edit.report || edit.report.problems.length || edit.report.conflict)
     || drafts.every((edit) => edit.report.does === "nothing");
   const update = (at: number, patch: Partial<Edit>) =>
     setDrafts((items) => items.map((item, i) => i === at ? { ...item, ...patch } : item));
@@ -211,12 +217,18 @@ function Review({ turn, onClose, onSent }: ReviewProps) {
     const result = await submit(t("AI draft · {path}", { path: drafts[0]?.path ?? "" }), changes(drafts), false);
     onSent(result.id);
   });
+  if (hasMoves && drafts.every((edit) => edit.new_path !== undefined)) {
+    return <MoveDialog proposeOnly initial={drafts.map((edit) => ({
+      path: edit.path, new_path: edit.new_path!, base_revision: edit.base_revision!,
+    }))} onClose={onClose} onSent={(result) => onSent(result.id)} />;
+  }
   return <dialog ref={dialog} className="assistant-preview" aria-label={t("Preview")}
     onCancel={(event) => { if (busy) event.preventDefault(); else onClose(); }}>
     <header><h2>{t("Review the draft")}</h2>
       <button className="icon-button" aria-label={t("Close")} disabled={busy} onClick={onClose}><Icon name="close" /></button>
     </header>
     <div className="assistant-log">
+      {hasMoves && <p className="notice">{t("Review moves separately from text edits. Remove one group from this draft to continue.")}</p>}
       {drafts.map((edit, index) => <section key={index}>
         <h3>{edit.new_path !== undefined ? t("Move {from} to {to}", { from: edit.path, to: edit.new_path }) :
           edit.base_revision ? t("Edit {path}", { path: edit.path }) : t("Create {path}", { path: edit.path })}</h3>

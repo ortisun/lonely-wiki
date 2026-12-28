@@ -344,6 +344,12 @@ impl Wiki {
     /// message or the edits are not what a change has. 409 when nothing changes. 422, with the
     /// report of each edit that has a problem, when the wiki refuses the content.
     pub async fn submit(&self, author: &Principal, input: Submit, sees: Sees<'_>) -> Result<Saved> {
+        self.submit_at(author, input, sees, None).await
+    }
+
+    /// A move depends on the whole reference index, including documents omitted from the
+    /// change. Refuse a stale preview even if each individual edit could be merged.
+    pub(crate) async fn submit_at(&self, author: &Principal, input: Submit, sees: Sees<'_>, move_revision: Option<i32>) -> Result<Saved> {
         require_role(author, Role::Proposer)?;
         let message = trim(&input.message);
         if message.is_empty() || len16(message) > 2000 {
@@ -366,6 +372,10 @@ impl Wiki {
         let tx = self.db().begin().await?;
         tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
         let (id, now) = save(&tx, author, message, &mut results, input.publish).await?;
+        if move_revision.is_some_and(|revision| revision != now || revision != before) {
+            // Dropping the transaction also discards the change and its edits.
+            return Err(Error::wiki(409, "The wiki changed. Preview the move again before confirming."));
+        }
         if input.publish {
             // Every publication writes a revision, under the lock that this one holds now. So
             // the same last revision as before the examination says that the wiki is as the
@@ -391,6 +401,17 @@ impl Wiki {
     /// document of it. 409 when the change does not wait for a decision. 422 when the wiki
     /// refuses the content as it is now.
     pub async fn approve(&self, person: &Principal, id: i32, note: &str, sees: Sees<'_>) -> Result<()> {
+        self.approve_at(person, id, note, sees, None).await
+    }
+
+    pub(crate) async fn approve_at(
+        &self,
+        person: &Principal,
+        id: i32,
+        note: &str,
+        sees: Sees<'_>,
+        move_revision: Option<i32>,
+    ) -> Result<()> {
         require_reviewer(person)?;
         let tx = self.db().begin().await?;
         tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
@@ -410,7 +431,10 @@ impl Wiki {
                 })
             })
             .collect::<Result<Vec<_>>>()?;
-        let (_, results) = self.examine(&tx, edits, sees).await?;
+        let (now, results) = self.examine(&tx, edits, sees).await?;
+        if move_revision.is_some_and(|expected| expected != now) {
+            return Err(Error::wiki(409, "The wiki changed. Check the references again before approving."));
+        }
         self.apply(&tx, id, person, &results).await?;
         tx.commit().await?;
         self.published();

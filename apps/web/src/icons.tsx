@@ -5,6 +5,15 @@ import type { Kind } from "@lonely-wiki/core/kinds";
 
 
 const PATHS = {
+  present: "M1.5 2.5h13v9h-13z M8 12v2.5 M5 14.5h6 M7 5.5l2.5 1.5L7 8.5z",
+  fullscreen: "M2 6V2h4 M10 2h4v4 M14 10v4h-4 M6 14H2v-4",
+  shrink: "M2 6h4V2 M10 2v4h4 M14 10h-4v4 M6 14v-4H2",
+  previous: "M14 8H2m5-5L2 8l5 5",
+  next: "M2 8h12M9 3l5 5-5 5",
+  spark: "M7 2.5Q7.6 8 13 9Q7.6 9.6 7 15Q6.3 9.6 1 9Q6.3 8 7 2.5Z M12.5 1v4M10.5 3h4",
+  shortcuts: "M2.25 2.25h4v4h-4z M9.75 2.25h4v4h-4z M2.25 9.75h4v4h-4z M9.75 9.75h4v4h-4z",
+  library: "M2 2.5h3v11H2z M8 2.5v11 M10.5 3l3.2 10.1",
+  admin: "M8 1.5l6 2.2v4c0 3-3 5.5-6 6.8C5 13.2 2 10.7 2 7.7v-4z M5.5 7.6l1.8 1.8 3.3-3.3",
   alert: "M15 8A7 7 0 1 1 1 8a7 7 0 0 1 14 0ZM8 4.4v4.1M8 11.2v.2",
   more: "M2.5 8h.5 M7.75 8h.5 M13 8h.5",
   calendar: "M2 3.5h12V14H2z M5 2v3 M11 2v3 M2 7h12 M5 10h1 M9 10h1",

@@ -1,7 +1,27 @@
 .assistant-open {
-  width: 100%; padding: 0 8px; gap: 9px; min-height: 32px; background: transparent; border: 0; font-weight: 500;
+  position: fixed; z-index: 16; right: 22px; bottom: max(20px, env(safe-area-inset-bottom)); width: 50px; height: 50px;
+  padding: 0; justify-content: center; border: 1px solid color-mix(in srgb, var(--on-accent) 18%, var(--accent));
+  border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow);
 }
-.assistant-open svg { color: var(--accent); }
+.assistant-open:hover, .assistant-open:focus-visible { background: var(--accent-hover); color: var(--on-accent); }
+.assistant-open > span {
+  position: absolute; right: calc(100% + 10px); background: var(--text); color: var(--page); font-size: 13px;
+  border-radius: 7px; padding: 6px 10px; pointer-events: none; visibility: hidden;
+}
+.assistant-open:focus-visible > span { visibility: visible; }
+@media (hover: hover) { .assistant-open:hover > span { visibility: visible; } }
+.shell:has(.assistant-open) .graph-footer { padding-right: 92px; min-height: 88px; }
+.shell:has(> .editor) > .assistant-open { top: 8px; bottom: auto; right: 12px; width: 44px; height: 44px; }
+.shell:has(.assistant-open) > .editor > .editor-bar { padding-right: 66px; flex-wrap: wrap; }
+.shell:has(.assistant-open) .margin { padding-bottom: 66px; }
+@media (max-width: 760px) {
+  .assistant-open { width: 46px; height: 46px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }
+  .shell:has(.assistant-open) .graph-footer { padding-right: 76px; }
+  .shell:has(> .editor) > .menu-button { position: absolute; inset: 8px auto auto 12px; padding-inline: 10px; box-shadow: none; }
+  .shell:has(.assistant-open) > .editor > .editor-bar { padding-right: 16px; }
+  .shell > .editor > .editor-bar h1 { padding-inline: 88px 48px; line-height: 40px; }
+  .shell > .editor > .editor-bar button { padding-inline: 10px; }
+}
 .assistant, .assistant-preview {
   padding: 0; max-width: 100vw; max-height: 100dvh; color: var(--text); background: var(--page);
   border: 1px solid var(--line); overflow: hidden; box-shadow: var(--shadow); font-size: 14px;
