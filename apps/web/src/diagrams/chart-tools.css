@@ -1,0 +1,14 @@
+.story-tools { border-bottom: 1px solid var(--divider); padding: 7px 16px; background: var(--panel); overflow: auto; max-height: 48dvh; flex: none; }
+.motion-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.motion-row strong { color: var(--accent); margin-right: 6px; }
+.motion-row > button[aria-expanded=true] { background: var(--selected); color: var(--accent); border-color: var(--accent); }
+.story-options { display: grid; gap: 8px; margin-top: 8px; grid-template-columns: minmax(0, 1fr); }
+.story-options .picker, .story-options .picker-button { min-width: 0; max-width: 100%; }
+.story-options .picker-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.motion-row > :is(.picker,label) { flex: 1 1 145px; min-width: 0; }
+.motion-row .motion-demo { display: flex; color: var(--accent); font-size: 13px; background: var(--selected); }
+.motion-grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit,minmax(min(100%,172px),1fr)); }
+.motion-grid button { display: flex; text-align: left; justify-content: start; align-items: center; padding: 8px 10px; gap: 8px; min-width: 0; }
+.motion-grid svg { flex: none; color: var(--accent); }
+.motion-grid span, .motion-grid small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.motion-grid small { display: block; color: var(--muted); font-size: 11px; }
