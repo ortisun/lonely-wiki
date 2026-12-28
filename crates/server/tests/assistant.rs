@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex};
 
 async fn setup() -> World {
     let kit = Kit::with(|config| {
+        config.features.chat = true;
         config.assistant = assistant::providers(|name| match name {
             "WIKI_AI_OLLAMA_URL" => None,
             _ if name.ends_with("_KEY") => Some("private-key".to_owned()),

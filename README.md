@@ -51,6 +51,8 @@ Each builds the screens and the server, starts a PostgreSQL in Docker when it is
 | `STATEMENT_TIMEOUT_SECONDS` | How long PostgreSQL runs one statement of the wiki before it cuts it, in seconds, which may have a fraction. The request that asked is answered with an error and the others go on. `0` is no limit. The migrations of a start and `--files-to-storage` have none ([the server](docs/server-in-rust.md#a-statement-has-a-limit-of-time)) | 30 |
 | `FILES_URL`, `FILES_KEY_ID`, `FILES_SECRET` | A bucket of S3, Cloudflare R2, Backblaze B2, MinIO or another service of the same language, for the bytes of images and files: the address that reaches the bucket, such as `https://<account>.r2.cloudflarestorage.com/wiki`, and a key that reads and writes it. `FILES_REGION` is the region, `auto` when absent. [Keep the files in a bucket](docs/online.md#keep-the-files-in-a-bucket) | Images and files are in the database |
 | `WIKI_MIRROR` | A folder of its own, where each published change becomes a commit of git with its author and its day. `WIKI_MIRROR_PUSH=1` also pushes to the remote `origin` you give that folder. Git runs without the secrets of the wiki (`DATABASE_URL`, `SMTP_URL`, `FILES_SECRET`, `OIDC_CLIENT_SECRET`, `EMBEDDINGS_KEY`) | No mirror |
+| `WIKI_MCP_ENABLED` | Set to `1` to serve [MCP for agents](docs/agents.md) at `/mcp`, or `0` to turn it off | On |
+| `WIKI_CHAT_ENABLED` | Set to `1` to show [chat](docs/assistant.md) to authors, or `0` to disable the button and the chat API | On when at least one model is configured |
 | `WIKI_AI_*` | [Models for the AI assistant](docs/assistant.md#configure-a-model) | Off until configured |
 | `EMBEDDINGS_URL`, `EMBEDDINGS_MODEL` | Search by meaning, with a model behind the address of OpenAI's format, such as `http://localhost:11434/v1` and `bge-m3` in Ollama. `EMBEDDINGS_KEY` goes as the key. **The text of every document goes to that address** | Search by words, and no text leaves the wiki |
 | `IAM_PROVIDER`, `HODOR_ISSUER` | Select Hodor, [SAML 2.0 or LDAP through Hodor](docs/sign-in.md#saml-20-and-ldap), Keycloak, Firebase, a generic OIDC issuer or local accounts. [Set up sign-in](docs/sign-in.md#with-an-identity-provider) | Hodor when configured, local bootstrap before a tenant is supplied |
@@ -67,6 +69,8 @@ Each builds the screens and the server, starts a PostgreSQL in Docker when it is
 To open it to other machines, [put it online](docs/online.md). Without HTTPS the passwords and the tokens would travel in the open.
 
 ## Connect an agent
+
+MCP and chat run independently. To allow external agents without the chat button, set `WIKI_MCP_ENABLED=1` and `WIKI_CHAT_ENABLED=0` in the server environment. Restart the server or recreate the wiki container after a change. Both switches accept `1`, `true`, `on` and `0`, `false`, `off`. Blank values use the defaults. An unrecognized value disables that feature and prints a warning at startup.
 
 In **Access**, give access to an agent. The wiki shows the command for Claude Code once:
 

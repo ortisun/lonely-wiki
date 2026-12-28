@@ -13,6 +13,14 @@ For **Organize pages**, the [move preview](design.md#moving-documents) includes 
 
 The history button reopens your conversations. To remove one, choose its trash button and confirm. Deleting a conversation leaves proposals and published documents in place. A conversation holds up to 24 exchanges. The model receives the recent turns that fit the context budget.
 
+## Enable or disable chat
+
+Set `WIKI_CHAT_ENABLED=1` on the wiki server and restart it. With Docker Compose, recreate the wiki container after editing `.env`. Reload any open tabs. With chat enabled and no configured model, authors can read history and see setup instructions. Sending a message needs a model.
+
+Set `WIKI_CHAT_ENABLED=0` to hide the button and disable messages and conversation history at `/api/assistant`, even with provider keys present. Stored conversations remain available when chat is enabled again. Leaving the switch blank enables chat only when at least one model is configured.
+
+The [MCP server](agents.md) is independent. For chat alone, set `WIKI_CHAT_ENABLED=1` and `WIKI_MCP_ENABLED=0`.
+
 ## Configure a model
 
 The wiki server makes the requests. Set the variables in its environment and restart it. The container settings are in `deploy/.env.example`. Only configured choices appear. Keys stay on the server.
@@ -28,7 +36,7 @@ For a local model, start Ollama on the same machine as the wiki, then run these 
 
 ```sh
 ollama pull qwen3:4b-instruct
-WIKI_AI_OLLAMA_MODEL=qwen3:4b-instruct pnpm start
+WIKI_CHAT_ENABLED=1 WIKI_AI_OLLAMA_MODEL=qwen3:4b-instruct pnpm start
 ```
 
 To reopen the local example with the same owner credentials, run `tools/assistant-example.sh`. It uses an existing Ollama server on the loopback address or starts one, checks for the model and downloads it if necessary. It looks for the executable under `data/assistant/runtime` or on the command path. The default model is about 2.5 GB. Set `WIKI_AI_OLLAMA_MODEL` to use another local model.

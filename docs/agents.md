@@ -2,6 +2,16 @@
 
 The wiki serves the Model Context Protocol at `/mcp`. An agent signs each request with its own token, so the history shows which agent wrote what. [The kit](#the-kit) adds four skills that say how to use the tools well.
 
+## Connect an external client
+
+MCP is on by default. Set `WIKI_MCP_ENABLED=1` in the server environment to enable it explicitly. Restart the server or recreate the wiki container after a change. MCP works with `WIKI_CHAT_ENABLED=0` and needs no model credentials.
+
+1. Open **Administration** → **Access** as the owner. Choose **An agent** and the minimum role needed.
+2. Copy the command shown once. For another MCP client, choose Streamable HTTP, use the wiki address followed by `/mcp` and send the header `Authorization: Bearer <token>`. Keep the token private.
+3. Ask the client to list tools. A reader can search and read documents. A proposer can also submit changes.
+
+Set `WIKI_MCP_ENABLED=0` to return HTTP 404 for all methods at `/mcp`. Existing tokens still work with the wiki HTTP API. Revoke an agent in **Access** to remove its access entirely.
+
 ## What an agent may do
 
 | Role | Tools |

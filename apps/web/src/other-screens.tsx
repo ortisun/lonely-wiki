@@ -196,9 +196,24 @@ interface Access {
 
 const ROLE_WORDS: Record<string, string> = { reader: t("reads"), proposer: t("reads and proposes"), editor: t("reads, publishes and reviews"), owner: t("does everything") };
 
-export function AccessScreen({ provider, sendsMail }: { provider: boolean; sendsMail: boolean }) {
+function AccessInstructions({ kind, name, token, mcp }: { kind: string; name: string; token: string; mcp: boolean }) {
+  if (kind === "person") return <>
+    <pre className="source">{location.origin}/sign-in#{token}</pre>
+    <p className="quiet">{t("Send it only to {name}. Whoever opens it signs in as {name}, until {name} chooses a password.", { name })}</p>
+  </>;
+  if (!mcp) return <>
+    <pre className="source">{token}</pre>
+    <p className="quiet">{t("Use this token as a Bearer token for the wiki API.")}</p>
+  </>;
+  return <>
+    <pre className="source">{`claude mcp add --transport http lonely-wiki ${location.origin}/mcp --header "Authorization: Bearer ${token}"`}</pre>
+    <p className="quiet">{t("It connects Claude Code as {name}. Another client needs the address and the header.", { name })}</p>
+  </>;
+}
+
+export function AccessScreen({ provider, sendsMail, mcp }: { provider: boolean; sendsMail: boolean; mcp: boolean }) {
   const { data, error, reload } = useApi<Access>("/access");
-  const [kind, setKind] = useState<"agent" | "person">("agent");
+  const [kind, setKind] = useState<"agent" | "person">(mcp ? "agent" : "person");
   const [name, setName] = useState("");
   const [role, setRole] = useState("proposer");
   const [folders, setFolders] = useState("");
@@ -230,15 +245,16 @@ export function AccessScreen({ provider, sendsMail }: { provider: boolean; sends
           {made.sent && <p>{t("The address went to {email}. It is also here, this once.", { email: made.sent })}</p>}
           {made.notSent && <p className="problem">{t("The email was not sent: {problem} Give the address to {name} yourself.", { problem: made.notSent, name: made.name })}</p>}
           <p>{t("Copy this now. The wiki keeps only a fingerprint of it, and cannot show it again.")}</p>
-          <pre className="source">{made.kind === "agent"
-            ? `claude mcp add --transport http lonely-wiki ${location.origin}/mcp --header "Authorization: Bearer ${made.token}"`
-            : `${location.origin}/sign-in#${made.token}`}</pre>
-          <p className="quiet">{made.kind === "agent" ? t("It connects Claude Code as {name}. Another client needs the address and the header.", { name: made.name }) : t("Send it only to {name}. Whoever opens it signs in as {name}, until {name} chooses a password.", { name: made.name })}</p>
+          <AccessInstructions {...made} mcp={mcp} />
           <button onClick={() => setMade(null)}>{t("I copied it")}</button>
         </div>
       )}
       <Form className="panel stack" onSubmit={create}>
         <h2>{t("Give access")}</h2>
+        {kind === "agent" && <p className="quiet">
+          {mcp ? t("MCP endpoint for agents: {url}", { url: location.origin + "/mcp" })
+            : t("MCP is disabled. Set WIKI_MCP_ENABLED=1 and restart the wiki to enable it. Agents can still use the wiki API.")}
+        </p>}
         <div className="row">
           <Picker label={t("To")} value={kind} onChange={(value) => { setKind(value === "person" ? "person" : "agent"); setRole("proposer"); }}
             options={[{ value: "agent", label: t("An agent"), icon: "assistant" }, { value: "person", label: t("A person"), icon: "person" }]} />
