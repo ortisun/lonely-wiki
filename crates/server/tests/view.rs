@@ -109,6 +109,176 @@ fn names_the_secret(text: &str) -> bool {
 }
 
 // ---------------------------------------------------------------------------------------------
+// move previews
+// ---------------------------------------------------------------------------------------------
+
+#[tokio::test]
+async fn previews_a_move_and_reference_rewrites_without_saving_them() {
+    let world = world().await;
+    let edits = json!([
+        write("Folder/Source.md", "# Source\n\nSee [[Sibling]].", None),
+        write("Folder/Sibling.md", "# Sibling", None),
+        write("Elsewhere/Sibling.md", "# Other sibling", None),
+        write("Home.md", "# Home\n\nSee [[Folder/Source]].", None),
+    ]);
+    assert_eq!(world.publish(&world.owner, edits).await.status, 200);
+    let revision = world.revision("Folder/Source.md").await;
+
+    let answer = world
+        .ask(
+            &world.eva,
+            "/api/move-preview",
+            Some(json!({ "path": "Folder/Source.md", "new_path": "Elsewhere/Source.md", "base_revision": revision })),
+        )
+        .await;
+    assert_eq!(answer.status, 200, "{}", answer.text());
+    let preview = answer.json();
+    assert_eq!(preview["may_publish"], true);
+    assert!(preview["move_revision"].as_i64().is_some());
+    let edits = preview["edits"].as_array().unwrap();
+    let reports = preview["reports"].as_array().unwrap();
+    assert_eq!(edits.len(), reports.len());
+
+    let moved = edits.iter().find(|edit| edit["path"] == "Folder/Source.md").unwrap();
+    assert_eq!(moved["new_path"], "Elsewhere/Source.md");
+    assert_eq!(moved["before"], "# Source\n\nSee [[Sibling]].");
+    assert!(moved["content"].as_str().unwrap().contains("Folder/Sibling"));
+    let home = edits.iter().find(|edit| edit["path"] == "Home.md").unwrap();
+    assert_eq!(home["before"], "# Home\n\nSee [[Folder/Source]].");
+    assert!(home["content"].as_str().unwrap().contains("Elsewhere/Source"));
+
+    // A preview is a plan only: neither the move nor a rewrite was persisted.
+    assert_eq!(world.document(&world.owner, "Folder/Source.md").await.unwrap()["content"], "# Source\n\nSee [[Sibling]].");
+    assert_eq!(status(&world.document(&world.owner, "Elsewhere/Source.md").await), 404);
+    assert_eq!(world.document(&world.owner, "Home.md").await.unwrap()["content"], "# Home\n\nSee [[Folder/Source]].");
+}
+
+#[tokio::test]
+async fn refuses_to_confirm_a_move_preview_after_any_publication() {
+    let world = world().await;
+    assert_eq!(world.publish(&world.owner, json!([write("One.md", "# One", None)])).await.status, 200);
+    let preview = world
+        .ask(
+            &world.owner,
+            "/api/move-preview",
+            Some(json!({
+                "path": "One.md",
+                "new_path": "Moved/One.md",
+                "base_revision": world.revision("One.md").await
+            })),
+        )
+        .await
+        .json();
+    assert_eq!(world.publish(&world.owner, json!([write("Else.md", "# Else", None)])).await.status, 200);
+
+    let mut edits = preview["edits"].clone();
+    for edit in edits.as_array_mut().unwrap() {
+        edit.as_object_mut().unwrap().remove("before");
+    }
+    let answer = world
+        .ask(
+            &world.owner,
+            "/api/changes",
+            Some(json!({
+                "message": "Move One",
+                "publish": true,
+                "move_revision": preview["move_revision"],
+                "edits": edits
+            })),
+        )
+        .await;
+    assert_eq!(answer.status, 409, "{}", answer.text());
+    assert_eq!(status(&world.document(&world.owner, "One.md").await), 200);
+    assert_eq!(status(&world.document(&world.owner, "Moved/One.md").await), 404);
+}
+
+#[tokio::test]
+async fn approval_checks_the_reviewed_move_revision_under_the_publication_lock() {
+    let world = world().await;
+    assert_eq!(world.publish(&world.owner, json!([write("One.md", "# One", None)])).await.status, 200);
+    let revision = world.revision("One.md").await;
+    let proposal = world
+        .ask(
+            &world.eva,
+            "/api/changes",
+            Some(json!({
+                "message": "Move One", "publish": false, "move_revision": revision,
+                "edits": [moves("One.md", "Moved/One.md", revision)]
+            })),
+        )
+        .await;
+    assert_eq!(proposal.status, 200, "{}", proposal.text());
+    let url = format!("/api/changes/{}/approve", proposal.json()["id"]);
+    assert_eq!(world.publish(&world.owner, json!([write("Other.md", "# Other", None)])).await.status, 200);
+    let stale = world.ask(&world.owner, &url, Some(json!({"move_revision": revision}))).await;
+    assert_eq!(stale.status, 409, "{}", stale.text());
+    assert_eq!(world.revision("One.md").await, revision);
+    let current = world.revision("Other.md").await;
+    let confirmed = world.ask(&world.owner, &url, Some(json!({"move_revision": current}))).await;
+    assert_eq!(confirmed.status, 200, "{}", confirmed.text());
+    assert_eq!(world.document(&world.owner, "Moved/One.md").await.unwrap()["content"], "# One");
+}
+
+#[tokio::test]
+async fn previews_a_batch_and_requires_a_proposer() {
+    let world = world().await;
+    let (_, reader) = world.kit.create("Rui", Kind::Person, Role::Reader, None).await;
+    assert_eq!(world.publish(&world.owner, json!([write("One.md", "# One", None), write("Two.md", "# Two", None)]),).await.status, 200);
+    let moves = json!({ "moves": [
+        { "path": "One.md", "new_path": "Moved/One.md", "base_revision": world.revision("One.md").await },
+        { "path": "Two.md", "new_path": "Moved/Two.md", "base_revision": world.revision("Two.md").await }
+    ] });
+    assert_eq!(world.ask(&reader, "/api/move-preview", Some(moves.clone())).await.status, 403);
+    let answer = world.ask(&world.eva, "/api/move-preview", Some(moves)).await;
+    assert_eq!(answer.status, 200, "{}", answer.text());
+    assert_eq!(answer.json()["edits"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn refuses_generically_when_a_hidden_reference_would_change() {
+    let world = world().await.closed().await;
+    let revision = world.revision("open.md").await;
+    let answer = world
+        .ask(&world.eva, "/api/move-preview", Some(json!({ "path": "open.md", "new_path": "Moved/open.md", "base_revision": revision })))
+        .await;
+    assert_eq!(answer.status, 409, "{}", answer.text());
+    assert!(!names_the_secret(&answer.text()));
+}
+
+#[tokio::test]
+async fn does_not_retarget_a_visible_link_away_from_a_hidden_document() {
+    let world = world().await;
+    assert_eq!(
+        world
+            .publish(
+                &world.owner,
+                json!([
+                    write("Hidden/Salaries.md", "# Salaries\n\nHIDDEN WORDS", None),
+                    write("Visible/Salaries.md", "# Visible salaries", None),
+                    write("open.md", "# Open\n\n[[Salaries]]", None)
+                ]),
+            )
+            .await
+            .status,
+        200
+    );
+    assert_eq!(world.close("Hidden", &[]).await.status, 200);
+    let answer = world
+        .ask(
+            &world.eva,
+            "/api/move-preview",
+            Some(json!({
+                "path": "open.md",
+                "new_path": "Moved/open.md",
+                "base_revision": world.revision("open.md").await
+            })),
+        )
+        .await;
+    assert_eq!(answer.status, 409, "{}", answer.text());
+    assert!(!answer.text().contains("Hidden/") && !answer.text().contains("HIDDEN WORDS"));
+}
+
+// ---------------------------------------------------------------------------------------------
 // a closed folder
 // ---------------------------------------------------------------------------------------------
 

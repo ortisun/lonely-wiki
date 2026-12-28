@@ -1,0 +1,47 @@
+/* Administration is a quiet index, not a dashboard: it gives each destination one clear
+   sentence and lets the established wiki tokens carry both themes. */
+.administration-overview { max-width: 980px; }
+.administration-heading { max-width: 650px; margin-bottom: 44px; }
+.administration-heading > h1 { margin-bottom: 10px; font-size: clamp(30px, 4vw, 40px); }
+.administration-heading > p:last-child { max-width: 570px; margin: 0; color: var(--muted); font-size: 17px; line-height: 1.6; }
+.administration-kicker { margin: 0 0 8px; color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+
+.administration-section { display: grid; grid-template-columns: minmax(190px, 0.7fr) minmax(360px, 1.6fr); gap: 34px; padding: 30px 0; border-top: 1px solid var(--divider); }
+.administration-section .administration-section-heading h2 { margin: 0 0 8px; font-size: 18px; }
+.administration-section-heading p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.administration-cards { display: grid; gap: 10px; }
+.administration-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) 16px; align-items: center; gap: 14px; min-height: 88px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); text-decoration: none; transition: border-color 120ms ease, background-color 120ms ease, translate 120ms ease; }
+.administration-card:hover { translate: 2px 0; border-color: var(--border); background: color-mix(in srgb, var(--selected) 42%, var(--panel)); color: var(--text); }
+.administration-card:focus-visible { outline-offset: 3px; }
+.administration-card-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: var(--selected); color: var(--accent); }
+.administration-card-copy { display: grid; gap: 3px; min-width: 0; }
+.administration-card-copy strong { font-size: 15px; font-weight: 600; }
+.administration-card-copy > span { color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.administration-card > .icon { color: var(--muted); }
+
+.administration-nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; padding-top: 2px; }
+#sidebar .administration-back { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+#sidebar .administration-back:hover { background: var(--hover); color: var(--text); }
+.administration-back > .icon { rotate: 180deg; }
+.administration-nav .group { padding-top: 16px; border-top: 1px solid var(--divider); }
+
+@media (max-width: 1000px) {
+  .administration-heading { margin-bottom: 30px; }
+  .administration-heading > h1 { font-size: 29px; }
+  .administration-heading > p:last-child { font-size: 16px; }
+  .administration-section { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 0; }
+  .administration-card { min-height: 84px; padding: 14px; }
+
+  #sidebar .administration-back { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .administration-card { transition: none; }
+  .administration-card:hover { translate: 0; }
+}
+
+@media print {
+  .administration-nav { display: none; }
+}
+
+@media (max-width: 760px) { .administration-heading h1 { padding-right: 82px; font-size: 26px; } }

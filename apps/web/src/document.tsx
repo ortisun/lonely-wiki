@@ -3,14 +3,19 @@ import { type ReactNode, useCallback, useContext, useEffect, useState } from "re
 import { type Backlink, type Comment, type Highlighted, type Me, type OutgoingLink, type WikiDocument, post, query, submit } from "./api.ts";
 import { PageBody } from "./body.tsx";
 import { Comments } from "./comments.tsx";
+import { ActionMenu } from "./controls.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
 import { DiagramView } from "./diagrams/view.tsx";
+import { useDocumentView } from "./document-view.tsx";
 import { FavoriteButton } from "./favorites.tsx";
 import { day, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
 import { agentMark, kindName, relationName } from "./kind-names.ts";
+import { useMoves } from "./move.tsx";
 import { FollowButton } from "./notices.tsx";
 import { MyHighlights, PassageLayer } from "./passages.tsx";
+import { Presentation } from "./presentation.tsx";
+import { ReadingStats } from "./reading.tsx";
 import { ReviewPanel, calendarDay, isDue } from "./review.tsx";
 import { editUrl, go, historyUrl, pageUrl } from "./router.tsx";
 import { printOnPaper } from "./theme.ts";
@@ -22,8 +27,12 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   const turn = inPlace?.turn ?? 0;
   // A diagram of this page, or this diagram, was saved in the editor that opens over the page.
   useEffect(() => { if (turn) reload(); }, [turn, reload]);
-  const [panel, setPanel] = useState<"move" | "delete" | "review" | null>(null);
+  const moves = useMoves();
+  const [presenting, present] = useState(false);
+  const [panel, setPanel] = useState<"delete" | "review" | null>(null);
   const shown = data?.path === path || data?.path === `${path}.md` || (data && !error) ? data : null;
+  const canPresent = !!shown && !shown.deleted && shown.kind !== "file";
+  const view = useDocumentView(!!shown && !presenting && !error, canPresent, present);
   useTitle(shown?.title ?? path);
   // The wiki counts that the document was opened, and not who opened it.
   const opened = shown && !shown.deleted ? shown.path : null;
@@ -49,10 +58,12 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   // What a diagram written in the page is edited over: the version and the text that the reader has.
   const read = { revision: shown.revision, content: shown.content, mayPublish: shown.may_publish };
   return (
-    <main className={`screen document ${shown.kind === "page" ? "" : "wide"}`}>
+    <main data-expanded={view.expanded} className={`screen document ${shown.kind === "page" ? "" : "wide"}`}>
+      {presenting && !shown.deleted && <Presentation page={shown} html={shown.html ?? ""} wiki={me.wiki.name} onClose={() => present(false)} />}
       <article>
         <header className="document-head">
-          <Crumbs path={shown.path} />
+          <div className="document-location"><Crumbs path={shown.path} />{view.controls}</div>
+          {view.error && <p className="problem" role="alert">{t("The browser could not switch full screen mode.")}</p>}
           <h1>{shown.title}</h1>
           <p className="byline">
             <span className="kind"><KindMark kind={shown.kind} />{kindName(shown.kind)}</span>
@@ -66,18 +77,21 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             {writable && (inPlace && editsInPlace(shown.kind)
               ? <button onClick={() => inPlace.open({ path: shown.path })}><Icon name="edit" />{t("Edit")}</button>
               : <a className="button" href={editUrl(shown.path)}><Icon name="edit" />{t("Edit")}</a>)}
+            {canPresent && <button className="quiet-button present-button" type="button" aria-keyshortcuts="P" title={t("Present") + " (P)"}
+              aria-haspopup="dialog" onClick={() => present(true)}><Icon name="present" />{t("Present")}</button>}
             {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}><Icon name="history" />{t("History")}</a>}
             <a className="button quiet-button" href={`/graph?around=${encodeURIComponent(shown.path)}`}><Icon name="graph" />{t("Graph")}</a>
             {!me.visitor && !shown.deleted && <FollowButton path={shown.path} follows={shown.follows} onChanged={reload} />}
             {!me.visitor && !shown.deleted && <FavoriteButton id={shown.id} path={shown.path} />}
-            {writable && <>
-              <button className="quiet-button" aria-expanded={panel === "move"} onClick={() => setPanel(panel === "move" ? null : "move")}><Icon name="move" />{t("Move")}</button>
-              <button className="quiet-button" aria-expanded={panel === "delete"} onClick={() => setPanel(panel === "delete" ? null : "delete")}><Icon name="trash" />{t("Delete")}</button>
-            </>}
-            <button className="quiet-button" onClick={() => void printOnPaper()}><Icon name="print" />{t("Print")}</button>
+            <ActionMenu actions={[
+              ...(writable && shown.kind === "page" ? [{ label: t("Schedule review"), icon: "calendar" as const, run: () => setPanel("review") }] : []),
+              ...(writable && moves ? [{ label: t("Move"), icon: "move" as const, run: () => moves.start({ path: shown.path, current_revision_id: shown.revision }) }] : []),
+              { label: t("Print"), icon: "print", run: () => void printOnPaper() },
+              ...(writable ? [{ label: t("Delete"), icon: "trash" as const, danger: true, run: () => setPanel("delete") }] : []),
+            ]} />
           </div>
           {panel === "review" ? <ReviewPanel document={shown} onClose={() => setPanel(null)} onChanged={() => { reload(); onChanged(); }} />
-            : panel && <ChangePath key={panel} action={panel} document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
+            : panel && <DeletePanel document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
           {!shown.deleted && isDue(shown) && shown.review_on && panel !== "review" && (
             <p className="notice">
               {t("This page was to be read again by {day}. It may be out of date.", { day: calendarDay(shown.review_on) })}
@@ -87,10 +101,13 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
           {shown.deleted && <p className="notice">{rich("This document was deleted. Its <link>history</link> can restore it.", { link: (words) => <a href={historyUrl(shown.path)}>{words}</a> })}</p>}
         </header>
         {shown.kind !== "page" ? <div className="sheet"><DiagramView {...shown} /></div>
-          : me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} />
-            : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}>
-              <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} read={writable ? read : undefined} />
-            </PassageLayer>}
+          : <div className="reading-body">
+            {!shown.deleted && <ReadingStats revision={shown.revision} />}
+            {me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} />
+              : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}>
+                <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} read={writable ? read : undefined} />
+              </PassageLayer>}
+          </div>}
         {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} said={said} lost={lost} />}
       </article>
       <aside className="margin" aria-label={t("About this document")}>
@@ -175,30 +192,21 @@ export function Connections({ links, backlinks }: { links: readonly OutgoingLink
   );
 }
 
-function ChangePath({ action, document, onClose, onChanged }: { action: "move" | "delete"; document: WikiDocument; onClose: () => void; onChanged: () => void }) {
-  const [path, setPath] = useState(document.path);
+function DeletePanel({ document, onClose, onChanged }: { document: WikiDocument; onClose: () => void; onChanged: () => void }) {
   const { busy, error, run } = useAction();
-  const moving = action === "move";
   const save = () => run(async () => {
-    const result = await submit(
-      moving ? t("Move {from} to {to}", { from: document.path, to: path }) : t("Delete {path}", { path: document.path }),
-      [{ action: moving ? "write" : "delete", path: document.path, base_revision: document.revision, ...(moving ? { new_path: path } : {}) }],
-      document.may_publish,
-    );
+    const result = await submit(t("Delete {path}", { path: document.path }),
+      [{ action: "delete", path: document.path, base_revision: document.revision }], document.may_publish);
     onChanged();
     onClose();
-    go(result.status === "proposed" ? `/changes/${result.id}` : moving ? pageUrl(path) : "/recent");
+    go(result.status === "proposed" ? `/changes/${result.id}` : "/recent");
   });
   return (
     <form className="panel" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      {moving ? <label>{t("New path")}<input value={path} onChange={(event) => setPath(event.target.value)} autoFocus spellCheck={false} /></label>
-        : <p>{t("Delete {title}?", { title: document.title })} {document.backlinks.length > 0 && `${plural(document.backlinks.length, "{count} document links to it.", "{count} documents link to it.")} `}{t("Its history stays, and can restore it.")}</p>}
-      {moving && <p className="quiet">{t("Links to the old path keep working.")}</p>}
+      <p>{t("Delete {title}?", { title: document.title })} {document.backlinks.length > 0 && `${plural(document.backlinks.length, "{count} document links to it.", "{count} documents link to it.")} `}{t("Its history stays, and can restore it.")}</p>
       <div className="actions">
-        <button className={moving ? "primary" : "danger"} disabled={busy || (moving && path === document.path)}>
-          {document.may_publish ? (moving ? t("Move") : t("Delete")) : moving ? t("Propose the move") : t("Propose the deletion")}
-        </button>
-        <button type="button" onClick={onClose}>{t("Cancel")}</button>
+        <button className="danger" disabled={busy}>{document.may_publish ? t("Delete") : t("Propose the deletion")}</button>
+        <button type="button" autoFocus onClick={onClose}>{t("Cancel")}</button>
       </div>
       {error && <p className="problem" role="alert">{error}</p>}
     </form>

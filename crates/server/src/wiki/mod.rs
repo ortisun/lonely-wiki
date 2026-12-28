@@ -144,6 +144,14 @@ pub struct Stamp {
     last: i32,
 }
 
+impl Stamp {
+    /// The last revision represented by this state, for optimistic confirmation of a plan.
+    #[must_use]
+    pub fn revision(self) -> i32 {
+        self.last
+    }
+}
+
 /// The live documents and the paths that they had: everything that finds what a link names.
 /// It holds the documents of every folder, the closed ones too, so it never leaves the server:
 /// a view takes from it what its reader may see ([`Catalog::resolver`]).
@@ -189,6 +197,24 @@ impl Catalog {
         // The former paths of every document, as before: one that leads to a document that the
         // reader does not see finds nothing, and no other document takes its place.
         (Resolver::new(&seen, &self.former), places)
+    }
+
+    /// What finds links after a proposed set of moves, without changing this catalog. The old
+    /// paths of the moved documents become former paths in that proposed state.
+    #[must_use]
+    pub fn resolver_after(&self, sees: Sees<'_>, moved: &HashMap<i32, String>) -> Resolver {
+        let mut seen = Vec::new();
+        let mut former = self.former.clone();
+        for document in &self.documents {
+            if sees(&document.path) {
+                let path = moved.get(&document.id).cloned().unwrap_or_else(|| document.path.clone());
+                seen.push(Resolvable { id: document.id, path, title: document.title.clone() });
+            }
+            if moved.contains_key(&document.id) {
+                former.push(Former { path: document.path.clone(), id: document.id });
+            }
+        }
+        Resolver::new(&seen, &former)
     }
 }
 
@@ -425,7 +451,8 @@ pub struct Edge {
 pub struct Graph {
     /// The documents.
     pub nodes: Vec<Node>,
-    /// The links, each pair and relation once.
+    /// The links, each pair and relation once, in the order of the numbers of the two
+    /// documents and then of the relation.
     pub edges: Vec<Edge>,
 }
 
@@ -912,21 +939,35 @@ impl Wiki {
         // documents that have the words, on a text of four or five letters. If a version of
         // PostgreSQL counts otherwise, the plan is the one of before, and the answer the same.
         let matches = if words.is_empty() { "" } else { "and d.search @@ q.query and to_tsvector('simple', d.kind) is not null" };
+        // The last word may still be in progress. Add :* only to PostgreSQL's own quoted
+        // lexemes, never to user syntax. Keep earlier words and the complete queries in both
+        // languages. A single letter alone would read too much of the index at each first key.
+        let folded = fold(words);
+        let partial = folded
+            .split_whitespace()
+            .next_back()
+            .is_some_and(|last| last.chars().nth(1).is_some() && last.chars().all(char::is_alphanumeric));
         // Three readings of the words: as Portuguese, as English, and as written without accents.
         // The passage is read from the text without its drawings. The pattern holds braces
         // of its own, so it is given to the statement and not written in it.
         let statement = format!(
-            r#"with q as (select plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plainto_tsquery('simple', $2) as query)
+            r#"with terms as (select plainto_tsquery('simple', $2) as plain),
+       full_words as (select plain, plainto_tsquery('portuguese', $1) || plainto_tsquery('english', $1) || plain as exact from terms),
+       q as (select exact, case when $6 and numnode(plain) > 0 then exact || (plain::text || ':*')::tsquery else exact end as query from full_words)
        select d.path, d.title, d.kind, d.tags, d.current_revision_id as revision,
-         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', {passage}, q.query,
+         case when $1 = '' or d.kind in ('image', 'file') then '' else ts_headline('portuguese', {passage},
+           case when d.search @@ q.exact then q.exact else q.query end,
            'StartSel=' || chr(1) || ', StopSel=' || chr(2) || ', MaxFragments=2, MaxWords=24, MinWords=8, FragmentDelimiter=" … "') end as snippet
        from documents d cross join q join revisions r on r.id = d.current_revision_id
        where not d.deleted and d.tags @> $3::text[] {matches}
          and not exists (select 1 from unnest($5::text[]) h where starts_with(d.path_key, h))
-       order by case when $1 = '' then 0 else ts_rank(d.search, q.query) end desc, d.title limit $4"#,
+       order by lower(d.title) = lower($1) desc, starts_with(lower(d.title), lower($1)) desc,
+         case when $6 then d.search @@ q.exact end desc,
+         case when $1 = '' then 0 when d.search @@ q.exact then ts_rank(d.search, q.exact) else ts_rank(d.search, q.query) end desc,
+         d.title limit $4"#,
             passage = without_drawings("left(r.content, 100000)"),
         );
-        self.db.json(&statement, &[&words, &fold(words), &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden]).await
+        self.db.json(&statement, &[&words, &folded, &tags, &limit.unwrap_or(20).clamp(1, 50), &hidden, &partial]).await
     }
 
     /// The documents close to a text that is being written: those that have any of the words
@@ -969,7 +1010,10 @@ impl Wiki {
             .await
     }
 
-    /// The live documents and the links between them.
+    /// The live documents, in the order of their numbers, and the links between them, each
+    /// pair and relation once: in the order of the number of the document that links, then
+    /// of the one that is linked, then of the bytes of the relation, so `Uses` is before
+    /// `links`. The order is the same in every database, whatever the order of its language.
     ///
     /// # Errors
     /// When the database does not answer.
@@ -978,7 +1022,10 @@ impl Wiki {
         let edges = self
             .db
             .query(
-                r#"select distinct l.from_id as "from", l.to_id as "to", l.relation from links l where l.to_id is not null and l.to_id <> l.from_id"#,
+                // Each pair and relation once, in one order whatever the database: by the
+                // numbers of the two documents, then by the bytes of the relation.
+                r#"select l.from_id as "from", l.to_id as "to", l.relation from links l where l.to_id is not null and l.to_id <> l.from_id
+       group by l.from_id, l.to_id, l.relation order by l.from_id, l.to_id, l.relation collate "C""#,
                 &[],
             )
             .await?;
@@ -1004,8 +1051,8 @@ impl Wiki {
     /// The live documents and the links from one of them to another: [`Wiki::graph`] without
     /// the links that lead to a deleted document, which no reader is shown. The wiki of a
     /// server keeps it for as long as no document changes, as it keeps the [`Catalog`]: the
-    /// nodes in the order of their numbers and the links in the order that the database gave
-    /// them in. A graph of more than 32 MiB is not kept.
+    /// nodes in the order of their numbers and the links in the order of [`Wiki::graph`]. A
+    /// graph of more than 32 MiB is not kept.
     ///
     /// # Errors
     /// When the database does not answer.

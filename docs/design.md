@@ -19,7 +19,17 @@ The colors are the tokens of the light and dark themes of lonely-chart, so a sto
 | `--accent` | The main action of a screen, a link, and the current place in the sidebar. Nothing else |
 | `--diagram` | The square of a diagram, in the list and in the graph |
 
-A shadow means that something floats over the page. Only a dialog, the card of the graph and the menu button of a phone have one.
+A shadow means that something floats over the page. Dialogs, popovers, the graph card and the floating menu button use the same shadow.
+
+## Forms and choices
+
+*   **New document** shows an illustrated radio button for each kind. The extension follows the name. Use the arrow keys to change the kind or select a format or template. In Settings, the link destination suggests titles and paths as you type and accepts an outside address.
+*   **More actions** opens a keyboard menu. Escape returns to the button. **Schedule review** opens the calendar on a page. Type the date in the order of the language of the screen, choose a shortcut or move among days with the arrows. A past date cannot be saved. Saving or proposing the date follows the same rules as editing the page.
+*   **Files and folders** can be chosen with a button or dropped on the upload area. When the browser cannot read a dropped directory, use the folder button. The file editor previews a replacement before saving. Removing a replacement restores the published file. Import shows the plan first.
+*   **Validation** is in `validation.tsx`. Put controlled fields in `Form` and use `Field` or `useIssue` for a compound control. A field shows a message after leaving an incorrect entry or attempting to submit. The first invalid field receives focus. Errors from the server keep their details in a separate notice.
+*   **Leaving** by a link inside the wiki with unsaved work opens a dialog. Closing or reloading the tab is handled by the browser.
+
+The shared controls use React Aria Components, the wiki icons and the tokens in `controls.css`. A popover inside a modal stays inside that dialog. Both themes have visible focus, selected and disabled states. Motion follows the reduced motion setting.
 
 ## Type
 
@@ -87,26 +97,39 @@ A third language enters in three places: its code in the type `Language` and its
 
 ## The sidebar
 
-It is on every screen, in this order:
+The mark and name lead to the first page. Search is below them. Command-K or Ctrl-K focuses the field and opens the menu on a phone. Enter closes the drawer to show the results.
 
-1.  **The mark and the name.** The logo and the name that the owner chose, or the mark and "lonely-wiki". It leads to the first page.
-2.  **The search.**
-3.  **Where things happen:** recent changes, review, notices and the graph.
-4.  **The menu of the owner.** The links written in **Settings**, without a heading, since their labels are the owner's words. A link to a document carries the shape of its kind, and one to an outside address the icon of a way out.
-5.  **Favorites.** The documents that the person marked, in the order of their titles. The group is not there while the person has none, since an empty heading would say nothing.
-6.  **The documents,** as a tree of folders.
-7.  **Manage:** upkeep, import and export, and for the owner access and settings.
-8.  **Who is signed in,** the theme and the way out.
+*   **Favorites** shows the first five marked documents in title order, a count and a way to expand the list. An empty list explains how to pin the first document.
+*   **Documents** starts with the documents at the top level, then folders. The heading and **New** stay in reach while the tree scrolls. The current document has an accent bar and a heavier name in both lists.
+*   **Shortcuts** groups links chosen by the owner, recent changes, review, notices, the notebook and the graph. The closed group shows the total of pending reviews and unread notices. Each list has its own count inside.
+*   **Administration** opens an overview with upkeep and import and export. People who manage the wiki also see access and settings. A smaller navigation replaces the tree here and includes a way back to the wiki.
+*   The account, theme and sign-out controls stay at the foot. On short screens the whole navigation scrolls. On phones **Menu** opens a dialog, and Escape closes the expanded shortcuts first, then the dialog.
 
-What belongs to the wiki comes before what belongs to the product: the owner's links and the person's favorites stand above the tree, because they are the few places that someone chose, and the tree is everything.
+## Moving documents
 
-*   The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. A document that is in the menu, in the favorites and in the tree is marked in the three.
-*   The menu, the favorites and the documents scroll as one, between what is above and below them, so a long list of favorites does not push the documents out of the window.
-*   On a phone the sidebar opens from the Menu button at the thumb, the whole of it scrolls as one page, and Escape closes it.
+Drag a document from Favorites or Documents to a folder name. The Documents heading becomes **Top folder** during a drag. Drop there to move to the root. On a touchscreen or with the keyboard choose **Move** on the row or in **More actions** on the document. Pick an existing folder or enter a new path with the filename and its extension.
+
+Dropping opens a preview. For a typed destination choose **Preview**. Review the old and new paths, expand each affected document to compare its references and choose **Confirm move**. **Edit** returns to the destination. Cancel or Escape leaves the documents in place. If any edit needs approval, **Confirm and propose** submits the whole change for review. Unsaved work needs to be finished first.
+
+## Expanded reading
+
+**Expand view** or **E** hides both sidebars and gives the document the available width. Choose **Restore layout** or press Escape to bring them back. **F** switches the browser to full screen when supported. **P** starts the slide presentation. The reading shortcuts leave text inputs, selected text, menus and open dialogs alone.
+
+## Presentation mode
+
+Choose **Present** on a published page, image or diagram. Anyone who can read it can present it. The modal uses the current version and keeps the original reading position. Comments, editing controls and personal highlights stay on the reading page.
+
+A page starts with its title and introduction. A level-one or level-two heading starts a slide. A horizontal rule on a line of its own can divide a section. Long sections continue between complete blocks. Large tables, code, formulas and figures keep their structure and can scroll. The overview lists slide titles and excerpts. Links to a heading or a footnote in the presentation jump to the corresponding slide.
+
+Use the arrows, Space, Page Up and Page Down, or swipe horizontally. Home and End reach the first and last slides. **O** opens the overview. **F** toggles full screen in browsers that allow it. Escape closes the overview or presentation. A browser in full screen may use the first Escape to leave full screen.
+
+## The assistant
+
+The floating **AI assistant** button opens a panel at the right of the document. On a phone it fills the screen. A native dialog keeps the keyboard inside and Escape closes it. The top row holds the current scope and model, and the message field stays at the bottom. **New conversation** starts with the open page when possible. A larger preview uses the wiki's comparison of lines and diagrams. [How an answer becomes a proposal](assistant.md).
 
 ## The name, the logo and the menu
 
-**Settings**, under **Manage**, is for the owner alone. It holds what makes the wiki belong to its people, and saves all of it with one button.
+**Settings**, under **Administration**, is for the owner alone. It holds what makes the wiki belong to its people, and saves all of it with one button.
 
 *   **The name** replaces "lonely-wiki" in the sidebar, on the sign-in page and in the title of the tab, and has at most 60 characters. Without one the wiki is called lonely-wiki.
 *   **The logo** is an image that is a document of the wiki (`.png`, `.jpg`, `.jpeg`, `.gif` or `.webp`), chosen in a list of them, so it has versions as any document has. A line under the list shows the name and the logo as the sidebar will.
@@ -139,7 +162,7 @@ A template is a document kept in the folder `templates/` at the top of the wiki:
 
 ## A document
 
-Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit, with **Follow** and **Favorite** among them, and the last of them Print ([on paper](#on-paper)). The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
+Above the title, the folders and the file. Under it, the kind, who created the document and who edited it last. Then the actions, the first of them Edit, with **Follow** and **Favorite** among them, and **More actions** for scheduling a review, moving, printing and deleting when available. The connections, the headings and the history (who created it, who edited it last, the last change and the number of revisions) are at the right, and go below the text when the screen is narrow.
 
 ## Highlights and words that a conversation is about
 
@@ -151,7 +174,7 @@ A reader marks a page as a reader of books marks one, and a doubt is asked where
 *   **How many, never who.** A passage is underlined for everyone once three people highlighted it (the installation may choose another number, never fewer than two). The box of an underlined passage says how many did, offers **Highlight it too**, and names nobody.
 *   **A mark opens with a click, or with Enter when the keyboard is on it.** The keyboard stops once at each highlight, underlined passage and commented passage. The box takes the keyboard, and Escape closes it and returns the keyboard to the mark.
 *   **The margin lists the highlights of the reader in this page,** each a way to its mark without a pointer. A highlight whose words left the page stays in the list, says so, and can be removed: the note may still matter.
-*   **Notebook,** in the sidebar, holds every highlight and note of the person, page by page, as the notebook of a reader of books does. Each one has **Open in the page**, which goes to its place in the text and puts the keyboard on it, and the words of the passage lead there too. The link is written out because words that only look like a quotation do not say that they lead anywhere.
+*   **Notebook,** in Shortcuts, holds every highlight and note of the person, page by page, as the notebook of a reader of books does. Each one has **Open in the page**, which goes to its place in the text and puts the keyboard on it, and the words of the passage lead there too. The link is written out because words that only look like a quotation do not say that they lead anywhere.
 *   **A note is written where it is read.** In the notebook, **Add a note** and **Edit the note** open the field under the passage, Ctrl or Cmd with Enter saves, and Escape leaves it. A note saved empty is no note.
 *   **The notebook shows everything or only the notes,** and a field finds words in a passage, in a note or in the title of a page, without minding capitals or accents. The line above always counts the whole notebook, so a filter never makes it look smaller than it is.
 *   **Remove takes a highlight out of the notebook at once and offers Undo in its place,** with the keyboard on it. Nothing is asked first, because a question before every removal is answered without being read. The highlight leaves the wiki when the person leaves the notebook or closes the page, and until then Undo brings it back as it was, with its note and its day. So another page may still show the mark for the moment that the notebook stays open.
@@ -169,6 +192,7 @@ A wiki is trusted while its pages are true, and nobody knows which ones still ar
 *   **When the day passes the page says so above its text:** "This page was to be read again by 11 Dec 2026. It may be out of date." A reader is told before reading, and whoever writes has **I read it again** beside the sentence, which sets the next day, six months ahead unless they choose another.
 *   **Setting the day is a change like any other.** It has an author in the history, a proposer proposes it, and whoever follows the page is told. The message of the change says the day.
 *   **Upkeep opens with what waits:** the pages to read again, the latest first, each with how late it is in words and in the color of a warning, then what nobody changed in a year and that no day covers.
+*   **The line above the text shows the number of words and estimated reading time.** If the end is below the screen, a bar follows the scroll position and shows a percentage and the time left. It reaches the end with the text, before any comments. It stays off paper.
 *   **The margin says how many times the document was opened in the last 30 days,** and the upkeep lists the ten opened most and, after 90 days of counting, what nobody opened. Before those 90 days the list says since when the wiki counts, instead of calling every page unread.
 *   **A count, never a name.** No screen says who opened a page, because the wiki does not keep it. The upkeep says so under the lists.
 
@@ -194,7 +218,7 @@ Two things still change when the screens start. A person who is signed in sees t
 
 ## On paper
 
-Every document prints, from the menu of the browser or from **Print**, the last of the actions of a document. The button opens the print dialog of the browser, where "Save as PDF" makes the PDF. It is there for a visitor too, since printing changes nothing.
+Every document prints, from the menu of the browser or from **More actions** then **Print**. The button opens the print dialog of the browser, where "Save as PDF" makes the PDF. It is there for a visitor too, since printing changes nothing.
 
 *   **Paper is light.** The dark tokens are inside `@media screen`, so a sheet never gets a dark ground, which would spend ink and read badly.
 *   **What cannot be pressed is left out:** the sidebar, the actions, the buttons, the Menu button of a phone, the form of a comment and the column at the right. The comments themselves are printed, since they are text.
@@ -212,8 +236,9 @@ Two people who open the same page to edit are in the same text. Nothing is asked
 *   **The line under the bar says who else is here,** each name beside a small square in the color of that person's cursor in the text. The name is what tells who it is; the color only ties the name to the cursor. While a person writes alone the line is not there.
 *   **The cursor and the selection of each person are drawn in the text** in their color. The name appears over a cursor when the pointer is on it.
 *   **Undo takes back one's own words only.** Taking back what someone else just wrote would look like the text fighting them.
-*   **Saving is one person's act, and everyone is told.** Whoever presses **Publish** or **Propose** gives the message and is the author of the change. The others read in the line "Bia published this text. You go on from that version.", and their own **Publish** waits until something new is written. The line is a status for a screen reader, so it is said without taking the keyboard from the text.
-*   **Closing the editor discards nothing while others are in the text,** so the button says **Leave** and not **Discard**. The last person to close it does discard, and the button says so.
+*   **Saving is one person's act, and everyone is told.** Whoever presses **Publish** or **Propose** gives the message and is the author of the change. The others read in the line "Bia published this text. You go on from that version.", and their own **Publish** waits until something new is written, unless a file that they attached or a document that they made still waits in their browser. The line is a status for a screen reader, so it is said without taking the keyboard from the text.
+*   **Closing the editor discards nothing while others are in the text,** so the button says **Leave** and not **Discard**. The last person to close it does discard, and the button says so. It also says **Discard** to someone whose attached file still waits, since that file is in no text and goes with the editor.
+*   **A file is saved by who attached it.** It waits in that person's browser, and the others see its embed, which names no document yet. When someone else saves first, the published page embeds nothing until the person who attached the file saves. Their editor still names the file, their **Publish** and **Propose** stay enabled, and that save is a change with the file alone. Without this, the file was lost with no word: the text was the published one, so nothing could be saved, and the button said **Close**.
 *   **A connection that drops says what to do:** go on writing. The words join the others' when it returns, and saving waits until then, because a save made meanwhile would not carry what the others wrote.
 *   **A draft is never dropped silently.** The browser keeps a draft of a text that a person writes alone, as before. While others are in the text it keeps none: the text is with them, and a copy would be one more version of it. A draft goes on when nobody wrote in the text since. When others did, the text of the session is shown, and a notice offers **Copy my draft** and **Forget it**.
 *   **Closing the tab is leaving.** The text stays with whoever is still in it. When the last person closes the editor or the tab, the unsaved text goes, and the browser asks first, as it does for any unsaved text.
@@ -226,7 +251,7 @@ Two people who open the same page to edit are in the same text. Nothing is asked
 A person chooses what they are told about, and reads it in one place.
 
 *   **Follow**, among the actions of a document, turns into **Following**. Pressing it again stops. When the person follows the folder of the document, or the whole wiki, the button says **Following** and leads to **Notices**, where that is changed: stopping there would be a surprise on the page of one document.
-*   **Notices**, in the sidebar, carries the number that was not read. Each notice is a sentence with who did what to which document, the message of the change or the words of the comment, the day, and a link to the change. One that was not read has a mark at its side, heavier words, and the words "Not read" for a screen reader, so it does not depend on color.
+*   **Notices**, in Shortcuts, carries the number that was not read. Each notice is a sentence with who did what to which document, the message of the change or the words of the comment, the day, and a link to the change. One that was not read has a mark at its side, heavier words, and the words "Not read" for a screen reader, so it does not depend on color.
 *   **Mark as read** is on each notice, and **Mark all as read** above the list. Opening the screen marks nothing: a person who only glanced still has the count.
 *   **What you follow** lists the folders and the documents, each with **Stop following**, and takes a folder by its name or the whole wiki.
 *   **By email** says where the message goes and lets the person turn it off. Without a server of email, or without an email on the access, the screen says so and what to do.
@@ -284,7 +309,8 @@ A page carries pictures and attachments. Each one is a document of the wiki, wit
 *   **Where it goes.** Beside the page, under its own name. A picture from the clipboard has no name of its own, so it takes the name of the page and the moment, `Clearing 2026-12-23 205248.png`. A name already taken gets a number.
 *   **A file is not opened by the wiki.** It is shown as a card: the name, what it is, its size, and **Download**. The browser saves it and the tool of the person opens it. An image is drawn.
 *   **What is refused is said at once**, above the text: a kind the wiki does not keep, with the list of those it keeps, and a file larger than 6 MiB, with its size.
-*   A draft left in the browser keeps the text and not the files that waited. Attach them again. A document made of a diagram of the page is kept, since a drawing cannot be chosen from the machine again.
+*   **A file that waits is unsaved work.** A notice over the text names the files that wait and says that they are saved with the page, in the same change. While one waits, **Publish** and **Propose** stay enabled even when the text is the published one, as it is after someone else of the session published it, and leaving the screen asks. The button that closes the editor says **Discard**, also while others are in the text: the text stays with them, and the file does not.
+*   **The browser keeps the name of a file that waits, and not the file.** A file is bytes, up to 6 MiB of them, and the storage of a browser has room for a few megabytes in all, which the drafts share. So when the page is loaded again or the editor is closed before the save, the file is gone. The text may still embed it: the draft of someone who writes alone keeps the embed, and so does the text of a session, which is with the others. The editor then names the file, says that the page embeds nothing in its place, and asks to attach it again or to erase its embed. A file that is attached again under the same name takes the embed that is there, and no second one is written. The name is forgotten at the save and at **Discard**. A document made of a diagram of the page is kept whole, since a drawing cannot be chosen from the machine again.
 
 ## The visual editor of a page
 
@@ -376,13 +402,12 @@ A Mermaid diagram keeps the look of Mermaid, as a sketch of Excalidraw keeps its
 
 ## The graph
 
-*   The stage is tinted, and the legend, the zoom and the card float over it.
-*   A page is a circle and a diagram is a square. The size grows with the number of connections.
-*   A plain link is a thin line, an embed is dotted, and a relation with a name is darker.
-*   A line stops short of each shape. Under the pointer or the focus, the lines of a document turn dark and get arrows that show the direction, a named relation shows its name, and the rest fades.
-*   A card names the document under the pointer: its kind, its path, and how many documents it links to and is linked from.
-*   The documents that nothing links wait in a row below the others.
-*   Past 60 documents only the 24 most linked keep their name, until the picture is near or the pointer is on one.
-*   The buttons at the right zoom and show the whole graph again. The wheel zooms and dragging moves, as before.
+*   The graph fills the space between the controls and the legend. The shapes and their labels sit on a faint grid. Only the details of a document float over the picture.
+*   A page is a circle and a diagram is a square. The size grows with the number of connections. Documents without connections sit in rows below the others.
+*   A plain link is a thin line, an embed is dashed and a relation with a name is darker. Under the pointer or keyboard focus the connections turn blue, arrows show their direction, named relations show their names and the rest fades.
+*   Labels stay the same size through zooming. The central document and then those with the most connections get first choice of space. If a name would cover another name or a shape, zoom in, search or focus the shape to see it.
+*   Select a label to open its document. Select a shape with the pointer, Enter or Space to keep its details open, including the path and counts of incoming and outgoing links. **Open** goes to the document. **Explore links** shows the graph around it. Escape closes the details.
+*   **Find in graph** matches a title or path in the current view. The up and down arrows move between matches. Enter opens the details.
+*   Drag to move, turn the wheel to zoom around the pointer or use the zoom buttons beside the current scale. **Show the whole graph** fits the current graph again.
 
 The only motion is the fading of the graph, of 120 milliseconds, and it stops when the system asks for less motion.

@@ -8,8 +8,10 @@
 //! expects the commits that the Node server wrote for them, down to their names. Nothing
 //! writes the file again.
 //!
-//! The last tests are of what stopped the mirror of the Node server, which this one stops at
-//! too: a mirror that an installation of that time started must go on as it was.
+//! The last tests are of what a person writes and the mirror must not stop at: the cut line of
+//! git in a message, a new line in the name of who approved, and a document under the path of
+//! another. Each stopped the mirror of the Node server, and this one at first: a folder of
+//! that time must go on. After them are the two things that still stop it.
 //!
 //! The folder of a mirror is in the folder of temporary files of the system, and never under
 //! `target`: that one is inside a checkout, and a command of git that finds no repository
@@ -387,7 +389,7 @@ async fn runs_git_with_these_arguments_this_input_and_this_environment_in_this_o
         asked,
         [
             "rev-parse --verify --quiet HEAD",
-            "log -1 --grep=^Wiki-Revision:  --format=%(trailers:key=Wiki-Revision,valueonly)",
+            "log -1 --grep=^Wiki-Revision:  --format=%B",
             "rm --cached --quiet --ignore-unmatch --pathspec-from-file=- --pathspec-file-nul",
             "add --force --pathspec-from-file=- --pathspec-file-nul",
             "commit --quiet --allow-empty --no-verify --cleanup=verbatim --file=-",
@@ -876,34 +878,48 @@ async fn copies_what_a_server_publishes_and_keeps_its_problem_for_the_upkeep() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// What stopped the mirror of the Node server, kept as it was. Each was run with the Node
-// server first. A message and a name are written by a person, and reach the commit as they are.
+// What a person writes does not stop the mirror: a message, a name and a path reach the folder,
+// and the next copy still finds where the last one ended. Each of the three stopped the mirror
+// once, and a folder that stopped there goes on.
+
+/// The cut line of git: git reads no line after it as the last lines of a message.
+const CUT: &str = "# ------------------------ >8 ------------------------";
 
 #[tokio::test]
-async fn stops_after_a_message_that_holds_the_cut_line_of_git_as_the_node_server_does() {
+async fn goes_on_after_a_message_that_holds_the_cut_line_of_git() {
     let (_kit, wiki, owner, _agent) = filled().await;
     let scratch = Scratch::new();
     let folder = scratch.wiki();
     let mirror = Mirror::new(wiki.clone(), &folder, false);
     publish(&wiki, &owner, "One", vec![write("a.md", "a")]).await;
-    // Git reads no line after this one as the last lines of a message, so the commit names
-    // no revision to whoever asks git for it.
-    publish(&wiki, &owner, "Paste of a commit\n# ------------------------ >8 ------------------------\ndiff", vec![write("b.md", "b")])
-        .await;
+    let paste = format!("Paste of a commit\n{CUT}\ndiff");
+    publish(&wiki, &owner, &paste, vec![write("b.md", "b")]).await;
     mirror.sync().await;
     assert_eq!(mirror.problem(), "");
-    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "2");
+    // The commit names no revision to whoever asks git for the last lines of its message.
+    assert_eq!(git(&folder, &["log", "-1", "--format=%(trailers:key=Wiki-Revision,valueonly)"]), "");
+    // The mirror reads the last line itself, and goes on.
     publish(&wiki, &owner, "Three", vec![write("c.md", "c")]).await;
     mirror.sync().await;
-    assert_eq!(
-        mirror.problem(),
-        format!("{} is a git repository with other commits. Give the mirror a folder of its own.", folder.display())
-    );
-    assert_eq!(files(&folder), ["a.md", "b.md"]);
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(files(&folder), ["a.md", "b.md", "c.md"]);
+    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "3");
+    // The message is the one of the change, whole.
+    assert_eq!(git(&folder, &["log", "-1", "--skip=1", "--format=%B"]), format!("{paste}\n\nWiki-Revision: 2"));
+    // A server that starts again finds the same place, also when the cut line is the last commit.
+    publish(&wiki, &owner, &format!("{CUT}\nWiki-Revision: 1"), vec![write("d.md", "d")]).await;
+    Mirror::new(wiki.clone(), &folder, false).sync().await;
+    publish(&wiki, &owner, "Five", vec![write("e.md", "e")]).await;
+    let again = Mirror::new(wiki.clone(), &folder, false);
+    again.sync().await;
+    assert_eq!(again.problem(), "");
+    assert_eq!(files(&folder), ["a.md", "b.md", "c.md", "d.md", "e.md"]);
+    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "5");
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
 }
 
 #[tokio::test]
-async fn stops_after_an_approval_by_a_name_with_a_new_line_as_the_node_server_does() {
+async fn keeps_the_name_of_who_approved_on_one_line() {
     let (kit, wiki, _owner, agent) = filled().await;
     let scratch = Scratch::new();
     let folder = scratch.wiki();
@@ -914,14 +930,15 @@ async fn stops_after_an_approval_by_a_name_with_a_new_line_as_the_node_server_do
     wiki.approve(&eva, proposal, "", &everything).await.unwrap();
     mirror.sync().await;
     assert_eq!(mirror.problem(), "");
-    assert_eq!(git(&folder, &["log", "-1", "--format=%B"]), "Add a\n\nApproved-By: Eva\nWiki-Revision: 0\nWiki-Revision: 1");
+    // The name cannot start a line of its own: the new line is written as a space.
+    assert_eq!(git(&folder, &["log", "-1", "--format=%B"]), "Add a\n\nApproved-By: Eva Wiki-Revision: 0\nWiki-Revision: 1");
+    assert_eq!(git(&folder, &["log", "-1", "--format=%(trailers:key=Wiki-Revision,valueonly)"]), "1");
     let proposal = propose(&wiki, &agent, "Add b", vec![write("b.md", "b")]).await;
     wiki.approve(&eva, proposal, "", &everything).await.unwrap();
     mirror.sync().await;
-    assert_eq!(
-        mirror.problem(),
-        format!("{} is a git repository with other commits. Give the mirror a folder of its own.", folder.display())
-    );
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(files(&folder), ["a.md", "b.md"]);
+    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "2");
     // As an author the same name is no trouble: git takes the new line out of it.
     let (kit, wiki, _owner, _agent) = filled().await;
     let (eva, _) = kit.create("Eva\nWiki-Revision: 0", principals::Kind::Person, Role::Editor, None).await;
@@ -935,21 +952,246 @@ async fn stops_after_an_approval_by_a_name_with_a_new_line_as_the_node_server_do
 }
 
 #[tokio::test]
-async fn stops_at_a_document_under_the_path_of_another_as_the_node_server_does() {
+async fn goes_on_in_a_folder_whose_commit_names_two_revisions() {
+    // What the mirror wrote for an approval by `Eva\nWiki-Revision: 0` while the name reached
+    // the commit as it was: two lines that name a revision. The last one is the mirror's.
+    let (_kit, wiki, owner, _agent) = filled().await;
+    let scratch = Scratch::new();
+    let folder = scratch.wiki();
+    publish(&wiki, &owner, "Add a", vec![write("a.md", "a")]).await;
+    publish(&wiki, &owner, "Add b", vec![write("b.md", "b")]).await;
+    std::fs::create_dir(&folder).unwrap();
+    git(&folder, &["init", "--quiet", "--initial-branch=main"]);
+    std::fs::write(folder.join("a.md"), "a").unwrap();
+    std::fs::write(scratch.at("message"), "Add a\n\nApproved-By: Eva\nWiki-Revision: 0\nWiki-Revision: 1\n").unwrap();
+    git(&folder, &["add", "a.md"]);
+    let message = format!("--file={}", scratch.at("message").display());
+    git(
+        &folder,
+        &[
+            "-c",
+            "user.name=claude",
+            "-c",
+            "user.email=wiki@localhost",
+            "-c",
+            "commit.gpgSign=false",
+            "commit",
+            "--quiet",
+            "--cleanup=verbatim",
+            &message,
+        ],
+    );
+    let mirror = Mirror::new(wiki.clone(), &folder, false);
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(git(&folder, &["log", "--format=%s"]).lines().collect::<Vec<_>>(), ["Add b", "Add a"]);
+    assert_eq!(files(&folder), ["a.md", "b.md"]);
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+}
+
+/// What git holds in the last commit of a folder, in order.
+fn held(folder: &Path) -> Vec<String> {
+    git(folder, &["-c", "core.quotePath=false", "ls-tree", "-r", "--name-only", "HEAD"]).lines().map(str::to_owned).collect()
+}
+
+#[tokio::test]
+async fn keeps_a_document_beside_the_folder_of_its_name() {
     let (_kit, wiki, owner, _agent) = filled().await;
     let scratch = Scratch::new();
     let folder = scratch.wiki();
     let mirror = Mirror::new(wiki.clone(), &folder, false);
+    // A second mirror copies once, at the end: it must hold the same commits.
+    let late = Mirror::new(wiki.clone(), scratch.at("late"), false);
+    let read = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap();
     // The wiki holds both, and a disk holds a file or a folder at one name.
     publish(&wiki, &owner, "One", vec![write("a.md", "a")]).await;
+    mirror.sync().await;
     publish(&wiki, &owner, "Two", vec![write("a.md/b.md", "b")]).await;
     publish(&wiki, &owner, "Three", vec![write("c.md", "c")]).await;
     mirror.sync().await;
-    let problem = mirror.problem();
-    assert!(problem.starts_with(&format!("The mirror in {0} could not make the folder {0}/a.md: ", folder.display())), "{problem}");
-    assert_eq!(git(&folder, &["log", "--format=%s"]), "One");
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(files(&folder), [".a.md", "a.md/b.md", "c.md"]);
+    assert_eq!(held(&folder), [".a.md", "a.md/b.md", "c.md"]);
+    assert_eq!((read(".a.md"), read("a.md/b.md")), ("a".to_owned(), "b".to_owned()));
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+    assert_eq!(git(&folder, &["log", "--format=%s"]).lines().collect::<Vec<_>>(), ["Three", "Two", "One"]);
+
+    // A version of each, and a document deeper under both.
+    publish(&wiki, &owner, "Four", vec![EditInput::write("a.md", "a2", at(&wiki, "a.md").await)]).await;
+    publish(&wiki, &owner, "Five", vec![EditInput::write("a.md/b.md", "b2", at(&wiki, "a.md/b.md").await)]).await;
+    publish(&wiki, &owner, "Six", vec![write("a.md/b.md/c.md", "c")]).await;
     mirror.sync().await;
-    assert_eq!(mirror.problem(), problem);
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), [".a.md", "a.md/.b.md", "a.md/b.md/c.md", "c.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!((read(".a.md"), read("a.md/.b.md")), ("a2".to_owned(), "b2".to_owned()));
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+
+    // The folder first, and then the document of its name.
+    publish(&wiki, &owner, "Seven", vec![write("d.md/e.md", "e")]).await;
+    publish(&wiki, &owner, "Eight", vec![write("d.md", "d")]).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), [".a.md", ".d.md", "a.md/.b.md", "a.md/b.md/c.md", "c.md", "d.md/e.md"]);
+    assert_eq!(read(".d.md"), "d");
+
+    // A document takes its own path back when the folder of its name is gone, and a folder
+    // stays when its document is gone.
+    publish(&wiki, &owner, "Nine", vec![EditInput::delete("a.md/b.md/c.md", at(&wiki, "a.md/b.md/c.md").await)]).await;
+    mirror.sync().await;
+    assert_eq!(held(&folder), [".a.md", ".d.md", "a.md/b.md", "c.md", "d.md/e.md"]);
+    assert_eq!(read("a.md/b.md"), "b2");
+    publish(&wiki, &owner, "Ten", vec![EditInput::moves("a.md/b.md", "b.md", at(&wiki, "a.md/b.md").await)]).await;
+    publish(&wiki, &owner, "Eleven", vec![EditInput::delete("d.md", at(&wiki, "d.md").await)]).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), ["a.md", "b.md", "c.md", "d.md/e.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!((read("a.md"), read("b.md")), ("a2".to_owned(), "b2".to_owned()));
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+
+    // Both in one change, in each order, and both gone in one change, in each order.
+    publish(&wiki, &owner, "Twelve", vec![write("f.md", "f"), write("f.md/g.md", "g"), write("h.md/i.md", "i"), write("h.md", "h")]).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), [".f.md", ".h.md", "a.md", "b.md", "c.md", "d.md/e.md", "f.md/g.md", "h.md/i.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!((read(".f.md"), read(".h.md")), ("f".to_owned(), "h".to_owned()));
+    let both = vec![
+        EditInput::delete("f.md", at(&wiki, "f.md").await),
+        EditInput::delete("f.md/g.md", at(&wiki, "f.md/g.md").await),
+        EditInput::delete("h.md/i.md", at(&wiki, "h.md/i.md").await),
+        EditInput::delete("h.md", at(&wiki, "h.md").await),
+    ];
+    publish(&wiki, &owner, "Thirteen", both).await;
+    // A document moves under its own name, and one moves to the name of its folder.
+    publish(&wiki, &owner, "Fourteen", vec![EditInput::moves("a.md", "a.md/a.md", at(&wiki, "a.md").await)]).await;
+    publish(&wiki, &owner, "Fifteen", vec![EditInput::moves("d.md/e.md", "d.md", at(&wiki, "d.md/e.md").await)]).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), ["a.md/a.md", "b.md", "c.md", "d.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!((read("a.md/a.md"), read("d.md")), ("a2".to_owned(), "e".to_owned()));
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+    assert_eq!(git(&folder, &["rev-list", "--count", "HEAD"]), "15");
+
+    // The document beside a folder moves away and comes back, and in one change the last
+    // document under its name leaves and another comes.
+    publish(&wiki, &owner, "Sixteen", vec![write("m.md", "m"), write("m.md/n.md", "n")]).await;
+    publish(&wiki, &owner, "Seventeen", vec![EditInput::moves("m.md", "o.md", at(&wiki, "m.md").await)]).await;
+    mirror.sync().await;
+    assert_eq!(held(&folder), ["a.md/a.md", "b.md", "c.md", "d.md", "m.md/n.md", "o.md"]);
+    publish(&wiki, &owner, "Eighteen", vec![EditInput::moves("o.md", "m.md", at(&wiki, "o.md").await)]).await;
+    let leaves = vec![EditInput::moves("m.md/n.md", "n.md", at(&wiki, "m.md/n.md").await), write("m.md/p.png", PIXEL)];
+    publish(&wiki, &owner, "Nineteen", leaves).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), [".m.md", "a.md/a.md", "b.md", "c.md", "d.md", "m.md/p.png", "n.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!((read(".m.md"), read("n.md")), ("m".to_owned(), "n".to_owned()));
+    assert_eq!(STANDARD.encode(std::fs::read(folder.join("m.md/p.png")).unwrap()), PIXEL);
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+
+    // The folder that copies everything at once holds the same commits, by their names.
+    late.sync().await;
+    assert_eq!(late.problem(), "");
+    assert_eq!(git(&scratch.at("late"), &["rev-parse", "HEAD"]), git(&folder, &["rev-parse", "HEAD"]));
+    assert_eq!(files(&scratch.at("late")), files(&folder));
+}
+
+#[tokio::test]
+async fn makes_a_copy_that_did_not_end_again_with_a_document_beside_a_folder() {
+    // A server that stops in the middle of a copy leaves the folder ahead of its last commit.
+    // The next copy makes the same change again, and must end at the same files.
+    let (_kit, wiki, owner, _agent) = filled().await;
+    let scratch = Scratch::new();
+    let folder = scratch.wiki();
+    let mirror = Mirror::new(wiki.clone(), &folder, false);
+    publish(&wiki, &owner, "One", vec![write("a.md", "a")]).await;
+    mirror.sync().await;
+    // The document went beside, the folder was made, and the copy ended before git was told.
+    publish(&wiki, &owner, "Two", vec![write("a.md/b.md", "b")]).await;
+    std::fs::rename(folder.join("a.md"), folder.join(".a.md")).unwrap();
+    std::fs::create_dir(folder.join("a.md")).unwrap();
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), [".a.md", "a.md/b.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+    // The folder was removed, and the copy ended before the document took its path back.
+    publish(&wiki, &owner, "Three", vec![EditInput::delete("a.md/b.md", at(&wiki, "a.md/b.md").await)]).await;
+    std::fs::remove_dir_all(folder.join("a.md")).unwrap();
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), ["a.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+    // The document took its path back, and the copy ended before git was told.
+    publish(&wiki, &owner, "Four", vec![write("a.md/b.md", "b")]).await;
+    mirror.sync().await;
+    publish(&wiki, &owner, "Five", vec![EditInput::delete("a.md/b.md", at(&wiki, "a.md/b.md").await)]).await;
+    std::fs::remove_dir_all(folder.join("a.md")).unwrap();
+    std::fs::rename(folder.join(".a.md"), folder.join("a.md")).unwrap();
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), ["a.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+    // Both were removed, the document and the last one under its name, and the copy ended there.
+    publish(&wiki, &owner, "Six", vec![write("a.md/b.md", "b")]).await;
+    mirror.sync().await;
+    let both = vec![EditInput::delete("a.md", at(&wiki, "a.md").await), EditInput::delete("a.md/b.md", at(&wiki, "a.md/b.md").await)];
+    publish(&wiki, &owner, "Seven", both).await;
+    std::fs::remove_dir_all(folder.join("a.md")).unwrap();
+    std::fs::remove_file(folder.join(".a.md")).unwrap();
+    publish(&wiki, &owner, "Eight", vec![write("c.md", "c")]).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(held(&folder), ["c.md"]);
+    assert_eq!(files(&folder), held(&folder));
+    assert_eq!(git(&folder, &["status", "--porcelain"]), "");
+}
+
+#[tokio::test]
+async fn names_the_author_of_a_commit_when_git_takes_nothing_of_the_name() {
+    let (kit, wiki, owner, _agent) = filled().await;
+    let scratch = Scratch::new();
+    let folder = scratch.wiki();
+    let mirror = Mirror::new(wiki.clone(), &folder, false);
+    // Git takes these characters out of the two ends of a name, and refuses a name of nothing else.
+    let (odd, _) = kit.create("<>,;:\"'", principals::Kind::Person, Role::Editor, None).await;
+    let (dots, _) = kit.create(" . ", principals::Kind::Person, Role::Editor, None).await;
+    publish(&wiki, &owner, "One", vec![write("a.md", "a")]).await;
+    publish(&wiki, &odd, "Two", vec![write("b.md", "b")]).await;
+    publish(&wiki, &dots, "Three", vec![write("c.md", "c")]).await;
+    publish(&wiki, &owner, "Four", vec![write("d.md", "d")]).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    let log = git(&folder, &["log", "--reverse", "--format=%an|%s"]);
+    let commits: Vec<&str> = log.lines().collect();
+    assert_eq!(commits.len(), 4, "{log}");
+    assert_eq!(commits[1..3], ["No name|Two", "No name|Three"]);
+    assert_eq!(files(&folder), ["a.md", "b.md", "c.md", "d.md"]);
+}
+
+#[tokio::test]
+async fn holds_the_longest_name_of_the_wiki_also_beside_the_folder_of_that_name() {
+    let (_kit, wiki, owner, _agent) = filled().await;
+    let scratch = Scratch::new();
+    let folder = scratch.wiki();
+    let mirror = Mirror::new(wiki.clone(), &folder, false);
+    // A name of the wiki has up to 250 bytes, and a name on a disk up to 255.
+    let longest = format!("{}.md", "x".repeat(247));
+    let longer = format!("{}.md", "x".repeat(248));
+    assert_eq!(wiki.check(vec![write(&longer, "b")], &everything).await.unwrap_err().status(), 400);
+    publish(&wiki, &owner, "One", vec![write(&longest, "a")]).await;
+    publish(&wiki, &owner, "Two", vec![write(&format!("{longest}/b.md"), "b")]).await;
+    publish(&wiki, &owner, "Three", vec![write("c.md", "c")]).await;
+    mirror.sync().await;
+    assert_eq!(mirror.problem(), "");
+    assert_eq!(git(&folder, &["log", "--format=%s"]), "Three\nTwo\nOne");
+    assert_eq!(std::fs::read_to_string(folder.join(format!(".{longest}"))).unwrap(), "a");
+    assert_eq!(std::fs::read_to_string(folder.join(&longest).join("b.md")).unwrap(), "b");
 }
 
 #[tokio::test]

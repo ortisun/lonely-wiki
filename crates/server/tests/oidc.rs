@@ -736,3 +736,161 @@ async fn keeps_the_keys_of_the_provider_ten_minutes_and_asks_again_when_no_key_f
 
     assert_eq!(world.described.load(Ordering::SeqCst), 1);
 }
+
+fn installation(settings: &[(&str, &str)]) -> config::Config {
+    config::Config::read(|name| settings.iter().find(|pair| pair.0 == name).map(|pair| pair.1.to_owned()))
+}
+
+#[tokio::test]
+async fn only_hodor_requests_the_confirmed_email_in_the_id_token() {
+    let (_server, provider) = begin().await;
+    for name in ["hodor", "keycloak"] {
+        let kit = Kit::with(|config| {
+            let issuer = provider.issuer();
+            let settings = installation(&[("IAM_PROVIDER", name), ("HODOR_ISSUER", &issuer), ("KEYCLOAK_ISSUER", &issuer)]);
+            config.iam = settings.iam;
+            config.oidc = settings.oidc;
+        })
+        .await;
+        let start = kit.send("GET", "/api/oidc/start", &[], None).await;
+        assert_eq!(start.status, 302, "{}", start.text());
+        let address = url::Url::parse(start.header("location")).unwrap();
+        let claims =
+            address.query_pairs().find(|(key, _)| key == "claims").map(|(_, value)| serde_json::from_str::<Value>(&value).unwrap());
+        let expected = (name == "hodor").then(|| json!({"id_token":{"email":null,"email_verified":null,"name":null}}));
+        assert_eq!(claims, expected);
+    }
+}
+
+#[test]
+fn hodor_is_the_default_and_explicit_providers_do_not_mix_secrets() {
+    let hodor = installation(&[("HODOR_URL", "https://id.example.com/"), ("HODOR_TENANT", "acme"), ("HODOR_CLIENT_SECRET", "hide-this")]);
+    assert_eq!(hodor.iam.label(), Some("Hodor"));
+    assert!(!format!("{hodor:?}").contains("hide-this"));
+    let options = hodor.oidc.unwrap();
+    assert_eq!(options.issuer, "https://id.example.com/t/acme");
+    assert_eq!(options.client_id, "lonely-wiki");
+    let other = installation(&[
+        ("IAM_PROVIDER", "keycloak"),
+        ("KEYCLOAK_URL", "https://sso.example.com"),
+        ("KEYCLOAK_REALM", "sales"),
+        ("HODOR_CLIENT_SECRET", "hide-this"),
+    ]);
+    let options = other.oidc.unwrap();
+    assert_eq!(options.issuer, "https://sso.example.com/realms/sales");
+    assert_eq!(options.client_secret, None);
+    assert!(installation(&[("IAM_PROVIDER", "invalid")]).iam.validate().is_err());
+    assert!(installation(&[("IAM_PROVIDER", "firebase")]).iam.validate().is_err());
+    assert!(installation(&[("HODOR_URL", "http://public.example.com"), ("HODOR_TENANT", "a")]).iam.validate().is_err());
+    assert!(installation(&[("IAM_PROVIDER", "local"), ("HODOR_ISSUER", "https://id.example.com/t/sales")]).oidc.is_none());
+}
+
+fn rsa_token(signer: &RsaKeyPair, claims: &Value) -> String {
+    token(&json!({"alg":"RS256","kid":"test"}), claims, |signed| {
+        let mut mark = vec![0; signer.public_modulus_len()];
+        signer.sign(&signature::RSA_PKCS1_SHA256, &SystemRandom::new(), signed, &mut mark).unwrap();
+        mark
+    })
+}
+
+#[tokio::test]
+async fn firebase_verifies_the_project_before_binding_and_external_access_only_reaches_the_requested_scope() {
+    let kit = Kit::with(|config| {
+        let settings = installation(&[
+            ("IAM_PROVIDER", "firebase"),
+            ("FIREBASE_PROJECT_ID", "wiki-test"),
+            ("IAM_REQUIRED_CLAIM", "/groups"),
+            ("IAM_REQUIRED_VALUE", "members"),
+            ("IAM_API_ISSUER", "https://api-id.test"),
+            ("IAM_API_AUDIENCE", "wiki-api"),
+            ("IAM_API_JWKS_URI", "https://api-id.test/keys"),
+            ("IAM_API_SUBJECT_CLAIM", "/uid"),
+        ]);
+        config.iam = settings.iam;
+        config.oidc = settings.oidc;
+    })
+    .await;
+    let signer = pair();
+    let (n, e) = numbers(signer.public_key().as_ref());
+    let keys = json!({"keys":[{"kty":"RSA","kid":"test","alg":"RS256","n":URL_SAFE_NO_PAD.encode(n),"e":URL_SAFE_NO_PAD.encode(e)}]});
+    kit.state.put(fetch::Fetch::new(sender_of(move |request| {
+        let answer = keys.clone();
+        async move {
+            assert!(
+                request.url == "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+                    || request.url == "https://api-id.test/keys"
+            );
+            Ok(Answer::new(200, answer.to_string()))
+        }
+    })));
+    let (person, _) = kit.create("Lia", Kind::Person, Role::Editor, Some("lia@example.com")).await;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    let mut claims = json!({"iss":"https://securetoken.google.com/wiki-test","aud":"other","sub":"uid-1","email":"lia@example.com","email_verified":true,
+        "iat":now,"exp":now+300,"auth_time":now});
+    let enter = |claims: &Value| kit.ask("POST", "/api/session/firebase", "", Some(json!({"id_token":rsa_token(&signer,claims)})));
+    assert_eq!(enter(&claims).await.status, 401);
+    claims["aud"] = json!("wiki-test");
+    assert_eq!(enter(&claims).await.status, 403);
+    claims["groups"] = json!(["members"]);
+    let signed = enter(&claims).await;
+    assert_eq!(signed.status, 200, "{}", signed.text());
+    assert_eq!(kit.me(&signed.cookie()).await["id"], person.id);
+    claims["auth_time"] = json!(now + 300);
+    assert_eq!(enter(&claims).await.status, 401);
+    let mut api = json!({"iss":"https://api-id.test","aud":"wiki-api","sub":"external","uid":"uid-1","scope":"wiki.read-extra","iat":now,"exp":now+300});
+    assert_eq!(kit.bearer(&rsa_token(&signer, &api), "/api/documents", None).await.status, 403);
+    api["scope"] = json!("wiki.read");
+    let read = rsa_token(&signer, &api);
+    assert_eq!(kit.bearer(&read, "/api/documents", None).await.status, 200);
+    assert_eq!(kit.bearer(&read, "/api/changes", Some(json!({}))).await.status, 403);
+    assert_eq!(kit.bearer(&read, "/api/account", Some(json!({}))).await.status, 403);
+    api["uid"] = json!("missing");
+    assert_eq!(kit.bearer(&rsa_token(&signer, &api), "/api/documents", None).await.status, 403);
+}
+
+#[tokio::test]
+async fn firebase_password_uses_only_the_configured_service_and_checks_its_response() {
+    let kit = Kit::with(|config| {
+        let settings =
+            installation(&[("IAM_PROVIDER", "firebase"), ("FIREBASE_PROJECT_ID", "wiki-test"), ("FIREBASE_API_KEY", "private-test-key")]);
+        assert!(!format!("{settings:?}").contains("private-test-key"));
+        config.iam = settings.iam;
+        config.oidc = settings.oidc;
+    })
+    .await;
+    let signer = pair();
+    let (n, e) = numbers(signer.public_key().as_ref());
+    let keys = json!({"keys":[{"kty":"RSA","kid":"test","alg":"RS256","n":URL_SAFE_NO_PAD.encode(n),"e":URL_SAFE_NO_PAD.encode(e)}]});
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    let jwt = rsa_token(
+        &signer,
+        &json!({"iss":"https://securetoken.google.com/wiki-test","aud":"wiki-test","sub":"u2","email":"member@example.com","email_verified":true,
+        "iat":now,"exp":now+300,"auth_time":now}),
+    );
+    kit.state.put(fetch::Fetch::new(sender_of(move |request| {
+        let answer = if request.url.starts_with("https://identitytoolkit.googleapis.com/") {
+            assert_eq!(request.url, "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=private-test-key");
+            let sent: Value = serde_json::from_slice(&request.body.unwrap()).unwrap();
+            assert_eq!(sent["email"], "member@example.com");
+            if sent["password"] == "correct" {
+                Answer::new(200, json!({"idToken":jwt}).to_string())
+            } else {
+                Answer::new(400, "do not expose private-test-key")
+            }
+        } else {
+            assert!(request.url.starts_with("https://www.googleapis.com/service_accounts/"));
+            Answer::new(200, keys.to_string())
+        };
+        async move { Ok(answer) }
+    })));
+    let info = kit.ask("GET", "/api/sign-in", "", None).await;
+    assert_eq!(info.json()["firebase_password"], true);
+    assert!(!info.text().contains("private-test-key"));
+    kit.create("Member", Kind::Person, Role::Reader, Some("member@example.com")).await;
+    let login =
+        |password: &str| kit.ask("POST", "/api/session/firebase", "", Some(json!({"email":"member@example.com","password":password})));
+    let rejected = login("wrong").await;
+    assert_eq!(rejected.status, 401);
+    assert!(!rejected.text().contains("private-test-key"));
+    assert_eq!(kit.me(&login("correct").await.cookie()).await["role"], "reader");
+}

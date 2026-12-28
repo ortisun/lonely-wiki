@@ -1,12 +1,16 @@
 // What the owner makes of the wiki: its name, its logo, and the menu that the sidebar shows
 // before the documents. Everything is saved at once, and the server checks every value again.
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { ComboBox, Input, Label, ListBox, ListBoxItem, Popover } from "react-aria-components";
 
 import { type DocumentEntry, type Me, type WikiSettings, get, post } from "./api.ts";
 import { Brand } from "./brand.tsx";
+import { Picker } from "./controls.tsx";
+import { documentsFor } from "./document-search.ts";
 import { PRODUCT, useAction, useApi, useTitle } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
 import { setUnsaved } from "./router.tsx";
+import { Field, Form, useIssue } from "./validation.tsx";
 import { rich, t } from "./words.ts";
 
 export function SettingsScreen({ documents, onMe }: { documents: readonly DocumentEntry[]; onMe: (me: Me) => void }) {
@@ -98,19 +102,19 @@ function SettingsForm({ first, documents, onMe }: { first: WikiSettings; documen
   const revision = image && !image.closed ? documents.find((one) => one.path === logo)?.current_revision_id : undefined;
   const access = (words: ReactNode) => <a href="/access">{words}</a>;
   return (
-    <form className="stack" onSubmit={save}>
+    <Form className="stack" onSubmit={save}>
       <section className="panel stack" aria-labelledby="settings-name">
         <h2 id="settings-name">{t("Name and logo")}</h2>
         <label>{t("Name of the wiki")}
           <input value={name} maxLength={limits.name} placeholder={PRODUCT} onChange={(event) => setName(event.target.value)} />
         </label>
-        <label>{t("Logo")}
-          <select value={logo} onChange={(event) => setLogo(event.target.value)}>
-            <option value="">{t("No logo: the mark of lonely-wiki")}</option>
-            {kept.logo && !kept.images.some((one) => one.path === kept.logo?.path) && <option value={kept.logo.path} disabled>{t("{path} (deleted)", { path: kept.logo.path })}</option>}
-            {kept.images.map((one) => <option key={one.path} value={one.path} disabled={one.closed}>{one.closed ? t("{path} (in a closed folder)", { path: one.path }) : one.path}</option>)}
-          </select>
-        </label>
+        <Picker label={t("Logo")} value={logo} onChange={setLogo} options={[
+          { value: "", label: t("No logo: the mark of lonely-wiki"), icon: "graph" },
+          ...(kept.logo && !kept.images.some((one) => one.path === kept.logo?.path) ?
+            [{ value: kept.logo.path, disabled: true, label: t("{path} (deleted)", { path: kept.logo.path }) }] : []),
+          ...kept.images.map((one) => ({ value: one.path, disabled: one.closed, icon: "image" as const,
+            label: one.closed ? t("{path} (in a closed folder)", { path: one.path }) : one.path })),
+        ]} />
         {stays === "closed" && <p className="problem" role="alert">{rich("{path} is in a closed folder now, so the wiki shows no logo. Choose another image, or open the folder in <link>Access</link>.", { path: <code>{logo}</code>, link: access })}</p>}
         {stays === "gone" && <p className="problem" role="alert">{rich("{path} was deleted, so the wiki shows no logo. Choose another image, or none.", { path: <code>{logo}</code> })}</p>}
         {kept.images.length === 0 && <p className="quiet">{rich("The wiki holds no image yet. <link>Add one</link>, then choose it here.", { link: (words) => <a href="/new?path=logo.png">{words}</a> })}</p>}
@@ -120,19 +124,14 @@ function SettingsForm({ first, documents, onMe }: { first: WikiSettings; documen
 
       <section className="panel stack" aria-labelledby="settings-menu">
         <h2 id="settings-menu">{t("Menu")}</h2>
-        <p className="quiet">{t("Links that the sidebar shows before the documents. Each one goes to a document of the wiki, or to an outside address that starts with https://, which opens in a new tab. A link to a document in a closed folder is shown only to who reads the folder.")}</p>
+        <p className="quiet">{t("Links that appear first in Shortcuts. Each one goes to a document of the wiki, or to an outside address that starts with https://, which opens in a new tab. A link to a document in a closed folder is shown only to who reads the folder.")}</p>
         {rows.length === 0 && <p>{t("The menu has no link yet. Add the first one, such as the page where a new person starts.")}</p>}
         <ol className="menu-links" ref={list}>
           {rows.map((row, index) => (
             <li key={row.key} data-key={row.key}>
               <div className="menu-link">
-                <label>{t("Label")}
-                  <input data-focus="label" required maxLength={limits.label} value={row.label} onChange={(event) => edit(row.key, { label: event.target.value })} />
-                </label>
-                <label>{t("Goes to")}
-                  <input required list="settings-documents" spellCheck={false} autoCapitalize="none" value={row.to} placeholder={t("A document, or https://…")}
-                    onChange={(event) => edit(row.key, { to: event.target.value, missing: false })} />
-                </label>
+                <Field label={t("Label")} data-focus="label" required maxLength={limits.label} value={row.label} onChange={(event) => edit(row.key, { label: event.target.value })} />
+                <Destination documents={documents} value={row.to} onChange={(to) => edit(row.key, { to, missing: false })} />
                 <div className="actions">
                   <button type="button" className="icon-button" data-focus="up" disabled={index === 0} aria-label={t("Move link {number} up", { number: index + 1 })} title={t("Move link {number} up", { number: index + 1 })} onClick={() => move(index, -1)}><Icon name="up" /></button>
                   <button type="button" className="icon-button" data-focus="down" disabled={index === rows.length - 1} aria-label={t("Move link {number} down", { number: index + 1 })} title={t("Move link {number} down", { number: index + 1 })} onClick={() => move(index, 1)}><Icon name="down" /></button>
@@ -143,7 +142,6 @@ function SettingsForm({ first, documents, onMe }: { first: WikiSettings; documen
             </li>
           ))}
         </ol>
-        <datalist id="settings-documents">{documents.map((one) => <option key={one.path} value={one.path} label={one.title} />)}</datalist>
         <div className="actions">
           <button type="button" ref={add} disabled={rows.length >= limits.links} onClick={append}><Icon name="plus" />{t("Add a link")}</button>
           {rows.length >= limits.links && <span className="quiet">{t("The menu has its {count} links, so that the sidebar stays a sidebar. Remove one to add another.", { count: limits.links })}</span>}
@@ -157,6 +155,25 @@ function SettingsForm({ first, documents, onMe }: { first: WikiSettings; documen
         {saved && !changed && <span role="status">{t("The settings are saved.")}</span>}
       </div>
       {error && <p className="problem" role="alert">{error}</p>}
-    </form>
+    </Form>
+  );
+}
+
+function Destination({ documents, value, onChange }: { documents: readonly DocumentEntry[]; value: string; onChange: (to: string) => void }) {
+  const { input, issue } = useIssue({ value, required: true });
+  return (
+    <ComboBox className="link-destination" allowsCustomValue isRequired validationBehavior="aria" inputValue={value}
+      items={documentsFor(value, documents, 12)} onInputChange={onChange}>
+      <Label>{t("Goes to")}</Label>
+      <Input {...input} spellCheck={false} autoCapitalize="none" placeholder={t("A document, or https://…")} />
+      {issue}
+      <Popover className="choices-popover" offset={6}>
+        <ListBox<DocumentEntry> className="picker-list">
+          {(one) => <ListBoxItem className="picker-item" id={one.path} textValue={one.path}>
+            <Icon name="file" /><span>{one.title}<small>{one.path}</small></span>
+          </ListBoxItem>}
+        </ListBox>
+      </Popover>
+    </ComboBox>
   );
 }

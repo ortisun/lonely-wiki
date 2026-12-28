@@ -161,21 +161,53 @@ A path has one rule. To have a folder that only some read and where fewer still 
 
 ## With an identity provider
 
-People can also sign in with the account they already have, at a provider of OpenID Connect such as Keycloak, Authentik, Google or Entra ID. Agents keep their tokens, and a password of the wiki keeps working.
+Hodor is the default identity provider. The wiki trusts a tenant only after you configure its issuer. Without an issuer the local owner can still start the wiki. Existing installations that set only the OIDC variables keep using that provider. Select one provider per installation. Changing the profile requires a restart. Passwords, recovery and agent tokens remain available.
 
-### Set it up
+### Hodor
 
-1.  At the provider, register a web application with the redirect address `https://wiki.example.com/api/oidc/callback`.
-2.  Start the wiki with the address of the provider and what it gave you:
+1.  Register a web client named `lonely-wiki` in your tenant. Allow the exact callback `https://wiki.example.com/api/oidc/callback`, authorization code with PKCE and the scopes `openid email profile`.
+2.  Set the public wiki address and the tenant issuer. A public client needs no secret. For a confidential client supply `HODOR_CLIENT_SECRET` through the process environment. Set `HODOR_CLIENT_ID` to the client identifier returned by Hodor. Its generated identifier may differ from the display name. The default is `lonely-wiki`.
 
     ```bash
     WIKI_URL=https://wiki.example.com \
-    OIDC_ISSUER=https://id.example.com/realms/team \
-    OIDC_CLIENT_ID=lonely-wiki \
-    OIDC_CLIENT_SECRET=... pnpm start
+    HODOR_URL=https://login.example.com HODOR_TENANT=team \
+    HODOR_CLIENT_ID=your-client-id pnpm start
     ```
 
-3.  In **Access**, give each person the email they have at the provider, yours too. The first sign-in with that email ties the access to the identity. After it the email no longer matters.
+3.  In **Access**, give each person the email the provider confirms, yours too. Choose **Sign in with Hodor**. The first sign-in binds the account to its issuer and subject. A later email change at the provider does not transfer access. Moving to a new issuer requires reviewing those bindings in **Access**.
+
+The wiki requests `email`, `email_verified` and `name` in the signed ID token. Confirm the person’s email in Hodor before the first sign-in.
+
+`HODOR_ISSUER` can name the complete address instead of the two parts. For a local Hodor installation with tenant `t-01`, the issuer is `http://localhost:21080/t/t-01`. Use HTTPS outside loopback. Both the browser and the wiki must reach the issuer. Inside a container, localhost is the container itself.
+
+### Other providers
+
+| IAM_PROVIDER | Configure | Browser sign-in |
+|---|---|---|
+| `hodor` (default) | `HODOR_ISSUER` or `HODOR_URL` and `HODOR_TENANT` | Hodor at `/t/<tenant>` |
+| `keycloak` | `KEYCLOAK_ISSUER` or `KEYCLOAK_URL` and `KEYCLOAK_REALM`. Optional `KEYCLOAK_CLIENT_ID` and `KEYCLOAK_CLIENT_SECRET` | The [realm](https://www.keycloak.org/securing-apps/oidc-layers) at `/realms/<realm>` with the same callback and default client name |
+| `oidc` | `OIDC_ISSUER`, `OIDC_CLIENT_ID` and optionally `OIDC_CLIENT_SECRET` | OpenID Connect discovery, including Authentik and Entra ID |
+| `firebase` | `FIREBASE_PROJECT_ID` and optionally `FIREBASE_API_KEY` | A Firebase ID token or, when the API key is set, the project's email and password sign-in |
+| `local` | No external credentials | Accounts of the wiki alone |
+
+For Firebase, an application can send a fresh ID token as `{"id_token":"…"}` to `POST /api/session/firebase` with JSON from the wiki. With the key configured, the form sends credentials to the wiki over HTTPS and the server uses Firebase's [password endpoint](https://firebase.google.com/docs/reference/rest/auth#section-sign-in-email-password). The wiki [verifies the returned ID token](https://firebase.google.com/docs/auth/admin/verify-id-tokens) against the project and Google's signing keys before issuing a session. A custom token, a refresh token or a project key cannot replace an ID token. Use the token flow for sign-in methods that require additional steps. Firebase must confirm the email for a first binding.
+
+### Require a group at sign-in
+
+Set `IAM_REQUIRED_CLAIM=/groups` and `IAM_REQUIRED_VALUE=wiki-users` to require that exact string in a signed identity claim, either as the whole string or one item of an array. A nested claim uses a JSON pointer, for example `/realm_access/roles` when Keycloak includes those roles in the ID token. This check runs at external sign-in. It does not revoke existing wiki sessions or change the local password policy. Revoke the person's access in the wiki for an immediate block.
+
+### Authorize API requests separately
+
+Set `IAM_API_AUDIENCE` to the API resource identifier, different from the browser client ID. The wiki verifies a signed JWT access token sent as `Authorization: Bearer …` against the configured issuer and its published keys. It accepts only an already linked, active person and never issues a session for this token. For a server that does not advertise its keys through OpenID discovery, set `IAM_API_JWKS_URI` to its trusted HTTPS key set.
+
+By default the authorization server is the sign-in issuer. For a separate service set `IAM_API_ISSUER` and `IAM_API_SUBJECT_CLAIM`, for example `/wiki_subject`. The service must supply this immutable claim itself. It must equal the user's subject at the sign-in issuer. Never map a user-editable display name or email. Use the issuer's exact spelling.
+
+| Scope | Content routes |
+|---|---|
+| `wiki.read` | GET for me, document, documents, graph, search, changes, history, story, revisions, raw and rendered content |
+| `wiki.write` | POST to `/api/check` and `/api/changes`. The person's own publishing and review rules still apply |
+
+Override the two scope names separately with `IAM_API_READ_SCOPE` and `IAM_API_WRITE_SCOPE`. Each is an exact word in the token's space-separated `scope`. The scopes never grant administrative or account operations. A token with both scopes can read and submit. An unverified token gives 401. Missing authority or a missing link gives 403. The integration accepts signed JWTs, not opaque reference tokens. Revocation at the provider alone takes effect when the JWT expires. Keep its lifetime short.
 
 ### Let everyone of the provider in
 
@@ -194,4 +226,4 @@ Revoking an access ends its sessions at the next request, and the same identity 
 
 ### How it works
 
-The wiki uses the authorization code flow with PKCE, and checks the signature, the issuer, the audience, the time and the nonce of the answer. It asks for `openid email profile`, keeps the name, the email and the identifier of the person, and keeps no token of the provider.
+With an OpenID Connect provider the wiki uses the authorization code flow with PKCE, and checks the signature, the issuer, the audience, the time and the nonce of the answer. It asks for `openid email profile`, keeps the name, the email and the identifier of the person, and keeps no token of the provider.

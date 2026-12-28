@@ -50,6 +50,11 @@ pub(crate) fn parse(content: &str) -> Result<Vec<Node>, String> {
     Reader::new(content).read()
 }
 
+/// Reads the XML and HTML entities of an attribute or a piece of text.
+pub(crate) fn decode(text: &str) -> String {
+    Reader::new("").decode(text)
+}
+
 // The validation, after `validator.js`
 
 fn at(text: &[char], place: usize) -> Option<char> {

@@ -47,6 +47,8 @@
 //!
 //! Its tests: `crates/server/tests/oidc.rs`.
 
+mod grants;
+pub(crate) use grants::bearer;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use aws_lc_rs::signature::{self, RsaParameters, RsaPublicKeyComponents, UnparsedPublicKey, VerificationAlgorithm};
@@ -103,6 +105,8 @@ struct Provider {
 
 /// The sign-in with the identity provider of an installation.
 pub struct Oidc {
+    hodor: bool,
+    required: Option<(String, String)>,
     options: config::Oidc,
     send: Sender,
     now: Clock,
@@ -429,7 +433,7 @@ impl Oidc {
     /// network.
     #[must_use]
     pub fn new(options: config::Oidc, send: Sender) -> Self {
-        Self { options, send, now: clock(), found: Mutex::new(None) }
+        Self { hodor: false, required: None, options, send, now: clock(), found: Mutex::new(None) }
     }
 
     /// The clock that says whether a token holds and whether the keys are fresh. A test gives
@@ -482,6 +486,13 @@ impl Oidc {
                 None => pairs.push((name.to_owned(), value.to_owned())),
             }
         }
+        // Hodor returns the scoped profile at UserInfo. Ask for the signed claims
+        // here too, so the first sign-in can bind only a confirmed address.
+        if self.hodor {
+            pairs.retain(|(key, _)| key != "claims");
+            let claims = r#"{"id_token":{"email":null,"email_verified":null,"name":null}}"#;
+            pairs.push(("claims".to_owned(), claims.to_owned()));
+        }
         address.query_pairs_mut().clear().extend_pairs(&pairs);
         Ok((address.into(), format!("{state}.{nonce}.{verifier}")))
     }
@@ -505,17 +516,43 @@ impl Oidc {
             return Err(Error::wiki(401, format!("The identity provider did not sign you in: {reason}.")));
         };
         let provider = self.provider().await?;
+        if returned(back, "iss").is_some_and(|issuer| issuer != provider.issuer) {
+            return Err(Error::wiki(401, "The answer belongs to a different issuer."));
+        }
         let token = self.exchange(&provider, code, verifier).await?;
         let claims = self.verify(&provider, &token).await?;
         if claims.get("nonce").and_then(Value::as_str) != Some(nonce) {
             return Err(Error::wiki(401, "The answer of the identity provider belongs to another sign-in. Start again."));
+        }
+        if claims.get("azp").is_some_and(|azp| azp != &self.options.client_id)
+            || (claims.get("aud").and_then(Value::as_array).is_some_and(|a| a.len() > 1) && !claims.contains_key("azp"))
+        {
+            return Err(Error::wiki(401, "The answer belongs to a different issuer or client."));
+        }
+        self.bind(principals, &provider.issuer, &claims).await
+    }
+
+    async fn bind(&self, principals: &Principals, issuer: &str, claims: &Map<String, Value>) -> Result<String> {
+        let subject = claims
+            .get("sub")
+            .and_then(Value::as_str)
+            .filter(|s| !s.trim().is_empty() && !s.contains('\0'))
+            .ok_or_else(|| Error::wiki(401, "The provider did not identify this account."))?;
+        if let Some((path, expected)) = &self.required {
+            let object = Value::Object(claims.clone());
+            if !object
+                .pointer(path)
+                .is_some_and(|value| value == expected || value.as_array().is_some_and(|items| items.iter().any(|v| v == expected)))
+            {
+                return Err(Error::wiki(403, "The identity provider did not grant access to this wiki."));
+            }
         }
         let confirmed = claims.get("email_verified");
         let verified = confirmed == Some(&Value::Bool(true)) || (self.options.trust_email && confirmed != Some(&Value::Bool(false)));
         let name = Some(text(claims.get("name"))).filter(|name| !name.is_empty()).unwrap_or_else(|| text(claims.get("preferred_username")));
         principals
             .sign_in(&Identity {
-                subject: format!("{} {}", provider.issuer, claims.get("sub").map(fetch::string).unwrap_or_default()),
+                subject: format!("{issuer} {subject}"),
                 email: if verified { text(claims.get("email")).to_lowercase() } else { String::new() },
                 name: name.to_owned(),
                 role: self.options.role,
@@ -685,7 +722,15 @@ impl Installed {
 
 impl Part for Installed {
     fn open(state: &AppState) -> Self {
-        Self(state.config().oidc.clone().map(|options| Arc::new(Oidc::new(options, fetch::of(state)))))
+        if state.config().iam.label() == Some("Firebase") {
+            return Self(None);
+        }
+        Self(state.config().oidc.clone().map(|options| {
+            let mut oidc = Oidc::new(options, fetch::of(state));
+            oidc.hodor = state.config().iam.label() == Some("Hodor");
+            oidc.required.clone_from(&state.config().iam.required);
+            Arc::new(oidc)
+        }))
     }
 }
 
@@ -698,7 +743,10 @@ pub fn of(state: &AppState) -> Option<Arc<Oidc>> {
 
 /// The addresses of this module.
 pub fn routes() -> Router<AppState> {
-    Router::new().route("/api/oidc/start", get(start)).route("/api/oidc/callback", get(callback))
+    Router::new()
+        .route("/api/session/firebase", axum::routing::post(grants::firebase))
+        .route("/api/oidc/start", get(start))
+        .route("/api/oidc/callback", get(callback))
 }
 
 /// An answer that sends the browser to another address: `c.redirect` of Hono.

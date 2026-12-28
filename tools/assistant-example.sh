@@ -1,0 +1,36 @@
+#!/bin/sh
+# Start the local example with Ollama. Reuse its database and the existing owner's sign-in.
+set -eu
+cd "$(dirname "$0")/.."
+export WIKI_AI_OLLAMA_MODEL=${WIKI_AI_OLLAMA_MODEL:-qwen3:4b-instruct}
+export WIKI_AI_OLLAMA_URL=http://127.0.0.1:11434
+export OLLAMA_HOST=127.0.0.1:11434
+ollama=${OLLAMA_BIN:-ollama}
+if [ -x data/assistant/runtime/ollama ] && [ -z "${OLLAMA_BIN:-}" ]; then
+  ollama="$PWD/data/assistant/runtime/ollama"
+  export OLLAMA_MODELS="$PWD/data/assistant/models"
+fi
+if ! command -v "$ollama" >/dev/null; then
+  echo "Install Ollama or set OLLAMA_BIN to its executable." >&2
+  exit 1
+fi
+if ! curl -fsS "$WIKI_AI_OLLAMA_URL/api/version" >/dev/null 2>&1; then
+  mkdir -p data/assistant
+  OLLAMA_NO_CLOUD=1 "$ollama" serve >data/assistant/ollama.log 2>&1 &
+  pid=$!
+  trap 'kill "$pid" 2>/dev/null || true' EXIT
+  attempts=0
+  until curl -fsS "$WIKI_AI_OLLAMA_URL/api/version" >/dev/null 2>&1; do
+    attempts=$((attempts + 1))
+    if [ "$attempts" -ge 30 ] || ! kill -0 "$pid" 2>/dev/null; then
+      echo "Ollama did not start. See data/assistant/ollama.log." >&2
+      exit 1
+    fi
+    sleep 1
+  done
+fi
+"$ollama" show "$WIKI_AI_OLLAMA_MODEL" >/dev/null 2>&1 || "$ollama" pull "$WIKI_AI_OLLAMA_MODEL"
+pnpm build
+pnpm bundles
+cargo build -p lonely-wiki-server
+tools/local-db.sh example target/debug/lonely-wiki --example

@@ -6,24 +6,14 @@ import { fold } from "@lonely-wiki/core/links";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import type { DocumentEntry } from "../api.ts";
+import { documentsFor } from "../document-search.ts";
 import { kindName } from "../kind-names.ts";
+import { Field, Form } from "../validation.tsx";
 import { t } from "../words.ts";
 import { type LinkFound, removeLink, writeLink } from "./commands.ts";
 import { linkTarget } from "./marks.ts";
 
 const ADDRESS = /^(?:https?:\/\/|mailto:)\S+$/i;
-
-/** The documents that a typed text may mean: a title that starts with it first, then one that holds it, then a path that does. */
-export function documentsFor(typed: string, documents: readonly DocumentEntry[], most = 8): DocumentEntry[] {
-  const wanted = fold(typed.trim());
-  if (!wanted) return [];
-  const rank = (one: DocumentEntry): number => {
-    const title = fold(one.title);
-    return title.startsWith(wanted) ? 0 : title.includes(wanted) ? 1 : fold(one.path).includes(wanted) ? 2 : 3;
-  };
-  return documents.map((one) => ({ one, rank: rank(one) })).filter((found) => found.rank < 3)
-    .sort((a, b) => a.rank - b.rank || a.one.title.localeCompare(b.one.title)).slice(0, most).map((found) => found.one);
-}
 
 export function LinkPanel({ view, documents, found, onClose }: {
   view: EditorView; documents: readonly DocumentEntry[];
@@ -43,7 +33,7 @@ export function LinkPanel({ view, documents, found, onClose }: {
   const [first, second] = [useRef<HTMLInputElement>(null), useRef<HTMLInputElement>(null)];
   // With words already there, what is missing is where they lead.
   useEffect(() => (found.words ? second : first).current?.focus(), []);
-  const offered = open && !chosen && !ADDRESS.test(to.trim()) ? documentsFor(to, documents) : [];
+  const offered = open && !chosen && !ADDRESS.test(to.trim()) ? documentsFor(to, documents, 8) : [];
   const at = Math.min(active, offered.length - 1);
   const pick = (document: DocumentEntry) => {
     setChosen(document);
@@ -78,11 +68,11 @@ export function LinkPanel({ view, documents, found, onClose }: {
     }
   };
   return (
-    <form className="link-panel" aria-label={t("Link")} onSubmit={save}
+    <Form className="link-panel" aria-label={t("Link")} onSubmit={save}
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); } }}>
       <label>{t("Words")}<input ref={first} value={words} maxLength={400} onChange={(event) => setWords(event.target.value)} /></label>
       <label className="link-to">{t("Page or address")}
-        <input ref={second} value={to} required spellCheck={false} autoCapitalize="none" autoComplete="off" placeholder={t("The title of a page, or https://…")}
+        <Field ref={second} value={to} required spellCheck={false} autoCapitalize="none" autoComplete="off" placeholder={t("The title of a page, or https://…")}
           role="combobox" aria-autocomplete="list" aria-expanded={offered.length > 0} aria-controls={list} aria-activedescendant={offered.length ? `${list}-${at}` : undefined}
           onChange={(event) => { setTo(event.target.value); setChosen(null); setOpen(true); setActive(0); setProblem(""); }} onKeyDown={keys} onBlur={() => setOpen(false)} />
         <ul id={list} role="listbox" aria-label={t("Pages and documents of the wiki")} hidden={!offered.length}>
@@ -98,6 +88,6 @@ export function LinkPanel({ view, documents, found, onClose }: {
       {existing && <button type="button" onClick={() => { const spec = removeLink(view.state); if (spec) view.dispatch(spec); close(); }}>{t("Remove the link")}</button>}
       <button type="button" className="quiet-button" onClick={close}>{t("Cancel")}</button>
       {problem && <p className="problem" role="alert">{problem}</p>}
-    </form>
+    </Form>
   );
 }

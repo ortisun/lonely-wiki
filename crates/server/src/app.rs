@@ -36,6 +36,7 @@ pub fn app(state: AppState) -> Result<Router> {
         .merge(principals::routes::routes())
         // One line for each module, in the order of the alphabet. A module declares its
         // addresses in its own `routes`.
+        .merge(crate::assistant::routes())
         .merge(comments::routes())
         .merge(example::routes())
         .merge(favorites::routes())

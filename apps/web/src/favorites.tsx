@@ -1,12 +1,12 @@
 // The documents that a person marked as favorites: the button among the actions of a document,
 // and the list at the top of the sidebar. The shell holds the marks, so the list answers the
 // button at once.
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 
 import { type DocumentEntry, post } from "./api.ts";
 import { useAction } from "./hooks.ts";
-import { Icon, KindMark } from "./icons.tsx";
-import { pageUrl } from "./router.tsx";
+import { Icon } from "./icons.tsx";
+import { DocumentRow } from "./move.tsx";
 import { locale, t } from "./words.ts";
 
 /** The numbers of the favorite documents of whoever is signed in. Null for a visitor, who has none. */
@@ -34,13 +34,17 @@ export function FavoriteButton({ id, path }: { id: number; path: string }) {
 export function FavoriteList({ documents, current }: { documents: readonly DocumentEntry[]; current: string }) {
   const favorites = useContext(Favorites);
   const list = documents.filter((one) => favorites?.ids.has(one.id)).sort((a, b) => a.title.localeCompare(b.title, locale, { sensitivity: "base", numeric: true }));
-  if (!list.length) return null;
-  return (
-    <div className="group favorites">
-      <p className="group-name" id="favorites-name">{t("Favorites")}</p>
-      <ul aria-labelledby="favorites-name">{list.map(({ path, title, kind }) => (
-        <li key={path}><a href={pageUrl(path)} aria-current={path === current ? "page" : undefined}><KindMark kind={kind} /><span>{title}</span></a></li>
-      ))}</ul>
+  const [all, showAll] = useState(false);
+  if (!favorites) return null;
+  return <section className="group favorites" aria-labelledby="favorites-name">
+    <div className="group-name">
+      <h2 id="favorites-name"><Icon name="star" filled size={17} />{t("Favorites")}</h2>
+      {list.length > 0 && <span className="favorite-total">{list.length}</span>}
     </div>
-  );
+    {list.length ? <ul id="favorite-list">{(all ? list : list.slice(0, 5)).map((doc) => (
+      <li key={doc.id}><DocumentRow doc={doc} current={current} /></li>
+    ))}</ul> : <p className="quiet">{t("Star a document to keep it here.")}</p>}
+    {list.length > 5 && <button className="quiet-button" aria-controls="favorite-list" aria-expanded={all}
+      onClick={() => showAll(!all)}>{all ? t("Show fewer favorites") : t("All {count} favorites", { count: list.length })}</button>}
+  </section>;
 }

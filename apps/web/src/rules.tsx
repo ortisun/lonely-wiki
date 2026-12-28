@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import { post, remove } from "./api.ts";
 import { useAction } from "./hooks.ts";
+import { Field, Form } from "./validation.tsx";
 import { rich, t } from "./words.ts";
 
 /** Someone with access, as the rules name them. */
@@ -64,15 +65,15 @@ export function Groups({ people, groups, onChanged }: { people: readonly Named[]
             )}</td></tr>
         ))}</tbody>
       </table></div>}
-      <form className="panel stack" onSubmit={save}>
-        <label>{editing === null ? t("Name of a new group") : t("Name of the group")}<input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></label>
+      <Form className="panel stack" onSubmit={save}>
+        <Field label={editing === null ? t("Name of a new group") : t("Name of the group")} required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} />
         <Among legend={t("Who is in it")} all={active} chosen={members} onChange={setMembers} mark={agentWord} />
         <div className="actions">
           <button disabled={busy}>{editing === null ? t("Create the group") : t("Save the group")}</button>
           {editing !== null && <button type="button" className="quiet-button" onClick={clear}>{t("Cancel")}</button>}
         </div>
         {error && <p className="problem" role="alert">{error}</p>}
-      </form>
+      </Form>
     </section>
   );
 }
@@ -109,8 +110,8 @@ export function Rules({ people, groups, rules, onChanged }: { people: readonly N
             </div></td></tr>
         ))}</tbody>
       </table></div>}
-      <form className="panel stack" onSubmit={save}>
-        <label>{t("Folder or page")}<input required value={path} onChange={(event) => setPath(event.target.value)} placeholder={t("people/ or people/Salaries.md")} spellCheck={false} aria-describedby="rule-path" /></label>
+      <Form className="panel stack" onSubmit={save}>
+        <Field label={t("Folder or page")} required value={path} onChange={(event) => setPath(event.target.value)} placeholder={t("people/ or people/Salaries.md")} spellCheck={false} aria-describedby="rule-path" />
         <p className="quiet" id="rule-path">{rich("A folder ends in {slash}. The rule of a page goes with it when the page moves.", { slash: <code>/</code> })}</p>
         <fieldset><legend>{t("What the rule says")}</legend>
           <label className="choice"><input type="radio" name="rule-mode" checked={mode === "read"} onChange={() => setMode("read")} /> {t("Only some read it. For the others it is as if it did not exist.")}</label>
@@ -124,7 +125,7 @@ export function Rules({ people, groups, rules, onChanged }: { people: readonly N
           {path && <button type="button" className="quiet-button" onClick={clear}>{t("Cancel")}</button>}
         </div>
         {error && <p className="problem" role="alert">{error}</p>}
-      </form>
+      </Form>
     </section>
   );
 }

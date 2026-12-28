@@ -1,0 +1,73 @@
+.skip-nav { position: fixed; top: 10px; left: 10px; z-index: 150; transform: translateY(-160%); }
+.skip-nav:focus { transform: none; }
+.nav-head { display: flex; align-items: center; justify-content: space-between; }
+#sidebar { gap: 14px; }
+.sidebar-own { gap: 20px; scrollbar-width: thin; padding: 0 2px 8px; margin: 0 -2px; }
+#sidebar .group-name { margin-bottom: 5px; padding: 0 6px 0 8px; min-height: 32px; }
+#sidebar .group-name h2 { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text); font-size: 14px; letter-spacing: 0; }
+.favorites h2 .icon { color: light-dark(#ac6b08, #efb758); }
+.favorite-total { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.favorites p { font-size: 13px; margin: 0 8px; line-height: 1.45; }
+.favorites > button { padding-left: 8px; color: var(--accent); font-size: 13px; }
+.favorites + .tree { padding-top: 14px; border-top: 1px solid var(--divider); }
+.tree h2 .icon { color: var(--accent); }
+#sidebar .tree a.add { min-height: 27px; padding-inline: 8px; background: var(--selected); border-radius: 7px; font-size: 13px; font-weight: 600; }
+#sidebar .tree a.add:hover { color: var(--on-accent); background: var(--accent); }
+#sidebar .tree summary { color: var(--text); gap: 6px; padding-left: 5px; }
+#sidebar .tree summary .icon { color: var(--muted); }
+#sidebar .tree summary span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tree ul ul { border-color: var(--line); margin-left: 11px; padding-left: 8px; }
+#sidebar .doc-row { position: relative; min-width: 0; display: flex; align-items: center; }
+#sidebar .doc-row a { flex: 1; min-width: 0; min-height: 32px; padding-inline-start: 10px; gap: 10px; }
+#sidebar .doc-row a[aria-current] { box-shadow: inset 3px 0 var(--accent); color: var(--accent); }
+#sidebar .doc-row a[draggable=true] { cursor: grab; }
+#sidebar .doc-row a[draggable=true]:active { cursor: grabbing; }
+#sidebar .doc-row a:focus-visible, #sidebar .nav-actions :focus-visible, #sidebar summary:focus-visible { outline-offset: -2px; }
+#sidebar .doc-row a[draggable=true] { padding-right: 33px; }
+.doc-row button { position: absolute; right: 2px; min-height: 28px; width: 28px; }
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .doc-row:not(:hover, :focus-within) button { opacity: 0; }
+}
+#sidebar .doc-row button:hover { background: var(--panel); color: var(--accent); }
+#sidebar :is(.group-name, summary)[data-drop=true] { background: var(--selected); outline: 2px dashed var(--accent); outline-offset: -2px; border-radius: 6px; }
+#sidebar .tree .group-name { position: sticky; top: 0; background: var(--side); z-index: 1; }
+#sidebar .tree .doc-row, #sidebar .tree summary { scroll-margin-top: 38px; }
+#sidebar .nav-actions { padding-top: 8px; border-top: 1px solid var(--line); }
+#sidebar .nav-actions > a, .nav-toggle { min-height: 38px; font-weight: 500; gap: 10px; }
+.nav-toggle { display: flex; align-items: center; padding: 0 8px; width: 100%; border: 0; background: transparent; }
+.nav-toggle .count { margin-left: auto; }
+.nav-toggle .icon, .nav-actions > a .icon { color: var(--muted); }
+.nav-toggle > .icon:last-child, .nav-actions > a .icon:last-child { margin-left: auto; }
+.nav-toggle > .count + .icon { margin-left: 0; }
+.nav-toggle[aria-expanded=true] .icon:last-child { rotate: 90deg; }
+.nav-toggle[data-active=true] { color: var(--accent); background: var(--selected); }
+#wiki-shortcuts { max-height: 31dvh; overflow-y: auto; scrollbar-width: thin; padding: 3px 0 6px 10px; }
+.own-menu { padding-bottom: 6px; margin-bottom: 5px; border-bottom: 1px solid var(--divider); }
+.nav-drawer { margin: 0; padding: 0; width: min(375px, 100vw); height: 100dvh; max-width: none; max-height: none; border: 0; background: var(--side); color: var(--text); }
+.nav-drawer::backdrop { background: rgb(15 20 30 / 34%); }
+body:has(.nav-drawer[open]) { overflow: hidden; }
+@media (min-width: 761px) and (max-width: 1050px) {
+  .shell { grid-template-columns: 248px minmax(0, 1fr); }
+  .shell > main.screen { padding-inline: 30px; }
+}
+@media (max-width: 760px) {
+  .nav-drawer #sidebar { display: flex; position: static; height: 100%; padding: max(10px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom)); }
+  #sidebar .sidebar-own, #sidebar .administration-nav { flex: 1; overflow-y: auto; }
+  #sidebar .group-name, #sidebar .doc-row a, #sidebar .nav-actions > a, .nav-toggle { min-height: 44px; }
+  #sidebar .tree a.add { min-height: 38px; }
+  #sidebar .doc-row a[draggable=true] { padding-right: 44px; }
+  #sidebar .tree .doc-row, #sidebar .tree summary { scroll-margin-top: 50px; }
+  .doc-row button { width: 44px; min-height: 44px; }
+  .menu-button { left: 16px; right: auto; bottom: max(16px, env(safe-area-inset-bottom)); }
+  .shell:has(> .graph-screen) > .menu-button { position: absolute; inset: 12px 16px auto auto; box-shadow: none; }
+  .graph-title { padding-right: 92px; }
+  .nav-drawer .search kbd { display: none; }
+  .nav-drawer .search input[type=search] { font-size: 16px; padding-right: 12px; }
+}
+@media (max-height: 610px) {
+  #sidebar { overflow-y: auto; }
+  #sidebar > *, #sidebar .sidebar-own, #sidebar .administration-nav { flex: none; overflow: visible; }
+  #wiki-shortcuts { max-height: none; }
+}
+#sidebar .tree [data-dragging=true] { color: var(--accent); }
+#sidebar .tree [data-dragging=true] h2 { color: inherit; }
