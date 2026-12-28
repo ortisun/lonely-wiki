@@ -117,7 +117,7 @@ pre.problem { white-space: pre-wrap; overflow-wrap: anywhere; }
 .group-name { display: flex; justify-content: space-between; align-items: center; min-height: 26px; margin: 0 0 2px; padding: 0 2px 0 8px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
 #sidebar .group a.add { gap: 4px; min-height: 24px; padding: 0 7px; color: var(--accent); font-weight: 500; letter-spacing: 0; }
 #sidebar .group a.add .icon { color: inherit; }
-/* What is the wiki's own scrolls as one: the menu of the owner, the favorites of the person, the documents. */
+/* Favorites and the tree share the available height. */
 .sidebar-own { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
 .sidebar-own > .group { flex: none; }
 /* A mark of 10 beside an icon of 16 keeps the same column. */
@@ -127,7 +127,7 @@ pre.problem { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tree ul ul { margin-left: 13px; padding-left: 6px; border-left: 1px solid var(--divider); }
 #sidebar summary { cursor: pointer; list-style: none; color: var(--muted); font-weight: 500; gap: 7px; }
 #sidebar summary::-webkit-details-marker { display: none; }
-#sidebar details[open] > summary .icon { rotate: 90deg; }
+#sidebar details[open] > summary .icon:first-child { rotate: 90deg; }
 #sidebar .tree a { min-height: 30px; }
 .kind-mark { flex: none; }
 .of-page { fill: none; stroke: var(--muted); stroke-width: 1.5px; }
@@ -629,12 +629,9 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
   /* The menu floats over the page, at the thumb. */
   .menu-button { display: inline-flex; position: fixed; right: 16px; bottom: 16px; z-index: 30; min-height: 44px; padding: 0 16px; box-shadow: var(--shadow); }
   #sidebar { display: none; position: fixed; inset: 0; z-index: 20; height: auto; padding-bottom: 76px; border: 0; overflow-y: auto; }
-  /* On a phone the whole menu scrolls as one page, so the documents are not left a slit. */
-  #sidebar > * { flex: none; }
-  .sidebar-own { overflow: visible; }
+
   #sidebar .group a, #sidebar summary, #sidebar .tree a { min-height: 44px; }
   .icon-button { width: 44px; min-height: 44px; }
-  .menu-open #sidebar { display: flex; }
   .screen { padding: 24px 20px 96px; }
   h1 { font-size: 26px; }
   .editor-bar { flex-wrap: wrap; }

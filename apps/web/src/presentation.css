@@ -1,0 +1,388 @@
+/* Presentation mode is a projected page: the document owns the stage and the controls form
+   one quiet frame around it. Every rule stays under .presentation so reading the wiki keeps
+   its usual measure and rhythm. */
+.presentation {
+  --presentation-gutter: clamp(24px, 5vw, 80px);
+  --presentation-control: 40px;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: var(--page);
+  overflow: hidden;
+}
+
+.presentation[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+body:has(.presentation[open]) { overflow: hidden; }
+.presentation::backdrop { background: var(--page); }
+
+.presentation .presentation-header {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 62px;
+  padding: 8px max(16px, env(safe-area-inset-left)) 8px max(16px, env(safe-area-inset-right));
+  border-bottom: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 94%, var(--side));
+}
+
+.presentation .presentation-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.presentation .presentation-name > .icon { color: var(--accent); }
+.presentation .presentation-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presentation .presentation-name > span:first-of-type { flex: none; max-width: min(22vw, 220px); color: var(--text); font-weight: 600; }
+.presentation .presentation-name > span + span { flex: 1; max-width: min(48vw, 620px); }
+.presentation .presentation-name > span + span::before { content: ""; display: inline-block; width: 1px; height: 12px; margin: 0 12px 0 2px; background: var(--line); vertical-align: -2px; }
+
+.presentation .presentation-actions,
+.presentation .presentation-step {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.presentation .presentation-actions .icon-button,
+.presentation .presentation-step .icon-button {
+  width: var(--presentation-control);
+  min-height: var(--presentation-control);
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.presentation .presentation-actions .icon-button:hover,
+.presentation .presentation-actions .icon-button[aria-pressed="true"],
+.presentation .presentation-step .icon-button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.presentation .presentation-actions .icon-button[aria-pressed="true"] { color: var(--accent); }
+
+.presentation .presentation-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 14%),
+    var(--page);
+}
+
+.presentation .presentation-stage:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.presentation .presentation-slide {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(1180px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: clamp(44px, 7vh, 96px) var(--presentation-gutter);
+}
+
+.presentation .presentation-slide > h1 {
+  max-width: 19ch;
+  margin: 0 0 clamp(24px, 4vh, 46px);
+  font-size: clamp(38px, 5.2vw, 76px);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.presentation .presentation-slide > .prose {
+  width: 100%;
+  max-width: 48ch;
+  color: var(--text);
+  font-size: clamp(20px, 1.75vw, 28px);
+  line-height: 1.52;
+}
+
+.presentation .presentation-slide > .prose > :first-child { margin-top: 0; }
+.presentation .presentation-slide > .prose > :last-child { margin-bottom: 0; }
+.presentation .presentation-slide > .prose :is(p, ul, ol, blockquote) { margin-top: 0; margin-bottom: 0.82em; }
+.presentation .presentation-slide > .prose :is(ul, ol) { padding-left: 1.25em; }
+.presentation .presentation-slide > .prose li { margin: 0.22em 0; padding-left: 0.18em; }
+.presentation .presentation-slide > .prose h2 { margin: 1.2em 0 0.45em; font-size: 1.48em; line-height: 1.14; letter-spacing: -0.025em; }
+.presentation .presentation-slide > .prose h3 { margin: 1.05em 0 0.35em; font-size: 1.18em; line-height: 1.2; }
+.presentation .presentation-slide > .prose h4 { margin: 1em 0 0.3em; font-size: 1em; }
+.presentation .presentation-slide > .prose blockquote { padding: 0.05em 0 0.05em 0.9em; border-left: 3px solid var(--accent); color: var(--muted); }
+.presentation .presentation-slide > .prose pre { max-width: 100%; padding: 0.8em 1em; border-color: var(--line); border-radius: 10px; font-size: 0.62em; line-height: 1.5; }
+.presentation .presentation-slide > .prose :not(pre) > code { font-size: 0.82em; }
+.presentation .presentation-slide > .prose table { max-width: 100%; font-size: 0.68em; }
+.presentation .presentation-slide > .prose :is(th, td) { padding: 0.55em 1.2em 0.55em 0; }
+.presentation .presentation-slide > .prose a { text-decoration-thickness: 0.08em; text-underline-offset: 0.14em; }
+
+/* A cover is deliberately spare. The short accent rule makes it recognizable without
+   competing with the title from the back of a room. */
+.presentation .presentation-slide[data-cover="true"] { align-items: flex-start; }
+.presentation .presentation-slide[data-cover="true"]::before {
+  content: "";
+  width: clamp(52px, 8vw, 112px);
+  height: 5px;
+  margin-bottom: clamp(30px, 6vh, 68px);
+  border-radius: 3px;
+  background: var(--accent);
+}
+.presentation .presentation-slide[data-cover="true"] > h1 {
+  max-width: 14ch;
+  margin: 0;
+  font-size: clamp(50px, 7.4vw, 108px);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+/* Visual slides spend the available height on the drawing. The individual renderer keeps
+   its own semantics while the frame gives images, SVG and canvases the same stage. */
+.presentation .presentation-slide[data-media="true"] {
+  justify-content: flex-start;
+  width: min(1480px, 100%);
+  padding-top: clamp(28px, 4vh, 52px);
+  padding-bottom: clamp(24px, 4vh, 48px);
+}
+
+.presentation .presentation-slide[data-media="true"] > h1 {
+  max-width: none;
+  margin-bottom: clamp(18px, 2.5vh, 30px);
+  font-size: clamp(30px, 3.4vw, 52px);
+}
+
+.presentation .presentation-slide[data-media="true"] > :is(.sheet, .prose) { max-width: none; }
+.presentation .presentation-slide[data-media="true"] > .sheet,
+.presentation .presentation-slide[data-media="true"] > .prose > :is(.sheet, .figure, .embed, .mermaid-block, .diagram-block) {
+  width: 100%;
+  border-color: var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.presentation .presentation-slide[data-media="true"] :is(.drawing, .mermaid-drawing) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: min(56dvh, 640px);
+  padding: clamp(12px, 2vw, 28px);
+}
+
+.presentation .presentation-slide[data-media="true"] :is(.drawing, .mermaid-drawing) svg,
+.presentation .presentation-slide[data-media="true"] .picture {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 62dvh;
+  object-fit: contain;
+}
+
+.presentation .presentation-slide[data-media="true"] :is(.drawio, .bpmn, .story) {
+  width: 100%;
+  height: min(62dvh, 760px);
+  max-height: 62dvh;
+}
+
+.presentation .presentation-slide[data-media="true"] .figure-line { display: none; }
+
+.presentation .presentation-footer {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-height: 58px;
+  padding: 7px max(16px, env(safe-area-inset-right)) max(7px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  border-top: 1px solid var(--divider);
+  background: color-mix(in srgb, var(--page) 94%, var(--side));
+}
+
+.presentation .presentation-progress {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  height: 3px;
+  overflow: hidden;
+  background: var(--divider);
+}
+
+.presentation .presentation-progress > span {
+  display: block;
+  width: var(--progress, 0%);
+  height: 100%;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+  transition: width 180ms ease-out;
+}
+
+.presentation .presentation-hint {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+}
+
+.presentation .presentation-step { grid-column: 3; justify-self: end; }
+.presentation .presentation-step > span { min-width: 54px; color: var(--muted); font: 500 12px/1 var(--mono); text-align: center; }
+
+/* Slide index */
+.presentation .presentation-overview {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(32px, 6vh, 72px) var(--presentation-gutter) clamp(48px, 8vh, 92px);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 14%),
+    var(--page);
+}
+
+.presentation .presentation-overview > h1 {
+  width: min(1180px, 100%);
+  margin: 0 auto clamp(26px, 4vh, 44px);
+  font-size: clamp(32px, 4vw, 56px);
+  letter-spacing: -0.035em;
+}
+
+.presentation .presentation-overview > ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 22px);
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.presentation .presentation-overview li { min-width: 0; }
+.presentation .presentation-overview li > button {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  width: 100%;
+  min-height: 164px;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  text-align: left;
+  white-space: normal;
+}
+
+.presentation .presentation-overview li > button:hover { border-color: var(--border); background: var(--hover); }
+.presentation .presentation-overview li > button[aria-current="step"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--selected) 56%, var(--panel));
+}
+.presentation .presentation-overview li > button[aria-current="step"]::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+}
+.presentation .presentation-overview li > button > span {
+  margin-bottom: 20px;
+  color: var(--muted);
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0.04em;
+}
+.presentation .presentation-overview li > button > strong {
+  margin: 0 26px 7px 0;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.presentation .presentation-overview li > button > small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 900px) {
+  .presentation { --presentation-gutter: clamp(22px, 6vw, 52px); }
+  .presentation .presentation-overview > ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .presentation { --presentation-control: 44px; --presentation-gutter: 20px; }
+  .presentation .presentation-header { min-height: 58px; gap: 8px; padding-block: 6px; }
+  .presentation .presentation-name { gap: 7px; }
+  .presentation .presentation-name > span:first-of-type { display: none; }
+  .presentation .presentation-name > span + span { max-width: 42vw; color: var(--text); font-weight: 500; }
+  .presentation .presentation-name > span + span::before { display: none; }
+  .presentation .presentation-actions { gap: 0; }
+  .presentation .presentation-slide { justify-content: flex-start; padding-top: 38px; padding-bottom: 64px; }
+  .presentation .presentation-slide > h1 { margin-bottom: 24px; font-size: clamp(32px, 11vw, 48px); }
+  .presentation .presentation-slide > .prose { max-width: none; font-size: clamp(18px, 5.5vw, 22px); line-height: 1.5; }
+  .presentation .presentation-slide[data-cover="true"] { justify-content: center; }
+  .presentation .presentation-slide[data-cover="true"]::before { height: 4px; margin-bottom: 34px; }
+  .presentation .presentation-slide[data-cover="true"] > h1 { font-size: clamp(46px, 15vw, 74px); }
+  .presentation .presentation-slide[data-media="true"] { padding-top: 24px; }
+  .presentation .presentation-slide[data-media="true"] > h1 { font-size: clamp(28px, 9vw, 38px); }
+  .presentation .presentation-slide[data-media="true"] :is(.drawing, .mermaid-drawing) { min-height: 48dvh; padding: 8px; }
+  .presentation .presentation-slide[data-media="true"] :is(.drawio, .bpmn, .story) { height: 54dvh; max-height: 54dvh; }
+  .presentation .presentation-footer { grid-template-columns: 1fr auto; min-height: 58px; gap: 8px; }
+  .presentation .presentation-hint { display: none; }
+  .presentation .presentation-step { grid-column: 2; }
+  .presentation .presentation-overview { padding-top: 30px; }
+  .presentation .presentation-overview > h1 { margin-bottom: 24px; font-size: 34px; }
+  .presentation .presentation-overview > ol { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .presentation .presentation-overview li > button { min-height: 126px; padding: 16px 18px; }
+  .presentation .presentation-overview li > button > span { margin-bottom: 14px; }
+}
+
+@media (max-height: 650px) and (min-width: 621px) {
+  .presentation .presentation-header { min-height: 52px; padding-block: 5px; }
+  .presentation .presentation-footer { min-height: 50px; padding-block: 5px; }
+  .presentation .presentation-slide { padding-top: 28px; padding-bottom: 28px; }
+  .presentation .presentation-slide > h1 { margin-bottom: 20px; font-size: clamp(34px, 7vh, 54px); }
+  .presentation .presentation-slide > .prose { font-size: clamp(18px, 3.7vh, 24px); }
+  .presentation .presentation-slide[data-cover="true"]::before { margin-bottom: 26px; }
+  .presentation .presentation-slide[data-cover="true"] > h1 { font-size: clamp(46px, 12vh, 82px); }
+  .presentation .presentation-overview { padding-top: 28px; padding-bottom: 40px; }
+  .presentation .presentation-overview > h1 { margin-bottom: 20px; font-size: 36px; }
+  .presentation .presentation-overview li > button { min-height: 126px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presentation .presentation-progress > span { transition: none; }
+  .presentation .presentation-stage { scroll-behavior: auto; }
+}
+
+@media (forced-colors: active) {
+  .presentation .presentation-progress > span,
+  .presentation .presentation-overview li > button[aria-current="step"]::after,
+  .presentation .presentation-slide[data-cover="true"]::before { background: Highlight; }
+  .presentation .presentation-overview li > button[aria-current="step"] { border: 2px solid Highlight; box-shadow: none; }
+}

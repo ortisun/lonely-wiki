@@ -204,6 +204,7 @@ pub struct Resolver {
     paths: HashMap<String, i32>,
     former: HashMap<String, i32>,
     names: HashMap<String, Vec<i32>>,
+    documents: HashMap<i32, Resolvable>,
 }
 
 impl Resolver {
@@ -219,6 +220,7 @@ impl Resolver {
                     ids.push(document.id);
                 }
             }
+            resolver.documents.insert(document.id, document.clone());
         }
         for Former { path, id } in former {
             resolver.former.insert(fold(path), *id);
@@ -241,5 +243,17 @@ impl Resolver {
             Some([only]) => Some(*only),
             _ => None,
         }
+    }
+
+    /// The document with this number among the documents that this resolver reads.
+    #[must_use]
+    pub fn document(&self, id: i32) -> Option<&Resolvable> {
+        self.documents.get(&id)
+    }
+
+    /// The current path of the document with this number.
+    #[must_use]
+    pub fn path(&self, id: i32) -> Option<&str> {
+        self.document(id).map(|document| document.path.as_str())
     }
 }

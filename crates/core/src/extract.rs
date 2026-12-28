@@ -479,7 +479,7 @@ fn from_drawio(content: &str, found: &mut Extraction) -> Result<(), String> {
 }
 
 /// A compressed page of draw.io: base64, then deflate, then the escapes of an address.
-fn inflate(text: &str) -> Result<String, String> {
+pub(crate) fn inflate(text: &str) -> Result<String, String> {
     let unreadable = || "A compressed page of the diagram cannot be read.".to_owned();
     let bytes = base64(text, usize::MAX);
     let mut inflater = Decompress::new(false);

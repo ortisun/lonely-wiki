@@ -60,6 +60,14 @@ Revisions are never changed or removed. The tables of links and words, and the b
 
 In this order: a path beside the source, a path from the root, a path that a document had before it moved, then a file name or title that only one document has. When two documents share a name, the link finds neither, and **Upkeep** lists it. Case and accents do not matter.
 
+### Moving documents with the web interface
+
+`POST /api/move-preview` takes up to eight moves with the current path, destination and base revision of each. The server compares resolution before and after all the moves. The link index identifies incoming links, outgoing references whose meaning depends on the source folder and references whose resolution could change because a name is reused. The preview reads the affected sources and returns both versions of each text it would change. It writes nothing.
+
+The planner handles the wiki’s indexed links and embeds, including links in supported diagram blocks and local sources of lonely-chart stories. It keeps labels and anchors. External URLs, literal examples in code and earlier revisions stay as written. A reference that would start resolving receives a warning. A closed source, an unsafe rewrite or an oversized plan stops the operation. A preview covers up to 100,000 indexed references, 100 affected documents and 8 MiB of affected source text, subject to the API request size limit.
+
+The web client requests a fresh plan at confirmation. If it differs, the person must review it again. The client submits the reviewed edits together to `POST /api/changes`, omitting the comparison texts. Under the publication lock, `move_revision` guards against a publication since the preview, including new incoming links. On approval the interface checks a new plan against the proposal. If any required reference update is missing, it asks for a new proposal. The same revision guard covers the approval transaction. A direct change by another client still applies the explicit edits supplied by that client. The former-path lookup remains available for older links. Favorites, comments, history and configured menu entries follow the document ID.
+
 ## Who someone is
 
 A person or an agent has an access, with a role. An agent proves who it is with a token. A person does it with an email and a password, with an identity provider, or with the address that the owner sent ([how each one works](sign-in.md)). The database keeps only a fingerprint of a token, a session or a password. The provider never says what someone may do.
@@ -580,7 +588,7 @@ The boxes at the right are the lists of the panel. Crossref is the only part out
 
 ## The assistant
 
-The [sidebar assistant](assistant.md) uses `crates/server/src/assistant` and `apps/web/src/assistant.tsx`. The server reads the signed-in person's view, prepares bounded context, asks one of the installation's models through `fetch` and checks a proposed draft through `View::check`. The model receives no tools or credentials of the wiki. The conversation is private to its author. Only an explicit action sends edits through the ordinary proposal workflow with publication turned off.
+The [AI assistant](assistant.md) uses `crates/server/src/assistant` and `apps/web/src/assistant.tsx`. The server reads the signed-in person's view, prepares bounded context, asks one of the installation's models through `fetch` and checks a proposed draft through `View::check`. The model receives no tools or credentials of the wiki. The conversation is private to its author. Only an explicit action sends edits through the ordinary proposal workflow with publication turned off.
 
 ## Search, by words and by meaning
 

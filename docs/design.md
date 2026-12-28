@@ -97,30 +97,35 @@ A third language enters in three places: its code in the type `Language` and its
 
 ## The sidebar
 
-It is on every screen, in this order:
+The mark and name lead to the first page. Search is below them. Command-K or Ctrl-K focuses the field and opens the menu on a phone. Enter closes the drawer to show the results.
 
-1.  **The mark and the name.** The logo and the name that the owner chose, or the mark and "lonely-wiki". It leads to the first page.
-2.  **The search.**
-3.  **Where things happen:** recent changes, review, notices and the graph.
-4.  **The menu of the owner.** The links written in **Settings**, without a heading, since their labels are the owner's words. A link to a document carries the shape of its kind, and one to an outside address the icon of a way out.
-5.  **Favorites.** The documents that the person marked, in the order of their titles. The group is not there while the person has none, since an empty heading would say nothing.
-6.  **The documents,** as a tree of folders.
-7.  **Manage:** upkeep, import and export, and for the owner access and settings.
-8.  **Who is signed in,** the theme and the way out.
+*   **Favorites** shows the first five marked documents in title order, a count and a way to expand the list. An empty list explains how to pin the first document.
+*   **Documents** starts with the documents at the top level, then folders. The heading and **New** stay in reach while the tree scrolls. The current document has an accent bar and a heavier name in both lists.
+*   **Shortcuts** groups links chosen by the owner, recent changes, review, notices, the notebook and the graph. The closed group shows the total of pending reviews and unread notices. Each list has its own count inside.
+*   **Administration** opens an overview with upkeep and import and export. People who manage the wiki also see access and settings. A smaller navigation replaces the tree here and includes a way back to the wiki.
+*   The account, theme and sign-out controls stay at the foot. On short screens the whole navigation scrolls. On phones **Menu** opens a dialog, and Escape closes the expanded shortcuts first, then the dialog.
 
-What belongs to the wiki comes before what belongs to the product: the owner's links and the person's favorites stand above the tree, because they are the few places that someone chose, and the tree is everything.
+## Moving documents
 
-*   The current place has a tint, a heavier name and the accent on its icon, so it does not depend on color alone. A document that is in the menu, in the favorites and in the tree is marked in the three.
-*   The menu, the favorites and the documents scroll as one, between what is above and below them, so a long list of favorites does not push the documents out of the window.
-*   On a phone the sidebar opens from the Menu button, beside the heading on form screens and at the thumb while reading, the whole of it scrolls as one page, and Escape closes it.
+Drag a document from Favorites or Documents to a folder name. The Documents heading becomes **Top folder** during a drag. Drop there to move to the root. On a touchscreen or with the keyboard choose **Move** on the row or in **More actions** on the document. Pick an existing folder or enter a new path with the filename and its extension.
+
+Dropping opens a preview. For a typed destination choose **Preview**. Review the old and new paths, expand each affected document to compare its references and choose **Confirm move**. **Edit** returns to the destination. Cancel or Escape leaves the documents in place. If any edit needs approval, **Confirm and propose** submits the whole change for review. Unsaved work needs to be finished first.
+
+## Presentation mode
+
+Choose **Present** on a published page, image or diagram. Anyone who can read it can present it. The modal uses the current version and keeps the original reading position. Comments, editing controls and personal highlights stay on the reading page.
+
+A page starts with its title and introduction. A level-one or level-two heading starts a slide. A horizontal rule on a line of its own can divide a section. Long sections continue between complete blocks. Large tables, code, formulas and figures keep their structure and can scroll. The overview lists slide titles and excerpts. Links to a heading or a footnote in the presentation jump to the corresponding slide.
+
+Use the arrows, Space, Page Up and Page Down, or swipe horizontally. Home and End reach the first and last slides. **O** opens the overview. **F** toggles full screen in browsers that allow it. Escape closes the overview or presentation. A browser in full screen may use the first Escape to leave full screen.
 
 ## The assistant
 
-**AI assistant** opens a panel at the right of the document. On a phone it fills the screen. A native dialog keeps the keyboard inside and Escape closes it. The top row holds the current scope and model, and the message field stays at the bottom. **New conversation** starts with the open page when possible. A larger preview uses the wiki's comparison of lines and diagrams. [How an answer becomes a proposal](assistant.md).
+The floating **AI assistant** button opens a panel at the right of the document. On a phone it fills the screen. A native dialog keeps the keyboard inside and Escape closes it. The top row holds the current scope and model, and the message field stays at the bottom. **New conversation** starts with the open page when possible. A larger preview uses the wiki's comparison of lines and diagrams. [How an answer becomes a proposal](assistant.md).
 
 ## The name, the logo and the menu
 
-**Settings**, under **Manage**, is for the owner alone. It holds what makes the wiki belong to its people, and saves all of it with one button.
+**Settings**, under **Administration**, is for the owner alone. It holds what makes the wiki belong to its people, and saves all of it with one button.
 
 *   **The name** replaces "lonely-wiki" in the sidebar, on the sign-in page and in the title of the tab, and has at most 60 characters. Without one the wiki is called lonely-wiki.
 *   **The logo** is an image that is a document of the wiki (`.png`, `.jpg`, `.jpeg`, `.gif` or `.webp`), chosen in a list of them, so it has versions as any document has. A line under the list shows the name and the logo as the sidebar will.
@@ -165,7 +170,7 @@ A reader marks a page as a reader of books marks one, and a doubt is asked where
 *   **How many, never who.** A passage is underlined for everyone once three people highlighted it (the installation may choose another number, never fewer than two). The box of an underlined passage says how many did, offers **Highlight it too**, and names nobody.
 *   **A mark opens with a click, or with Enter when the keyboard is on it.** The keyboard stops once at each highlight, underlined passage and commented passage. The box takes the keyboard, and Escape closes it and returns the keyboard to the mark.
 *   **The margin lists the highlights of the reader in this page,** each a way to its mark without a pointer. A highlight whose words left the page stays in the list, says so, and can be removed: the note may still matter.
-*   **Notebook,** in the sidebar, holds every highlight and note of the person, page by page, as the notebook of a reader of books does. Each one has **Open in the page**, which goes to its place in the text and puts the keyboard on it, and the words of the passage lead there too. The link is written out because words that only look like a quotation do not say that they lead anywhere.
+*   **Notebook,** in Shortcuts, holds every highlight and note of the person, page by page, as the notebook of a reader of books does. Each one has **Open in the page**, which goes to its place in the text and puts the keyboard on it, and the words of the passage lead there too. The link is written out because words that only look like a quotation do not say that they lead anywhere.
 *   **A note is written where it is read.** In the notebook, **Add a note** and **Edit the note** open the field under the passage, Ctrl or Cmd with Enter saves, and Escape leaves it. A note saved empty is no note.
 *   **The notebook shows everything or only the notes,** and a field finds words in a passage, in a note or in the title of a page, without minding capitals or accents. The line above always counts the whole notebook, so a filter never makes it look smaller than it is.
 *   **Remove takes a highlight out of the notebook at once and offers Undo in its place,** with the keyboard on it. Nothing is asked first, because a question before every removal is answered without being read. The highlight leaves the wiki when the person leaves the notebook or closes the page, and until then Undo brings it back as it was, with its note and its day. So another page may still show the mark for the moment that the notebook stays open.
@@ -242,7 +247,7 @@ Two people who open the same page to edit are in the same text. Nothing is asked
 A person chooses what they are told about, and reads it in one place.
 
 *   **Follow**, among the actions of a document, turns into **Following**. Pressing it again stops. When the person follows the folder of the document, or the whole wiki, the button says **Following** and leads to **Notices**, where that is changed: stopping there would be a surprise on the page of one document.
-*   **Notices**, in the sidebar, carries the number that was not read. Each notice is a sentence with who did what to which document, the message of the change or the words of the comment, the day, and a link to the change. One that was not read has a mark at its side, heavier words, and the words "Not read" for a screen reader, so it does not depend on color.
+*   **Notices**, in Shortcuts, carries the number that was not read. Each notice is a sentence with who did what to which document, the message of the change or the words of the comment, the day, and a link to the change. One that was not read has a mark at its side, heavier words, and the words "Not read" for a screen reader, so it does not depend on color.
 *   **Mark as read** is on each notice, and **Mark all as read** above the list. Opening the screen marks nothing: a person who only glanced still has the count.
 *   **What you follow** lists the folders and the documents, each with **Stop following**, and takes a folder by its name or the whole wiki.
 *   **By email** says where the message goes and lets the person turn it off. Without a server of email, or without an email on the access, the screen says so and what to do.

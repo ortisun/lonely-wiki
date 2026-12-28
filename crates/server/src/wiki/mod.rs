@@ -144,6 +144,14 @@ pub struct Stamp {
     last: i32,
 }
 
+impl Stamp {
+    /// The last revision represented by this state, for optimistic confirmation of a plan.
+    #[must_use]
+    pub fn revision(self) -> i32 {
+        self.last
+    }
+}
+
 /// The live documents and the paths that they had: everything that finds what a link names.
 /// It holds the documents of every folder, the closed ones too, so it never leaves the server:
 /// a view takes from it what its reader may see ([`Catalog::resolver`]).
@@ -189,6 +197,24 @@ impl Catalog {
         // The former paths of every document, as before: one that leads to a document that the
         // reader does not see finds nothing, and no other document takes its place.
         (Resolver::new(&seen, &self.former), places)
+    }
+
+    /// What finds links after a proposed set of moves, without changing this catalog. The old
+    /// paths of the moved documents become former paths in that proposed state.
+    #[must_use]
+    pub fn resolver_after(&self, sees: Sees<'_>, moved: &HashMap<i32, String>) -> Resolver {
+        let mut seen = Vec::new();
+        let mut former = self.former.clone();
+        for document in &self.documents {
+            if sees(&document.path) {
+                let path = moved.get(&document.id).cloned().unwrap_or_else(|| document.path.clone());
+                seen.push(Resolvable { id: document.id, path, title: document.title.clone() });
+            }
+            if moved.contains_key(&document.id) {
+                former.push(Former { path: document.path.clone(), id: document.id });
+            }
+        }
+        Resolver::new(&seen, &former)
     }
 }
 
