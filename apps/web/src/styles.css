@@ -718,3 +718,19 @@ figcaption { padding: 8px 14px; font-size: 14px; font-weight: 600; border-bottom
 .together-line .quiet-button { padding: 2px 6px; min-height: 24px; }
 /* The name on the cursor of another person, which the editor shows when the pointer is over it. */
 .cm-ySelectionInfo { font-family: var(--sans, inherit); border-radius: 3px; padding: 1px 4px; }
+
+.document-location { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.document-location .where { margin: 0; min-width: 0; }
+.document-view { display: flex; align-items: center; flex: none; gap: 4px; }
+.document-view .quiet-button { min-height: 32px; padding: 0 8px; font-size: 13px; }
+.document[data-expanded=true] .document-view .quiet-button { color: var(--accent); background: var(--selected); }
+@media screen {
+  .shell:has(> .document[data-expanded=true]) { grid-template-columns: minmax(0, 1fr); }
+  .shell:has(> .document[data-expanded=true]) > :is(#sidebar, .menu-button, .assistant-open),
+  .document[data-expanded=true] > .margin { display: none; }
+  .shell > .document[data-expanded=true] { grid-template-columns: minmax(0, 1fr); padding-inline: clamp(16px, 3vw, 64px); }
+}
+@media (max-width: 760px) {
+  .document-view .quiet-button { min-height: 44px; }
+  .document-view .quiet-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

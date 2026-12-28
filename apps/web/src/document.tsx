@@ -6,6 +6,7 @@ import { Comments } from "./comments.tsx";
 import { ActionMenu } from "./controls.tsx";
 import { DiagramsInPlace, editsInPlace } from "./diagrams/in-place.ts";
 import { DiagramView } from "./diagrams/view.tsx";
+import { useDocumentView } from "./document-view.tsx";
 import { FavoriteButton } from "./favorites.tsx";
 import { day, useAction, useApi, useTitle, when } from "./hooks.ts";
 import { Icon, KindMark } from "./icons.tsx";
@@ -30,6 +31,8 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   const [presenting, present] = useState(false);
   const [panel, setPanel] = useState<"delete" | "review" | null>(null);
   const shown = data?.path === path || data?.path === `${path}.md` || (data && !error) ? data : null;
+  const canPresent = !!shown && !shown.deleted && shown.kind !== "file";
+  const view = useDocumentView(!!shown && !presenting && !error, canPresent, present);
   useTitle(shown?.title ?? path);
   // The wiki counts that the document was opened, and not who opened it.
   const opened = shown && !shown.deleted ? shown.path : null;
@@ -55,11 +58,12 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   // What a diagram written in the page is edited over: the version and the text that the reader has.
   const read = { revision: shown.revision, content: shown.content, mayPublish: shown.may_publish };
   return (
-    <main className={`screen document ${shown.kind === "page" ? "" : "wide"}`}>
+    <main data-expanded={view.expanded} className={`screen document ${shown.kind === "page" ? "" : "wide"}`}>
       {presenting && !shown.deleted && <Presentation page={shown} html={shown.html ?? ""} wiki={me.wiki.name} onClose={() => present(false)} />}
       <article>
         <header className="document-head">
-          <Crumbs path={shown.path} />
+          <div className="document-location"><Crumbs path={shown.path} />{view.controls}</div>
+          {view.error && <p className="problem" role="alert">{t("The browser could not switch full screen mode.")}</p>}
           <h1>{shown.title}</h1>
           <p className="byline">
             <span className="kind"><KindMark kind={shown.kind} />{kindName(shown.kind)}</span>
@@ -73,7 +77,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             {writable && (inPlace && editsInPlace(shown.kind)
               ? <button onClick={() => inPlace.open({ path: shown.path })}><Icon name="edit" />{t("Edit")}</button>
               : <a className="button" href={editUrl(shown.path)}><Icon name="edit" />{t("Edit")}</a>)}
-            {!shown.deleted && shown.kind !== "file" && <button className="quiet-button present-button" type="button"
+            {canPresent && <button className="quiet-button present-button" type="button" aria-keyshortcuts="P" title={t("Present") + " (P)"}
               aria-haspopup="dialog" onClick={() => present(true)}><Icon name="present" />{t("Present")}</button>}
             {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}><Icon name="history" />{t("History")}</a>}
             <a className="button quiet-button" href={`/graph?around=${encodeURIComponent(shown.path)}`}><Icon name="graph" />{t("Graph")}</a>

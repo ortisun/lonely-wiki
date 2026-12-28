@@ -6,6 +6,8 @@ import type { Kind } from "@lonely-wiki/core/kinds";
 
 const PATHS = {
   present: "M1.5 2.5h13v9h-13z M8 12v2.5 M5 14.5h6 M7 5.5l2.5 1.5L7 8.5z",
+  expandWidth: "M1 2v12M15 2v12M4 8h8M6.5 5.5 4 8l2.5 2.5M9.5 5.5 12 8l-2.5 2.5",
+  collapseWidth: "M5 2v12M11 2v12M1 5.5 3.5 8 1 10.5M15 5.5 12.5 8l2.5 2.5",
   fullscreen: "M2 6V2h4 M10 2h4v4 M14 10v4h-4 M6 14H2v-4",
   shrink: "M2 6h4V2 M10 2v4h4 M14 10h-4v4 M6 14v-4H2",
   previous: "M14 8H2m5-5L2 8l5 5",

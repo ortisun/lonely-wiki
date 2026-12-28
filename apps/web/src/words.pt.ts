@@ -31,6 +31,8 @@ export const PT: Readonly<Record<string, string>> = {
   "{format} up to {size}": "{format} de até {size}",
   // Words that several screens say
   "Edit": "Editar",
+  "Expand view": "Expandir",
+  "Restore layout": "Restaurar visualização",
   "Present": "Apresentar",
   "Presentation of {title}": "Apresentação de {title}",
   "Slide overview": "Visão geral dos slides",

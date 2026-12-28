@@ -111,6 +111,10 @@ Drag a document from Favorites or Documents to a folder name. The Documents head
 
 Dropping opens a preview. For a typed destination choose **Preview**. Review the old and new paths, expand each affected document to compare its references and choose **Confirm move**. **Edit** returns to the destination. Cancel or Escape leaves the documents in place. If any edit needs approval, **Confirm and propose** submits the whole change for review. Unsaved work needs to be finished first.
 
+## Expanded reading
+
+**Expand view** or **E** hides both sidebars and gives the document the available width. Choose **Restore layout** or press Escape to bring them back. **F** switches the browser to full screen when supported. **P** starts the slide presentation. The reading shortcuts leave text inputs, selected text, menus and open dialogs alone.
+
 ## Presentation mode
 
 Choose **Present** on a published page, image or diagram. Anyone who can read it can present it. The modal uses the current version and keeps the original reading position. Comments, editing controls and personal highlights stay on the reading page.
