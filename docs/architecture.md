@@ -72,7 +72,7 @@ The web client requests a fresh plan at confirmation. If it differs, the person 
 
 A person or an agent has an access, with a role. An agent proves who it is with a token. A person does it with an email and a password, with an identity provider, or with the address that the owner sent ([how each one works](sign-in.md)). The database keeps only a fingerprint of a token, a session or a password. The provider never says what someone may do.
 
-The [identity profile](sign-in.md#with-an-identity-provider) selects Hodor by default. The browser proves identity with an OpenID Connect code and PKCE or a Firebase ID token. The wiki binds the issuer and subject to a principal. A separate authorization server can vouch for an API audience and scope. The API then looks up that principal on every request, without creating a session or changing the person's role.
+The [identity profile](sign-in.md#with-an-identity-provider) selects [Hodor](https://ortisun.github.io/hodor/) by default. The browser proves identity with an OpenID Connect code and PKCE or a Firebase ID token. The wiki binds the issuer and subject to a principal. A separate authorization server can vouch for an API audience and scope. The API then looks up that principal on every request, without creating a session or changing the person's role.
 
 ## The second factor
 

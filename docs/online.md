@@ -61,7 +61,7 @@ The proxy needs no rule for it: `/robots.txt`, `/sitemap.xml` and `/feed.xml` ar
 
 ## Sign-in and monitoring
 
-Set the [Hodor tenant and client](sign-in.md#hodor) in the wiki environment. For a directory or enterprise identity provider, follow the [SAML 2.0 and LDAP instructions](sign-in.md#saml-20-and-ldap). Keep connector secrets on the Hodor host.
+Set the [Hodor](https://ortisun.github.io/hodor/) [tenant and client](sign-in.md#hodor) in the wiki environment. For a directory or enterprise identity provider, follow the [SAML 2.0 and LDAP instructions](sign-in.md#saml-20-and-ldap). Keep connector secrets on the [Hodor](https://ortisun.github.io/hodor/) host.
 
 To export [logs, metrics and traces](telemetry.md), set `OTEL_EXPORTER_OTLP_ENDPOINT` to your collector's OTLP HTTP base URL. Apply environment changes with `docker compose up -d wiki`. Check the service at `/health` and look for its trace in the collector's destination.
 

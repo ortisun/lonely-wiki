@@ -227,7 +227,7 @@ Owners can create groups, close a page or folder to selected readers, or let eve
 
 If anonymous reading is enabled, visitors can read published, open documents, public notes, search and the graph. They cannot see history, comments, proposals or closed folders, and cannot change anything. Personal notes, study notes, highlights, assistant conversations and favorites remain account-specific.
 
-For account recovery, second factors, identity providers, Hodor, SAML, LDAP and detailed access rules, see [Sign-in and access](sign-in.md).
+For account recovery, second factors, identity providers, [Hodor](https://ortisun.github.io/hodor/), SAML, LDAP and detailed access rules, see [Sign-in and access](sign-in.md).
 
 ## Keyboard reference
 
