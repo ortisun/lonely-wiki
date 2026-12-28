@@ -12,3 +12,20 @@
 .motion-grid svg { flex: none; color: var(--accent); }
 .motion-grid span, .motion-grid small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .motion-grid small { display: block; color: var(--muted); font-size: 11px; }
+
+@media (max-width: 620px) {
+  .story-tools { padding: 6px 10px; }
+  .story-tools > .motion-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .story-tools > .motion-row strong { display: none; }
+  .story-tools > .motion-row .problem { grid-column: 1 / -1; }
+  .story-tools button:not(.picker-button) { justify-content: center; font-size: 13px; padding-inline: 6px; }
+  .story-options .motion-row { gap: 6px; }
+  .motion-row .motion-demo { flex-direction: column; gap: 0; font-size: 12px; padding: 2px 6px; }
+  .motion-demo svg { height: 38px; width: 80px; }
+  .motion-row:has(.motion-demo) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .motion-row .primary { grid-column: 1 / -1; }
+  .motion-row:has(input) > :is(.picker, label) { flex-basis: calc(50% - 4px); }
+  .motion-row:has(input) { align-items: end; justify-content: center; }
+  .motion-row:has(input) > span { align-self: center; padding-inline: 6px; }
+  .motion-row:has(input) > button { min-width: 36px; }
+}

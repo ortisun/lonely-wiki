@@ -233,6 +233,8 @@ Open a story and choose **Edit**, or choose **Edit this diagram** on a story ins
 3. Choose **Shapes and logos** and check the appearance under **Edit line**. Browse a set or search all 13,044 entries. Try `Salesforce`, `Jira`, `BPMN` or `gateway`. Select a drawing to apply it. The editor adds its import if needed. Product marks belong to their respective owners.
 4. Play the story in the preview. Undo in the text editor if needed. Finish the diagram and publish the page or send it for review as usual.
 
+On a phone, **Apply effect** spans the width below the preview. Use the arrows below the asset search to browse results.
+
 The pickers work on single-line YAML actions and appearances, including the example above, and self-closing XML elements on their own lines. For other layouts, edit the source directly. Complex imports or styling may require manual adjustment. The player accepts the full chart++ syntax. A concurrent edit invalidates an open selection, so reopen the picker before applying. Existing stories, permissions, review requirements and database records stay unchanged.
 
 Compare all 60 presets in the [animated gallery](https://ortisun.github.io/chart-pp/guide/motion-gallery/) or see the [wiki toolbar](visual-tour.md#animate-a-handoff). If the server reports an unknown motion or set, ask the operator to [upgrade the chart++ executable](online.md#chart-compatibility).
