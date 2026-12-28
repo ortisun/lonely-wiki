@@ -113,7 +113,9 @@ sequenceDiagram
 
 ## Visitors
 
-The wiki is private until the owner opens it in **Access**. Then anyone who has the address reads it without signing in.
+A new wiki is private. `Principals::is_public` reads the owner's saved visitor preference, falling back to [`WIKI_ANONYMOUS_ENABLED`](sign-in.md#without-signing-in). The API, HTML pages, feed, sitemap and crawler rules share that decision.
+
+The owner can change this preference in **Access** or **Features and AI**. Both use the same `public` row. `GET /api/admin/features` returns the installation defaults, overrides and credential status to the owner. `POST /api/admin/features` checks the revision and updates the `public` and `features` rows together. Restoring the visitor default removes the `public` row. The MCP and chat handlers check their settings on each request. A running request can finish after a change.
 
 A visitor is the principal that `Principal::visitor()` gives. It is not in the database, so it can write nothing. Two rules hold it:
 

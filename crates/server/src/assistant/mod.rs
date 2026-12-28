@@ -2,6 +2,7 @@
 //! document. GET lists available models and conversations. GET and DELETE on
 //! /api/assistant/{id} read and forget a conversation owned by this person.
 
+pub(crate) mod admin;
 mod model;
 pub use model::{Provider, providers};
 
@@ -28,10 +29,7 @@ use crate::view::View;
 use crate::wiki::{Does, EditInput};
 
 /// Private conversation and model endpoints for signed-in authors.
-pub fn routes(enabled: bool) -> Router<AppState> {
-    if !enabled {
-        return Router::new();
-    }
+pub fn routes() -> Router<AppState> {
     Router::new().route("/api/assistant", get(index).post(ask)).route("/api/assistant/{id}", get(open).delete(forget))
 }
 
@@ -48,9 +46,9 @@ fn owner(view: &View) -> Result<i32> {
     Ok(user.id)
 }
 
-async fn index(State(state): State<AppState>, view: View) -> Result<Response> {
+async fn index(State(state): State<AppState>, config: admin::Policy, view: View) -> Result<Response> {
     let who = owner(&view)?;
-    let providers: Vec<_> = state.config().assistant.iter().map(|p| json!({"id":p.id,"model":p.model})).collect();
+    let providers: Vec<_> = config.providers(&state).iter().map(|p| json!({"id":p.id,"model":p.model})).collect();
     let chats = state
         .db()
         .json("select id, subject, provider, updated_at from assistant_chats where principal_id=$1 order by updated_at desc", &[&who])
@@ -88,11 +86,11 @@ async fn conversation(state: &AppState, view: &View, id: i32) -> Result<Value> {
     Ok(chat)
 }
 
-async fn open(State(state): State<AppState>, view: View, Path(id): Path<String>) -> Result<Response> {
+async fn open(State(state): State<AppState>, _config: admin::Policy, view: View, Path(id): Path<String>) -> Result<Response> {
     Ok(json_answer(&conversation(&state, &view, number(&id)?).await?))
 }
 
-async fn forget(State(state): State<AppState>, view: View, Path(id): Path<String>) -> Result<Response> {
+async fn forget(State(state): State<AppState>, _config: admin::Policy, view: View, Path(id): Path<String>) -> Result<Response> {
     let who = owner(&view)?;
     state.db().execute("delete from assistant_chats where id=$1 and principal_id=$2", &[&number(&id)?, &who]).await?;
     Ok(json_answer(&json!({})))
@@ -291,7 +289,7 @@ fn place(output: &mut Value) -> Result<()> {
     Ok(())
 }
 
-async fn ask(State(state): State<AppState>, view: View, input: Input) -> Result<Response> {
+async fn ask(State(state): State<AppState>, config: admin::Policy, view: View, input: Input) -> Result<Response> {
     let who = owner(&view)?;
     let question: Question = input.read(&object([
         ("id", int().optional()),
@@ -305,10 +303,9 @@ async fn ask(State(state): State<AppState>, view: View, input: Input) -> Result<
     if question.prompt.trim().is_empty() || question.prompt.contains('\0') {
         return Err(Error::wiki(400, "Write a message."));
     }
-    let provider = state
-        .config()
-        .assistant
-        .iter()
+    let provider = config
+        .providers(&state)
+        .into_iter()
         .find(|p| p.id == question.provider)
         .ok_or_else(|| Error::wiki(400, "This model is not enabled."))?;
     let capacity = state.part::<Capacity>();

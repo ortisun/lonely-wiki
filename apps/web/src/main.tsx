@@ -12,6 +12,7 @@ import { createRoot } from "react-dom/client";
 
 import { ApiError, type Change, type DocumentEntry, type Me, type Notice, get, post, query } from "./api.ts";
 import { Assistant } from "./assistant.tsx";
+import { FeatureSettings } from "./feature-settings.tsx";
 import { Administration } from "./administration.tsx";
 import { Moves } from "./move.tsx";
 import { Sidebar } from "./sidebar.tsx";
@@ -98,7 +99,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "review": return <ChangesScreen key="review" status="proposed" />;
       case "changes": return <ChangeScreen key={rest} id={rest} me={me} onChanged={moved} />;
       case "graph": return <GraphScreen center={search.get("around")} />;
-      case "admin": return <Administration manage={me.can.manage} pathname={pathname} />;
+      case "admin": return me.can.manage && rest === "features" ? <FeatureSettings onMe={onMe} /> : <Administration manage={me.can.manage} pathname={pathname} />;
       case "upkeep": return <UpkeepScreen />;
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
       case "account": return <AccountScreen me={me} onMe={onMe} />;

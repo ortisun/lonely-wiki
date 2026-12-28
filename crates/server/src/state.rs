@@ -60,13 +60,14 @@ impl AppState {
     /// The state of a server, with the principals of the database and the clock of the machine.
     #[must_use]
     pub fn new(config: Config, db: Db) -> Self {
-        let principals = Principals::new(db.clone()).owner_named(&config.owner);
+        let principals = Principals::new(db.clone());
         Self::with_principals(config, db, principals)
     }
 
     /// The state of a server with principals made apart, as a test does to give them a clock.
     #[must_use]
     pub fn with_principals(config: Config, db: Db, principals: Principals) -> Self {
+        let principals = principals.owner_named(&config.owner).with_anonymous_access(config.features.anonymous);
         Self(Arc::new(Shared { config, db, principals, parts: Mutex::new(HashMap::new()) }))
     }
 
