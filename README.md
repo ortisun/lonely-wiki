@@ -1,6 +1,6 @@
 # wiki++
 
-[Documentation](https://ortisun.github.io/wiki-pp/) · [Kubernetes](docs/kubernetes.md) · [Contributing to the manual](docs/documentation.md)
+[Documentation](https://ortisun.github.io/wiki-pp/) · [Visual tour](https://ortisun.github.io/wiki-pp/visual-tour/) · [Kubernetes](docs/kubernetes.md) · [Contributing to the manual](docs/documentation.md)
 
 A wiki where pages and diagrams are the same kind of thing: both have versions, both link to each other, and an agent can read and propose both.
 

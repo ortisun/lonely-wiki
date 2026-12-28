@@ -9,6 +9,10 @@ Search matches the title, author, topic or text. Choose **All topics** to clear 
 topic filter. **Shared with me** collects notes shared directly with you. **Public notes**
 lists notes open to all readers of this wiki.
 
+[![My notes groups five private cards by topic, with two pinned notes at the top.](assets/tour/notes.jpg)](assets/tour/notes.jpg)
+
+The two pinned notes stay at the top. Select **Payments** under **Topic** to narrow this example to the notes about retries and holds.
+
 ## Who can read a note
 
 A new note is private. Only its author can edit it, delete it or change its audience.

@@ -43,6 +43,9 @@ theme:
 plugins:
   - search:
       lang: [en, pt]
+extra_javascript:
+  - assets/tour.js
+
 extra_css:
   - assets/manual.css
 markdown_extensions:
@@ -77,6 +80,7 @@ nav:
   - Home: index.md
   - Guides:
       - Quick start: quick-start.md
+      - Visual tour: visual-tour.md
       - User guide: user-guide.md
       - Personal notes: personal-notes.md
       - Study and spaced review: study.md
