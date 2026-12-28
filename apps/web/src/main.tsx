@@ -31,6 +31,7 @@ import { AccountScreen, SignIn } from "./account.tsx";
 import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-screens.tsx";
 import { go, LeaveDialog, useLocation } from "./router.tsx";
 import { NoticesScreen } from "./notices.tsx";
+import { NotesScreen } from "./notes.tsx";
 import { StudyScreen, StudyTools } from "./study.tsx";
 import { HighlightsScreen } from "./passages.tsx";
 import { SettingsScreen } from "./settings.tsx";
@@ -50,14 +51,20 @@ function App() {
   if (state === "failed") return <main className="sign-in"><h1>{t("The wiki does not answer")}</h1><p>{t("Check that its server is running.")}</p><button onClick={() => location.reload()}>{t("Try again")}</button></main>;
   const signedOut = state === "out" || !me;
   if (signedOut || pathname === "/sign-in" || (me.visitor && !FOR_VISITORS.has(split(pathname)[0]))) {
-    return <SignIn visitor={Boolean(me?.visitor)} onSignedIn={(user, next) => { setMe(user); setState("in"); go(next, { replace: true }); }} />;
+    const target = pathname === "/sign-in" ? search.get("notes") ?? "" : pathname;
+    const notes = /^\/notes(?:\/\d+)?$/.test(target) ? target : null;
+    return <SignIn visitor={Boolean(me?.visitor)} onSignedIn={(user, next) => {
+      setMe(user);
+      setState("in");
+      go(next === "/" && notes ? notes : next, { replace: true });
+    }} />;
   }
   // Another person sees other documents, so nothing of the one before stays on the screen.
   return <Visiting value={me.visitor}><DrawioAddress value={me.drawio}><Shell key={me.name} me={me} pathname={pathname} search={search} onMe={setMe} /></DrawioAddress></Visiting>;
 }
 
 /** The first parts of the addresses that a visitor opens. The others ask to sign in. */
-const FOR_VISITORS = new Set(["", "w", "search", "graph"]);
+const FOR_VISITORS = new Set(["", "w", "search", "graph", "notes"]);
 
 function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; search: URLSearchParams; onMe: (me: Me) => void }) {
   const documents = useApi<DocumentEntry[]>("/documents");
@@ -104,6 +111,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
       case "account": return <AccountScreen me={me} onMe={onMe} />;
       case "notices": return <NoticesScreen me={me} notices={notices} onMe={onMe} />;
+      case "notes": return <NotesScreen key={rest} route={rest} me={me} />;
       case "study": return <StudyScreen id={Number(rest)} />;
       case "highlights": return <HighlightsScreen />;
       case "access": return me.can.manage ? <AccessScreen mcp={me.features.mcp} provider={me.provider} sendsMail={me.sends_mail} /> : <Administration manage={false} pathname={pathname} />;

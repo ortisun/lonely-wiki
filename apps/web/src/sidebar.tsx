@@ -86,6 +86,9 @@ export function Sidebar({ me, pathname, current, words, documents, waiting, unre
       </div>
       {administration ? <AdminNav manage={me.can.manage} pathname={pathname} /> : <>
         <div className="sidebar-own">
+          <a className="notes-shortcut" href="/notes" aria-current={pathname === "/notes" || pathname.startsWith("/notes/") ? "page" : undefined}>
+            <Icon name="note" size={18} />{me.visitor ? t("Public notes") : t("My notes")}
+          </a>
           <FavoriteList documents={list} current={current} />
           <section className="group tree" aria-labelledby="tree-name">
             <div className="group-name" {...root}>

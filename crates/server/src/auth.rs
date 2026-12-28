@@ -38,7 +38,8 @@ fn under(path: &str, folder: &str) -> bool {
 /// a stranger.
 fn for_visitors(path: &str) -> bool {
     let one = |rest: &str| !rest.is_empty() && !rest.contains('/');
-    matches!(path, "/api/me" | "/api/documents" | "/api/document" | "/api/search" | "/api/graph" | "/api/story")
+    matches!(path, "/api/me" | "/api/documents" | "/api/document" | "/api/search" | "/api/graph" | "/api/story" | "/api/notes")
+        || path.strip_prefix("/api/notes/").is_some_and(one)
         || path.strip_prefix("/render/").is_some_and(one)
         || path.strip_prefix("/raw/").is_some_and(one)
 }
