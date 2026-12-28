@@ -12,10 +12,10 @@ For a cluster, follow [Install on Kubernetes](kubernetes.md).
 
 ## Start it
 
-Until the first release, use the `develop` branch of [wiki++](https://github.com/ortisun/wiki-pp).
+Use the [wiki++ 0.1.0 release](https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0). The Compose build uses the same release of chart++ by default. Set `LONELY_CHART_SOURCE` to a local checkout if the build cannot reach GitHub.
 
 ```bash
-git clone --branch develop https://github.com/ortisun/wiki-pp.git
+git clone --branch v0.1.0 https://github.com/ortisun/wiki-pp.git
 cd wiki-pp/deploy
 cp .env.example .env      # write the two names, your name and a password for the database
 docker compose up -d --build
