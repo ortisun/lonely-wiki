@@ -180,7 +180,7 @@ DATABASE_URL=postgres://wiki:password@localhost:5432/wiki cargo run -p wiki-pp-s
 
 Nothing watches the source: after a change, `cargo run -p wiki-pp-server` builds and starts the server again. `pnpm web` serves the screens with their source watched, and sends what they ask to a server at `127.0.0.1:4780`.
 
-The server reads the variables of [the table of the README](../README.md#start-on-your-machine). Four things about them:
+The server reads the variables of [the table of the README](quick-start.md). Four things about them:
 
 *   **`DATABASE_URL` is required.** The server keeps nothing but in PostgreSQL. The migrations are a list of numbered statements, and a database that an older server made is brought forward when a newer one starts.
 *   **`WIKI_DATA` and the screens are found from the folder where the server is started.** A compiled program has no file of its own to start from, so `data` and `apps/web/dist` are looked for in the current folder. Start it at the root of the repository, or name the folders.
@@ -565,7 +565,7 @@ The text of a session is a document of `yrs` 0.28.2, the port of Yjs in Rust, an
 *   **A number that has no end.** `lib0` reads a number of 148 bytes as Infinity. The Node server never finished writing it back, and answered nobody after that ([what changed from the Node server](#what-changed-from-the-node-server)). This server closes the connection with 4400.
 *   **The timers are on the clock of the state.** A session that its last person lost is kept 60 seconds, each person is asked again every 60 seconds, and a cursor lasts 30. `Together::tick` does what is due, and a task calls it while a session is open. A test moves the clock and calls it, so no test waits.
 
-### What it costs
+### Collaboration costs
 
 Measured on 2026-12-24 on macOS arm64, release builds. The load is the one of the trial that came before the module: 50 sessions open at once, each a page of 51,000 units reached by 5,000 edits, with two connections each.
 
@@ -652,7 +652,7 @@ The words of a wrong argument are those of `zod` (`Invalid input: expected strin
 
 There is no limit for the size of an answer, for the streams that one token keeps open, or for the tools that one request runs at once, which is up to 100. Every other text of an argument is limited by the body alone, and then by what the module that takes it allows.
 
-### What it costs
+### Agent costs
 
 Measured on 2026-12-24, while both servers ran and before the work of [what a reading costs](#what-a-reading-costs), on macOS arm64, with the release build, a wiki of 200 pages, and one connection that sends 1,000 requests of each kind one after the other. The PostgreSQL is the container of the tests, which other work used at the same time.
 
@@ -718,7 +718,7 @@ One kind of change is still written one edit after the other, with the statement
 
 **The call of a tool still waits for its row.** Written after the answer, a call that was answered could be missing from the list of calls when the server stops between the two, and the list is what the owner reads to know what an agent did. The Node server waited too. The cost is one statement of about half a millisecond, so the row stays where it is.
 
-### What it costs
+### Publication costs
 
 Measured on 2026-12-25 on an Apple M3 Max (16 cores, macOS), with the release build and Node 26.13.1, against PostgreSQL 17 in a container on the same machine. Each run starts the server on a new copy of the same database. Three runs: the table has the lowest and the highest median of a request, in milliseconds. "Before" is the Rust server of `develop` at `2d060d8`, and the Node server is the one of that day, which had migration 14 too. A program of Node on the same machine sends the requests, one after the other, but for the last row.
 
@@ -871,7 +871,7 @@ So what an address costs is no longer the number of its statements but the numbe
 
 ### A statement has a limit of time
 
-PostgreSQL cuts a statement of the server that takes more than 30 seconds, or what `STATEMENT_TIMEOUT_SECONDS` says, in seconds that may have a fraction. `0` is no limit. It is a defense, and no statement of the wiki is meant to come near it: the slowest reading that was measured, a search for a word that each of 2,003 documents has, is answered about 75 times a second ([what is still slow](#what-is-still-slow-1)). Without it, a statement that waits for a lock that nobody gives back, or that reads a table grown past what the statement was written for, held a connection of the ten for as long as it liked, and the requests behind it with it.
+PostgreSQL cuts a statement of the server that takes more than 30 seconds, or what `STATEMENT_TIMEOUT_SECONDS` says, in seconds that may have a fraction. `0` is no limit. It is a defense, and no statement of the wiki is meant to come near it: the slowest reading that was measured, a search for a word that each of 2,003 documents has, is answered about 75 times a second ([what is still slow](#slow-reads)). Without it, a statement that waits for a lock that nobody gives back, or that reads a table grown past what the statement was written for, held a connection of the ten for as long as it liked, and the requests behind it with it.
 
 *   **How it is set.** `Db::of` takes the limit, and each connection of the pool asks PostgreSQL for it as it opens, with the option `-c statement_timeout=<milliseconds>`, after any option that `DATABASE_URL` names. So it is the setting `statement_timeout` of the connection: it holds for every statement, in a transaction or outside one, and no statement has to ask for it. The installation of `deploy/` has no pooler between the wiki and PostgreSQL. One that takes no option at the start of a connection, as PgBouncer does unless it is told to, would refuse the connection: with one, write `STATEMENT_TIMEOUT_SECONDS=0` and give the role of the wiki its limit in PostgreSQL, with `alter role wiki set statement_timeout = '30s'`. This was not run with a pooler.
 *   **What counts.** The time that PostgreSQL runs the statement, the wait for a lock included. A statement that travels on a busy connection, behind another, does not count the time it waits there: its time starts when PostgreSQL reads it.
@@ -1068,7 +1068,7 @@ What the figures say, and what keeps them from saying more:
 *   **Weighed: keeping the content of a document.** It is the thing that the rules of who reads what protect. It is read through `view` each time.
 *   **Weighed: one examination for an approval.** `view` examines the change to know that who decides sees all of it, and `wiki` examines it again under the lock. A lighter question in `view` would be a second copy of the rule of what is seen. The clean way is for `Wiki::approve` to take the examination of `view`, which is a change to the writing path.
 
-### What is still slow
+### Slow reads
 
 *   **A search for a word that most documents have** ranks all of them and draws twenty passages in PostgreSQL. A wiki of 2,003 documents where every page has the word answers about 75 of them a second. The passages could be drawn by the server from the content it already has for the pages it shows, which would have to be shown to give the same marks as `ts_headline`.
 *   **`list_documents` makes a value of JSON of each document** to choose five of its keys, 5.5 ms of processor for 2,003 documents. It could write them straight from the list.
@@ -1132,7 +1132,7 @@ The second column is `docker save` of the image, which keeps its layers compress
 tools/linux/check.sh                                   # pnpm install --frozen-lockfile && pnpm check
 tools/linux/check.sh pnpm check:rust                   # one command
 LINUX_PLATFORM=linux/amd64 tools/linux/check.sh ...    # on a processor that Docker imitates
-LONELY_CHART_BIN=/path/to/a/linux/lonely-chart tools/linux/check.sh
+LONELY_CHART_BIN=/path/to/a/linux/chart-pp tools/linux/check.sh
 tools/linux/check.sh --stop                            # removes its containers, network, volumes and image
 ```
 
@@ -1171,7 +1171,7 @@ How each figure is taken:
 *   **The start** is the time from the moment `docker run` returns to the first answer of `/health`, asked every 10 ms from the Mac through a port of `127.0.0.1`. It is the only figure that passes through macOS.
 *   **The memory** is the resident memory of the process of the server, `VmRSS` in `/proc`, and "the most" is `VmHWM`, the highest it reached. At rest it is 8.4 MiB, of which 1.1 MiB is the server's own and 7.3 MiB are pages of the file of the program, which the system takes back when it needs memory: a server that did nothing was once read at 7.3 MiB.
 *   **The requests** are sent by `ab`, 32 at once, each on a connection of its own, for 3 seconds an address, after 1 second of each to open the pool and fill what is kept. Each run starts a new server on a new copy of the database. Three runs of each wiki, one wiki after the other in turn. A cell has the lowest and the highest requests a second of the three runs, and then the median and the 99th percentile of a request in the best run, in milliseconds.
-*   **The publications** are sent by the program of [what a publication costs](#what-it-costs-3), from the container of `ab`, one request after the other but for the eight writers. Three runs, each on a new copy: the lowest and the highest median.
+*   **The publications** are sent by the program of [what a publication costs](#publication-costs), from the container of `ab`, one request after the other but for the eight writers. Three runs, each on a new copy: the lowest and the highest median.
 *   **The machine was not idle.** Other work held it at a load of 6 to 21 on 16 cores during the runs that are told here. Two runs began or ran at a load of 25 and 26: one of them answered `/api/documents` of the example 3,592 times a second where the others answered 14,444 to 22,979. Both were thrown away and made again.
 
 Two columns are of the same day and of servers that are gone. **The Node server** was measured that morning, before it was removed, under the same limits: once, with `ab` sending each address a fixed number of requests, 1,000 to 5,000, twice. It cannot be measured again. **"This server that morning"** is this server as it was before the work on the readings and the publications, measured three times in that same way. Their rows of memory were read in another order: 100 pages, a diagram, the requests of `ab`, the long page.
@@ -1213,11 +1213,11 @@ Two columns are of the same day and of servers that are gone. **The Node server*
 
 The page of 128 kB is drawn once now: the server keeps the drawing, and gives it again to the 99 requests that follow ([what the server keeps in memory](#what-the-server-keeps-in-memory)). The first request took 17.8 to 18.1 ms.
 
-The 50 sessions are those of [writing together](#what-it-costs-1): each a page of about 51,000 characters reached by 5,000 edits, with two connections. The program that sends the edits is one process of Node 26.13.1 on the Mac, outside Docker. A session whose connections dropped is kept 60 seconds, so the row after it is read when the sessions are gone. This server ran them once, on a server that had done nothing else: the 50 sessions added 108 MiB to its rest, where they added 97 MiB to the 59 MiB of the server of that morning.
+The 50 sessions are those of [writing together](#collaboration-costs): each a page of about 51,000 characters reached by 5,000 edits, with two connections. The program that sends the edits is one process of Node 26.13.1 on the Mac, outside Docker. A session whose connections dropped is kept 60 seconds, so the row after it is read when the sessions are gone. This server ran them once, on a server that had done nothing else: the 50 sessions added 108 MiB to its rest, where they added 97 MiB to the 59 MiB of the server of that morning.
 
 #### A wiki of 2,002 documents
 
-2,002 documents and 19,987 links: the wiki of [what a publication costs](#what-it-costs-3), which a program wrote, with a first page added and open to visitors. Its pages are prose of about 1,500 bytes with ten links each, and no code, formula or diagram. All but five documents have the common word of the search, and 14 have the rare one.
+2,002 documents and 19,987 links: the wiki of [what a publication costs](#publication-costs), which a program wrote, with a first page added and open to visitors. Its pages are prose of about 1,500 bytes with ten links each, and no code, formula or diagram. All but five documents have the common word of the search, and 14 have the rare one.
 
 | What | This server |
 |---|---|
@@ -1238,7 +1238,7 @@ The 50 sessions are those of [writing together](#what-it-costs-1): each a page o
 
 #### The publications
 
-The requests of [what a publication costs](#what-it-costs-3), on the two wikis: the median of a request in milliseconds, the lowest and the highest of three runs, at a load of 9 to 10. The last column is the figure of that section for the larger wiki, on macOS with PostgreSQL in a container that is reached through a virtual machine.
+The requests of [what a publication costs](#publication-costs), on the two wikis: the median of a request in milliseconds, the lowest and the highest of three runs, at a load of 9 to 10. The last column is the figure of that section for the larger wiki, on macOS with PostgreSQL in a container that is reached through a virtual machine.
 
 | What | The example | The wiki of 2,002 documents | The same wiki on macOS |
 |---|---|---|---|
@@ -1441,7 +1441,7 @@ docker compose logs wiki          # the address of the owner
 What the file holds for the wiki:
 
 *   **The image** is built from `Dockerfile`. Its health check is the one of the image, and **the proxy starts when the wiki is healthy**, which is when the wiki and its database answer.
-*   **Every variable of [the table of the README](../README.md#start-on-your-machine) reaches the server.** The mirror of `WIKI_MIRROR` is a folder of the volume of the wiki, such as `/data/mirror`. `HOST`, `PORT`, `WIKI_DATA`, `WIKI_WEB` and `LONELY_CHART_BIN` are set by the image.
+*   **Every variable of [the table of the README](quick-start.md) reaches the server.** The mirror of `WIKI_MIRROR` is a folder of the volume of the wiki, such as `/data/mirror`. `HOST`, `PORT`, `WIKI_DATA`, `WIKI_WEB` and `LONELY_CHART_BIN` are set by the image.
 *   **Every secret comes from `.env`,** which git does not hold, or from the environment of the command: the password of the database, the secret of the identity provider, the keys of the bucket and of the model, the address of the email server. The file has none.
 *   **A small first process,** `init: true`, hands the signals to the server and collects the programs that `git` leaves behind. `stop_grace_period` is 10 seconds, five times what the server takes at most.
 *   **The wiki runs as a user without rights,** over a disk closed to writing but its volume and `/tmp`, with no capability and no way to gain one. Only the proxy has ports of the machine, and the database is on a network with no way out.
@@ -1568,10 +1568,10 @@ What is known to be missing, wrong, slow or never run, in one place. It is the l
 
 **Slow**
 
-*   [What is still slow](#what-is-still-slow) in a publication, and [what is still slow](#what-is-still-slow-1) in a reading.
+*   [What is still slow](#what-is-still-slow) in a publication, and [what is still slow](#slow-reads) in a reading.
 *   **The edits of a session of writing together** took 6.9 and 7.0 seconds where the Node server took 5.3 to 5.5, for 250,000 edits through 100 connections. Why was not looked into ([what it costs on Linux](#what-it-costs-on-linux)).
 *   **One answer in a hundred is slow where PostgreSQL has a limit of processor time.** In a container of PostgreSQL limited with `--cpus 2`, one search in a hundred took 70 to 77 ms on Linux where the median took 2 to 3, and it was the same in the Node server. The kernel stops PostgreSQL when it has used its share of a period. On the same two processors without that limit it took 14 to 25 ms ([what the figures say](#what-the-figures-say)).
-*   **`recent_changes` with `since`** reads the last 100 changes and then keeps the newer ones. A batch at `/mcp` runs up to 100 tools at once, each with a connection of the pool. A message is checked more than once on its way ([what it costs](#what-it-costs-2)).
+*   **`recent_changes` with `since`** reads the last 100 changes and then keeps the newer ones. A batch at `/mcp` runs up to 100 tools at once, each with a connection of the pool. A message is checked more than once on its way ([what it costs](#agent-costs)).
 
 ## How it replaced the Node server
 

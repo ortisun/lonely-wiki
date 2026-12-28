@@ -6,3 +6,6 @@ data/
 *.log
 deploy/backups/
 target/
+/site/build/
+/site/.venv/
+/site/__pycache__/

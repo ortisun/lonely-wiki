@@ -1,0 +1,32 @@
+:root {
+  --md-primary-fg-color: #204cb1;
+  --md-accent-fg-color: #204cb1;
+  --md-text-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --md-code-font: ui-monospace, monospace;
+}
+[data-md-color-scheme=slate] { --md-typeset-a-color: #67e5ce; --md-accent-fg-color: #67e5ce; }
+.md-typeset { font-size: .82rem; line-height: 1.65; }
+.md-typeset h1, .md-typeset h2 { font-weight: 650; letter-spacing: -.025em; }
+.manual-cover { background: linear-gradient(118deg,#11274d 4%,#204cb1 110%); display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: .8rem; padding: clamp(1.2rem,4vw,2.9rem); border-radius: .9rem; color: white; }
+.manual-cover small { color: #67e5ce; font-size: .74rem; font-weight: 650; letter-spacing: .06em; }
+.manual-cover h1 { color: white; font-weight: 710; font-size: clamp(1.65rem,3.9vw,2.9rem); letter-spacing: -.045em; line-height: 1.07; margin: .8rem 0; text-wrap: balance; }
+.manual-cover p { margin: .9rem 0 1.2rem; max-width: 48ch; }
+.manual-cover img { width: 100%; height: auto; }
+.manual-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.manual-actions a { padding: .52rem .9rem; color: white; border: 1px solid #ffffff80; border-radius: .4rem; font-size: .75rem; font-weight: 650; }
+.manual-actions a:first-child, .manual-actions a:hover, .manual-actions a:focus { background: white; color: #11274d; }
+.manual-actions a:first-child:hover { background: #67e5ce; }
+.manual-title { margin: 1.7rem 0 .7rem; }
+.manual-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; margin-bottom: 1.7rem; }
+.manual-grid a { display: grid; align-content: start; padding: 1.1rem; border-radius: .6rem; border: 1px solid var(--md-default-fg-color--lightest); }
+.manual-grid a:hover, .manual-grid a:focus { border-color: currentColor; }
+.manual-icon svg { width: 1.35rem; fill: currentColor; }
+.manual-grid strong { margin: .35rem 0 .16rem; font-size: .96rem; }
+.manual-grid span:last-child { color: var(--md-default-fg-color); font-size: .76rem; }
+.manual-index h1 { font-size: 1.25rem; margin-top: 1.2rem; }
+@media (max-width: 800px) {
+  .manual-cover { grid-template-columns: 1fr; }
+  .manual-cover img { display: none; }
+  .manual-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 520px) { .manual-grid { grid-template-columns: 1fr; } }
