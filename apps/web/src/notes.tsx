@@ -124,9 +124,9 @@ function Opened({ id, visitor }: { id: number; visitor: boolean }) {
       </div>
     </div>
     {data.mine && mode === "access" && <Access note={data} done={done} />}
-    {data.mine && mode === "delete" && <div role="group" className="notes-prompt">
-      <h2>{t("Permanently delete this note?")}</h2>
-      <div className="actions"><button onClick={done} disabled={action.busy}>{t("Cancel")}</button>
+    {data.mine && mode === "delete" && <div role="group" className="notes-prompt" aria-labelledby="delete-note-heading">
+      <h2 id="delete-note-heading">{t("Permanently delete this note?")}</h2>
+      <div className="actions"><button autoFocus onClick={done} disabled={action.busy}>{t("Cancel")}</button>
         <button className="danger" disabled={action.busy} onClick={() => void action.run(async () => {
           await post(address(id) + "/delete", { version: data.version }); go("/notes", { replace: true });
         })}>{t("Delete note")}</button></div>
@@ -173,7 +173,7 @@ function Access({ note, done }: { note: Note; done: () => void }) {
       : choice === "shared" ? t("Readers can see the topic and all future edits. Only you can make changes.") : t("Saving removes access for everyone else.")}</p>
     {action.error && <Failure message={action.error} />}
     <div className="actions">
-      <button disabled={action.busy} onClick={done}>{t("Cancel")}</button>
+      <button autoFocus disabled={action.busy} onClick={done}>{t("Cancel")}</button>
       <button className="primary" disabled={action.busy || (choice === "shared" && !names.length)} onClick={() => void action.run(async () => {
         await post(address(note.id) + "/access", { version: saved.version, audience: choice, readers: choice === "shared" ? names : [] }); done();
       })}>{choice === "public" ? t("Make public") : t("Save access")}</button>
@@ -233,10 +233,10 @@ function Write({ note: current, done }: { note?: Note; done?: () => void }) {
         <button className="primary" disabled={action.busy} type="submit"><Icon name="check" />{t("Save note")}</button>
       </div>
     </div>
-    {discard && <div className="notes-prompt">
-      <h2>{t("Leave without saving what you wrote?")}</h2>
+    {discard && <div className="notes-prompt" role="group" aria-labelledby="discard-note-heading">
+      <h2 id="discard-note-heading">{t("Leave without saving what you wrote?")}</h2>
       <div className="actions">
-        <button type="button" onClick={() => confirmDiscard(false)}>{t("Keep editing")}</button>
+        <button autoFocus type="button" onClick={() => confirmDiscard(false)}>{t("Keep editing")}</button>
         <button type="button" className="danger" onClick={done}>{t("Leave without saving")}</button>
       </div>
     </div>}
