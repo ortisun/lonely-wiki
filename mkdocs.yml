@@ -82,6 +82,7 @@ nav:
       - Study and spaced review: study.md
   - Administration:
       - Server setup: online.md
+      - Kubernetes: kubernetes.md
       - Accounts and identity: sign-in.md
       - Administração em português: administracao.pt-BR.md
       - Logs, metrics and traces: telemetry.md

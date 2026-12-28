@@ -4,6 +4,8 @@
 
 ### Added
 
+- Install wiki++ on Kubernetes with a Helm chart, persistent storage and optional TLS Ingress.
+
 - Write and review versioned pages, diagrams and files. Move pages with a preview of
   link changes, track reading progress, search by prefix, browse the graph and present
   a document as slides.
