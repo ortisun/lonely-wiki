@@ -12,10 +12,10 @@ For a cluster, follow [Install on Kubernetes](kubernetes.md).
 
 ## Start it
 
-Until the first release, use the `develop` branch of [wiki++](https://github.com/ortisun/wiki-pp).
+Use the [wiki++ 0.1.0 release](https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0). The Compose build uses the same release of chart++ by default. Set `LONELY_CHART_SOURCE` to a local checkout if the build cannot reach GitHub.
 
 ```bash
-git clone --branch develop https://github.com/ortisun/wiki-pp.git
+git clone --branch v0.1.0 https://github.com/ortisun/wiki-pp.git
 cd wiki-pp/deploy
 cp .env.example .env      # write the two names, your name and a password for the database
 docker compose up -d --build
@@ -61,7 +61,7 @@ The proxy needs no rule for it: `/robots.txt`, `/sitemap.xml` and `/feed.xml` ar
 
 ## Sign-in and monitoring
 
-Set the [Hodor tenant and client](sign-in.md#hodor) in the wiki environment. For a directory or enterprise identity provider, follow the [SAML 2.0 and LDAP instructions](sign-in.md#saml-20-and-ldap). Keep connector secrets on the Hodor host.
+Set the [Hodor](https://ortisun.github.io/hodor/) [tenant and client](sign-in.md#hodor) in the wiki environment. For a directory or enterprise identity provider, follow the [SAML 2.0 and LDAP instructions](sign-in.md#saml-20-and-ldap). Keep connector secrets on the [Hodor](https://ortisun.github.io/hodor/) host.
 
 To export [logs, metrics and traces](telemetry.md), set `OTEL_EXPORTER_OTLP_ENDPOINT` to your collector's OTLP HTTP base URL. Apply environment changes with `docker compose up -d wiki`. Check the service at `/health` and look for its trace in the collector's destination.
 

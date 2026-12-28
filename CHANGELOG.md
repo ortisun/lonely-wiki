@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-28
+
 ### Added
 
 - Install wiki++ on Kubernetes with a Helm chart, persistent storage and optional TLS Ingress.
@@ -22,7 +24,7 @@
 
 - The project is now **wiki++**. Use `wiki-pp` for the executable, container image
   and MCP plugin. Existing volumes, identity provider settings, document identifiers
-  and webhook headers carry over. See the [upgrade instructions](README.md#upgrading-from-lonely-wiki).
+  and webhook headers carry over. See the [upgrade instructions](https://github.com/ortisun/wiki-pp/blob/v0.1.0/README.md#upgrading-from-lonely-wiki).
 
 ### Fixed
 
@@ -30,4 +32,5 @@
 - Enforce the limit of 20 webhook addresses even when several requests arrive together.
 - Respect links that open in another tab and keep move confirmations in sync with unsaved edits.
 
-[Unreleased]: https://github.com/ortisun/wiki-pp/commits/develop
+[Unreleased]: https://github.com/ortisun/wiki-pp/compare/v0.1.0...develop
+[0.1.0]: https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0

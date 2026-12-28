@@ -1,7 +1,7 @@
 {
   "name": "@wiki-pp/engine",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The three JavaScript libraries that the Rust server runs inside itself, each built into one script.",
   "license": "MIT",
   "type": "module",
