@@ -12,7 +12,7 @@ Only the owner does it.
 4.  Copy the secret. The wiki shows it once. The other program keeps it to check each message.
 5.  Press **Test**. The wiki sends a message with the event `ping`, and the row shows what the address answered.
 
-The wiki tells at most 20 addresses.
+The wiki tells at most 20 addresses. If two requests try to add the last address at the same time, one succeeds and the other receives HTTP 409.
 
 ## The events
 

@@ -4,6 +4,8 @@ The wiki serves the Model Context Protocol at `/mcp`. An agent signs each reques
 
 ## Connect an external client
 
+During initialization, `serverInfo.version` reports the installed wiki++ build. The protocol version is negotiated separately.
+
 MCP is on by default. The owner can switch it on or off under **Administration → Features and AI**. Choose the default there to follow the environment. Set `WIKI_MCP_ENABLED=1` in the server environment to enable it explicitly. Restart the server or recreate the wiki container after a change. MCP works with `WIKI_CHAT_ENABLED=0` and needs no model credentials.
 
 1. Open **Administration** → **Access** as the owner. Choose **An agent** and the minimum role needed.

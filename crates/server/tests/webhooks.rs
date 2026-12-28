@@ -411,6 +411,27 @@ async fn refuses_an_address_that_is_not_of_the_web_or_that_carries_a_password() 
     assert_eq!((refused.status(), refused.to_string().as_str()), (409, "The wiki tells at most 20 addresses. Remove one first."));
 }
 
+#[tokio::test]
+async fn concurrent_creations_never_exceed_the_address_limit() {
+    let Hooked { kit: _kit, hooks, .. } = hooked().await;
+    let mut creations = Vec::new();
+    for number in 0..30 {
+        let hooks = Arc::clone(&hooks);
+        creations.push(tokio::spawn(async move { hooks.create(&format!("https://a.test/{number}"), &events(&["published"])).await }));
+    }
+    let mut made = 0;
+    let mut refused = 0;
+    for creation in creations {
+        match creation.await.unwrap() {
+            Ok(_) => made += 1,
+            Err(error) if error.status() == 409 => refused += 1,
+            Err(error) => panic!("unexpected refusal: {error}"),
+        }
+    }
+    assert_eq!((made, refused), (20, 10));
+    assert_eq!(hooks.list().await.unwrap().len(), 20);
+}
+
 /// The webhooks over HTTP: a change that goes through the addresses of the server tells the
 /// webhooks, beside the request.
 #[tokio::test]

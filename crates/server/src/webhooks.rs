@@ -164,16 +164,22 @@ impl Webhooks {
         if events.is_empty() {
             return Err(Error::wiki(400, format!("Choose at least one event: {}.", EVENTS.join(", "))));
         }
-        let count: i32 = self.db.one("select count(*)::int as count from webhooks", &[]).await?.try_get("count")?;
+        // Keep the limit true when several administrators (or repeated requests) create an
+        // address at once. The table lock also makes a concurrent removal part of the same
+        // ordering, rather than letting count and insert observe different populations.
+        let tx = self.db.begin().await?;
+        tx.execute("lock table webhooks in share row exclusive mode", &[]).await?;
+        let count: i32 = tx.one("select count(*)::int as count from webhooks", &[]).await?.try_get("count")?;
         if count >= MOST {
             return Err(Error::wiki(409, format!("The wiki tells at most {MOST} addresses. Remove one first.")));
         }
         let mut random = [0_u8; 24];
         getrandom::fill(&mut random).map_err(Error::internal)?;
         let secret = format!("lwh_{}", URL_SAFE_NO_PAD.encode(random));
-        let row =
-            self.db.one("insert into webhooks (url, secret, events) values ($1, $2, $3) returning id", &[&url, &secret, &events]).await?;
-        Ok(Created { id: row.try_get("id")?, secret })
+        let row = tx.one("insert into webhooks (url, secret, events) values ($1, $2, $3) returning id", &[&url, &secret, &events]).await?;
+        let id = row.try_get("id")?;
+        tx.commit().await?;
+        Ok(Created { id, secret })
     }
 
     /// Forgets an address. One that the wiki does not have changes nothing.
