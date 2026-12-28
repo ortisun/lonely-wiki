@@ -47,6 +47,7 @@ pub mod mentions;
 pub mod merge;
 pub mod mermaid;
 pub mod mirror;
+pub mod notes;
 pub mod notices;
 pub mod oidc;
 pub mod public;

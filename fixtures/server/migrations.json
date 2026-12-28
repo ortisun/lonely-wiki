@@ -99,6 +99,13 @@
       "create table study_notes (\n      id int generated always as identity primary key,\n      principal_id int not null references principals on delete cascade,\n      document_id int references documents,\n      kind text not null check (kind in ('fleeting','literature','permanent')),\n      title text not null,\n      body text not null,\n      question text not null,\n      version int not null default 1,\n      stage int not null default 0,\n      reviews int not null default 0,\n      due_at timestamptz,\n      updated_at timestamptz not null default now(),\n      unique (principal_id, id),\n      check ((question = '') = (due_at is null))\n    )",
       "create table study_links (\n      principal_id int not null,\n      origin int not null,\n      target int not null,\n      primary key (principal_id, origin, target),\n      foreign key (principal_id, origin) references study_notes(principal_id, id) on delete cascade,\n      foreign key (principal_id, target) references study_notes(principal_id, id) on delete cascade,\n      check (origin <> target)\n    )",
       "create index study_links_back on study_links (principal_id, target)"
+    ],
+    [
+      "create table personal_notes (\n      id int generated always as identity primary key,\n      author int not null references principals on delete cascade,\n      title text not null,\n      body text not null,\n      topic text not null,\n      pinned boolean not null default false,\n      audience text not null default 'private' check (audience in ('private','shared','public')),\n      version int not null default 1,\n      updated_at timestamptz not null default now()\n    )",
+      "create table note_readers (\n      note int not null references personal_notes on delete cascade,\n      reader int not null references principals on delete cascade,\n      primary key (note, reader)\n    )",
+      "create index notes_by_author on personal_notes (author, updated_at desc)",
+      "create index notes_by_reader on note_readers (reader, note)",
+      "create index public_notes on personal_notes (updated_at desc) where audience = 'public'"
     ]
   ]
 }

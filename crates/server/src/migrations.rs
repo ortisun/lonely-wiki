@@ -327,4 +327,26 @@ pub const MIGRATIONS: &[&[&str]] = &[
     )"#,
         "create index study_links_back on study_links (principal_id, target)",
     ],
+    &[
+        // Notes never enter the wiki document index, history, exports or agent tools.
+        r#"create table personal_notes (
+      id int generated always as identity primary key,
+      author int not null references principals on delete cascade,
+      title text not null,
+      body text not null,
+      topic text not null,
+      pinned boolean not null default false,
+      audience text not null default 'private' check (audience in ('private','shared','public')),
+      version int not null default 1,
+      updated_at timestamptz not null default now()
+    )"#,
+        r#"create table note_readers (
+      note int not null references personal_notes on delete cascade,
+      reader int not null references principals on delete cascade,
+      primary key (note, reader)
+    )"#,
+        "create index notes_by_author on personal_notes (author, updated_at desc)",
+        "create index notes_by_reader on note_readers (reader, note)",
+        "create index public_notes on personal_notes (updated_at desc) where audience = 'public'",
+    ],
 ];
