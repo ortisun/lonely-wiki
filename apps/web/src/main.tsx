@@ -30,6 +30,7 @@ import { AccountScreen, SignIn } from "./account.tsx";
 import { AccessScreen, NewScreen, SearchScreen, UpkeepScreen } from "./other-screens.tsx";
 import { go, LeaveDialog, useLocation } from "./router.tsx";
 import { NoticesScreen } from "./notices.tsx";
+import { StudyScreen, StudyTools } from "./study.tsx";
 import { HighlightsScreen } from "./passages.tsx";
 import { SettingsScreen } from "./settings.tsx";
 import { language, locale, t } from "./words.ts";
@@ -102,6 +103,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
       case "account": return <AccountScreen me={me} onMe={onMe} />;
       case "notices": return <NoticesScreen me={me} notices={notices} onMe={onMe} />;
+      case "study": return <StudyScreen id={Number(rest)} />;
       case "highlights": return <HighlightsScreen />;
       case "access": return me.can.manage ? <AccessScreen provider={me.provider} sendsMail={me.sends_mail} /> : <Administration manage={false} pathname={pathname} />;
       case "settings": return me.can.manage ? <SettingsScreen documents={list} onMe={onMe} /> : <Administration manage={false} pathname={pathname} />;
@@ -111,14 +113,14 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
   return (
     <Favorites value={favorites}>
       <Moves enabled={me.can.propose && !me.visitor} documents={list} onChanged={moved}>
-        <div className="shell">
+        <StudyTools documents={list}><div className="shell">
           <Sidebar me={me} pathname={pathname} current={current} words={search.get("q") ?? ""} documents={documents}
             waiting={waiting.data?.length ?? 0} unread={notices.data?.filter((one) => !one.read).length ?? 0} />
           <LeaveDialog />
           <InPlaceDiagrams me={me} documents={list} onChanged={changed}>{screen()}</InPlaceDiagrams>
           {me.can.propose && !me.visitor && <Assistant current={list.find((doc) => doc.path === current || doc.path === current + ".md")}
             onChanged={changed} />}
-        </div>
+        </div></StudyTools>
       </Moves>
     </Favorites>
   );

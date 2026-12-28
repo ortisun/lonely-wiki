@@ -57,6 +57,7 @@ pub mod shell;
 pub mod sources;
 pub mod store;
 pub mod stories;
+pub mod study;
 pub mod together;
 pub mod view;
 pub mod webhooks;

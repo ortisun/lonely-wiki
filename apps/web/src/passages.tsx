@@ -11,6 +11,7 @@ import { Icon } from "./icons.tsx";
 import { MentionArea } from "./mention-area.tsx";
 import { type Only, notebookMarkdown, notebookOf, withoutRemoved } from "./notebook.ts";
 import { type Item, pieces, readText, stretchOf, unwrap, wrap } from "./passage-dom.ts";
+import { useStudy } from "./study.tsx";
 import { pageUrl } from "./router.tsx";
 import { plural, t } from "./words.ts";
 
@@ -48,6 +49,7 @@ export function PassageLayer({ path, html, highlighted, said, mayComment, onLost
   /** The conversations whose words are no longer in the page. */
   onLost: (ids: readonly number[]) => void; children: ReactNode;
 }) {
+  const study = useStudy();
   const holder = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const { busy, error, run, clear } = useAction();
@@ -184,6 +186,7 @@ export function PassageLayer({ path, html, highlighted, said, mayComment, onLost
       {children}
       {open && (
         <Box key={`${open.top}:${open.left}:${open.form}`} open={open} mayComment={mayComment} busy={busy} error={error} least={marks?.least ?? 0}
+          onStudy={() => { study({ path, body: open.mine?.note || open.passage.quote }); getSelection()?.removeAllRanges(); close(false); }}
           onForm={(form) => setOpen({ ...open, form })} onClose={close} onHighlight={highlight}
           onNote={(note) => open.mine && run(async () => { await post(`/highlights/${open.mine?.id}`, { note }); done(highlighted.reload); })}
           onRemove={() => open.mine && run(async () => { await remove(`/highlights/${open.mine?.id}`); done(highlighted.reload); })}
@@ -193,8 +196,8 @@ export function PassageLayer({ path, html, highlighted, said, mayComment, onLost
   );
 }
 
-function Box({ open, mayComment, busy, error, least, onForm, onClose, onHighlight, onNote, onRemove, onComment }: {
-  open: Open; mayComment: boolean; busy: boolean; error: string; least: number;
+function Box({ onStudy, open, mayComment, busy, error, least, onForm, onClose, onHighlight, onNote, onRemove, onComment }: {
+  onStudy: () => void; open: Open; mayComment: boolean; busy: boolean; error: string; least: number;
   onForm: (form: Open["form"]) => void; onClose: () => void; onHighlight: (note?: string) => void; onNote: (note: string) => void; onRemove: () => void; onComment: (text: string) => void;
 }) {
   const box = useRef<HTMLElement | null>(null);
@@ -242,6 +245,7 @@ function Box({ open, mayComment, busy, error, least, onForm, onClose, onHighligh
         {long ? <p className="quiet">{t("Select a shorter passage: up to {count} characters.", { count: MOST_QUOTE.toLocaleString() })}</p> : <>
           <button {...keep} disabled={busy} onClick={() => onHighlight()}><Icon name="highlight" />{t("Highlight")}</button>
           <button {...keep} disabled={busy} onClick={() => onForm("note")}><Icon name="note" />{t("Add a note")}</button>
+          <button {...keep} disabled={busy} onClick={onStudy}><Icon name="study" />{t("Study")}</button>
           {mayComment && <button {...keep} disabled={busy} onClick={() => onForm("comment")}><Icon name="comment" />{t("Comment")}</button>}
         </>}
         {problem}
@@ -268,6 +272,7 @@ function Box({ open, mayComment, busy, error, least, onForm, onClose, onHighligh
           <button disabled={busy} onClick={() => onForm("note")}><Icon name="note" />{open.mine.note ? t("Edit the note") : t("Add a note")}</button>
           <button disabled={busy} onClick={onRemove}>{t("Remove the highlight")}</button>
         </> : <button disabled={busy} onClick={() => onHighlight()}><Icon name="highlight" />{open.people > 0 ? t("Highlight it too") : t("Highlight")}</button>}
+        <button disabled={busy} onClick={onStudy}><Icon name="study" />{t("Study")}</button>
         {mayComment && <button disabled={busy} onClick={() => onForm("comment")}><Icon name="comment" />{t("Comment")}</button>}
         <button className="quiet-button" onClick={() => onClose()}>{t("Close")}</button>
       </div>
@@ -301,6 +306,7 @@ export function MyHighlights({ highlighted }: { highlighted: Loaded<Highlighted>
 
 /** Everything a person highlighted, document by document: the notebook of a reader. */
 export function HighlightsScreen() {
+  const study = useStudy();
   const { data, error, reload } = useApi<HighlightedDocument[]>("/highlights");
   const { busy, error: failure, run } = useAction();
   const [only, setOnly] = useState<Only>("all");
@@ -351,6 +357,7 @@ export function HighlightsScreen() {
   return (
     <main className="screen highlights">
       <h1>{t("Notebook")}</h1>
+      <a href="/study"><Icon name="study" /> {t("Study notes")}</a>
       <p className="quiet">{t("Your highlights and your notes, page by page, each with the way to its passage. Only you see it.")}</p>
       {error && <p className="problem" role="alert">{error.message}</p>}
       {failure && <p className="problem" role="alert">{failure}</p>}
@@ -408,6 +415,7 @@ export function HighlightsScreen() {
                   ) : highlight.note && <p className="note">{highlight.note}</p>}
                   <p className="quiet line">{when(highlight.created_at)}
                     <a href={place}>{t("Open in the page")}</a>
+                    <button className="quiet-button" onClick={() => study({ path: one.path, body: highlight.note || highlight.quote })}><Icon name="study" />{t("New study note")}</button>
                     {writing?.id !== highlight.id && <button className="quiet-button" disabled={busy} onClick={() => setWriting({ id: highlight.id, words: highlight.note })}>{highlight.note ? t("Edit the note") : t("Add a note")}</button>}
                     <button className="quiet-button" disabled={busy} onClick={() => { if (writing?.id === highlight.id) setWriting(null); put(highlight.id, true); }}>{t("Remove")}</button></p>
                 </li>
