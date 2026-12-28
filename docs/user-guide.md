@@ -224,6 +224,21 @@ Diagrams are versioned documents and can link to pages. The editor depends on th
 
 An image or attachment has its own path and revision history. The wiki serves active attachments only to readers who may see them. Printing a document uses the browser's print dialog; choose **Save as PDF** there when needed.
 
+### Edit a chart++ story
+
+Open a story and choose **Edit**, or choose **Edit this diagram** on a story inside a page. To start in a page, place the cursor on an empty line and choose **Insert chart++ example**. This writes a complete, editable story about a handoff from Salesforce to Jira.
+
+1. Choose **Motion effects**. **Edit line** shows the current `reveal` or `hide` action, or the first available one. Check the target.
+2. Choose a family, an effect and a timing curve. Try **Travel → Rise** and `sine-out`. **Replay effect** shows the motion before the change. **Apply effect** updates the source. A hide plays the entrance backwards. Choose **Fade only** to remove the transform. The preview respects reduced motion.
+3. Choose **Shapes and logos** and check the appearance under **Edit line**. Browse a set or search all 13,044 entries. Try `Salesforce`, `Jira`, `BPMN` or `gateway`. Select a drawing to apply it. The editor adds its import if needed. Product marks belong to their respective owners.
+4. Play the story in the preview. Undo in the text editor if needed. Finish the diagram and publish the page or send it for review as usual.
+
+On a phone, **Apply effect** spans the width below the preview. Use the arrows below the asset search to browse results.
+
+The pickers work on single-line YAML actions and appearances, including the example above, and self-closing XML elements on their own lines. For other layouts, edit the source directly. Complex imports or styling may require manual adjustment. The player accepts the full chart++ syntax. A concurrent edit invalidates an open selection, so reopen the picker before applying. Existing stories, permissions, review requirements and database records stay unchanged.
+
+Compare all 60 presets in the [animated gallery](https://ortisun.github.io/chart-pp/guide/motion-gallery/) or see the [wiki toolbar](visual-tour.md#animate-a-handoff). If the server reports an unknown motion or set, ask the operator to [upgrade the chart++ executable](online.md#chart-compatibility).
+
 ## Notices, recent changes and upkeep
 
 Choose **Follow** on a document to receive notices about changes and comments. You can also follow a folder or the whole wiki from the notices screen. Email is optional; in-wiki notices work without it.

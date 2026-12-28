@@ -26,6 +26,16 @@ Choose **More actions → Move**. Try the destination `payments/Authorization.md
 
 [![Move preview from concepts to payments with a warning about Fraud score and seven documents needing link updates.](assets/tour/review.jpg)](assets/tour/review.jpg)
 
+## Animate a handoff
+
+In the page editor, choose **Insert chart++ example**. It inserts a Salesforce to Jira handoff at the cursor. Open the diagram to edit the story without leaving the page.
+
+[![The motion toolbar in the wiki editor previews a rotation and offers a timing curve.](assets/tour/chart-effects.jpg)](assets/tour/chart-effects.jpg)
+
+Open **Shapes and logos** to choose a gateway or a product mark. [Edit a chart++ story](user-guide.md#edit-a-chart-story) explains how to change an entrance, choose an exit and review a change.
+
+[![The chart++ picker lists diagram symbols, a search box and controls to browse seven pages of stencils.](assets/tour/chart-shapes.jpg)](assets/tour/chart-shapes.jpg)
+
 ## Keep a private note
 
 Open **My notes → New note** and write a reminder about payment retries. Set the topic to **Payments**, pin it and save. Look for the pin and the **Private** label. Changing the topic does not share a note. See [who can read it](personal-notes.md#who-can-read-a-note).

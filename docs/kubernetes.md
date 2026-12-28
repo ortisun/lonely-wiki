@@ -6,14 +6,14 @@ Use Kubernetes 1.25 or later, Helm, kubectl and a registry accessible to your no
 
 ## Build the image
 
-Check out the release and replace the registry address. Build for the architecture of your nodes.
+This example uses the development branch with the [chart++ pickers](online.md#chart-compatibility). Replace the registry address and use a separate image tag for this build. Build for the architecture of your nodes.
 
 ```sh
-git clone --branch v0.1.0 https://github.com/ortisun/wiki-pp.git
+git clone --branch develop https://github.com/ortisun/wiki-pp.git
 cd wiki-pp
 IMAGE=registry.example.org/knowledge/wiki-pp
-docker build --build-context chart-pp=https://github.com/ortisun/chart-pp.git#v0.1.0 -t "$IMAGE:0.1.0" .
-docker push "$IMAGE:0.1.0"
+docker build --build-context chart-pp=https://github.com/ortisun/chart-pp.git#b5a22f413a0fbe11e4a15350594805be135001e4 -t "$IMAGE:motion-b5a22f41" .
+docker push "$IMAGE:motion-b5a22f41"
 kubectl config current-context
 kubectl create namespace knowledge
 ```
@@ -46,6 +46,7 @@ host: wiki-pp.example.org
 existingSecret: wiki-pp-config
 image:
   repository: registry.example.org/knowledge/wiki-pp
+  tag: motion-b5a22f41
 ingress:
   enabled: true
   className: nginx

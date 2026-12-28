@@ -8,6 +8,7 @@ import { closing, lostOf, namesOf, namesWith } from "./attached.ts";
 import { PageBody, type Pending } from "./body.tsx";
 import { base64 } from "./bytes.ts";
 import { Compare } from "./compare.tsx";
+import { example as chartExample } from "./diagrams/chart-edit.ts";
 import { Picker } from "./controls.tsx";
 import { BlockDraw } from "./diagrams/block-edit.tsx";
 import { DocumentPlace } from "./diagrams/document-place.tsx";
@@ -32,6 +33,7 @@ import { type PageHandle, watched } from "./visual/handle.ts";
 import { ModeSwitch, useEditorMode } from "./visual/mode.tsx";
 import { plural, rich, t } from "./words.ts";
 
+const ChartTools = lazy(() => import("./diagrams/chart-tools.tsx"));
 const TextEditor = lazy(() => import("./text-editor.tsx"));
 const FormatBar = lazy(() => import("./visual/toolbar.tsx"));
 
@@ -387,6 +389,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
         <div className="editor-tools">
           {inPlace && <InsertDiagram page={path} documents={known} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)}
             onDraw={(drawn) => setDrawing({ kind: drawn, content: blank(`${nameOf(path)}${KINDS.find((info) => info.kind === drawn)?.extensions[0] ?? ""}`), was: null })} />}
+          {inPlace && <button type="button" onClick={() => text.current?.insert(diagramBlock("lonely-chart", chartExample))}>{t("Insert chart++ example")}</button>}
           <label className="button attach">
             <Icon name="attach" />{t("Attach a file")}
             <input type="file" multiple accept={ATTACHABLE} onChange={(event) => { void attach([...(event.target.files ?? [])]); event.target.value = ""; }} />
@@ -394,6 +397,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
           <span className="quiet attach-hint">{t("Or paste an image, or drop a file, in the text.")}</span>
         </div>
       )}
+      {kind === "lonely-chart" && <Suspense fallback={null}><ChartTools text={text} /></Suspense>}
       {kind === "page" && <Suspense fallback={null}><FormatBar text={text} documents={documents} /></Suspense>}
       {refusedFile && <p className="problem editor-problem" role="alert">{refusedFile}</p>}
       {hasCanvas(kind) ? <DiagramEdit kind={kind} content={draft ?? opened.content} onChange={setContent} />

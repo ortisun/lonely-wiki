@@ -12,7 +12,7 @@ For a cluster, follow [Install on Kubernetes](kubernetes.md).
 
 ## Start it
 
-Use the [wiki++ 0.1.0 release](https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0). The Compose build uses the same release of chart++ by default. Set `LONELY_CHART_SOURCE` to a local checkout if the build cannot reach GitHub.
+Use the [wiki++ 0.1.0 release](https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0) for the original stable version. For the chart++ pickers, follow [Chart compatibility](#chart-compatibility) and use `develop` below. Set `LONELY_CHART_SOURCE` to a local checkout if the build cannot reach GitHub.
 
 ```bash
 git clone --branch v0.1.0 https://github.com/ortisun/wiki-pp.git
@@ -185,3 +185,11 @@ ssh server 'cd wiki-pp/deploy && docker compose up -d --no-build'
 When the two processors are not the same, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the first command. It takes much longer.
 
 `LONELY_CHART_SOURCE` in `.env` names another source of chart++: a folder, or an address of git with a branch or a tag.
+
+## Chart compatibility
+
+The editor in `develop` uses [chart++ b5a22f41](https://github.com/ortisun/chart-pp/commit/b5a22f413a0fbe11e4a15350594805be135001e4). Compose pins that revision as a build context. Rebuild the wiki image from this branch with `docker compose up -d --build wiki` in `deploy/`. If you set `LONELY_CHART_SOURCE`, update its checkout too. The 0.1.0 binaries predate the new presets.
+
+For a native installation, check out that revision in chart++, run `cargo build --locked --release --bin chart-pp` there and point `LONELY_CHART_BIN` at the resulting executable. Restart wiki++ and play **Insert chart++ example** in a test page. An installation without the executable still saves the text and reports that playback is unavailable. No database migration or new permission is required.
+
+When upgrading the catalog, pin the new chart++ commit in Compose and the Kubernetes build instructions. From wiki++ run `python3 tools/chart-catalog.py ../chart-pp` against that clean checkout, then `LONELY_CHART_BIN=../chart-pp/target/release/chart-pp pnpm check`. The generator copies names, tags, stencil outlines and MIT-licensed preview equations. The player renders vendor marks locally. The editor loads its index only for stories.
