@@ -3,8 +3,8 @@
 # holds no database inside itself. This starts the database when it is not running, and runs a
 # command with DATABASE_URL set for that command alone:
 #
-#   tools/local-db.sh example target/release/lonely-wiki --example --sign-in   (pnpm example)
-#   tools/local-db.sh wiki target/release/lonely-wiki                          (pnpm start)
+#   tools/local-db.sh example target/release/wiki-pp --example --sign-in   (pnpm example)
+#   tools/local-db.sh wiki target/release/wiki-pp                          (pnpm start)
 #   tools/local-db.sh example            starts the database and says where it is
 #   tools/local-db.sh example --stop     stops it. Its data stay, and the next start finds them
 #   tools/local-db.sh example --forget   removes it with its data, for an example that starts again

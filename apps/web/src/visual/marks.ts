@@ -6,7 +6,7 @@
 import type { Text } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
 import { type BlockContext, type Line, type MarkdownExtension, Strikethrough, Table, TaskList } from "@lezer/markdown";
-import { parseWikiLink } from "@lonely-wiki/core/links";
+import { parseWikiLink } from "@wiki-pp/core/links";
 
 export interface WikiLinkFound {
   /** Where the link ends in the text. */

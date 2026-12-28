@@ -1,5 +1,5 @@
 {
-  "name": "@lonely-wiki/engine",
+  "name": "@wiki-pp/engine",
   "private": true,
   "version": "0.0.0",
   "description": "The three JavaScript libraries that the Rust server runs inside itself, each built into one script.",

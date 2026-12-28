@@ -12,10 +12,10 @@
 mod kit;
 
 use kit::{Answer, GOOD, Kit};
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::principals::{Identity, Kind, Role};
-use lonely_wiki_server::second_factor::{base32, from_base32, otpauth, qr, totp};
 use serde_json::{Value, json};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::principals::{Identity, Kind, Role};
+use wiki_pp_server::second_factor::{base32, from_base32, otpauth, qr, totp};
 
 const STEP: i64 = 30_000;
 

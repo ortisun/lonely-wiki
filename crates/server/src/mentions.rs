@@ -14,7 +14,7 @@
 use std::sync::LazyLock;
 
 use axum::Router;
-use lonely_wiki_core::js::{Pattern, len16, slice16};
+use wiki_pp_core::js::{Pattern, len16, slice16};
 
 use crate::state::AppState;
 
@@ -120,7 +120,7 @@ fn places<S: AsRef<str>>(text: &str, names: &[S]) -> Vec<Place> {
 /// of a person.
 ///
 /// ```
-/// use lonely_wiki_server::mentions::mentioned;
+/// use wiki_pp_server::mentions::mentioned;
 /// let people = ["Ana", "Ana Lima"];
 /// assert_eq!(mentioned("@ana lima, see this", &people, |name| name), [&"Ana Lima"]);
 /// // What is in a span of code, and the address of an email, name nobody.
@@ -170,7 +170,7 @@ fn parts(html: &str) -> Vec<&str> {
 /// Mark each mention in the HTML of a comment, outside code and outside a link.
 ///
 /// ```
-/// use lonely_wiki_server::mentions::mark_mentions;
+/// use wiki_pp_server::mentions::mark_mentions;
 /// let html = "<p>@Ana Lima: see <code>@Ana</code>.</p>";
 /// assert_eq!(mark_mentions(html, &["Ana", "Ana Lima"]), "<p><span class=\"mention\">@Ana Lima</span>: see <code>@Ana</code>.</p>");
 /// ```

@@ -1,7 +1,7 @@
 // What a new document starts with: the smallest one that the editor of its kind opens, or a
 // template of the wiki. A template is a document kept in the folder `templates/` at the top of
 // the wiki: an ordinary document, with versions, that anyone who may write improves.
-import { type Kind, extensionOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
+import { type Kind, extensionOf, isBytes, kindOf, nameOf } from "@wiki-pp/core/kinds";
 
 const FOLDER = "templates/";
 
@@ -80,7 +80,7 @@ stories:
           - reveal: [second, leads]
 `;
     case "mermaid": return "flowchart LR\n  first[First] -->|leads to| second[Second]\n";
-    case "excalidraw": return `${JSON.stringify({ type: "excalidraw", version: 2, source: "lonely-wiki", elements: [], appState: {}, files: {} }, null, 2)}\n`;
+    case "excalidraw": return `${JSON.stringify({ type: "excalidraw", version: 2, source: "wiki++", elements: [], appState: {}, files: {} }, null, 2)}\n`;
     case "drawio": return `<mxfile>\n  <diagram name="${xml(name)}">\n    <mxGraphModel>\n      <root>\n        <mxCell id="0"/>\n        <mxCell id="1" parent="0"/>\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n`;
     case "bpmn": return `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="definitions" targetNamespace="http://lonely-wiki">

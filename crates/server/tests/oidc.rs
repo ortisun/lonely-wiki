@@ -35,13 +35,13 @@ use axum::response::{IntoResponse as _, Response};
 use base64::Engine as _;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use kit::{Answer as Answered, BASE, Kit};
-use lonely_wiki_server::config;
-use lonely_wiki_server::errors::Error;
-use lonely_wiki_server::fetch::{self, Answer, Failure, Keep, Redirect, Request, Sender, sender_of};
-use lonely_wiki_server::oidc::{Installed, MOST_ANSWER, Oidc, verified};
-use lonely_wiki_server::principals::{Kind, Role, SESSION_COOKIE};
 use serde_json::{Map, Value, json};
 use sha2::{Digest as _, Sha256};
+use wiki_pp_server::config;
+use wiki_pp_server::errors::Error;
+use wiki_pp_server::fetch::{self, Answer, Failure, Keep, Redirect, Request, Sender, sender_of};
+use wiki_pp_server::oidc::{Installed, MOST_ANSWER, Oidc, verified};
+use wiki_pp_server::principals::{Kind, Role, SESSION_COOKIE};
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("node/oidc.json")).unwrap()

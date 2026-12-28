@@ -19,10 +19,10 @@ mod kit;
 mod written;
 
 use kit::Kit;
-use lonely_wiki_server::notices::{self, Follows, Only, What, folder_of};
-use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use wiki_pp_server::notices::{self, Follows, Only, What, folder_of};
+use wiki_pp_server::principals::{Kind, Mode, Principal, Role};
 use written::{Asked, Edit, Lived, Written, page, page_with};
 
 struct People {
@@ -299,7 +299,7 @@ fn keeps_every_folder_as_the_typescript_does() {
     assert!(cases.len() >= 200, "the file holds the cases");
     for Case { name, args: (input,), expected } in &cases {
         let answered = match folder_of(input) {
-            Ok(folder) => json!({ "folder": folder, "key": lonely_wiki_core::fold(&folder) }),
+            Ok(folder) => json!({ "folder": folder, "key": wiki_pp_core::fold(&folder) }),
             Err(error) => json!({ "refused": [400, error.to_string()] }),
         };
         assert_eq!(&answered, expected, "{name}");

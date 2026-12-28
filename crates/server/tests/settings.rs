@@ -10,13 +10,13 @@
 mod kit;
 mod own;
 
-use lonely_wiki_core::Kind;
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::files::content_of;
-use lonely_wiki_server::principals::{Kind as Who, Role};
-use lonely_wiki_server::settings;
 use own::{PIXEL, World, deletes, moves, world, write};
 use serde_json::{Value, json};
+use wiki_pp_core::Kind;
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::files::content_of;
+use wiki_pp_server::principals::{Kind as Who, Role};
+use wiki_pp_server::settings;
 
 /// The policy of every answer that sets none of its own.
 const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";

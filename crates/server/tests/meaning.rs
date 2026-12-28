@@ -29,18 +29,18 @@ use axum::extract::{Request as Asked, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
 use kit::Kit;
-use lonely_wiki_core::js::{Pattern, len16, start16, stringify};
-use lonely_wiki_server::config::Embeddings;
-use lonely_wiki_server::db::{Db, Queries as _};
-use lonely_wiki_server::errors::Error;
-use lonely_wiki_server::fetch::{self, Answer, Failure, Fetch, Redirect, Request, Sender, sender_of};
-use lonely_wiki_server::meaning::{self, Meaning, split};
-use lonely_wiki_server::principals::{Kind, Principal, Role};
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
+use wiki_pp_core::js::{Pattern, len16, start16, stringify};
+use wiki_pp_server::config::Embeddings;
+use wiki_pp_server::db::{Db, Queries as _};
+use wiki_pp_server::errors::Error;
+use wiki_pp_server::fetch::{self, Answer, Failure, Fetch, Redirect, Request, Sender, sender_of};
+use wiki_pp_server::meaning::{self, Meaning, split};
+use wiki_pp_server::principals::{Kind, Principal, Role};
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::wiki::{EditInput, Submit, Wiki, everything};
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("node/meaning.json")).unwrap()

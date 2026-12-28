@@ -1,5 +1,5 @@
 // The diagrams written in the text of a page, in the editor of the page. A block named by a
-// kind of diagram is found by the rule of `@lonely-wiki/core/blocks`, the one the server
+// kind of diagram is found by the rule of `@wiki-pp/core/blocks`, the one the server
 // uses. In the visual mode the block is its figure, with Edit and Remove, and never its
 // source. In the Markdown the text stays as it is saved, under one line that names the kind
 // and the size of the diagram, with Edit and a way to fold it: a long one starts folded. In
@@ -9,8 +9,8 @@
 // this module only keeps the places and tells whoever draws there.
 import { type EditorState, type Extension, type Range, RangeSet, RangeValue, StateEffect, StateField } from "@codemirror/state";
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view";
-import { type DiagramBlock, diagramBlock } from "@lonely-wiki/core/blocks";
-import type { Kind } from "@lonely-wiki/core/kinds";
+import { type DiagramBlock, diagramBlock } from "@wiki-pp/core/blocks";
+import type { Kind } from "@wiki-pp/core/kinds";
 
 import { isLong, removalOf, sizeOf } from "../diagrams/blocks.ts";
 import { documentExtension } from "../diagrams/make-document.ts";

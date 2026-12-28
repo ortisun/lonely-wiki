@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "lonely-wiki": {
+    "wiki-pp": {
       "type": "http",
       "url": "${LONELY_WIKI_URL:-http://127.0.0.1:4780}/mcp",
       "headers": {

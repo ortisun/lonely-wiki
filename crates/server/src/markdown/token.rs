@@ -18,7 +18,7 @@ pub(crate) enum Meta {
     Wikilink { target: String, heading: String, label: String, embed: bool },
     /// A block of code that is a diagram of the page: its kind, and which diagram of the page
     /// it is, counted from zero as `diagram_blocks` of the core counts them.
-    Diagram { kind: lonely_wiki_core::Kind, block: usize },
+    Diagram { kind: wiki_pp_core::Kind, block: usize },
 }
 
 /// One token. The fields have the names and the meaning of the JavaScript ones.

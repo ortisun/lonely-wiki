@@ -2,7 +2,7 @@
 // One field takes a page of the wiki, found by typing its title, or an outside address. A path
 // of the wiki has no `://`, so the two are never confused.
 import type { EditorView } from "@codemirror/view";
-import { fold } from "@lonely-wiki/core/links";
+import { fold } from "@wiki-pp/core/links";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import type { DocumentEntry } from "../api.ts";

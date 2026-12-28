@@ -1,4 +1,4 @@
-import { kindOf, nameOf } from "@lonely-wiki/core/kinds";
+import { kindOf, nameOf } from "@wiki-pp/core/kinds";
 import { type ReactNode, useMemo, useState } from "react";
 
 import type { DocumentEntry, Me } from "../api.ts";

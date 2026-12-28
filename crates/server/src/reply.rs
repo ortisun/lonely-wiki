@@ -4,8 +4,8 @@
 use axum::http::header::CONTENT_TYPE;
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use lonely_wiki_core::js::stringify;
 use serde::Serialize;
+use wiki_pp_core::js::stringify;
 
 use crate::errors::Error;
 
@@ -14,7 +14,7 @@ use crate::errors::Error;
 /// and not `1.0`.
 ///
 /// ```
-/// use lonely_wiki_server::reply::json;
+/// use wiki_pp_server::reply::json;
 /// let response = json(&serde_json::json!({ "views": 3.0 }));
 /// assert_eq!(response.status(), 200);
 /// assert_eq!(response.headers()["content-type"], "application/json");

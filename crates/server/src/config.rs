@@ -112,7 +112,7 @@ pub struct Config {
     pub statement_timeout: Option<Duration>,
     /// `WIKI_DATA`, or `data` in the folder that the server is started in.
     pub data: PathBuf,
-    /// `LONELY_CHART_BIN`, or a command line of lonely-chart put beside the data, or the one
+    /// `LONELY_CHART_BIN`, or a command line of chart++ put beside the data, or the one
     /// built in a sibling checkout.
     pub lonely_chart: Option<PathBuf>,
     /// `SOURCES=crossref`: whether a person who writes may ask Crossref for papers to cite.
@@ -264,7 +264,7 @@ impl Config {
     /// Reads what `get` answers for each variable. A test gives its own.
     ///
     /// ```
-    /// use lonely_wiki_server::config::Config;
+    /// use wiki_pp_server::config::Config;
     /// let config = Config::read(|name| (name == "WIKI_URL").then(|| "https://wiki.example.com/".to_owned()));
     /// assert_eq!(config.address, "https://wiki.example.com");
     /// assert_eq!((config.port, config.host.as_str(), config.popular), (4780, "127.0.0.1", 3));
@@ -283,9 +283,15 @@ impl Config {
         };
         let root = root();
         let data = get("WIKI_DATA").map_or_else(|| root.join("data"), PathBuf::from);
-        let found = [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")]
-            .into_iter()
-            .find(|file| file.exists());
+        let found = [
+            data.join("bin/chart-pp"),
+            root.join("../chart-pp/target/release/chart-pp"),
+            // Keep existing installations working until their compiler is upgraded.
+            data.join("bin/lonely-chart"),
+            root.join("../lonely-chart/target/release/lonely-chart"),
+        ]
+        .into_iter()
+        .find(|file| file.exists());
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let port = get("PORT").map_or(4780, |port| number(&port).map_or(0, |port| port as u16));
         let host = get("HOST").unwrap_or_else(|| "127.0.0.1".to_owned());

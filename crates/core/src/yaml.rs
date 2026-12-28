@@ -32,7 +32,7 @@ impl Value {
     /// The value as JavaScript writes it in a text: `String(value)`.
     ///
     /// ```
-    /// use lonely_wiki_core::Value;
+    /// use wiki_pp_core::Value;
     /// let list = Value::List(vec![Value::Number(1.0), Value::Null, Value::Text("a".into())]);
     /// assert_eq!(list.to_text(), "1,,a");
     /// assert_eq!(Value::Null.to_text(), "null");
@@ -57,7 +57,7 @@ impl Value {
     /// The value as JSON, as `JSON.stringify` writes it: a number that is not finite is `null`.
     ///
     /// ```
-    /// use lonely_wiki_core::Value;
+    /// use wiki_pp_core::Value;
     /// let map = Value::Map(vec![("a".into(), Value::Number(1.0)), ("b".into(), Value::Number(f64::NAN))]);
     /// assert_eq!(map.to_json().to_string(), r#"{"a":1,"b":null}"#);
     /// ```
@@ -85,7 +85,7 @@ impl Value {
     /// The value of a key of a map, or nothing when the value is not a map or has no such key.
     ///
     /// ```
-    /// use lonely_wiki_core::Value;
+    /// use wiki_pp_core::Value;
     /// let map = Value::Map(vec![("title".into(), Value::Text("Fees".into()))]);
     /// assert_eq!(map.get("title"), Some(&Value::Text("Fees".into())));
     /// assert_eq!(map.get("tags"), None);

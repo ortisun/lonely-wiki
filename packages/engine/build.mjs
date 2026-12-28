@@ -131,5 +131,5 @@ for (const name of highlighter.listLanguages()) {
 write("languages.txt", `${[...names].sort().join("\n")}\n`);
 write("versions.json", `${JSON.stringify(versions, null, 1)}\n`);
 const all = [...packages.keys()].sort();
-write("NOTICES.txt", `lonely-wiki runs these JavaScript packages inside its server, to color code, draw formulas and check Mermaid diagrams.\nEach is under the license shown with it.\n\n${notices(all.map((key) => packages.get(key)))}\n`);
+write("NOTICES.txt", `wiki++ runs these JavaScript packages inside its server, to color code, draw formulas and check Mermaid diagrams.\nEach is under the license shown with it.\n\n${notices(all.map((key) => packages.get(key)))}\n`);
 console.log(`notices: ${all.length} packages; languages: ${names.size} names`);

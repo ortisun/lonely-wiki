@@ -7,9 +7,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use lonely_wiki_core::js::{len16, start16};
 use subtle::ConstantTimeEq;
 use unicode_normalization::UnicodeNormalization;
+use wiki_pp_core::js::{len16, start16};
 
 use crate::db::Moment;
 use crate::errors::{Error, Result};

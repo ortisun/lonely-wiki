@@ -14,9 +14,9 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 
-use lonely_wiki_server::engine::{Engine, Limit, Limits};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use wiki_pp_server::engine::{Engine, Limit, Limits};
 
 /// One engine for the tests that compare answers, so that each library is loaded once.
 static ENGINE: LazyLock<Engine> = LazyLock::new(Engine::new);

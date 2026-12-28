@@ -83,7 +83,7 @@ async fn password_token(auth: &Oidc, key: &str, input: &FirebaseInput) -> Result
     let payload = json!({"email":input.email,"password":input.password,"returnSecureToken":true});
     let url = format!(
         "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={}",
-        lonely_wiki_core::js::encode_uri_component(key)
+        wiki_pp_core::js::encode_uri_component(key)
     );
     let request = Request::post(url, payload.to_string())
         .header("content-type", "application/json")

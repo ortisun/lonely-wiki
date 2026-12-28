@@ -1,7 +1,7 @@
 // Documents in and out as files. The path of a document is the path of its file, so a folder of
 // Markdown and diagrams, such as a vault of Obsidian, comes in as it is.
-import { isBytes, kindOf } from "@lonely-wiki/core/kinds";
-import { checkPath } from "@lonely-wiki/core/paths";
+import { isBytes, kindOf } from "@wiki-pp/core/kinds";
+import { checkPath } from "@wiki-pp/core/paths";
 import { useState } from "react";
 
 import { type DocumentEntry, type Edit, type EditReport, type Me, post, submit } from "./api.ts";

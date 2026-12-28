@@ -1,6 +1,6 @@
 // A diagram is edited where it is read: its editor opens over the page, and closes back to it.
 // Whoever may not propose has no such editor, and the value is null.
-import { isBytes } from "@lonely-wiki/core/kinds";
+import { isBytes } from "@wiki-pp/core/kinds";
 import { createContext } from "react";
 
 export interface InPlaceRequest {

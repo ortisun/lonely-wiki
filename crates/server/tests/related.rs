@@ -17,14 +17,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use kit::Kit;
-use lonely_wiki_server::principals::{Kind, Role};
-use lonely_wiki_server::related::{MOST_KEYWORDS, keywords};
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::view::View;
-use lonely_wiki_server::wiki::{EditInput, Submit, Wiki, everything};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use wiki_pp_server::principals::{Kind, Role};
+use wiki_pp_server::related::{MOST_KEYWORDS, keywords};
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::view::View;
+use wiki_pp_server::wiki::{EditInput, Submit, Wiki, everything};
 
 #[derive(Deserialize)]
 struct Fixture {

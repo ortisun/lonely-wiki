@@ -28,7 +28,7 @@ static LEADING_SLASHES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\/+
 /// The problem, as a sentence for the person or the agent that sent the path.
 ///
 /// ```
-/// use lonely_wiki_core::check_path;
+/// use wiki_pp_core::check_path;
 /// assert_eq!(check_path("/payments/Cycle.md"), Ok("payments/Cycle.md".to_owned()));
 /// assert_eq!(check_path("../x.md").unwrap_err(), "The path `../x.md` has an empty part, or one that starts or ends with a dot or a space.");
 /// ```

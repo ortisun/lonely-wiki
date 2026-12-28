@@ -2,7 +2,7 @@
 // selects words and highlights them, with a note or without one, or comments on them. Their
 // highlights are filled. What several people highlighted has a dotted line under it and how
 // many did. Words that a conversation is about have a solid line.
-import { MOST_QUOTE, type Passage, locate, passageAt } from "@lonely-wiki/core/passages";
+import { MOST_QUOTE, type Passage, locate, passageAt } from "@wiki-pp/core/passages";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { type Comment, type Highlight, type Highlighted, type HighlightedDocument, post, remove, removeOnLeave } from "./api.ts";

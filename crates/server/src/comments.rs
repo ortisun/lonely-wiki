@@ -29,10 +29,10 @@ use axum::Router;
 use axum::extract::{Path, RawQuery, State};
 use axum::response::Response;
 use axum::routing::{delete, get, post};
-use lonely_wiki_core::Passage;
-use lonely_wiki_core::js::{len16, trim};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use wiki_pp_core::Passage;
+use wiki_pp_core::js::{len16, trim};
 
 use crate::auth::number;
 use crate::auth::query;
@@ -181,8 +181,8 @@ pub struct NewComment {
 /// Whether someone comments: a person, and an agent that proposes at least.
 ///
 /// ```
-/// use lonely_wiki_server::comments::may_comment;
-/// use lonely_wiki_server::principals::Principal;
+/// use wiki_pp_server::comments::may_comment;
+/// use wiki_pp_server::principals::Principal;
 /// assert!(may_comment(&Principal::visitor()));
 /// ```
 #[must_use]

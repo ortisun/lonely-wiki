@@ -109,7 +109,7 @@ function SettingsForm({ first, documents, onMe }: { first: WikiSettings; documen
           <input value={name} maxLength={limits.name} placeholder={PRODUCT} onChange={(event) => setName(event.target.value)} />
         </label>
         <Picker label={t("Logo")} value={logo} onChange={setLogo} options={[
-          { value: "", label: t("No logo: the mark of lonely-wiki"), icon: "graph" },
+          { value: "", label: t("No logo: the mark of wiki++"), icon: "graph" },
           ...(kept.logo && !kept.images.some((one) => one.path === kept.logo?.path) ?
             [{ value: kept.logo.path, disabled: true, label: t("{path} (deleted)", { path: kept.logo.path }) }] : []),
           ...kept.images.map((one) => ({ value: one.path, disabled: one.closed, icon: "image" as const,

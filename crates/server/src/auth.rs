@@ -12,7 +12,7 @@ use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, Method};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use lonely_wiki_core::js::{decode_uri_component, encode_uri_component, is_space};
+use wiki_pp_core::js::{decode_uri_component, encode_uri_component, is_space};
 
 use crate::errors::{Error, Result};
 use crate::principals::{Kind, Principal, SESSION_COOKIE};
@@ -298,7 +298,7 @@ fn unescaped(text: &str) -> String {
 /// that has the name. Nothing when no value has it.
 ///
 /// ```
-/// use lonely_wiki_server::auth::query;
+/// use wiki_pp_server::auth::query;
 /// assert_eq!(query(Some("path=a+b.md&path=c.md"), "path").as_deref(), Some("a b.md"));
 /// assert_eq!(query(Some("q=%C3%A7%ZZ"), "q").as_deref(), Some("ç%ZZ"));
 /// assert_eq!(query(Some("status"), "status").as_deref(), Some(""));

@@ -16,7 +16,7 @@ static REVIEW_LINE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^review[
 /// Whether a text is a day of the calendar, written as `2027-03-01`.
 ///
 /// ```
-/// use lonely_wiki_core::is_day;
+/// use wiki_pp_core::is_day;
 /// assert!(is_day("2024-02-29"));
 /// assert!(!is_day("2027-02-30"));
 /// assert!(!is_day("2027-3-1"));
@@ -41,7 +41,7 @@ pub fn is_day(text: &str) -> bool {
 /// out of it when there is none. The rest of the page stays as it is.
 ///
 /// ```
-/// use lonely_wiki_core::with_review;
+/// use wiki_pp_core::with_review;
 /// assert_eq!(with_review("# Fees\n", Some("2027-03-01")), "---\nreview: 2027-03-01\n---\n# Fees\n");
 /// assert_eq!(with_review("---\nreview: 2026-01-01\n---\nText\n", None), "Text\n");
 /// ```

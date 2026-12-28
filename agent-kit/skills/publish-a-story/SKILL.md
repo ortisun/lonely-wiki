@@ -1,18 +1,18 @@
 ---
 name: publish-a-story
-description: Publish a story of lonely-chart in a lonely-wiki and show it inside a page. Use when the person asks to explain something in the wiki as a story, as an animated diagram or as a presentation that plays in the page, or to bring a document of lonely-chart, `.lcl` or `.lcl.xml`, into the wiki.
+description: Publish a story of chart++ in a wiki++ and show it inside a page. Use when the person asks to explain something in the wiki as a story, as an animated diagram or as a presentation that plays in the page, or to bring a document of chart++, `.lcl` or `.lcl.xml`, into the wiki.
 ---
 
 # Publish a story
 
-A story of lonely-chart is one model of entities and relations, drawn by views and told scene by scene. In the wiki it is a document like a page: it has versions, a page embeds it, and it plays inside that page. The wiki checks a story with the compiler of lonely-chart before it saves it.
+A story of chart++ is one model of entities and relations, drawn by views and told scene by scene. In the wiki it is a document like a page: it has versions, a page embeds it, and it plays inside that page. The wiki checks a story with the compiler of chart++ before it saves it.
 
 ## Steps
 
 1.  Call `about`. `stories_checked` says whether this wiki has the compiler. Without it a story is saved as it is written and nobody learns of an error until it does not play: say so to the person before you go on.
 2.  Call `search` for the subject. A story that exists is changed, not written a second time, and the pages that explain the subject are what the story must agree with: read them with `read_document`.
 3.  Write the story.
-    *   When this session has the tools of lonely-chart, use them, in this order: `guide` teaches the language and lists the templates, `draft` starts the document in a folder of the person's computer, `validate` gives its diagnostics, and `storyboard` gives its scenes as the player plays them. The text of that file is what you send to the wiki.
+    *   When this session has the tools of chart++, use them, in this order: `guide` teaches the language and lists the templates, `draft` starts the document in a folder of the person's computer, `validate` gives its diagnostics, and `storyboard` gives its scenes as the player plays them. The text of that file is what you send to the wiki.
     *   Otherwise call `writing_guide` with the kind `lonely-chart`. It gives the language in short, a small story that compiles, and the stories that this wiki keeps as templates.
     *   Name things as the pages of the wiki name them. A scene shows a few new things, and says what the reader should understand when it ends.
 4.  Call `check` with the story as an edit, at a path such as `stories/authorization.lcl`. The problems are the errors of the compiler, each with its line. Correct and check again until none is left.
@@ -43,9 +43,9 @@ A story of lonely-chart is one model of entities and relations, drawn by views a
 *   `propose_change`: the story and its page, as one change
 *   `get_change`: whether the change was published
 
-## Tools of lonely-chart
+## Tools of chart++
 
-These are the tools of `lonely-chart mcp`, when the session has that server too. They work on files of the person's computer, and the wiki never sees them.
+These are the tools of `chart-pp mcp`, when the session has that server too. They work on files of the person's computer, and the wiki never sees them.
 
 *   `guide`: the language, the components, the assets and the templates
 *   `draft`: a new document, checked by the compiler

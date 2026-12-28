@@ -14,11 +14,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use kit::Kit;
-use lonely_wiki_core::js::stringify;
-use lonely_wiki_server::fetch::{Answer, Failure, Keep, Redirect, Request, Sender, sender_of};
-use lonely_wiki_server::principals::{Kind, Role};
-use lonely_wiki_server::sources::Sources;
 use serde_json::{Value, json};
+use wiki_pp_core::js::stringify;
+use wiki_pp_server::fetch::{Answer, Failure, Keep, Redirect, Request, Sender, sender_of};
+use wiki_pp_server::principals::{Kind, Role};
+use wiki_pp_server::sources::Sources;
 
 /// Works as Crossref could send them, and what the Node server that this server replaced
 /// made of them. Nothing writes the file again; a change that is meant is made in the file.
@@ -90,7 +90,7 @@ async fn asks_with_the_words_only_and_says_who_asks_without_naming_the_wiki_or_i
             ("select".to_owned(), "DOI,title,author,issued,container-title,type".to_owned()),
         ])
     );
-    assert_eq!(request.header_of("user-agent"), Some("lonely-wiki"));
+    assert_eq!(request.header_of("user-agent"), Some("wiki++"));
     let mut names: Vec<&str> = request.headers.iter().map(|(name, _)| name.as_str()).collect();
     names.sort_unstable();
     assert_eq!(names, ["accept", "user-agent"]);

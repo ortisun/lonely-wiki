@@ -1,5 +1,5 @@
 import "./sidebar.css";
-import { folderOf } from "@lonely-wiki/core/kinds";
+import { folderOf } from "@wiki-pp/core/kinds";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { AdminNav } from "./administration.tsx";

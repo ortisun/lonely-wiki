@@ -134,7 +134,7 @@ impl Worker {
         }
         let (sender, receiver) = channel();
         let (script, time, memory) = (self.script, self.time, self.memory);
-        let thread = std::thread::Builder::new().name(format!("lonely-wiki {}", script.name())).stack_size(THREAD_STACK);
+        let thread = std::thread::Builder::new().name(format!("wiki++ {}", script.name())).stack_size(THREAD_STACK);
         if let Err(error) = thread.spawn(move || serve(script, time, memory, &receiver)) {
             eprintln!("The thread of {} did not start: {error}", script.name());
             return Err(Stopped);

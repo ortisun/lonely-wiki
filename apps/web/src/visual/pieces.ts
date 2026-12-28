@@ -9,7 +9,7 @@
 import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import type { SyntaxNode, SyntaxNodeRef } from "@lezer/common";
-import type { Kind } from "@lonely-wiki/core/kinds";
+import type { Kind } from "@wiki-pp/core/kinds";
 
 import { blocksOf } from "./blocks-field.ts";
 import { frontMatterEnd, wikiLinkAt } from "./marks.ts";

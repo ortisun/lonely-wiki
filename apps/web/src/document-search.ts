@@ -1,4 +1,4 @@
-import { fold } from "@lonely-wiki/core/links";
+import { fold } from "@wiki-pp/core/links";
 
 /** The documents that a typed text may mean: a title that starts with it first, then one that holds it, then a path that does. */
 export function documentsFor<T extends { title: string; path: string }>(typed: string, documents: readonly T[], most = documents.length): T[] {

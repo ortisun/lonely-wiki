@@ -25,10 +25,10 @@ use axum::Router;
 use axum::extract::{RawQuery, State};
 use axum::response::Response;
 use axum::routing::get;
-use lonely_wiki_core::js::{Pattern, len16, start16, stringify, trim};
-use lonely_wiki_core::{Kind, extract, is_bytes};
 use serde::Serialize;
 use serde_json::{Value, json};
+use wiki_pp_core::js::{Pattern, len16, start16, stringify, trim};
+use wiki_pp_core::{Kind, extract, is_bytes};
 
 use crate::auth::query;
 use crate::config::Embeddings;
@@ -414,7 +414,7 @@ fn vectors_of(answer: &Value) -> Result<Vec<Vec<f32>>> {
 /// the units of JavaScript.
 ///
 /// ```
-/// use lonely_wiki_server::meaning::split;
+/// use wiki_pp_server::meaning::split;
 /// assert_eq!(split("One.\n\n\nTwo.\n"), ["One.\n\nTwo."]);
 /// assert_eq!(split(&format!("{}\n\nTwo.", "a".repeat(1200))), ["a".repeat(1200), "Two.".to_owned()]);
 /// assert!(split("  \n\n ").is_empty());

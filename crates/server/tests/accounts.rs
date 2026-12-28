@@ -15,11 +15,11 @@ mod kit;
 use std::path::PathBuf;
 
 use kit::{Answer, GOOD, Kit};
-use lonely_wiki_core::Kind as DocumentKind;
-use lonely_wiki_core::js::encode_uri_component;
-use lonely_wiki_server::guides::guide;
-use lonely_wiki_server::principals::{Kind, Role};
 use serde_json::{Value, json};
+use wiki_pp_core::Kind as DocumentKind;
+use wiki_pp_core::js::encode_uri_component;
+use wiki_pp_server::guides::guide;
+use wiki_pp_server::principals::{Kind, Role};
 
 #[tokio::test]
 async fn sending_email_is_refused_when_the_installation_named_no_server() {
@@ -275,14 +275,14 @@ async fn a_visitor_gets_the_published_story_without_sending_one() {
     assert_eq!(kit.ask("GET", "/api/story?path=flow.mmd", "", None).await.status, 404);
 }
 
-/// The command line of lonely-chart, where the configuration of the server finds it.
+/// The command line of chart++, where the configuration of the server finds it.
 fn compiler() -> Option<PathBuf> {
     if let Ok(named) = std::env::var("LONELY_CHART_BIN") {
         return Some(PathBuf::from(named));
     }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let data = std::env::var("WIKI_DATA").map_or_else(|_| root.join("data"), PathBuf::from);
-    [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")].into_iter().find(|file| file.exists())
+    [data.join("bin/chart-pp"), root.join("../chart-pp/target/release/chart-pp")].into_iter().find(|file| file.exists())
 }
 
 #[tokio::test]
@@ -455,7 +455,7 @@ async fn an_address_for_a_forgotten_password_signs_in_once() {
 async fn an_identity_of_the_provider_signs_in_whom_the_owner_named() {
     // What the end of a sign-in with a provider asks of the principals. The flow itself, with a
     // provider that the browser goes to and comes back from, is in `tests/oidc.rs`.
-    use lonely_wiki_server::principals::Identity;
+    use wiki_pp_server::principals::Identity;
     let kit = Kit::new().await;
     let (bia, _) = kit.create("Bia", Kind::Person, Role::Editor, Some("bia@x.test")).await;
     let who = |subject: &str, email: &str, name: &str, role| Identity {

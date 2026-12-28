@@ -1,6 +1,6 @@
 // One way to look at a diagram of any kind: in its own page, in a page that embeds it, and in
 // the comparison of two versions. Each kind loads its library only when one is on the screen.
-import { FILE_TYPES, IMAGE_TYPES, type Kind, extensionOf } from "@lonely-wiki/core/kinds";
+import { FILE_TYPES, IMAGE_TYPES, type Kind, extensionOf } from "@wiki-pp/core/kinds";
 import { Component, type ReactNode, Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { type OutgoingLink, type Story, get, post, query } from "../api.ts";
@@ -140,7 +140,7 @@ export function StoryView({ path, title, content, block }: { path: string; title
 const WHOLE_PLAYER = 1000;
 
 /**
- * A column of text gets the embedded player of lonely-chart, `&embed`: the stage over one line
+ * A column of text gets the embedded player of chart++, `&embed`: the stage over one line
  * of controls. The page of the story itself, when it is wide, gets the whole one. The choice is
  * made once, since another address would start the story again.
  */

@@ -23,19 +23,19 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use kit::{Answer, Kit};
-use lonely_wiki_core::{Kind as DocumentKind, Passage};
-use lonely_wiki_server::comments::{Comments, NewComment};
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::engine::Engine;
-use lonely_wiki_server::errors::{Error, Result};
-use lonely_wiki_server::highlights::{self, Chosen, Highlighted, Highlights, New, passage_in, text_of};
-use lonely_wiki_server::markdown::{Target, render_page};
-use lonely_wiki_server::notices::{self, Only, What};
-use lonely_wiki_server::principals::{Kind, Mode, Principal, Role};
-use lonely_wiki_server::view::{self, View};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
+use wiki_pp_core::{Kind as DocumentKind, Passage};
+use wiki_pp_server::comments::{Comments, NewComment};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::engine::Engine;
+use wiki_pp_server::errors::{Error, Result};
+use wiki_pp_server::highlights::{self, Chosen, Highlighted, Highlights, New, passage_in, text_of};
+use wiki_pp_server::markdown::{Target, render_page};
+use wiki_pp_server::notices::{self, Only, What};
+use wiki_pp_server::principals::{Kind, Mode, Principal, Role};
+use wiki_pp_server::view::{self, View};
 use written::{Written, page_with};
 
 const RETRIES: &str = "# Retries

@@ -29,7 +29,7 @@ use axum::response::{IntoResponse as _, Response};
 use axum::routing::get;
 use flate2::Compression;
 use flate2::write::DeflateEncoder;
-use lonely_wiki_core::{Kind, is_bytes};
+use wiki_pp_core::{Kind, is_bytes};
 
 use crate::db::{Day, Moment};
 use crate::errors::{Error, Result};
@@ -80,8 +80,8 @@ async fn export(State(state): State<AppState>, view: View) -> Result<Response> {
 /// the text, and letters that do not fill a byte at the end are dropped.
 ///
 /// ```
-/// use lonely_wiki_core::Kind;
-/// use lonely_wiki_server::files::content_of;
+/// use wiki_pp_core::Kind;
+/// use wiki_pp_server::files::content_of;
 /// assert_eq!(content_of(Some(Kind::File), "ZGF5LHNhbGVzCg=="), b"day,sales\n");
 /// assert_eq!(content_of(Some(Kind::Page), "ZGF5"), b"ZGF5");
 /// assert_eq!(content_of(Some(Kind::Image), "ZG F5\n_-=ZGF5"), [b'd', b'a', b'y', 0xff]);
@@ -203,9 +203,9 @@ impl<'d> Entry<'d> {
 /// calls: an address calls it where waiting is allowed.
 ///
 /// ```
-/// use lonely_wiki_core::Kind;
-/// use lonely_wiki_server::db::Moment;
-/// use lonely_wiki_server::files::{Leaf, zip_of};
+/// use wiki_pp_core::Kind;
+/// use wiki_pp_server::db::Moment;
+/// use wiki_pp_server::files::{Leaf, zip_of};
 /// let page = Leaf { path: "Home.md", kind: Kind::Page, content: "# Home\n", updated_at: Moment(1_798_124_645_000) };
 /// let zip = zip_of(&[page]).unwrap();
 /// assert_eq!(&zip[..4], b"PK\x03\x04");

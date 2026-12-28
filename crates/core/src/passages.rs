@@ -53,7 +53,7 @@ static WHITE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\s+", "g"));
 /// A text as passages see it: every run of white space is one space.
 ///
 /// ```
-/// use lonely_wiki_core::squeeze;
+/// use wiki_pp_core::squeeze;
 /// assert_eq!(squeeze("One  retry.\n\nNo more."), "One retry. No more.");
 /// ```
 #[must_use]
@@ -101,7 +101,7 @@ impl Units {
 /// it is. Nothing when only spaces are between them.
 ///
 /// ```
-/// use lonely_wiki_core::passage_at;
+/// use wiki_pp_core::passage_at;
 /// let found = passage_at("One retry, by the acquirer.", 4, 9).unwrap();
 /// assert_eq!(found.passage.quote, "retry");
 /// assert_eq!(found.passage.prefix, "One ");
@@ -134,7 +134,7 @@ pub fn passage_at(text: &str, mut start: usize, mut end: usize) -> Option<Placed
 /// When the words are there more than once, the place whose surroundings fit best wins.
 ///
 /// ```
-/// use lonely_wiki_core::{Passage, Stretch, locate};
+/// use wiki_pp_core::{Passage, Stretch, locate};
 /// let text = "The acquirer retries once. Later the acquirer retries once more.";
 /// let passage = Passage { quote: "acquirer retries once".into(), prefix: "Later the ".into(), suffix: " more".into() };
 /// assert_eq!(locate(text, &passage), Some(Stretch { start: 37, end: 58 }));
@@ -197,7 +197,7 @@ pub struct Popular {
 /// marked a part of it. A stretch shorter than three characters is two marks that only touch.
 ///
 /// ```
-/// use lonely_wiki_core::{Marked, Popular, popular};
+/// use wiki_pp_core::{Marked, Popular, popular};
 /// let marks = [Marked { person: 1, start: 0, end: 10 }, Marked { person: 2, start: 4, end: 14 }];
 /// assert_eq!(popular(&marks, 2), [Popular { start: 4, end: 10, people: 2 }]);
 /// ```

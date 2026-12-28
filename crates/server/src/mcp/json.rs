@@ -14,8 +14,8 @@
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use lonely_wiki_core::js::stringify;
 use serde_json::Value;
+use wiki_pp_core::js::stringify;
 
 /// How deep a value may be nested: the limit of `serde_json`, which reads every other body of
 /// this server.

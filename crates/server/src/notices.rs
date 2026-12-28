@@ -22,11 +22,11 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::Response;
 use axum::routing::{get, post};
-use lonely_wiki_core::fold;
-use lonely_wiki_core::js::{len16, trim};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tokio_postgres::Row;
+use wiki_pp_core::fold;
+use wiki_pp_core::js::{len16, trim};
 
 use crate::auth::{User, person};
 use crate::db::json_answer;
@@ -227,7 +227,7 @@ pub enum Only {
 /// A folder as the wiki keeps it: `concepts/`, and the empty text for the whole wiki.
 ///
 /// ```
-/// use lonely_wiki_server::notices::folder_of;
+/// use wiki_pp_server::notices::folder_of;
 /// assert_eq!(folder_of(" /Concepts// ").unwrap(), "Concepts/");
 /// assert_eq!(folder_of("/").unwrap(), "");
 /// assert_eq!(folder_of("a\\b").unwrap_err().to_string(), "`a\\b` is not a folder of the wiki.");

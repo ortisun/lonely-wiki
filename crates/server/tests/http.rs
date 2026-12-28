@@ -8,8 +8,8 @@
 mod kit;
 
 use kit::Kit;
-use lonely_wiki_server::principals::{Kind, Role};
 use serde_json::json;
+use wiki_pp_server::principals::{Kind, Role};
 
 const POLICY: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 

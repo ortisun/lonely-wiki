@@ -1,4 +1,4 @@
-# The server of lonely-wiki in Rust (docs/server-in-rust.md). Two crates: the rules that read a
+# The server of wiki++ in Rust (docs/server-in-rust.md). Two crates: the rules that read a
 # document and touch nothing, and everything that touches the database, the network and the disk.
 [workspace]
 resolver = "3"
@@ -9,7 +9,7 @@ version = "0.0.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
-repository = "https://github.com/ortisun/lonely-wiki"
+repository = "https://github.com/ortisun/wiki-pp"
 publish = false
 
 [workspace.lints.rust]
@@ -26,7 +26,7 @@ unwrap_used = "warn"
 
 # Each dependency is named here once, with its license in docs/server-in-rust.md.
 [workspace.dependencies]
-lonely-wiki-core = { path = "crates/core" }
+wiki-pp-core = { path = "crates/core" }
 axum = { version = "0.8", default-features = false, features = ["http1", "matched-path", "query", "tokio"] }
 base64 = "0.23"
 deadpool-postgres = { version = "0.15", default-features = false, features = ["rt_tokio_1"] }

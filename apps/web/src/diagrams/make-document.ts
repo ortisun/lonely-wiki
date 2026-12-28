@@ -3,9 +3,9 @@
 // the page, in the same change. Until the page is saved the document waits in the editor, so
 // that closing without saving leaves nothing behind. Nothing here touches the screen: the
 // tests read every answer.
-import { diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
-import { KINDS, type Kind, folderOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
-import { checkPath } from "@lonely-wiki/core/paths";
+import { diagramBlock, diagramBlocks } from "@wiki-pp/core/blocks";
+import { KINDS, type Kind, folderOf, isBytes, kindOf, nameOf } from "@wiki-pp/core/kinds";
+import { checkPath } from "@wiki-pp/core/paths";
 
 import type { DocumentEntry, Edit } from "../api.ts";
 

@@ -20,7 +20,7 @@ const MOST_CLIENT: u64 = (1 << 53) - 1;
 /// it, `rewrite` gave the text of `yjs` for 18 of 80 pairs and panicked for 18.
 ///
 /// ```
-/// use lonely_wiki_server::together::text::{doc, string, text};
+/// use wiki_pp_server::together::text::{doc, string, text};
 /// use yrs::{Text as _, Transact as _};
 ///
 /// let document = doc(7);
@@ -55,7 +55,7 @@ pub fn string(document: &Doc) -> String {
 /// that started from it too, and the page is not written twice.
 ///
 /// ```
-/// use lonely_wiki_server::together::text::seeded;
+/// use wiki_pp_server::together::text::seeded;
 ///
 /// // What `yjs` writes for the same text: one piece of text, by the client 41.
 /// assert_eq!(seeded(41, "Olá"), [1, 1, 41, 0, 4, 1, 4, b't', b'e', b'x', b't', 4, b'O', b'l', 0xc3, 0xa1, 0]);
@@ -257,7 +257,7 @@ pub fn guarded<T>(work: impl FnOnce() -> T) -> std::result::Result<T, Broken> {
 /// so the place is checked first.
 ///
 /// ```
-/// use lonely_wiki_server::together::text::{apply, doc, rewrite, seeded, string, text};
+/// use wiki_pp_server::together::text::{apply, doc, rewrite, seeded, string, text};
 ///
 /// let document = doc(7);
 /// apply(&document, &seeded(3, "a😀b")).unwrap();

@@ -62,11 +62,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use axum::Router;
-use lonely_wiki_core::{Kind, js, kind_of};
 use serde::Deserialize;
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::process::{Child, Command};
+use wiki_pp_core::{Kind, js, kind_of};
 
 use crate::errors::{Error, Result};
 use crate::files::content_of;
@@ -818,7 +818,7 @@ mod tests {
         for (path, beside) in [("a.md", ".a.md"), ("x/a.md", "x/.a.md"), ("x/y z/Á.png", "x/y z/.Á.png"), ("/a.md", "/.a.md")] {
             assert_eq!(aside(path), beside, "{path}");
             // No path of the wiki is that place.
-            assert!(lonely_wiki_core::check_path(beside).is_err(), "{beside}");
+            assert!(wiki_pp_core::check_path(beside).is_err(), "{beside}");
         }
         assert!(under("a.md/b.md", "a.md") && under("a.md/b/c.md", "a.md"));
         assert!(!under("a.md", "a.md") && !under("a.mdx/b.md", "a.md") && !under("b/a.md/c.md", "a.md"));

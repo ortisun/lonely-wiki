@@ -1,4 +1,4 @@
-import { KINDS, type Kind, extensionOf, kindOf, isBytes } from "@lonely-wiki/core/kinds";
+import { KINDS, type Kind, extensionOf, kindOf, isBytes } from "@wiki-pp/core/kinds";
 import { type FormEvent, useState } from "react";
 
 import { type DocumentEntry, type Found, get, post, query, remove } from "./api.ts";
@@ -206,7 +206,7 @@ function AccessInstructions({ kind, name, token, mcp }: { kind: string; name: st
     <p className="quiet">{t("Use this token as a Bearer token for the wiki API.")}</p>
   </>;
   return <>
-    <pre className="source">{`claude mcp add --transport http lonely-wiki ${location.origin}/mcp --header "Authorization: Bearer ${token}"`}</pre>
+    <pre className="source">{`claude mcp add --transport http wiki-pp ${location.origin}/mcp --header "Authorization: Bearer ${token}"`}</pre>
     <p className="quiet">{t("It connects Claude Code as {name}. Another client needs the address and the header.", { name })}</p>
   </>;
 }

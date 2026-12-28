@@ -2,7 +2,7 @@
 // one block replaced or removed, the block found again after the page changed, which place of
 // the drawn page is which block, what is folded, and what the comparison of two versions shows.
 import { EditorState } from "@codemirror/state";
-import { diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
+import { diagramBlock, diagramBlocks } from "@wiki-pp/core/blocks";
 import { describe, expect, it } from "vitest";
 
 import { blocks, blocksOf, held, heldBlock, hold } from "../src/visual/blocks-field.ts";

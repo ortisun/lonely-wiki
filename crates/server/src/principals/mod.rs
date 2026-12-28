@@ -12,12 +12,12 @@ use std::str::FromStr;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
-use lonely_wiki_core::js::{len16, start16, stringify, trim};
-use lonely_wiki_core::{check_path, fold, kind_of};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};
 use tokio_postgres::Row;
+use wiki_pp_core::js::{len16, start16, stringify, trim};
+use wiki_pp_core::{check_path, fold, kind_of};
 
 use crate::db::{Db, Queries};
 use crate::errors::{Error, Result};
@@ -138,7 +138,7 @@ impl Principal {
 /// document.
 ///
 /// ```
-/// use lonely_wiki_server::principals::covers;
+/// use wiki_pp_server::principals::covers;
 /// assert!(covers("people/", "people/salaries.md"));
 /// assert!(!covers("people/salaries.md", "people/salaries.md.md"));
 /// ```
@@ -1376,7 +1376,7 @@ fn checked_email(input: &str) -> Result<Option<String>> {
     let mut parts = address.split('@');
     let two =
         matches!((parts.next(), parts.next(), parts.next()), (Some(name), Some(place), None) if !name.is_empty() && !place.is_empty());
-    if len16(&address) > 254 || !two || address.chars().any(lonely_wiki_core::js::is_space) {
+    if len16(&address) > 254 || !two || address.chars().any(wiki_pp_core::js::is_space) {
         return Err(Error::wiki(400, format!("`{input}` is not an email.")));
     }
     Ok(Some(address))

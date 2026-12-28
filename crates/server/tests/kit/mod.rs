@@ -17,17 +17,17 @@ use axum::Router;
 use axum::body::Body;
 use axum::http::{HeaderMap, Request};
 use http_body_util::BodyExt as _;
-use lonely_wiki_server::app::app;
-use lonely_wiki_server::config::Config;
-use lonely_wiki_server::db::Db;
-use lonely_wiki_server::migrations::MIGRATIONS;
-use lonely_wiki_server::principals::{Kind, NewPrincipal, Principal, Principals, Role};
-use lonely_wiki_server::state::AppState;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use tokio::sync::OnceCell;
 use tokio_postgres::{Client, NoTls};
 use tower::ServiceExt as _;
+use wiki_pp_server::app::app;
+use wiki_pp_server::config::Config;
+use wiki_pp_server::db::Db;
+use wiki_pp_server::migrations::MIGRATIONS;
+use wiki_pp_server::principals::{Kind, NewPrincipal, Principal, Principals, Role};
+use wiki_pp_server::state::AppState;
 
 /// The address that the tests give the wiki.
 pub const BASE: &str = "http://wiki.test";

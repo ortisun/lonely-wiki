@@ -21,7 +21,7 @@ use opentelemetry_sdk::metrics::SdkMeterProvider;
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 use opentelemetry_sdk::trace::{SdkTracer, SdkTracerProvider};
 
-const SERVICE: &str = "lonely-wiki";
+const SERVICE: &str = "wiki-pp";
 const METHOD: &str = "http.request.method";
 const ROUTE: &str = "http.route";
 const CODE: &str = "http.response.status_code";

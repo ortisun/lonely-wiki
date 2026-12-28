@@ -14,7 +14,7 @@
 use axum::Router;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use lonely_wiki_core::{is_bytes, js, kind_of};
+use wiki_pp_core::{is_bytes, js, kind_of};
 
 use crate::db::Queries as _;
 use crate::errors::{Error, Result};
@@ -57,7 +57,7 @@ const FILES: [(&str, &[u8]); 15] = [
 /// The example as edits that write each of its files.
 ///
 /// ```
-/// use lonely_wiki_server::example::example_edits;
+/// use wiki_pp_server::example::example_edits;
 /// let edits = example_edits();
 /// assert_eq!(edits.len(), 15);
 /// assert_eq!(edits[0].path, "Home.md");

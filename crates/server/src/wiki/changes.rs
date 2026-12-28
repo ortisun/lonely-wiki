@@ -8,13 +8,13 @@ use std::borrow::Cow;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use futures_util::future::join_all;
-use lonely_wiki_core::js::{len16, slice16, trim};
-use lonely_wiki_core::{
+use serde::{Deserialize, Serialize, Serializer};
+use serde_json::{Map, Value};
+use wiki_pp_core::js::{len16, slice16, trim};
+use wiki_pp_core::{
     DiagramBlock, Extraction, KINDS, Kind, Link, Resolvable, Resolver, Sought, check_path, diagram_blocks, extract, files_of_story, fold,
     folder_of, is_bytes, kind_of,
 };
-use serde::{Deserialize, Serialize, Serializer};
-use serde_json::{Map, Value};
 
 use super::{Drawn, LiveDocument, Sees, Wiki, kind_named};
 use crate::db::{Day, Moment, Queries, int};
@@ -1005,10 +1005,7 @@ impl Wiki {
             // The edits of a change are written in their order, so a document that is deleted
             // later is still at its path when this one arrives there.
             if report.does != Does::Nothing && deleted_at.get(&fold(&report.path)).is_some_and(|later| *later > place) {
-                problems.push(format!(
-                    "The change deletes the document at `{}` after this edit. Put the deletion before it.",
-                    report.path
-                ));
+                problems.push(format!("The change deletes the document at `{}` after this edit. Put the deletion before it.", report.path));
             }
             for link in &extraction.links {
                 if resolver.resolve(&link.target, &report.path).is_none_or(|id| !kept(id)) {
@@ -1066,7 +1063,7 @@ impl Wiki {
             }
             if stories > MOST_STORIES {
                 warnings.push(format!(
-                    "This page has {stories} lonely-chart stories, and a change checks the first {MOST_STORIES}. The others are not checked."
+                    "This page has {stories} chart++ stories, and a change checks the first {MOST_STORIES}. The others are not checked."
                 ));
             }
             Ok((problems, warnings))
@@ -1777,8 +1774,8 @@ fn require_reviewer(person: &Principal) -> Result<()> {
 /// The first of some paths that only some people change, and this one is not among them.
 ///
 /// ```
-/// use lonely_wiki_server::principals::Principal;
-/// use lonely_wiki_server::wiki::protected_among;
+/// use wiki_pp_server::principals::Principal;
+/// use wiki_pp_server::wiki::protected_among;
 /// let mut person = Principal::visitor();
 /// person.protected = vec!["rules/".to_owned()];
 /// assert_eq!(protected_among(&person, ["Home.md", "Rules/Pay.md"]), Some("Rules/Pay.md"));

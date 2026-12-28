@@ -36,10 +36,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 
 use axum::Router;
-use lonely_wiki_core::js::{Pattern, trim};
-use lonely_wiki_core::{Former, Kind, Resolvable, Resolver, Sought, extension_of, files_of_story, fold, is_bytes, kind_of};
 use serde::Serialize;
 use serde_json::{Value, json};
+use wiki_pp_core::js::{Pattern, trim};
+use wiki_pp_core::{Former, Kind, Resolvable, Resolver, Sought, extension_of, files_of_story, fold, is_bytes, kind_of};
 
 use crate::db::{Db, Moment, Queries, row_to_json};
 use crate::errors::{Error, Result};
@@ -73,7 +73,7 @@ static TAG: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"(?:^|\s)tag:(\S+
 /// the page, and the JSON or the XML of a drawing is not words that a reader wrote. The search
 /// itself finds the page by the labels of the drawing, which the index holds.
 ///
-/// The patterns follow the rule of `lonely_wiki_core::diagram_blocks` for the three kinds: a
+/// The patterns follow the rule of `wiki_pp_core::diagram_blocks` for the three kinds: a
 /// fence at the first column, the kind as its first word, and the block up to a closing fence
 /// or the end of the text. They are patterns of PostgreSQL and not that rule, so what they
 /// decide is only what a passage shows. `{1,1}?` makes a whole pattern take the shortest text.
@@ -541,7 +541,7 @@ impl Wiki {
         &self.db
     }
 
-    /// The command line of lonely-chart and the pages that it built.
+    /// The command line of chart++ and the pages that it built.
     #[must_use]
     pub fn stories(&self) -> &Stories {
         &self.stories
@@ -1299,7 +1299,7 @@ impl Wiki {
 /// folder, and neither does a rule about one page.
 ///
 /// ```
-/// use lonely_wiki_server::wiki::names_a_hidden_folder;
+/// use wiki_pp_server::wiki::names_a_hidden_folder;
 /// let hidden = ["staff/".to_owned(), "desk/private/".to_owned(), "board/plan.md".to_owned()];
 /// assert!(names_a_hidden_folder("staff/Pay", "Home.md", &hidden));
 /// assert!(names_a_hidden_folder(" /STAFF/Páy ", "notes/Index.md", &hidden));
@@ -1332,7 +1332,7 @@ async fn former_paths(db: &impl Queries) -> Result<Vec<Former>> {
 /// The documents within some steps of one, with the links between them, in both directions.
 ///
 /// ```
-/// use lonely_wiki_server::wiki::{Edge, Graph, Node, walk};
+/// use wiki_pp_server::wiki::{Edge, Graph, Node, walk};
 /// let node = |id: i32, path: &str| Node { id, path: path.to_owned(), title: path.to_owned(), kind: "page".to_owned() };
 /// let edge = |from: i32, to: i32| Edge { from, to, relation: "links".to_owned() };
 /// let graph = Graph { nodes: vec![node(1, "a.md"), node(2, "b.md"), node(3, "c.md")], edges: vec![edge(1, 2), edge(2, 3)] };

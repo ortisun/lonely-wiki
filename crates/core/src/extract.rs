@@ -46,7 +46,7 @@ static WHITE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\s+", "g"));
 /// Reads a document of a kind: its title, its text, its links, its tags and its problems.
 ///
 /// ```
-/// use lonely_wiki_core::{Kind, extract};
+/// use wiki_pp_core::{Kind, extract};
 /// let found = extract(Kind::Page, "payments/Cycle.md", "---\ntags: [money]\n---\n# The cycle\n\nSee [[Fees]].\n");
 /// assert_eq!(found.title, "The cycle");
 /// assert_eq!(found.tags, ["money"]);
@@ -124,7 +124,7 @@ impl SplitPage {
 /// Splits a page into its front matter and its body.
 ///
 /// ```
-/// use lonely_wiki_core::{Value, split_page};
+/// use wiki_pp_core::{Value, split_page};
 /// let page = split_page("---\ntitle: Fees\n---\nText\n");
 /// assert_eq!(page.get("title"), Some(&Value::Text("Fees".into())));
 /// assert_eq!(page.body, "Text\n");
@@ -155,7 +155,7 @@ static HEADING: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^#[ \t]+(.+?
 /// The body without code, where `[[x]]` is an example and not a link.
 ///
 /// ```
-/// use lonely_wiki_core::without_code;
+/// use wiki_pp_core::without_code;
 /// assert_eq!(without_code("See `[[x]]` and [[y]]."), "See  and [[y]].");
 /// ```
 #[must_use]
@@ -247,7 +247,7 @@ fn flat(items: &[Value], depth: usize) -> Vec<&Value> {
     out
 }
 
-// lonely-chart. The compiler of lonely-chart says whether a story is valid; this only reads
+// lonely-chart. The compiler of chart++ says whether a story is valid; this only reads
 // its words, line by line, because the compiler has no command that lists them.
 
 static FILE_NAMES: LazyLock<Pattern> =
@@ -257,7 +257,7 @@ static FILE_NAMES: LazyLock<Pattern> =
 /// hook, in both spellings of LCL. The compiler refuses a path that leaves the folder.
 ///
 /// ```
-/// use lonely_wiki_core::files_of_story;
+/// use wiki_pp_core::files_of_story;
 /// assert_eq!(files_of_story("view:\n  source: flows/pay.drawio\n  image: ../out.png\n"), ["flows/pay.drawio"]);
 /// ```
 #[must_use]

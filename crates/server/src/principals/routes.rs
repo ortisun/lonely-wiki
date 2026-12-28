@@ -21,9 +21,9 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use axum::routing::{delete, get, post};
-use lonely_wiki_core::js::trim;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use wiki_pp_core::js::trim;
 
 use super::{Entry, Mode, NewPrincipal, Principal, Role, SESSION_COOKIE, require_role};
 use crate::auth::{User, add_cookie, cookie, delete_cookie, hostname, number, over_https, person, session_cookie, set_cookie};

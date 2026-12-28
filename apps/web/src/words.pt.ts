@@ -190,7 +190,7 @@ export const PT: Readonly<Record<string, string>> = {
 
   // The kinds of document, the relations and the roles
   "Page": "Página",
-  "lonely-chart story": "História do lonely-chart",
+  "chart++ story": "História do chart++",
   "Excalidraw drawing": "Desenho do Excalidraw",
   "draw.io diagram": "Diagrama do draw.io",
   "BPMN process": "Processo BPMN",
@@ -544,7 +544,7 @@ export const PT: Readonly<Record<string, string>> = {
   "Name and logo": "Nome e logo",
   "Name of the wiki": "Nome da wiki",
   "Logo": "Logo",
-  "No logo: the mark of lonely-wiki": "Sem logo: a marca do lonely-wiki",
+  "No logo: the mark of wiki++": "Sem logo: a marca do wiki++",
   "{path} (deleted)": "{path} (excluído)",
   "{path} (in a closed folder)": "{path} (em uma pasta fechada)",
   "{path} is in a closed folder now, so the wiki shows no logo. Choose another image, or open the folder in <link>Access</link>.":

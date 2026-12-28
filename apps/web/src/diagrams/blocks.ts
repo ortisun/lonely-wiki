@@ -1,8 +1,8 @@
 // A diagram written in the text of a page, in a block named by its kind, as the screens handle
-// it. The rule that finds and writes a block is the one of `@lonely-wiki/core/blocks`, which
+// it. The rule that finds and writes a block is the one of `@wiki-pp/core/blocks`, which
 // the server uses too. Nothing here touches the screen: the tests read every answer.
-import { type DiagramBlock, diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
-import type { Kind } from "@lonely-wiki/core/kinds";
+import { type DiagramBlock, diagramBlock, diagramBlocks } from "@wiki-pp/core/blocks";
+import type { Kind } from "@wiki-pp/core/kinds";
 
 /** A block as someone started to edit it: its kind, its text, and which diagram of the page it was. */
 export interface BlockRead { kind: Kind; content: string; index: number }

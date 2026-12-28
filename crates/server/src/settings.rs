@@ -1,4 +1,4 @@
-//! What makes a wiki its people's: the name and the logo that replace "lonely-wiki" on the
+//! What makes a wiki its people's: the name and the logo that replace "wiki++" on the
 //! screens, and the menu that the owner writes for the sidebar. The sign-in page shows the name
 //! and the logo to someone who is not signed in, so both are public by nature. The logo is a
 //! document of the wiki, and it is public only as a visitor would see it: never from a closed
@@ -42,11 +42,11 @@ use axum::http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, E
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use lonely_wiki_core::js::{is_space, len16, stringify, trim};
-use lonely_wiki_core::{IMAGE_TYPES, Kind, extension_of, image_type};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use unicode_normalization::UnicodeNormalization as _;
+use wiki_pp_core::js::{is_space, len16, stringify, trim};
+use wiki_pp_core::{IMAGE_TYPES, Kind, extension_of, image_type};
 
 use crate::auth::User;
 use crate::db::json_answer;

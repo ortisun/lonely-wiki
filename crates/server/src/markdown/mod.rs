@@ -47,11 +47,11 @@ use axum::Router;
 use axum::extract::State;
 use axum::response::Response;
 use axum::routing::post;
-use lonely_wiki_core::js::{self, Pattern};
-use lonely_wiki_core::{Kind, block_kind, diagram_blocks, split_page};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest as _, Sha256};
 use unicode_normalization::UnicodeNormalization;
+use wiki_pp_core::js::{self, Pattern};
+use wiki_pp_core::{Kind, block_kind, diagram_blocks, split_page};
 
 use crate::db::Kept;
 use crate::db::json_answer;
@@ -151,7 +151,7 @@ pub const MOST_WORDS: usize = 200;
 /// The address of a document in the screens.
 ///
 /// ```
-/// use lonely_wiki_server::markdown::page_url;
+/// use wiki_pp_server::markdown::page_url;
 /// assert_eq!(page_url("guides/Olá mundo.md"), "/w/guides/Ol%C3%A1%20mundo.md");
 /// ```
 #[must_use]
@@ -163,7 +163,7 @@ pub fn page_url(path: &str) -> String {
 /// is neither a letter nor a digit.
 ///
 /// ```
-/// use lonely_wiki_server::markdown::slug;
+/// use wiki_pp_server::markdown::slug;
 /// assert_eq!(slug("Olá, São Paulo!"), "ola-sao-paulo");
 /// ```
 #[must_use]
@@ -180,7 +180,7 @@ pub fn slug(text: &str) -> String {
 /// The Mermaid diagrams written in the text of a page, in their order.
 ///
 /// ```
-/// use lonely_wiki_server::markdown::mermaid_of;
+/// use wiki_pp_server::markdown::mermaid_of;
 /// assert_eq!(mermaid_of("Text\n\n```mermaid\nflowchart LR\n  a --> b\n```\n"), ["flowchart LR\n  a --> b\n"]);
 /// ```
 #[must_use]
@@ -196,7 +196,7 @@ pub fn mermaid_of(content: &str) -> Vec<String> {
 /// [`MOST_WORDS`].
 ///
 /// ```
-/// use lonely_wiki_server::markdown::{MOST_WORDS, words_of};
+/// use wiki_pp_server::markdown::{MOST_WORDS, words_of};
 /// let words = words_of("# Clearing\n\nThe bank sends **files**.", &|_| None, "Clearing", MOST_WORDS);
 /// assert_eq!(words, "The bank sends files.");
 /// ```

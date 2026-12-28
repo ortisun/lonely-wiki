@@ -12,7 +12,7 @@ export interface KindInfo {
 
 export const KINDS: readonly KindInfo[] = [
   { kind: "page", extensions: [".md"], label: "Page" },
-  { kind: "lonely-chart", extensions: [".lcl", ".lcl.xml"], label: "lonely-chart story" },
+  { kind: "lonely-chart", extensions: [".lcl", ".lcl.xml"], label: "chart++ story" },
   { kind: "excalidraw", extensions: [".excalidraw"], label: "Excalidraw drawing" },
   { kind: "drawio", extensions: [".drawio"], label: "draw.io diagram" },
   { kind: "bpmn", extensions: [".bpmn"], label: "BPMN process" },

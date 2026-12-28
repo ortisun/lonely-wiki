@@ -1,6 +1,6 @@
-import { diagramBlock } from "@lonely-wiki/core/blocks";
-import { IMAGE_TYPES, KINDS, type Kind, MAX_BYTES, extensionOf, folderOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
-import { checkPath } from "@lonely-wiki/core/paths";
+import { diagramBlock } from "@wiki-pp/core/blocks";
+import { IMAGE_TYPES, KINDS, type Kind, MAX_BYTES, extensionOf, folderOf, isBytes, kindOf, nameOf } from "@wiki-pp/core/kinds";
+import { checkPath } from "@wiki-pp/core/paths";
 import { type FormEvent, Suspense, lazy, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError, type DocumentEntry, type EditReport, type FullRevision, type Me, type WikiDocument, get, post, query, submit } from "./api.ts";

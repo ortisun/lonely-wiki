@@ -1,5 +1,5 @@
 import "./assistant.css";
-import { kindOf } from "@lonely-wiki/core/kinds";
+import { kindOf } from "@wiki-pp/core/kinds";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 

@@ -1,8 +1,8 @@
 // The diagrams written in the text of a page, as the editor of the page knows them: read by
-// the rule of `@lonely-wiki/core/blocks` once for each text, and not at each move of the caret.
+// the rule of `@wiki-pp/core/blocks` once for each text, and not at each move of the caret.
 import { type EditorState, MapMode, StateEffect, StateField, type Text, type TransactionSpec } from "@codemirror/state";
-import { type DiagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
-import type { Kind } from "@lonely-wiki/core/kinds";
+import { type DiagramBlock, diagramBlocks } from "@wiki-pp/core/blocks";
+import type { Kind } from "@wiki-pp/core/kinds";
 
 import { embedForBlock } from "../diagrams/make-document.ts";
 

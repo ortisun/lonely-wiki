@@ -12,8 +12,8 @@
 
 use std::path::PathBuf;
 
-use lonely_wiki_server::merge::merge;
 use serde::Deserialize;
+use wiki_pp_server::merge::merge;
 
 #[derive(Deserialize)]
 struct Fixture {

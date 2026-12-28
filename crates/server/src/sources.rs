@@ -21,9 +21,9 @@ use axum::Router;
 use axum::extract::{RawQuery, State};
 use axum::response::Response;
 use axum::routing::get;
-use lonely_wiki_core::js::{Pattern, start16, trim};
 use serde::Serialize;
 use serde_json::Value;
+use wiki_pp_core::js::{Pattern, start16, trim};
 
 use crate::auth::{User, query};
 use crate::errors::{Error, Result};
@@ -191,7 +191,7 @@ impl Sources {
             .append_pair("select", "DOI,title,author,issued,container-title,type");
         let request = Request::get(url)
             .header("accept", "application/json")
-            .header("user-agent", "lonely-wiki")
+            .header("user-agent", "wiki++")
             .redirect(Redirect::Refuse)
             .wait(self.wait)
             .keep(Keep::AtMost(MOST_ANSWER));

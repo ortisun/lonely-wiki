@@ -52,12 +52,12 @@ use axum::http::header::CONTENT_TYPE;
 use axum::http::{HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
 use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, PoolError, RecyclingMethod, TimeoutType, Timeouts};
-use lonely_wiki_core::js;
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use tokio_postgres::types::private::BytesMut;
 use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
 use tokio_postgres::{NoTls, Row};
+use wiki_pp_core::js;
 
 use crate::errors::{Error, LARGE, Result};
 use crate::migrations::MIGRATIONS;
@@ -336,8 +336,8 @@ impl Deref for Held<'_> {
 /// What asks the database: the pool, or a transaction.
 ///
 /// ```no_run
-/// # async fn example(db: &lonely_wiki_server::db::Db) -> lonely_wiki_server::errors::Result<()> {
-/// use lonely_wiki_server::db::Queries;
+/// # async fn example(db: &wiki_pp_server::db::Db) -> wiki_pp_server::errors::Result<()> {
+/// use wiki_pp_server::db::Queries;
 /// let rows = db.query("select id, name from principals where role = $1", &[&"owner"]).await?;
 /// let id: i32 = rows[0].try_get("id")?;
 /// let tx = db.begin().await?;
@@ -427,7 +427,7 @@ impl Queries for Tx {
 /// read as and written from.
 ///
 /// ```
-/// use lonely_wiki_server::db::Moment;
+/// use wiki_pp_server::db::Moment;
 /// assert_eq!(Moment(0).iso(), "1970-01-01T00:00:00.000Z");
 /// assert_eq!(Moment(1_798_113_600_123).iso(), "2026-12-24T12:00:00.123Z");
 /// ```
@@ -507,8 +507,8 @@ impl ToSql for Moment {
 /// A day of the calendar, written `2026-12-24`: what a `date` is read as and written from.
 ///
 /// ```
-/// use lonely_wiki_server::db::Day;
-/// assert_eq!(Day::of(lonely_wiki_server::db::Moment(1_798_113_600_123)).0, "2026-12-24");
+/// use wiki_pp_server::db::Day;
+/// assert_eq!(Day::of(wiki_pp_server::db::Moment(1_798_113_600_123)).0, "2026-12-24");
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Day(pub String);
@@ -637,7 +637,7 @@ impl serde_json::ser::Formatter for AsJavaScript {
     }
 }
 
-/// A value as the text that `JSON.stringify` writes: what [`lonely_wiki_core::js::stringify`]
+/// A value as the text that `JSON.stringify` writes: what [`wiki_pp_core::js::stringify`]
 /// writes for the value of JSON that `serde_json::to_value` makes of it, byte for byte, and
 /// written straight from the value. Nothing is copied into a value of JSON first, and a text
 /// is escaped into the answer and not into a text of its own, which is most of the work of a
@@ -647,7 +647,7 @@ impl serde_json::ser::Formatter for AsJavaScript {
 /// test of an address checks that the two are one.
 ///
 /// ```
-/// use lonely_wiki_server::db::json_text;
+/// use wiki_pp_server::db::json_text;
 /// let value = serde_json::json!({ "a": 1.0, "b": [null, 1e21, 0.5], "c": "q\"\n" });
 /// assert_eq!(json_text(&value).unwrap(), r#"{"a":1,"b":[null,1e+21,0.5],"c":"q\"\n"}"#);
 /// assert_eq!(json_text(&(3.0_f32, f64::NAN, Some("é"), None::<i32>)).unwrap(), r#"[3,null,"é",null]"#);
@@ -701,7 +701,7 @@ struct Shelf<K, V> {
 /// key, and the old value is never found again.
 ///
 /// ```
-/// use lonely_wiki_server::db::Kept;
+/// use wiki_pp_server::db::Kept;
 /// let kept: Kept<(i32, &str), String> = Kept::new(4096);
 /// kept.put((7, "en"), "drawn".to_owned(), 5);
 /// assert_eq!(kept.get(&(7, "en")).as_deref(), Some("drawn"));

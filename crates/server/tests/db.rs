@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use futures_util::future::join_all;
 use kit::Kit;
-use lonely_wiki_server::db::{Db, Queries};
+use wiki_pp_server::db::{Db, Queries};
 
 /// A pool of `most` connections on the database of a kit, whose statements have no limit of time.
 async fn pool(kit: &Kit, most: usize) -> Db {

@@ -10,17 +10,17 @@
 
 use std::sync::Arc;
 
-use lonely_wiki_core::fold;
-use lonely_wiki_server::comments::{Comments, NewComment};
-use lonely_wiki_server::db::Queries as _;
-use lonely_wiki_server::events::Change;
-use lonely_wiki_server::notices;
-use lonely_wiki_server::principals::Principal;
-use lonely_wiki_server::state::AppState;
-use lonely_wiki_server::store::Files;
-use lonely_wiki_server::stories::Stories;
-use lonely_wiki_server::view::View;
-use lonely_wiki_server::wiki::{Action, EditInput, Submit, Wiki, everything};
+use wiki_pp_core::fold;
+use wiki_pp_server::comments::{Comments, NewComment};
+use wiki_pp_server::db::Queries as _;
+use wiki_pp_server::events::Change;
+use wiki_pp_server::notices;
+use wiki_pp_server::principals::Principal;
+use wiki_pp_server::state::AppState;
+use wiki_pp_server::store::Files;
+use wiki_pp_server::stories::Stories;
+use wiki_pp_server::view::View;
+use wiki_pp_server::wiki::{Action, EditInput, Submit, Wiki, everything};
 
 use crate::kit::Kit;
 
@@ -220,8 +220,8 @@ impl<'a> Lived<'a> {
 
     /// Lives one step.
     pub async fn step<'s>(&mut self, step: &'s serde_json::Value) -> Asked<'s> {
-        use lonely_wiki_server::notices::{Only, What};
-        use lonely_wiki_server::principals::{Kind, Mode, Role};
+        use wiki_pp_server::notices::{Only, What};
+        use wiki_pp_server::principals::{Kind, Mode, Role};
         let (kit, notices) = (self.kit, notices::of(&self.kit.state));
         let numbers = |list: &serde_json::Value| {
             list.as_array().unwrap().iter().map(|one| i32::try_from(one.as_i64().unwrap()).unwrap()).collect::<Vec<i32>>()
@@ -265,7 +265,7 @@ impl<'a> Lived<'a> {
             let done = if follow["on"] == true { notices.follow(&who, &what).await } else { notices.unfollow(&who, &what).await };
             let refused = match done {
                 Ok(()) => serde_json::Value::Null,
-                Err(lonely_wiki_server::errors::Error::Wiki { status, message, .. }) => serde_json::json!([status.as_u16(), message]),
+                Err(wiki_pp_server::errors::Error::Wiki { status, message, .. }) => serde_json::json!([status.as_u16(), message]),
                 Err(other) => panic!("the follow failed: {other}"),
             };
             return Asked::Answer(refused, &step["refused"]);

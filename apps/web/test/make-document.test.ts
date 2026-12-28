@@ -2,7 +2,7 @@
 // page with the embed of the document where the block was, where the document goes, the edits
 // that are sent with the page, and the way back while nothing is saved.
 import { EditorState } from "@codemirror/state";
-import { BLOCK_KINDS, diagramBlock, diagramBlocks } from "@lonely-wiki/core/blocks";
+import { BLOCK_KINDS, diagramBlock, diagramBlocks } from "@wiki-pp/core/blocks";
 import { describe, expect, it } from "vitest";
 
 import { blockForEmbed, checkPlace, documentExtension, editsOf, embedForBlock, embedOf, isEmbedded, madeFrom, madeOf, placeFor, stateOf, withWaiting } from "../src/diagrams/make-document.ts";

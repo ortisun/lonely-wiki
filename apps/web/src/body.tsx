@@ -1,5 +1,5 @@
-import { blockKind, diagramBlocks } from "@lonely-wiki/core/blocks";
-import { IMAGE_TYPES, type Kind, extensionOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
+import { blockKind, diagramBlocks } from "@wiki-pp/core/blocks";
+import { IMAGE_TYPES, type Kind, extensionOf, isBytes, kindOf, nameOf } from "@wiki-pp/core/kinds";
 import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 

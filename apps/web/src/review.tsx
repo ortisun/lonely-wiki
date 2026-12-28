@@ -2,7 +2,7 @@
 // when the day passes the page says so, and whoever reads it again sets the next day.
 import { parseDate, type CalendarDate } from "@internationalized/date";
 import { Button, Calendar, CalendarCell, CalendarGrid, CalendarHeading, DateField, DateInput, DateSegment, Label } from "react-aria-components";
-import { withReview } from "@lonely-wiki/core/review";
+import { withReview } from "@wiki-pp/core/review";
 import { useId, useState } from "react";
 
 import { type WikiDocument, submit } from "./api.ts";

@@ -1,5 +1,5 @@
 /* How the wiki looks is written in docs/design.md. The colors are the tokens of the light and
-   dark themes of lonely-chart, so that a story and the page around it are one surface. The
+   dark themes of chart++, so that a story and the page around it are one surface. The
    accent marks the main action and the current item, and nothing else. */
 :root {
   color-scheme: light;

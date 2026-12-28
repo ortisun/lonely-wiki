@@ -34,9 +34,9 @@ use axum::http::HeaderValue;
 use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use lonely_wiki_core::js::{Pattern, trim};
-use lonely_wiki_core::{KINDS, Kind, extension_of, extract, squeeze};
 use serde_json::Value;
+use wiki_pp_core::js::{Pattern, trim};
+use wiki_pp_core::{KINDS, Kind, extension_of, extract, squeeze};
 
 use crate::db::Moment;
 use crate::engine::Engine;
@@ -77,7 +77,7 @@ pub const PORTUGUESE: [(&str, &str); 13] = [
     ("(agent)", "(agente)"),
     ("Download", "Baixar"),
     ("Page", "Página"),
-    ("lonely-chart story", "História do lonely-chart"),
+    ("chart++ story", "História do chart++"),
     ("Excalidraw drawing", "Desenho do Excalidraw"),
     ("draw.io diagram", "Diagrama do draw.io"),
     ("BPMN process", "Processo BPMN"),
@@ -123,7 +123,7 @@ static PICTURE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"<img class=
 /// as `words.ts` decides. `accept` is its header `Accept-Language`.
 ///
 /// ```
-/// use lonely_wiki_server::public::{Language, language_of};
+/// use wiki_pp_server::public::{Language, language_of};
 /// assert_eq!(language_of(Some("pt-BR,pt;q=0.9,en;q=0.8")), Language::Pt);
 /// assert_eq!(language_of(Some("en-GB,pt;q=0.9")), Language::En);
 /// assert_eq!(language_of(None), Language::En);
@@ -162,7 +162,7 @@ const MOST_ADDRESSES: usize = 50_000;
 /// character, is left out.
 ///
 /// ```
-/// use lonely_wiki_server::public::text;
+/// use wiki_pp_server::public::text;
 /// assert_eq!(text("</title><script>alert(\"1\")</script>"), "&lt;/title&gt;&lt;script&gt;alert(&quot;1&quot;)&lt;/script&gt;");
 /// assert_eq!(text("it's a\u{1}b & c"), "it&#39;s ab &amp; c");
 /// ```
@@ -204,7 +204,7 @@ const MONTHS: [(&str, &str); 12] = [
 /// writes it, and the day is the one of UTC. Nothing when `at` is not such a moment.
 ///
 /// ```
-/// use lonely_wiki_server::public::{Language, day};
+/// use wiki_pp_server::public::{Language, day};
 /// assert_eq!(day("2026-12-24T12:00:00.000Z", Language::En).as_deref(), Some("Dec 24, 2026"));
 /// assert_eq!(day("2026-12-04T23:59:59.999Z", Language::Pt).as_deref(), Some("4 de dez. de 2026"));
 /// assert_eq!(day("soon", Language::En), None);
@@ -226,7 +226,7 @@ const OF_PAGE: &str = r#"<svg class="kind-mark of-page" width="10" height="10" v
 const OF_DIAGRAM: &str = r#"<svg class="kind-mark of-diagram" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7"/></svg>"#;
 
 /// What the wiki is called when its owner gave it no name.
-const PRODUCT: &str = "lonely-wiki";
+const PRODUCT: &str = "wiki++";
 /// The place of the screens in their page.
 const APP: &str = r#"<div id="app"></div>"#;
 
@@ -546,7 +546,7 @@ impl Public {
             format!("  <updated>{}</updated>", news.first().map_or_else(Moment::now, |latest| latest.at).iso()),
             format!("  <link rel=\"self\" type=\"application/atom+xml\" href=\"{address}/feed.xml\"/>"),
             format!("  <link rel=\"alternate\" type=\"text/html\" href=\"{address}/\"/>"),
-            "  <generator>lonely-wiki</generator>".to_owned(),
+            "  <generator>wiki++</generator>".to_owned(),
         ];
         for change in &news {
             // A change with no document to show is not news.

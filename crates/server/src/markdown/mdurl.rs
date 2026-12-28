@@ -8,7 +8,7 @@
 
 use std::fmt::Write as _;
 
-use lonely_wiki_core::js;
+use wiki_pp_core::js;
 
 use super::punycode;
 

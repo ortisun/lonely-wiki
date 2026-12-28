@@ -15,9 +15,9 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use lonely_wiki_core::js::{Pattern, len16, start16};
-use lonely_wiki_core::{KINDS, Kind};
 use serde_json::{Map, Value, json};
+use wiki_pp_core::js::{Pattern, len16, start16};
+use wiki_pp_core::{KINDS, Kind};
 
 use super::json::{pretty, quoted};
 use super::moment;
@@ -115,7 +115,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
     vec![
         Tool::new(
             "about",
-            "What this wiki is and what you may do in it: its name, your role, the folders where you publish without a review, the folders and pages that only some people change, the kinds of document, and whether the compiler of lonely-chart checks a story here.",
+            "What this wiki is and what you may do in it: its name, your role, the folders where you publish without a review, the folders and pages that only some people change, the kinds of document, and whether the compiler of chart++ checks a story here.",
             object([]),
             false,
             Which::About,
@@ -189,7 +189,7 @@ static TOOLS: LazyLock<Vec<Tool>> = LazyLock::new(|| {
         ),
         Tool::new(
             "check",
-            "Check edits without saving: the problems that refuse them, such as the errors of the lonely-chart compiler, and warnings such as a link to nothing.",
+            "Check edits without saving: the problems that refuse them, such as the errors of the chart++ compiler, and warnings such as a link to nothing.",
             object([("edits", edits())]),
             false,
             Which::Check,
@@ -379,13 +379,13 @@ async fn run(layer: &Layer, which: Which, arguments: &Value) -> Result<Value> {
     let agent = view.user();
     match which {
         Which::About => {
-            // A wiki that its owner did not name is lonely-wiki, as its screens say.
+            // A wiki that its owner did not name is wiki++, as its screens say.
             // How many documents the agent reads is counted in what the wiki keeps for its links.
             let settings = settings::of(state);
             let (brand, documents) = tokio::try_join!(settings.brand(view), view.count())?;
             let name = brand.name;
             Ok(json!({
-                "wiki": if name.is_empty() { "lonely-wiki" } else { name.as_str() },
+                "wiki": if name.is_empty() { "wiki++" } else { name.as_str() },
                 "you": {
                     "name": agent.name,
                     "role": agent.role.as_str(),

@@ -22,7 +22,7 @@ use fancy_regex::{Captures, Regex, RegexBuilder};
 /// Whether JavaScript counts a character as white space: what `\s` matches and `trim` removes.
 ///
 /// ```
-/// use lonely_wiki_core::js::is_space;
+/// use wiki_pp_core::js::is_space;
 /// assert!(is_space('\u{feff}'));
 /// assert!(!is_space('\u{85}'));
 /// ```
@@ -38,7 +38,7 @@ pub fn is_space(character: char) -> bool {
 /// A text without the white space at its ends, as `String.prototype.trim` gives it.
 ///
 /// ```
-/// use lonely_wiki_core::js::trim;
+/// use wiki_pp_core::js::trim;
 /// assert_eq!(trim("\u{feff} a b \n"), "a b");
 /// ```
 #[must_use]
@@ -55,7 +55,7 @@ pub fn trim_start(text: &str) -> &str {
 /// How long a text is for JavaScript: its UTF-16 code units.
 ///
 /// ```
-/// use lonely_wiki_core::js::len16;
+/// use wiki_pp_core::js::len16;
 /// assert_eq!(len16("é😀"), 3);
 /// ```
 #[must_use]
@@ -68,7 +68,7 @@ pub fn len16(text: &str) -> usize {
 /// the replacement character for the half, which is also what PostgreSQL would keep of it.
 ///
 /// ```
-/// use lonely_wiki_core::js::slice16;
+/// use wiki_pp_core::js::slice16;
 /// assert_eq!(slice16("aé😀b", 1, 4), "é😀");
 /// assert_eq!(slice16("abc", 2, 99), "c");
 /// ```
@@ -93,7 +93,7 @@ pub fn start16(text: &str, most: usize) -> String {
 /// in bytes.
 ///
 /// ```
-/// use lonely_wiki_core::js::Places;
+/// use wiki_pp_core::js::Places;
 /// let places = Places::of("é😀b");
 /// assert_eq!(places.at("é😀b".find('b').unwrap()), 3);
 /// ```
@@ -136,7 +136,7 @@ impl Places {
 /// end, and a place inside a character of two units is the start of that character.
 ///
 /// ```
-/// use lonely_wiki_core::js::byte_at;
+/// use wiki_pp_core::js::byte_at;
 /// assert_eq!(byte_at("é😀b", 3), 6);
 /// ```
 #[must_use]
@@ -157,7 +157,7 @@ pub fn byte_at(text: &str, unit: usize) -> usize {
 /// A number as JavaScript writes it with `String(number)`.
 ///
 /// ```
-/// use lonely_wiki_core::js::number;
+/// use wiki_pp_core::js::number;
 /// assert_eq!(number(1.50), "1.5");
 /// assert_eq!(number(1e21), "1e+21");
 /// assert_eq!(number(-0.0), "0");
@@ -208,7 +208,7 @@ pub fn number(value: f64) -> String {
 /// each number as JavaScript writes it, so `1.0` is `1` and a very large one is `1e+21`.
 ///
 /// ```
-/// use lonely_wiki_core::js::stringify;
+/// use wiki_pp_core::js::stringify;
 /// let value = serde_json::json!({ "a": 1.0, "b": [null, 1e21, 0.5], "c": "q\"\n" });
 /// assert_eq!(stringify(&value), r#"{"a":1,"b":[null,1e+21,0.5],"c":"q\"\n"}"#);
 /// ```
@@ -264,7 +264,7 @@ fn write_json(value: &serde_json::Value, out: &mut String) {
 /// nothing when an escape is not one or the bytes are not UTF-8, where JavaScript throws.
 ///
 /// ```
-/// use lonely_wiki_core::js::decode_uri_component;
+/// use wiki_pp_core::js::decode_uri_component;
 /// assert_eq!(decode_uri_component("a%20b%C3%A7"), Some("a bç".to_owned()));
 /// assert_eq!(decode_uri_component("100%"), None);
 /// assert_eq!(decode_uri_component("%C3"), None);
@@ -298,7 +298,7 @@ pub fn decode_uri_component(text: &str) -> Option<String> {
 /// `-_.!~*'()`.
 ///
 /// ```
-/// use lonely_wiki_core::js::encode_uri_component;
+/// use wiki_pp_core::js::encode_uri_component;
 /// assert_eq!(encode_uri_component("Fees 2026.pdf"), "Fees%202026.pdf");
 /// assert_eq!(encode_uri_component("ç&a"), "%C3%A7%26a");
 /// ```
@@ -330,7 +330,7 @@ const WORD: &str = "A-Za-z0-9_";
 /// `\b`, `.`, `^`, `$`, `\uXXXX`, `\/`, classes, groups, lookarounds and back references.
 ///
 /// ```
-/// use lonely_wiki_core::js::Pattern;
+/// use wiki_pp_core::js::Pattern;
 /// let heading = Pattern::new(r"^#[ \t]+(.+?)[ \t]*#*$", "m");
 /// let found = heading.first("text\r\n# Fees ##\r\n").unwrap();
 /// assert_eq!(found.group(1), "Fees");

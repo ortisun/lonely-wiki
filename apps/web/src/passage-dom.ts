@@ -1,7 +1,7 @@
 // The text of a page as it is on the screen, and the passages marked in it. The server reads
 // the same text from the HTML it drew (`textOf`), so words chosen here are found there. What the
 // screens add to the page afterwards, a diagram in its place, is not part of that text.
-import type { Stretch } from "@lonely-wiki/core/passages";
+import type { Stretch } from "@wiki-pp/core/passages";
 
 /** Where the screens draw what the server did not write. */
 const ADDED = ".embed, .mermaid-block, .diagram-block, .waiting";

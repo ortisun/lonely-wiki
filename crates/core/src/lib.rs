@@ -1,4 +1,4 @@
-//! What a document of lonely-wiki says, without reading a file, a database or a network: the
+//! What a document of wiki++ says, without reading a file, a database or a network: the
 //! kinds of document, the path of one, the links between them, what the index knows of each,
 //! the diagrams written in the text of a page, the passages that a comment or a highlight
 //! keeps, the day of a review, and what a page could gain while it is written.
@@ -8,7 +8,7 @@
 //! of both, so one cannot change without the other.
 //!
 //! ```
-//! use lonely_wiki_core::{Kind, check_path, extract, kind_of};
+//! use wiki_pp_core::{Kind, check_path, extract, kind_of};
 //!
 //! let path = check_path("/payments/Cycle.md").unwrap();
 //! assert_eq!(kind_of(&path), Some(Kind::Page));

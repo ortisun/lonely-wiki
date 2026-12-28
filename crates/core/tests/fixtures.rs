@@ -8,15 +8,15 @@
 use std::fs;
 use std::path::PathBuf;
 
-use lonely_wiki_core::{
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+use wiki_pp_core::{
     BLOCK_KINDS, FILE_TYPES, Former, IMAGE_TYPES, KINDS, Kind, Link, MAX_BYTES, MAX_CONTENT, MOST_PARAGRAPH, MOST_QUOTE, MOST_SENTENCE,
     Marked, Named, Passage, Resolvable, Resolver, advice, check_path, extension_of, extract, files_of_story, fold, folder_of, is_bytes,
     is_day, kind_of, links_in_text, locate, mentions, name_of, paragraph_at, parse_wiki_link, passage_at, popular, split_page, squeeze,
     unique_links, with_review, without_code,
 };
-use lonely_wiki_core::{block_kind, diagram_block, diagram_blocks};
-use serde::de::DeserializeOwned;
-use serde_json::{Value, json};
+use wiki_pp_core::{block_kind, diagram_block, diagram_blocks};
 
 fn folder() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/core")

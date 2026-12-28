@@ -38,7 +38,7 @@ static LEADING_SLASHES: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"^\/+
 /// Reads what is between `[[` and `]]`, or nothing when it is not a link.
 ///
 /// ```
-/// use lonely_wiki_core::parse_wiki_link;
+/// use wiki_pp_core::parse_wiki_link;
 /// let link = parse_wiki_link("Authorization#Rules|the rules").unwrap();
 /// assert_eq!((link.target.as_str(), link.heading.as_str(), link.label.as_str()), ("Authorization", "Rules", "the rules"));
 /// assert!(parse_wiki_link("|only a label").is_none());
@@ -66,7 +66,7 @@ pub fn parse_wiki_link(inner: &str) -> Option<WikiLink> {
 /// in the text of a document, or the key of the front matter that holds it.
 ///
 /// ```
-/// use lonely_wiki_core::links_in_text;
+/// use wiki_pp_core::links_in_text;
 /// let links = links_in_text("[[a]] ![[b.lcl]] [[#here]]", "links");
 /// assert_eq!(links.len(), 2);
 /// assert_eq!((links[1].target.as_str(), links[1].relation.as_str()), ("b.lcl", "embeds"));
@@ -88,7 +88,7 @@ pub fn links_in_text(text: &str, relation: &str) -> Vec<Link> {
 /// One entry for each target and relation, in the order of the first appearance.
 ///
 /// ```
-/// use lonely_wiki_core::{links_in_text, unique_links};
+/// use wiki_pp_core::{links_in_text, unique_links};
 /// assert_eq!(unique_links(&links_in_text("[[a]] [[a]] ![[a]]", "links")).len(), 2);
 /// ```
 #[must_use]
@@ -113,7 +113,7 @@ impl Resolvable {
     /// of its file, that name without `.md`, and its title.
     ///
     /// ```
-    /// use lonely_wiki_core::Resolvable;
+    /// use wiki_pp_core::Resolvable;
     /// let document = Resolvable { id: 1, path: "trade/Ação.md".into(), title: "The cycle".into() };
     /// assert_eq!(document.names(), ["acao.md", "acao", "the cycle"]);
     /// ```
@@ -141,7 +141,7 @@ pub struct Former {
 /// Text as it is compared: without accents, in lower case.
 ///
 /// ```
-/// use lonely_wiki_core::fold;
+/// use wiki_pp_core::fold;
 /// assert_eq!(fold("Liquidação"), "liquidacao");
 /// ```
 #[must_use]
@@ -154,7 +154,7 @@ pub fn fold(text: &str) -> String {
 /// documents with it, and whoever reads only some documents of a wiki asks for these.
 ///
 /// ```
-/// use lonely_wiki_core::Sought;
+/// use wiki_pp_core::Sought;
 /// let sought = Sought::of(" /Ação ", "trade/x.md").unwrap();
 /// assert_eq!(sought.wanted, "acao");
 /// assert_eq!(sought.candidates, ["trade/acao", "trade/acao.md", "acao", "acao.md"]);
@@ -189,7 +189,7 @@ impl Sought {
 /// share resolves to neither, because a guess would change when a third one arrives.
 ///
 /// ```
-/// use lonely_wiki_core::{Former, Resolvable, Resolver};
+/// use wiki_pp_core::{Former, Resolvable, Resolver};
 /// let documents = [
 ///     Resolvable { id: 1, path: "payments/Cycle.md".into(), title: "Payment cycle".into() },
 ///     Resolvable { id: 3, path: "trade/Cycle.md".into(), title: "Trade cycle".into() },

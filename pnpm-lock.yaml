@@ -59,7 +59,7 @@ importers:
       '@lezer/markdown':
         specifier: 1.8.3
         version: 1.8.3
-      '@lonely-wiki/core':
+      '@wiki-pp/core':
         specifier: workspace:*
         version: link:../../packages/core
       bpmn-js:

@@ -1,8 +1,8 @@
 // What an embed of a page shows in the visual editor: the document that its name finds, as
 // the page will find it, or what waits to be saved with the page: a file that the person just
 // put in it, or a document made of one of its diagrams.
-import { IMAGE_TYPES, extensionOf, isBytes, kindOf, nameOf } from "@lonely-wiki/core/kinds";
-import { Resolver } from "@lonely-wiki/core/links";
+import { IMAGE_TYPES, extensionOf, isBytes, kindOf, nameOf } from "@wiki-pp/core/kinds";
+import { Resolver } from "@wiki-pp/core/links";
 import { useMemo } from "react";
 
 import type { DocumentEntry } from "../api.ts";

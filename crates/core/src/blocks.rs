@@ -38,7 +38,7 @@ pub struct DiagramBlock {
 /// or before other words.
 ///
 /// ```
-/// use lonely_wiki_core::{Kind, block_kind};
+/// use wiki_pp_core::{Kind, block_kind};
 /// assert_eq!(block_kind(" Excalidraw the flow "), Some(Kind::Excalidraw));
 /// assert_eq!(block_kind("lonely-chart"), Some(Kind::LonelyChart));
 /// // `lcl` names the language, so a block named so shows a story as code.
@@ -67,7 +67,7 @@ struct Open {
 /// none.
 ///
 /// ```
-/// use lonely_wiki_core::{Kind, diagram_blocks};
+/// use wiki_pp_core::{Kind, diagram_blocks};
 /// let page = "# Flow\n\n```mermaid\ngraph TD\n  a --> b\n```\n\nAfter.\n";
 /// let blocks = diagram_blocks(page);
 /// assert_eq!(blocks.len(), 1);
@@ -149,7 +149,7 @@ fn closes(line: &[u8], mark: u8, length: usize) -> bool {
 /// so that no line of the diagram closes the block.
 ///
 /// ```
-/// use lonely_wiki_core::{Kind, diagram_block, diagram_blocks};
+/// use wiki_pp_core::{Kind, diagram_block, diagram_blocks};
 /// assert_eq!(diagram_block(Kind::Mermaid, "graph TD"), "```mermaid\ngraph TD\n```");
 /// let story = "text: |\n  ```\n  code\n  ```\n";
 /// let block = diagram_block(Kind::LonelyChart, story);

@@ -1,4 +1,4 @@
-//! The server of lonely-wiki. `docs/server-in-rust.md` says what it is, how to run and test
+//! The server of wiki++. `docs/server-in-rust.md` says what it is, how to run and test
 //! it, and the rules that a module follows. It took the place of a server written for Node,
 //! module by module, and answers what that one answered.
 //!

@@ -26,13 +26,13 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use kit::{Answer, Kit};
-use lonely_wiki_core::fold;
-use lonely_wiki_core::js::{Pattern, encode_uri_component};
-use lonely_wiki_server::db::{Moment, Queries as _};
-use lonely_wiki_server::principals::{Kind, Mode, NewPrincipal, Role};
-use lonely_wiki_server::public::{self, Language, PORTUGUESE, day, language_of, text};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use wiki_pp_core::fold;
+use wiki_pp_core::js::{Pattern, encode_uri_component};
+use wiki_pp_server::db::{Moment, Queries as _};
+use wiki_pp_server::principals::{Kind, Mode, NewPrincipal, Role};
+use wiki_pp_server::public::{self, Language, PORTUGUESE, day, language_of, text};
 use written::{Written, page_with};
 
 const ADDRESS: &str = "https://wiki.example.com";
@@ -199,7 +199,7 @@ async fn carries_the_name_and_the_logo_that_the_owner_gave_the_wiki_in_the_page_
     world.start().await;
     world.open().await;
     let plain = world.html("/w/concepts/Clearing").await;
-    assert!(plain.contains("<span class=\"brand-name\">lonely-wiki</span></a>"));
+    assert!(plain.contains("<span class=\"brand-name\">wiki++</span></a>"));
     assert!(plain.contains("<svg class=\"mark\""));
     let saved = world
         .ask("POST", "/api/settings", &world.owner, Some(json!({ "name": "Payments & <cards>", "logo": "concepts/card.png", "menu": [] })))
@@ -233,14 +233,14 @@ async fn carries_its_title_its_description_its_address_open_graph_the_feed_and_i
     assert_eq!(answer.header("cache-control"), "no-cache");
     assert_eq!(answer.header("vary"), "Accept-Language");
     for carried in [
-        "<title>Clearing &amp; settlement · lonely-wiki</title>",
+        "<title>Clearing &amp; settlement · wiki++</title>",
         "<meta name=\"description\" content=\"The bank sends the &lt;b&gt;files&lt;/b&gt; at night. &lt;script&gt;alert(1)&lt;/script&gt; Later See The wiki of payments and staff/Pay, and https://example.org/rules.\">",
         "<link rel=\"canonical\" href=\"https://wiki.example.com/w/concepts/Clearing.md\">",
         "<meta property=\"og:title\" content=\"Clearing &amp; settlement\">",
         "<meta property=\"og:url\" content=\"https://wiki.example.com/w/concepts/Clearing.md\">",
         "<meta property=\"og:type\" content=\"article\">",
-        "<meta property=\"og:site_name\" content=\"lonely-wiki\">",
-        "<link rel=\"alternate\" type=\"application/atom+xml\" title=\"lonely-wiki: the last changes\" href=\"https://wiki.example.com/feed.xml\">",
+        "<meta property=\"og:site_name\" content=\"wiki++\">",
+        "<link rel=\"alternate\" type=\"application/atom+xml\" title=\"wiki++: the last changes\" href=\"https://wiki.example.com/feed.xml\">",
     ] {
         assert!(html.contains(carried), "{carried}");
     }
@@ -325,7 +325,7 @@ async fn is_the_first_page_at_the_address_of_the_wiki_under_one_address() {
     world.open().await;
     for path in ["/", "/w/Home.md", "/w/home"] {
         let html = world.html(path).await;
-        assert!(html.contains("<title>The wiki of payments · lonely-wiki</title>"), "{path}");
+        assert!(html.contains("<title>The wiki of payments · wiki++</title>"), "{path}");
         assert!(html.contains("<link rel=\"canonical\" href=\"https://wiki.example.com/\">"), "{path}");
         assert!(html.contains("data-prepared=\"Home.md\""), "{path}");
     }
@@ -342,7 +342,7 @@ async fn gives_the_title_and_the_words_of_a_document_that_is_not_a_page() {
     world.start().await;
     world.open().await;
     let diagram = world.html("/w/concepts/flow.mmd").await;
-    assert!(diagram.contains("<title>flow · lonely-wiki</title>"));
+    assert!(diagram.contains("<title>flow · wiki++</title>"));
     assert!(diagram.contains("<meta name=\"description\" content=\"flowchart LR issuer Issuer acquirer Acquirer\">"));
     assert!(diagram.contains("<main class=\"screen document wide\">"));
     assert!(found(r"<svg [^>]*><rect [^>]*\/><\/svg>Mermaid diagram<\/span>", &diagram));
@@ -524,7 +524,7 @@ async fn tells_the_last_published_changes_what_changed_who_when_with_a_link_to_t
     assert!(!text.contains("Only proposed"));
     let feed = parse(&text);
     assert_eq!(feed.attribute("xmlns"), "http://www.w3.org/2005/Atom");
-    assert_eq!(feed.child("title").text, "lonely-wiki: the last changes");
+    assert_eq!(feed.child("title").text, "wiki++: the last changes");
     assert_eq!(feed.child("id").text, "https://wiki.example.com/");
     let links = |node: &Node| -> Vec<(String, String, String)> {
         node.children("link")
@@ -837,9 +837,9 @@ async fn writes_a_title_a_path_a_name_and_a_text_made_to_break_out_as_text_in_ev
         escaped,
         "&lt;/title&gt;&lt;/script&gt;&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=alert(2)&gt;&#39;&amp;\u{2028}"
     );
-    let encoded = lonely_wiki_core::js::encode_uri_component(HOSTILE);
+    let encoded = wiki_pp_core::js::encode_uri_component(HOSTILE);
     for (extension, accept) in [(".md", "en"), (".md", "pt"), (".mmd", "en"), (".png", "pt"), (".c\"s<v", "en")] {
-        let address = format!("/w/{encoded}/{encoded}{}", lonely_wiki_core::js::encode_uri_component(extension));
+        let address = format!("/w/{encoded}/{encoded}{}", wiki_pp_core::js::encode_uri_component(extension));
         let html = world.page_in(&address, accept).await;
         assert!(html.contains("data-prepared=\""), "{extension} is drawn: {}", &html[..html.len().min(300)]);
         // No tag but those of the server and of the page of the screens, and no attribute that
@@ -962,10 +962,7 @@ async fn sends_the_page_of_the_screens_as_it_is_when_it_is_not_as_this_expects()
     wiki.write(&owner, "Start", true, &[page_with("Home.md", "# $& and '\n\nWords.\n")]).await;
     kit.principals().set_public(true).await.unwrap();
     let html = kit.send("GET", "/", &[], None).await.text();
-    assert!(
-        html.starts_with("<title>$&amp; and &#39; · lonely-wiki</title>\n    <meta name=\"description\" content=\"Words.\">"),
-        "{html}"
-    );
+    assert!(html.starts_with("<title>$&amp; and &#39; · wiki++</title>\n    <meta name=\"description\" content=\"Words.\">"), "{html}");
     assert!(
         html.contains("href=\"https://wiki.example.com/feed.xml\"><title>second</title>$&<div id=\"app\"><div class=\"shell\""),
         "{html}"

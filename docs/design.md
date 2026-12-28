@@ -8,7 +8,7 @@ People come to read. The page is the lightest surface, the text has the most roo
 
 ## Colors
 
-The colors are the tokens of the light and dark themes of lonely-chart, so a story and the page around it are one surface. Both themes exist, and the person chooses.
+The colors are the tokens of the light and dark themes of chart++, so a story and the page around it are one surface. Both themes exist, and the person chooses.
 
 | Token | Used for |
 |---|---|
@@ -89,7 +89,7 @@ The code is `apps/web/src/words.ts`, and the Portuguese is `apps/web/src/words.p
 | Settings | Configurações | Favorite | Favorito |
 | logo, menu | logo, menu | template | modelo |
 
-What is not translated: the content of a document, the name that the owner gives the wiki and the labels of its menu, the names of products and formats, the blank document that a new one starts from, and what the server says (see the known limits in [the roadmap](roadmap.md)). Excalidraw and draw.io are told the language and speak it. The palette of BPMN, the search of the text editor and the player of lonely-chart speak English.
+What is not translated: the content of a document, the name that the owner gives the wiki and the labels of its menu, the names of products and formats, the blank document that a new one starts from, and what the server says (see the known limits in [the roadmap](roadmap.md)). Excalidraw and draw.io are told the language and speak it. The palette of BPMN, the search of the text editor and the player of chart++ speak English.
 
 `apps/web/test/words.test.ts` reads the source of the screens and refuses a sentence without its Portuguese, an entry that no screen says, and an entry whose names between braces or tags differ from those of its key. It finds a sentence by its place, so the first argument of `t` and `rich`, and the two forms of `plural`, are written there between double quotes, never as a variable.
 
@@ -131,7 +131,7 @@ The floating **AI assistant** button opens a panel at the right of the document.
 
 **Settings**, under **Administration**, is for the owner alone. It holds what makes the wiki belong to its people, and saves all of it with one button.
 
-*   **The name** replaces "lonely-wiki" in the sidebar, on the sign-in page and in the title of the tab, and has at most 60 characters. Without one the wiki is called lonely-wiki.
+*   **The name** replaces "wiki++" in the sidebar, on the sign-in page and in the title of the tab, and has at most 60 characters. Without one the wiki is called wiki++.
 *   **The logo** is an image that is a document of the wiki (`.png`, `.jpg`, `.jpeg`, `.gif` or `.webp`), chosen in a list of them, so it has versions as any document has. A line under the list shows the name and the logo as the sidebar will.
 *   **Both are public, and the screen says so beside them.** The sign-in page shows them to someone who is not signed in, even in a wiki that is not public. So an image in a closed folder cannot be chosen: the list names it with "(in a closed folder)" and does not let it be picked. When the folder of the logo is closed afterwards, or the image is deleted, the wiki shows its mark again, and **Settings** says why and what to do.
 *   **The menu** is a list of at most 12 links, so that the sidebar stays a sidebar. Each has a label of at most 40 characters and goes to a document of the wiki or to an outside address that starts with `https://`. One field takes both: a path of the wiki has no colon, so the two cannot be confused, and the field suggests the documents while the owner types.
@@ -209,7 +209,7 @@ A wiki is trusted while its pages are true, and nobody knows which ones still ar
 
 A public page arrives with its text already in it ([how](architecture.md#what-a-reader-without-scripts-gets)), and the screens draw over it a moment later. What a person sees in that moment follows these rules:
 
-*   **Everything is where it will be.** The name and the logo that the owner gave the wiki (or "lonely-wiki" and the mark), the folders and the file, the title, the line under it and the text are in the same elements, with the same classes, as the screen of a document. The line of the actions is empty and as tall as one row of them, 51 pixels, so the text does not move when the actions arrive.
+*   **Everything is where it will be.** The name and the logo that the owner gave the wiki (or "wiki++" and the mark), the folders and the file, the title, the line under it and the text are in the same elements, with the same classes, as the screen of a document. The line of the actions is empty and as tall as one row of them, 51 pixels, so the text does not move when the actions arrive.
 *   **Nothing is there that does nothing.** There is no search field, no list of documents and no button before the script that makes them work. A reader without scripts sees one quiet sentence in the sidebar, which says that the list, the search and the diagrams need JavaScript.
 *   **A figure is a line that leads to it.** A diagram or a story is its title, as a link to its document, and its kind. It has the frame of a figure, so the reader knows that something is drawn there.
 *   **The theme is the one of the system.** The choice of a person is kept in the browser and only a script reads it, so before the script the page follows `prefers-color-scheme`. Both blocks of dark tokens in `styles.css` hold the same values, and a test compares them.
@@ -226,7 +226,7 @@ Every document prints, from the menu of the browser or from **More actions** the
 *   **What is one thing stays whole** where the browser allows it: a figure, an image, a row of a table, a block of code, a formula, a quotation, a comment. A heading stays with what it heads, and the head of a table returns on each sheet.
 *   **Nothing is cut at the side.** A long line of code wraps and a wide table is a table again, since paper does not scroll.
 *   **An outside link says its address** after its words, smaller and quieter, because paper follows no link. A link whose words are its address says it once. A link inside the wiki stays as its words: the address would only repeat the title.
-*   **A lonely-chart story is a line** that says where it plays. It is a frame that moves, and one still picture of it would tell little.
+*   **A chart++ story is a line** that says where it plays. It is a frame that moves, and one still picture of it would tell little.
 *   **A diagram is drawn for paper first.** A diagram is drawn for its theme. In the dark theme, **Print** draws the page in the light one, waits for each diagram, opens the dialog, and returns to the dark theme when the dialog closes. Printed from the menu of the browser instead, there is no time to draw again: a diagram keeps the dark ground on which it reads, and a draw.io diagram, whose frame the wiki cannot ask for its ground, is a line that names the button.
 
 ## Writing a text together
@@ -326,7 +326,7 @@ A page is written as it reads. Its editor has two modes, **Visual** and **Markdo
 | `> words` | A bar at the left, in the muted color | The caret is on the line |
 | `---` | A rule | The caret is on the line |
 | ` ``` ` and the code under it | The code in the mono font on its ground, with muted fences | Always |
-| ` ```mermaid `, ` ```excalidraw `, ` ```drawio `, ` ```bpmn `, ` ```lonely-chart ` and the diagram under it | The diagram, with its kind, **Edit**, **Make it a document** and **Remove** in the line under it | Never: **Edit** opens the editor of the kind, and **Markdown** shows the text |
+| ` ```mermaid `, ` ```excalidraw `, ` ```drawio `, ` ```bpmn `, ` ```chart++ ` and the diagram under it | The diagram, with its kind, **Edit**, **Make it a document** and **Remove** in the line under it | Never: **Edit** opens the editor of the kind, and **Markdown** shows the text |
 | `![[path]]` | The picture, or a card with the title and the kind of the document | The caret touches the embed. The figure stays under it |
 | A table | The table. A click on a cell puts the caret in that cell | The caret is in the table |
 | `$a^2$`, `$$` around a block | The formula | The caret touches the formula |

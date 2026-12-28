@@ -45,12 +45,12 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::{get, post};
 use hyper::ext::ReasonPhrase;
-use lonely_wiki_core::fold;
-use lonely_wiki_core::js::{decode_uri_component, is_space, stringify, trim};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::sync::Notify;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use wiki_pp_core::fold;
+use wiki_pp_core::js::{decode_uri_component, is_space, stringify, trim};
 use yrs::Doc;
 
 use self::awareness::{Awareness, CHECK_EVERY, same};

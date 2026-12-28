@@ -19,11 +19,11 @@ services:
       wiki: { condition: service_healthy }
       drawio: { condition: service_started }
   wiki:
-    image: lonely-wiki
+    image: wiki-pp
     build:
       context: ..
       additional_contexts:
-        lonely-chart: ${LONELY_CHART_SOURCE:-https://github.com/ortisun/lonely-chart.git#develop}
+        chart-pp: ${LONELY_CHART_SOURCE:-https://github.com/ortisun/chart-pp.git#develop}
     restart: unless-stopped
     # The image has the health check: the program asks its own /health, which answers only
     # when the database does.
@@ -33,7 +33,7 @@ services:
       DRAWIO_URL: https://${DRAWIO_HOST}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
-      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-lonely-wiki}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-wiki-pp}
       OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-}
       OTEL_METRIC_EXPORT_INTERVAL: ${OTEL_METRIC_EXPORT_INTERVAL:-60000}
       OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-false}

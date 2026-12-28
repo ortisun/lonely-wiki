@@ -8,7 +8,7 @@
 
 use std::fmt::Write as _;
 
-use lonely_wiki_core::js::number;
+use wiki_pp_core::js::number;
 
 use super::wire::Broken;
 

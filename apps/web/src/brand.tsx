@@ -1,5 +1,5 @@
 // Whose wiki this is: the name and the logo that its owner chose, in the sidebar and on the
-// sign-in page. Without a name it is lonely-wiki, and without a logo it carries the mark.
+// sign-in page. Without a name it is wiki++, and without a logo it carries the mark.
 import { useState } from "react";
 
 import { PRODUCT } from "./hooks.ts";

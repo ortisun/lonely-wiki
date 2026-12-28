@@ -16,9 +16,9 @@ use std::sync::LazyLock;
 use axum::Router;
 use axum::response::Response;
 use axum::routing::post;
-use lonely_wiki_core::fold;
-use lonely_wiki_core::js::{Pattern, len16};
 use serde::Deserialize;
+use wiki_pp_core::fold;
+use wiki_pp_core::js::{Pattern, len16};
 
 use crate::db::json_answer;
 use crate::errors::Result;
@@ -86,7 +86,7 @@ struct Counted {
 /// not words. Each word is letters and digits only, so it is safe inside a search.
 ///
 /// ```
-/// use lonely_wiki_server::related::keywords;
+/// use wiki_pp_server::related::keywords;
 /// let text = "The settlement is when the banks pay. A settlement is final, and the bank knows it.";
 /// assert_eq!(keywords(text), ["settlement", "banks", "pay", "final", "bank", "knows"]);
 /// assert_eq!(keywords("See `settle()` at https://example.com/x and [[Clearing|the clearing]] of **cards**."), ["clearing", "cards"]);

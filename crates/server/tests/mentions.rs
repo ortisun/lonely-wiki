@@ -13,9 +13,9 @@
 
 use std::path::PathBuf;
 
-use lonely_wiki_server::mentions::{mark_mentions, mentioned};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use wiki_pp_server::mentions::{mark_mentions, mentioned};
 
 #[derive(Deserialize)]
 struct Fixture {

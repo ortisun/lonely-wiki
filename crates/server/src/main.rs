@@ -1,4 +1,4 @@
-//! `lonely-wiki` starts the wiki.
+//! `wiki-pp` starts the wiki.
 //!
 //! *   `--sign-in` also prints a new address for the owner to sign in, and forgets the
 //!     password, the second factor and the sessions of before.
@@ -43,13 +43,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use lonely_wiki_server::app::observed;
-use lonely_wiki_server::config::Config;
-use lonely_wiki_server::db::{Db, Queries as _};
-use lonely_wiki_server::errors::Result;
-use lonely_wiki_server::state::AppState;
-use lonely_wiki_server::telemetry::Telemetry;
-use lonely_wiki_server::{events, example, store, wiki};
+use wiki_pp_server::app::observed;
+use wiki_pp_server::config::Config;
+use wiki_pp_server::db::{Db, Queries as _};
+use wiki_pp_server::errors::Result;
+use wiki_pp_server::state::AppState;
+use wiki_pp_server::telemetry::Telemetry;
+use wiki_pp_server::{events, example, store, wiki};
 
 #[tokio::main]
 async fn main() -> ExitCode {
@@ -152,7 +152,7 @@ async fn run() -> Result<ExitCode> {
         db.close();
         return Ok(ExitCode::FAILURE);
     }
-    let telemetry = Telemetry::start().await.map_err(lonely_wiki_server::errors::Error::internal)?;
+    let telemetry = Telemetry::start().await.map_err(wiki_pp_server::errors::Error::internal)?;
     let app = observed(state.clone(), telemetry.clone())?;
     let token = state.principals().owner_token(asked("--sign-in")).await?;
     if example {
@@ -160,7 +160,7 @@ async fn run() -> Result<ExitCode> {
     }
     // What a start says is written at once, so that whoever reads the first line finds the
     // address of the owner under it.
-    let mut said = format!("lonely-wiki is at {}\n", config.address);
+    let mut said = format!("wiki++ is at {}\n", config.address);
     if let Some(token) = token {
         said.push_str(&format!("Sign in as the owner: {}/sign-in#{token}\n", config.address));
     }
@@ -218,7 +218,7 @@ async fn to_storage(state: &AppState) -> Result<String> {
     if let Some(named) = &state.config().files
         && url::Url::parse(named.url.trim_end_matches('/')).is_err()
     {
-        return Err(lonely_wiki_server::errors::Error::internal("FILES_URL is not an address: the storage of files cannot be asked."));
+        return Err(wiki_pp_server::errors::Error::internal("FILES_URL is not an address: the storage of files cannot be asked."));
     }
     let moved = wiki::of(state).move_to_storage().await?;
     let name = files.store().map(store::Store::name).unwrap_or_default();

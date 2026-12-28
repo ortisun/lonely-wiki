@@ -7,7 +7,7 @@
 //! touching the same lines.
 //!
 //! ```no_run
-//! use lonely_wiki_server::state::{AppState, Part};
+//! use wiki_pp_server::state::{AppState, Part};
 //!
 //! /// How many times something was asked, kept between requests.
 //! struct Counted(std::sync::atomic::AtomicU64);
