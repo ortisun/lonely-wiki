@@ -1,0 +1,26 @@
+# Required. Use a DNS name without scheme, path or port.
+host: ""
+# Existing Secret with DATABASE_URL and optionally WIKI_AI_MASTER_KEY.
+existingSecret: ""
+image:
+  # Required. Build from the source tag and push to your registry.
+  repository: ""
+  tag: "" # defaults to appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Extra non-sensitive server configuration. Use the Secret for all credentials.
+env: {}
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  tlsSecret: ""
+persistence:
+  size: 5Gi
+  storageClass: null # null selects the cluster default
+  existingClaim: ""
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi

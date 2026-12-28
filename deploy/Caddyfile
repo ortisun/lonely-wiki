@@ -1,0 +1,13 @@
+{$WIKI_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy wiki:4780
+}
+
+# Only the wiki shows this draw.io in a frame.
+{$DRAWIO_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header +Content-Security-Policy "frame-ancestors https://{$WIKI_HOST}"
+	reverse_proxy drawio:8080
+}

@@ -1,0 +1,24 @@
+# The licenses that a crate of the Rust server may have. The product is MIT, so only permissive
+# licenses enter: nothing with a copyleft (GPL, AGPL, LGPL, MPL) and nothing without a license.
+# `pnpm check` runs `cargo deny check licenses` with this file.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.93
+unused-allowed-license = "allow"
+
+[licenses.private]
+ignore = false

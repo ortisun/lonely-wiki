@@ -1,0 +1,3211 @@
+{
+  "about": "What a page could gain while it is written: packages/core/src/suggest.ts and crates/core/src/suggest.rs. Every place is counted in UTF-16 code units, as the editor counts.",
+  "cases": [
+    {
+      "name": "the words that name a document, text 1",
+      "call": "mentions",
+      "args": [
+        "The settlement comes a day later. Settlement is final.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 4,
+          "to": 14,
+          "words": "settlement",
+          "path": "concepts/Settlement.md",
+          "title": "Settlement",
+          "link": "[[Settlement|settlement]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 2",
+      "call": "mentions",
+      "args": [
+        "Settlement is final.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 0,
+          "to": 10,
+          "words": "Settlement",
+          "path": "concepts/Settlement.md",
+          "title": "Settlement",
+          "link": "[[Settlement]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 3",
+      "call": "mentions",
+      "args": [
+        "---\ntitle: Today\n---\nAfter the settlement.\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 31,
+          "to": 41,
+          "words": "settlement",
+          "path": "concepts/Settlement.md",
+          "title": "Settlement",
+          "link": "[[Settlement|settlement]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 4",
+      "call": "mentions",
+      "args": [
+        "The card network decides.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 4,
+          "to": 16,
+          "words": "card network",
+          "path": "concepts/Card network.md",
+          "title": "Card network",
+          "link": "[[Card network|card network]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 5",
+      "call": "mentions",
+      "args": [
+        "Depois vem a compensacao.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 13,
+          "to": 24,
+          "words": "compensacao",
+          "path": "concepts/Clearing.md",
+          "title": "Compensação",
+          "link": "[[Compensação|compensacao]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 6",
+      "call": "mentions",
+      "args": [
+        "See clearing.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 4,
+          "to": 12,
+          "words": "clearing",
+          "path": "concepts/Clearing.md",
+          "title": "Compensação",
+          "link": "[[Clearing|clearing]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 7",
+      "call": "mentions",
+      "args": [
+        "We draw how to authorize a payment.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 15,
+          "to": 34,
+          "words": "authorize a payment",
+          "path": "diagrams/authorization.bpmn",
+          "title": "Authorize a payment",
+          "link": "[[Authorize a payment|authorize a payment]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 8",
+      "call": "mentions",
+      "args": [
+        "[[Settlement]] and then settlement again.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 9",
+      "call": "mentions",
+      "args": [
+        "See [the settlement](https://example.com/settlement).",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 10",
+      "call": "mentions",
+      "args": [
+        "Run `settlement --now`.\n\n```\nsettlement\n```\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 11",
+      "call": "mentions",
+      "args": [
+        "## Settlement\n\nText.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 12",
+      "call": "mentions",
+      "args": [
+        "---\ntitle: Settlement of today\n---\nText.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 13",
+      "call": "mentions",
+      "args": [
+        "https://example.com/settlement",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 14",
+      "call": "mentions",
+      "args": [
+        "As was measured.[^lima2021]\n\n[^lima2021]: Ana Lima (2021). The settlement of cards. <https://doi.org/10.1000/a>\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 15",
+      "call": "mentions",
+      "args": [
+        "The resettlements grew.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 16",
+      "call": "mentions",
+      "args": [
+        "The fees grew.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 17",
+      "call": "mentions",
+      "args": [
+        "The decision was made.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 18",
+      "call": "mentions",
+      "args": [
+        "The API answers.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the words that name a document, text 19",
+      "call": "mentions",
+      "args": [
+        "Depois da liquidação e da compensação vem o settlement, é claro.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 26,
+          "to": 37,
+          "words": "compensação",
+          "path": "concepts/Clearing.md",
+          "title": "Compensação",
+          "link": "[[Compensação|compensação]]"
+        },
+        {
+          "from": 44,
+          "to": 54,
+          "words": "settlement",
+          "path": "concepts/Settlement.md",
+          "title": "Settlement",
+          "link": "[[Settlement|settlement]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 20",
+      "call": "mentions",
+      "args": [
+        "Olá 😀! A Compensação e a network, e o card network.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 10,
+          "to": 21,
+          "words": "Compensação",
+          "path": "concepts/Clearing.md",
+          "title": "Compensação",
+          "link": "[[Compensação]]"
+        },
+        {
+          "from": 26,
+          "to": 33,
+          "words": "network",
+          "path": "concepts/Network.md",
+          "title": "Network",
+          "link": "[[Network|network]]"
+        },
+        {
+          "from": 39,
+          "to": 51,
+          "words": "card network",
+          "path": "concepts/Card network.md",
+          "title": "Card network",
+          "link": "[[Card network|card network]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 21",
+      "call": "mentions",
+      "args": [
+        "The network, then the card network, then SETTLEMENT.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 4,
+          "to": 11,
+          "words": "network",
+          "path": "concepts/Network.md",
+          "title": "Network",
+          "link": "[[Network|network]]"
+        },
+        {
+          "from": 22,
+          "to": 34,
+          "words": "card network",
+          "path": "concepts/Card network.md",
+          "title": "Card network",
+          "link": "[[Card network|card network]]"
+        },
+        {
+          "from": 41,
+          "to": 51,
+          "words": "SETTLEMENT",
+          "path": "concepts/Settlement.md",
+          "title": "Settlement",
+          "link": "[[Settlement|SETTLEMENT]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 22",
+      "call": "mentions",
+      "args": [
+        "$settlement$ and $$\nnetwork\n$$ and <b>settlement</b> and www.network.com then network_x and network.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 38,
+          "to": 48,
+          "words": "settlement",
+          "path": "concepts/Settlement.md",
+          "title": "Settlement",
+          "link": "[[Settlement|settlement]]"
+        },
+        {
+          "from": 92,
+          "to": 99,
+          "words": "network",
+          "path": "concepts/Network.md",
+          "title": "Network",
+          "link": "[[Network|network]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 23",
+      "call": "mentions",
+      "args": [
+        "![[Settlement]] and the Clearing of today.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 24,
+          "to": 32,
+          "words": "Clearing",
+          "path": "concepts/Clearing.md",
+          "title": "Compensação",
+          "link": "[[Clearing]]"
+        }
+      ]
+    },
+    {
+      "name": "the words that name a document, text 24",
+      "call": "mentions",
+      "args": [
+        "",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the page itself is not offered",
+      "call": "mentions",
+      "args": [
+        "Settlement is this page.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "concepts/Settlement.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a document found by its path only",
+      "call": "mentions",
+      "args": [
+        "The fees of the network grew, as the Other fees did.",
+        [
+          {
+            "path": "a/Fees.md",
+            "title": "Other fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Other fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "c/Network.md",
+            "title": "Net",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "from": 16,
+          "to": 23,
+          "words": "network",
+          "path": "c/Network.md",
+          "title": "Net",
+          "link": "[[Network|network]]"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 1",
+      "call": "advice",
+      "args": [
+        "Short one. word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40. Short two.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "long-sentence",
+          "from": 11,
+          "to": 288,
+          "words": "word0 word1 word2 word3 word4 word5…"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 2",
+      "call": "advice",
+      "args": [
+        "Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "long-paragraph",
+          "from": 0,
+          "to": 831,
+          "words": "Ten words are in this sentence…"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 3",
+      "call": "advice",
+      "args": [
+        "*   item number 0 of the list\n*   item number 1 of the list\n*   item number 2 of the list\n*   item number 3 of the list\n*   item number 4 of the list\n*   item number 5 of the list\n*   item number 6 of the list\n*   item number 7 of the list\n*   item number 8 of the list\n*   item number 9 of the list\n*   item number 10 of the list\n*   item number 11 of the list\n*   item number 12 of the list\n*   item number 13 of the list\n*   item number 14 of the list\n*   item number 15 of the list\n*   item number 16 of the list\n*   item number 17 of the list\n*   item number 18 of the list\n*   item number 19 of the list\n*   item number 20 of the list\n*   item number 21 of the list\n*   item number 22 of the list\n*   item number 23 of the list\n*   item number 24 of the list\n*   item number 25 of the list\n*   item number 26 of the list\n*   item number 27 of the list\n*   item number 28 of the list\n*   item number 29 of the list\n*   item number 30 of the list\n*   item number 31 of the list\n*   item number 32 of the list\n*   item number 33 of the list\n*   item number 34 of the list\n*   item number 35 of the list\n*   item number 36 of the list\n*   item number 37 of the list\n*   item number 38 of the list\n*   item number 39 of the list\n*   item number 40 of the list\n*   item number 41 of the list\n*   item number 42 of the list\n*   item number 43 of the list\n*   item number 44 of the list\n*   item number 45 of the list\n*   item number 46 of the list\n*   item number 47 of the list\n*   item number 48 of the list\n*   item number 49 of the list\n*   item number 50 of the list\n*   item number 51 of the list\n*   item number 52 of the list\n*   item number 53 of the list\n*   item number 54 of the list\n*   item number 55 of the list\n*   item number 56 of the list\n*   item number 57 of the list\n*   item number 58 of the list\n*   item number 59 of the list",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "what a text could say better, text 4",
+      "call": "advice",
+      "args": [
+        "The issuer answers in in two seconds.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "repeated-word",
+          "from": 19,
+          "to": 24,
+          "words": "in in"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 5",
+      "call": "advice",
+      "args": [
+        "The fee is TODO percent. Who pays???",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "left-for-later",
+          "from": 11,
+          "to": 15,
+          "words": "TODO"
+        },
+        {
+          "kind": "left-for-later",
+          "from": 33,
+          "to": 36,
+          "words": "???"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 6",
+      "call": "advice",
+      "args": [
+        "`in in` and [[in]] in.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "names-nothing",
+          "from": 12,
+          "to": 18,
+          "words": "in"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 7",
+      "call": "advice",
+      "args": [
+        "Opening.\n\n## One\n\n#### Deep\n\n### Fine\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "heading-skips",
+          "from": 18,
+          "to": 27,
+          "words": "#### Deep"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 8",
+      "call": "advice",
+      "args": [
+        "![](https://example.com/a.png) and ![a chart](b.png)",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "picture-without-words",
+          "from": 0,
+          "to": 30,
+          "words": "![](https://example.com/a.png)"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 9",
+      "call": "advice",
+      "args": [
+        "# Title\n\n## One\n\nText.\n\n## Two\n\nText.\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "no-opening",
+          "from": 9,
+          "to": 15,
+          "words": "## One"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 10",
+      "call": "advice",
+      "args": [
+        "# Title\n\nWhat this page is about.\n\n## One\n\nText.\n\n## Two\n\nText.\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "what a text could say better, text 11",
+      "call": "advice",
+      "args": [
+        "## One\n\nText.\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "what a text could say better, text 12",
+      "call": "advice",
+      "args": [
+        "See [[Chargeback]] and [[Settlement]] and ![[missing.bpmn]].",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "names-nothing",
+          "from": 4,
+          "to": 18,
+          "words": "Chargeback"
+        },
+        {
+          "kind": "names-nothing",
+          "from": 42,
+          "to": 59,
+          "words": "missing.bpmn"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 13",
+      "call": "advice",
+      "args": [
+        "---\ntitle: settlement\n---\nText.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "same-title",
+          "from": 0,
+          "to": 0,
+          "words": "settlement",
+          "other": "concepts/Settlement.md"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 14",
+      "call": "advice",
+      "args": [
+        "Text text.\n\n```\nTODO in code\n```\n\nAnd TODO here.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "repeated-word",
+          "from": 0,
+          "to": 9,
+          "words": "Text text"
+        },
+        {
+          "kind": "left-for-later",
+          "from": 38,
+          "to": 42,
+          "words": "TODO"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 15",
+      "call": "advice",
+      "args": [
+        "---\ntitle: \"Compensação\"\n---\nA liquidação é é feita. Não não? TBD.\n\n## Seção com [[Nada]]\n\n#### Pulo\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "same-title",
+          "from": 0,
+          "to": 0,
+          "words": "Compensação",
+          "other": "concepts/Clearing.md"
+        },
+        {
+          "kind": "repeated-word",
+          "from": 53,
+          "to": 60,
+          "words": "Não não"
+        },
+        {
+          "kind": "left-for-later",
+          "from": 62,
+          "to": 65,
+          "words": "TBD"
+        },
+        {
+          "kind": "names-nothing",
+          "from": 81,
+          "to": 89,
+          "words": "Nada"
+        },
+        {
+          "kind": "heading-skips",
+          "from": 91,
+          "to": 100,
+          "words": "#### Pulo"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 16",
+      "call": "advice",
+      "args": [
+        "Olá 😀 the the end. FIXME now.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "repeated-word",
+          "from": 7,
+          "to": 14,
+          "words": "the the"
+        },
+        {
+          "kind": "left-for-later",
+          "from": 20,
+          "to": 25,
+          "words": "FIXME"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 17",
+      "call": "advice",
+      "args": [
+        "Intro.\n\n> Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short. Ten words are in this sentence that is quite short.\n\n| a | b |\n| word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40. |\n\n1. word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40.\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "what a text could say better, text 18",
+      "call": "advice",
+      "args": [
+        "word0 word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40! And the the rest?? Yes.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "long-sentence",
+          "from": 0,
+          "to": 277,
+          "words": "word0 word1 word2 word3 word4 word5…"
+        },
+        {
+          "kind": "repeated-word",
+          "from": 282,
+          "to": 289,
+          "words": "the the"
+        }
+      ]
+    },
+    {
+      "name": "what a text could say better, text 19",
+      "call": "advice",
+      "args": [
+        "# Só o título\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "what a text could say better, text 20",
+      "call": "advice",
+      "args": [
+        "",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "what a text could say better, text 21",
+      "call": "advice",
+      "args": [
+        "Um parágrafo\ncom duas linhas e um TODO.\n\n- lista\n  continuação da lista com the the\n\nNormal the the.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "left-for-later",
+          "from": 34,
+          "to": 38,
+          "words": "TODO"
+        },
+        {
+          "kind": "repeated-word",
+          "from": 76,
+          "to": 83,
+          "words": "the the"
+        },
+        {
+          "kind": "repeated-word",
+          "from": 92,
+          "to": 99,
+          "words": "the the"
+        }
+      ]
+    },
+    {
+      "name": "a title that is the page's own",
+      "call": "advice",
+      "args": [
+        "---\ntitle: Settlement\n---\nText.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "concepts/Settlement.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a title that a template has",
+      "call": "advice",
+      "args": [
+        "# Decision\n\nText.",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": []
+    },
+    {
+      "name": "a title in quotes that another page has",
+      "call": "advice",
+      "args": [
+        "---\ntitle: 'Card network'\n---\n",
+        [
+          {
+            "path": "concepts/Settlement.md",
+            "title": "Settlement",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Card network.md",
+            "title": "Card network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Network.md",
+            "title": "Network",
+            "kind": "page"
+          },
+          {
+            "path": "concepts/Clearing.md",
+            "title": "Compensação",
+            "kind": "page"
+          },
+          {
+            "path": "diagrams/authorization.bpmn",
+            "title": "Authorize a payment",
+            "kind": "bpmn"
+          },
+          {
+            "path": "a/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "b/Fees.md",
+            "title": "Fees",
+            "kind": "page"
+          },
+          {
+            "path": "templates/Decision.md",
+            "title": "Decision",
+            "kind": "page"
+          },
+          {
+            "path": "Api.md",
+            "title": "API",
+            "kind": "page"
+          }
+        ],
+        "notes/Today.md"
+      ],
+      "expected": [
+        {
+          "kind": "same-title",
+          "from": 0,
+          "to": 0,
+          "words": "Card network",
+          "other": "concepts/Card network.md"
+        }
+      ]
+    },
+    {
+      "name": "the paragraph at 36",
+      "call": "paragraphAt",
+      "args": [
+        "---\ntitle: A\n---\nFirst paragraph\nof two lines.\n\nSecond.\n",
+        36
+      ],
+      "expected": "First paragraph\nof two lines."
+    },
+    {
+      "name": "the paragraph at 56",
+      "call": "paragraphAt",
+      "args": [
+        "---\ntitle: A\n---\nFirst paragraph\nof two lines.\n\nSecond.\n",
+        56
+      ],
+      "expected": "Second."
+    },
+    {
+      "name": "the paragraph at 2",
+      "call": "paragraphAt",
+      "args": [
+        "---\ntitle: A\n---\nFirst paragraph\nof two lines.\n\nSecond.\n",
+        2
+      ],
+      "expected": "First paragraph\nof two lines."
+    },
+    {
+      "name": "the paragraph at 0",
+      "call": "paragraphAt",
+      "args": [
+        "---\ntitle: A\n---\nFirst paragraph\nof two lines.\n\nSecond.\n",
+        0
+      ],
+      "expected": "First paragraph\nof two lines."
+    },
+    {
+      "name": "the paragraph at 47",
+      "call": "paragraphAt",
+      "args": [
+        "---\ntitle: A\n---\nFirst paragraph\nof two lines.\n\nSecond.\n",
+        47
+      ],
+      "expected": "First paragraph\nof two lines."
+    },
+    {
+      "name": "the paragraph at 48",
+      "call": "paragraphAt",
+      "args": [
+        "---\ntitle: A\n---\nFirst paragraph\nof two lines.\n\nSecond.\n",
+        48
+      ],
+      "expected": "Second."
+    },
+    {
+      "name": "the paragraph at 9999",
+      "call": "paragraphAt",
+      "args": [
+        "---\ntitle: A\n---\nFirst paragraph\nof two lines.\n\nSecond.\n",
+        9999
+      ],
+      "expected": "Second."
+    },
+    {
+      "name": "the paragraph at -5",
+      "call": "paragraphAt",
+      "args": [
+        "---\ntitle: A\n---\nFirst paragraph\nof two lines.\n\nSecond.\n",
+        -5
+      ],
+      "expected": "First paragraph\nof two lines."
+    },
+    {
+      "name": "the paragraph of an empty text",
+      "call": "paragraphAt",
+      "args": [
+        "",
+        0
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the paragraph after accents and a character of two units",
+      "call": "paragraphAt",
+      "args": [
+        "Olá 😀.\n\nSegundo parágrafo.\n\nTerceiro.",
+        12
+      ],
+      "expected": "Segundo parágrafo."
+    }
+  ]
+}

@@ -1,0 +1,2248 @@
+{
+  "about": "The links between documents and what a link finds: packages/core/src/links.ts and crates/core/src/links.rs.",
+  "cases": [
+    {
+      "name": "what is between the brackets: \"a\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "",
+        "label": "a"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"a|b\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a|b"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "",
+        "label": "b"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"a#h\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a#h"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "h",
+        "label": "a"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"a#h|l\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a#h|l"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "h",
+        "label": "l"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"#h\"",
+      "call": "parseWikiLink",
+      "args": [
+        "#h"
+      ],
+      "expected": {
+        "target": "",
+        "heading": "h",
+        "label": "h"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"\"",
+      "call": "parseWikiLink",
+      "args": [
+        ""
+      ],
+      "expected": null
+    },
+    {
+      "name": "what is between the brackets: \" \"",
+      "call": "parseWikiLink",
+      "args": [
+        " "
+      ],
+      "expected": null
+    },
+    {
+      "name": "what is between the brackets: \"a[b\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a[b"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what is between the brackets: \"a]b\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a]b"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what is between the brackets: \"a|b|c\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a|b|c"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "",
+        "label": "b|c"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"a#b#c\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a#b#c"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "b#c",
+        "label": "a"
+      }
+    },
+    {
+      "name": "what is between the brackets: \" a # h | l \"",
+      "call": "parseWikiLink",
+      "args": [
+        " a # h | l "
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "h",
+        "label": "l"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"|label\"",
+      "call": "parseWikiLink",
+      "args": [
+        "|label"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what is between the brackets: \"#|label\"",
+      "call": "parseWikiLink",
+      "args": [
+        "#|label"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what is between the brackets: \"a\\nb\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a\nb"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what is between the brackets: \"a#h\\nx\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a#h\nx"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what is between the brackets: \"Página#Seção|rótulo\"",
+      "call": "parseWikiLink",
+      "args": [
+        "Página#Seção|rótulo"
+      ],
+      "expected": {
+        "target": "Página",
+        "heading": "Seção",
+        "label": "rótulo"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"a#\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a#"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "",
+        "label": "a"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"a|\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a|"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "",
+        "label": "a"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"a#|\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a#|"
+      ],
+      "expected": {
+        "target": "a",
+        "heading": "",
+        "label": "a"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"#h|\"",
+      "call": "parseWikiLink",
+      "args": [
+        "#h|"
+      ],
+      "expected": {
+        "target": "",
+        "heading": "h",
+        "label": "h"
+      }
+    },
+    {
+      "name": "what is between the brackets: \"a/b.md#x y|z w\"",
+      "call": "parseWikiLink",
+      "args": [
+        "a/b.md#x y|z w"
+      ],
+      "expected": {
+        "target": "a/b.md",
+        "heading": "x y",
+        "label": "z w"
+      }
+    },
+    {
+      "name": "the links of \"[[a]] ![[b.lcl]] [[c|d]] [[#here]]\"",
+      "call": "linksInText",
+      "args": [
+        "[[a]] ![[b.lcl]] [[c|d]] [[#here]]"
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "links"
+        },
+        {
+          "target": "b.lcl",
+          "relation": "embeds"
+        },
+        {
+          "target": "c",
+          "relation": "links"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"[[a]]\" as depends-on",
+      "call": "linksInText",
+      "args": [
+        "[[a]]",
+        "depends-on"
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "depends-on"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"![[a]]\" as depends-on",
+      "call": "linksInText",
+      "args": [
+        "![[a]]",
+        "depends-on"
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "embeds"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"[[a]][[b]]\"",
+      "call": "linksInText",
+      "args": [
+        "[[a]][[b]]"
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "links"
+        },
+        {
+          "target": "b",
+          "relation": "links"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"[[[a]]]\"",
+      "call": "linksInText",
+      "args": [
+        "[[[a]]]"
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "links"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"[[a\\nb]]\"",
+      "call": "linksInText",
+      "args": [
+        "[[a\nb]]"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the links of \"[[ a ]] [[a|x]] [[a#h]]\"",
+      "call": "linksInText",
+      "args": [
+        "[[ a ]] [[a|x]] [[a#h]]"
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "links"
+        },
+        {
+          "target": "a",
+          "relation": "links"
+        },
+        {
+          "target": "a",
+          "relation": "links"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"no link [ [a]] [[]] [[ ]]\"",
+      "call": "linksInText",
+      "args": [
+        "no link [ [a]] [[]] [[ ]]"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the links of \"[[Liquidação]] e [[São Paulo|a cidade]]\"",
+      "call": "linksInText",
+      "args": [
+        "[[Liquidação]] e [[São Paulo|a cidade]]"
+      ],
+      "expected": [
+        {
+          "target": "Liquidação",
+          "relation": "links"
+        },
+        {
+          "target": "São Paulo",
+          "relation": "links"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"!![[a]] ![ [b]]\"",
+      "call": "linksInText",
+      "args": [
+        "!![[a]] ![ [b]]"
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "embeds"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"[[a|b|c]] [[a#b#c]]\"",
+      "call": "linksInText",
+      "args": [
+        "[[a|b|c]] [[a#b#c]]"
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "links"
+        },
+        {
+          "target": "a",
+          "relation": "links"
+        }
+      ]
+    },
+    {
+      "name": "the links of \"[[a]b]] [[c[d]]\"",
+      "call": "linksInText",
+      "args": [
+        "[[a]b]] [[c[d]]"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the links of \"\"",
+      "call": "linksInText",
+      "args": [
+        ""
+      ],
+      "expected": []
+    },
+    {
+      "name": "one entry for each target and relation",
+      "call": "uniqueLinks",
+      "args": [
+        [
+          {
+            "target": "a",
+            "relation": "links"
+          },
+          {
+            "target": "b",
+            "relation": "links"
+          },
+          {
+            "target": "a",
+            "relation": "links"
+          },
+          {
+            "target": "a",
+            "relation": "embeds"
+          },
+          {
+            "target": "A",
+            "relation": "links"
+          },
+          {
+            "target": "b",
+            "relation": "links"
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "target": "a",
+          "relation": "links"
+        },
+        {
+          "target": "b",
+          "relation": "links"
+        },
+        {
+          "target": "a",
+          "relation": "embeds"
+        },
+        {
+          "target": "A",
+          "relation": "links"
+        }
+      ]
+    },
+    {
+      "name": "no links",
+      "call": "uniqueLinks",
+      "args": [
+        []
+      ],
+      "expected": []
+    },
+    {
+      "name": "fold \"Liquidação\"",
+      "call": "fold",
+      "args": [
+        "Liquidação"
+      ],
+      "expected": "liquidacao"
+    },
+    {
+      "name": "fold \"ÀÉÎõü Ç\"",
+      "call": "fold",
+      "args": [
+        "ÀÉÎõü Ç"
+      ],
+      "expected": "aeiou c"
+    },
+    {
+      "name": "fold \"İstanbul\"",
+      "call": "fold",
+      "args": [
+        "İstanbul"
+      ],
+      "expected": "istanbul"
+    },
+    {
+      "name": "fold \"ΑΣ ΟΔΟΣ\"",
+      "call": "fold",
+      "args": [
+        "ΑΣ ΟΔΟΣ"
+      ],
+      "expected": "ας οδος"
+    },
+    {
+      "name": "fold \"ﬁnal\"",
+      "call": "fold",
+      "args": [
+        "ﬁnal"
+      ],
+      "expected": "ﬁnal"
+    },
+    {
+      "name": "fold \"Ångström\"",
+      "call": "fold",
+      "args": [
+        "Ångström"
+      ],
+      "expected": "angstrom"
+    },
+    {
+      "name": "fold \"한글\"",
+      "call": "fold",
+      "args": [
+        "한글"
+      ],
+      "expected": "한글"
+    },
+    {
+      "name": "fold \"STRASSE ẞ\"",
+      "call": "fold",
+      "args": [
+        "STRASSE ẞ"
+      ],
+      "expected": "strasse ß"
+    },
+    {
+      "name": "fold \"á̧b\"",
+      "call": "fold",
+      "args": [
+        "á̧b"
+      ],
+      "expected": "ab"
+    },
+    {
+      "name": "fold \"❤️\"",
+      "call": "fold",
+      "args": [
+        "❤️"
+      ],
+      "expected": "❤"
+    },
+    {
+      "name": "fold \"Ünï cödé 123 _-/.\"",
+      "call": "fold",
+      "args": [
+        "Ünï cödé 123 _-/."
+      ],
+      "expected": "uni code 123 _-/."
+    },
+    {
+      "name": "fold \"\"",
+      "call": "fold",
+      "args": [
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "fold \"😀 Ok\"",
+      "call": "fold",
+      "args": [
+        "😀 Ok"
+      ],
+      "expected": "😀 ok"
+    },
+    {
+      "name": "fold \"ǅ ǈ\"",
+      "call": "fold",
+      "args": [
+        "ǅ ǈ"
+      ],
+      "expected": "ǆ ǉ"
+    },
+    {
+      "name": "fold \"ＡＢＣ\"",
+      "call": "fold",
+      "args": [
+        "ＡＢＣ"
+      ],
+      "expected": "ａｂｃ"
+    },
+    {
+      "name": "what \"Cycle\" names from trade/x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Cycle",
+        "trade/x.md"
+      ],
+      "expected": 3
+    },
+    {
+      "name": "what \"flow.bpmn\" names from payments/x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "flow.bpmn",
+        "payments/x.md"
+      ],
+      "expected": 2
+    },
+    {
+      "name": "what \"Cycle\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Cycle",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"payments/cycle\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "payments/cycle",
+        "x.md"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "what \"liquidacao\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "liquidacao",
+        "x.md"
+      ],
+      "expected": 4
+    },
+    {
+      "name": "what \"trade CYCLE\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "trade CYCLE",
+        "x.md"
+      ],
+      "expected": 3
+    },
+    {
+      "name": "what \"old/place\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "old/place",
+        "x.md"
+      ],
+      "expected": 4
+    },
+    {
+      "name": "what \"/payments/Cycle.md\" names from trade/x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "/payments/Cycle.md",
+        "trade/x.md"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "what \"  Payment cycle  \" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "  Payment cycle  ",
+        "x.md"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "what \"\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"   \" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "   ",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"///\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "///",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"Old cycle\" names from payments/x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Old cycle",
+        "payments/x.md"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "what \"Old cycle\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Old cycle",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"payments/Old cycle\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "payments/Old cycle",
+        "x.md"
+      ],
+      "expected": 1
+    },
+    {
+      "name": "what \"flow\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "flow",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"Flow\" names from payments/x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Flow",
+        "payments/x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"flow.md\" names from notes/x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "flow.md",
+        "notes/x.md"
+      ],
+      "expected": 6
+    },
+    {
+      "name": "what \"README\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "README",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"readme.md\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "readme.md",
+        "x.md"
+      ],
+      "expected": 5
+    },
+    {
+      "name": "what \"README.MD\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "README.MD",
+        "x.md"
+      ],
+      "expected": 5
+    },
+    {
+      "name": "what \"Read me\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Read me",
+        "x.md"
+      ],
+      "expected": 5
+    },
+    {
+      "name": "what \"Home\" names from a/b/c.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Home",
+        "a/b/c.md"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "what \"home.md\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "home.md",
+        "x.md"
+      ],
+      "expected": 0
+    },
+    {
+      "name": "what \"LIQUIDAÇÃO\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "LIQUIDAÇÃO",
+        "x.md"
+      ],
+      "expected": 4
+    },
+    {
+      "name": "what \"Cycle.md\" names from payments/deep/x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Cycle.md",
+        "payments/deep/x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"Nothing\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "Nothing",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "what \"another FLOW\" names from x.md",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [
+          {
+            "path": "old/place.md",
+            "id": 4
+          },
+          {
+            "path": "payments/Old cycle.md",
+            "id": 1
+          }
+        ],
+        "another FLOW",
+        "x.md"
+      ],
+      "expected": 6
+    },
+    {
+      "name": "a resolver without former paths",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "payments/Cycle.md",
+            "title": "Payment cycle"
+          },
+          {
+            "id": 2,
+            "path": "payments/flow.bpmn",
+            "title": "Flow"
+          },
+          {
+            "id": 3,
+            "path": "trade/Cycle.md",
+            "title": "Trade cycle"
+          },
+          {
+            "id": 4,
+            "path": "Liquidação.md",
+            "title": "Liquidação"
+          },
+          {
+            "id": 5,
+            "path": "notes/README.MD",
+            "title": "Read me"
+          },
+          {
+            "id": 6,
+            "path": "notes/Flow.md",
+            "title": "Another flow"
+          },
+          {
+            "id": 0,
+            "path": "Home.md",
+            "title": "Home"
+          }
+        ],
+        [],
+        "old/place",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "a name of two documents, by the title of one and the file of another",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 1,
+            "path": "a/Fees.md",
+            "title": "X"
+          },
+          {
+            "id": 2,
+            "path": "b/Other.md",
+            "title": "Fees"
+          }
+        ],
+        [],
+        "fees",
+        "x.md"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the same document under its title and its file",
+      "call": "resolve",
+      "args": [
+        [
+          {
+            "id": 7,
+            "path": "a/Fees.md",
+            "title": "Fees"
+          }
+        ],
+        [],
+        "fees",
+        "x.md"
+      ],
+      "expected": 7
+    }
+  ]
+}

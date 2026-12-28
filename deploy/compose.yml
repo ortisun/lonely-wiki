@@ -1,0 +1,141 @@
+# The wiki on a server, at an address of its own with HTTPS. docs/online.md says how.
+#
+#   docker compose up -d --build
+#
+# Every secret comes from `.env`, which is not in git, or from the environment of the command.
+name: lonely-wiki
+services:
+  # It gets and renews the certificates. Nothing else answers the internet.
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      WIKI_HOST: ${WIKI_HOST:?Write WIKI_HOST in .env}
+      DRAWIO_HOST: ${DRAWIO_HOST:?Write DRAWIO_HOST in .env}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data"]
+    networks: [front]
+    depends_on:
+      wiki: { condition: service_healthy }
+      drawio: { condition: service_started }
+  wiki:
+    image: wiki-pp
+    build:
+      context: ..
+      additional_contexts:
+        chart-pp: ${LONELY_CHART_SOURCE:-https://github.com/ortisun/chart-pp.git#v0.1.0}
+    restart: unless-stopped
+    # The image has the health check: the program asks its own /health, which answers only
+    # when the database does.
+    environment:
+      WIKI_URL: https://${WIKI_HOST}
+      WIKI_OWNER: ${WIKI_OWNER:-owner}
+      DRAWIO_URL: https://${DRAWIO_HOST}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+      OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-wiki-pp}
+      OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-}
+      OTEL_METRIC_EXPORT_INTERVAL: ${OTEL_METRIC_EXPORT_INTERVAL:-60000}
+      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-false}
+      IAM_PROVIDER: ${IAM_PROVIDER:-}
+      HODOR_ISSUER: ${HODOR_ISSUER:-}
+      HODOR_DOMAIN_HINT: ${HODOR_DOMAIN_HINT:-}
+      HODOR_URL: ${HODOR_URL:-}
+      HODOR_TENANT: ${HODOR_TENANT:-}
+      HODOR_CLIENT_ID: ${HODOR_CLIENT_ID:-}
+      HODOR_CLIENT_SECRET: ${HODOR_CLIENT_SECRET:-}
+      KEYCLOAK_ISSUER: ${KEYCLOAK_ISSUER:-}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-}
+      KEYCLOAK_REALM: ${KEYCLOAK_REALM:-}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
+      FIREBASE_API_KEY: ${FIREBASE_API_KEY:-}
+      IAM_REQUIRED_CLAIM: ${IAM_REQUIRED_CLAIM:-}
+      IAM_REQUIRED_VALUE: ${IAM_REQUIRED_VALUE:-}
+      IAM_API_ISSUER: ${IAM_API_ISSUER:-}
+      IAM_API_AUDIENCE: ${IAM_API_AUDIENCE:-}
+      IAM_API_JWKS_URI: ${IAM_API_JWKS_URI:-}
+      IAM_API_SUBJECT_CLAIM: ${IAM_API_SUBJECT_CLAIM:-}
+      IAM_API_READ_SCOPE: ${IAM_API_READ_SCOPE:-}
+      IAM_API_WRITE_SCOPE: ${IAM_API_WRITE_SCOPE:-}
+      DATABASE_URL: postgres://wiki:${POSTGRES_PASSWORD:?Write POSTGRES_PASSWORD in .env}@postgres:5432/wiki
+      STATEMENT_TIMEOUT_SECONDS: ${STATEMENT_TIMEOUT_SECONDS:-30}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_ROLE: ${OIDC_ROLE:-}
+      OIDC_TRUST_EMAIL: ${OIDC_TRUST_EMAIL:-}
+      WIKI_ANONYMOUS_ENABLED: ${WIKI_ANONYMOUS_ENABLED:-}
+      WIKI_MCP_ENABLED: ${WIKI_MCP_ENABLED:-1}
+      WIKI_CHAT_ENABLED: ${WIKI_CHAT_ENABLED:-}
+      WIKI_AI_MASTER_KEY: ${WIKI_AI_MASTER_KEY:-}
+      WIKI_AI_OLLAMA_MODEL: ${WIKI_AI_OLLAMA_MODEL:-}
+      WIKI_AI_OLLAMA_URL: ${WIKI_AI_OLLAMA_URL:-}
+      WIKI_AI_OPENAI_MODEL: ${WIKI_AI_OPENAI_MODEL:-}
+      WIKI_AI_OPENAI_KEY: ${WIKI_AI_OPENAI_KEY:-}
+      WIKI_AI_CLAUDE_MODEL: ${WIKI_AI_CLAUDE_MODEL:-}
+      WIKI_AI_CLAUDE_KEY: ${WIKI_AI_CLAUDE_KEY:-}
+      WIKI_AI_GEMINI_MODEL: ${WIKI_AI_GEMINI_MODEL:-}
+      WIKI_AI_GEMINI_KEY: ${WIKI_AI_GEMINI_KEY:-}
+      EMBEDDINGS_URL: ${EMBEDDINGS_URL:-}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-}
+      EMBEDDINGS_KEY: ${EMBEDDINGS_KEY:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_WAIT_MINUTES: ${MAIL_WAIT_MINUTES:-5}
+      POPULAR_HIGHLIGHTS: ${POPULAR_HIGHLIGHTS:-3}
+      SOURCES: ${SOURCES:-}
+      FILES_URL: ${FILES_URL:-}
+      FILES_REGION: ${FILES_REGION:-auto}
+      FILES_KEY_ID: ${FILES_KEY_ID:-}
+      FILES_SECRET: ${FILES_SECRET:-}
+      # The mirror in git, such as /data/mirror: a folder of the volume, which the wiki writes.
+      WIKI_MIRROR: ${WIKI_MIRROR:-}
+      WIKI_MIRROR_PUSH: ${WIKI_MIRROR_PUSH:-}
+    # WIKI_DATA: the stories that were built and, when the installation asks for one, the mirror.
+    volumes: ["wiki:/data"]
+    # It compiles stories that people write, so it keeps no right it does not use.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # A small first process hands the signals on and collects the programs that git leaves.
+    init: true
+    # The server ends by itself at most 2 seconds after it is asked: it is never cut short.
+    stop_grace_period: 10s
+    networks: [front, back]
+    depends_on:
+      postgres: { condition: service_healthy }
+  # draw.io, unmodified, at an address apart from the wiki: it never sees the cookie of a session.
+  drawio:
+    image: jgraph/drawio@sha256:9911eb718f41ad68bd5f348f1c8ae4c54e032580d12b1c0a6bb65982f4e04576
+    restart: unless-stopped
+    networks: [front]
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wiki
+      POSTGRES_DB: wiki
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "wiki"], interval: 5s, retries: 20 }
+    networks: [back]
+  # One file a day in deploy/backups, the last 14 kept. Copy the folder to another machine.
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    environment: { PGHOST: postgres, PGUSER: wiki, PGDATABASE: wiki, PGPASSWORD: "${POSTGRES_PASSWORD}", KEEP: "${BACKUPS_KEPT:-14}" }
+    entrypoint: ["bash", "/backup.sh"]
+    volumes: ["./backup.sh:/backup.sh:ro", "./backups:/backups"]
+    networks: [back]
+    depends_on:
+      postgres: { condition: service_healthy }
+networks:
+  front:
+  back: { internal: true }
+volumes:
+  certificates:
+  wiki:
+  postgres:

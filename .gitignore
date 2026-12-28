@@ -4,3 +4,8 @@ data/
 .env
 .DS_Store
 *.log
+deploy/backups/
+target/
+/site/build/
+/site/.venv/
+/site/__pycache__/

@@ -1,0 +1,46 @@
+# Told over the process of [[Authorization]], the same drawing that its own editor opens.
+lcl: 1.0
+document:
+  id: authorization-told
+  title: The two seconds of an authorization
+  language: en
+
+model:
+  entities:
+    - {id: ask, title: Ask the issuer, description: "The [[Issuer]] looks at the account and the risk."}
+    - {id: decision, title: Approved}
+    - {id: hold, title: Hold the amount, description: "Nothing moves yet. See [[Settlement]]."}
+    - {id: refusal, title: Tell the buyer}
+  relations:
+    - {id: decides, from: ask, to: decision}
+    - {id: approved, from: decision, to: hold, label: "yes"}
+    - {id: refused, from: decision, to: refusal, label: "no"}
+
+views:
+  - id: process
+    kind: bpmn
+    source: authorization.bpmn
+    appearances:
+      - {entity: ask, part: ask}
+      - {entity: decision, part: gw}
+      - {entity: hold, part: hold}
+      - {entity: refusal, part: "no"}
+      - {relation: decides, part: f2}
+      - {relation: approved, part: f3}
+      - {relation: refused, part: f4}
+
+stories:
+  - id: main
+    scenes:
+      - id: the-question
+        title: The question
+        view: process
+        actions:
+          - reveal: [ask]
+          - reveal: [decides, decision]
+      - id: the-answer
+        title: The answer
+        view: process
+        actions:
+          - reveal: [approved, hold]
+          - reveal: [refused, refusal]

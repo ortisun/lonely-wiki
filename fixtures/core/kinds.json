@@ -1,0 +1,1443 @@
+{
+  "about": "The kinds of document and what a path says: packages/core/src/kinds.ts and crates/core/src/kinds.rs.",
+  "cases": [
+    {
+      "name": "the kinds, the limits and the types",
+      "call": "constants",
+      "args": [],
+      "expected": {
+        "KINDS": [
+          {
+            "kind": "page",
+            "extensions": [
+              ".md"
+            ],
+            "label": "Page"
+          },
+          {
+            "kind": "lonely-chart",
+            "extensions": [
+              ".lcl",
+              ".lcl.xml"
+            ],
+            "label": "chart++ story"
+          },
+          {
+            "kind": "excalidraw",
+            "extensions": [
+              ".excalidraw"
+            ],
+            "label": "Excalidraw drawing"
+          },
+          {
+            "kind": "drawio",
+            "extensions": [
+              ".drawio"
+            ],
+            "label": "draw.io diagram"
+          },
+          {
+            "kind": "bpmn",
+            "extensions": [
+              ".bpmn"
+            ],
+            "label": "BPMN process"
+          },
+          {
+            "kind": "mermaid",
+            "extensions": [
+              ".mmd"
+            ],
+            "label": "Mermaid diagram"
+          },
+          {
+            "kind": "image",
+            "extensions": [
+              ".png",
+              ".jpg",
+              ".jpeg",
+              ".gif",
+              ".webp"
+            ],
+            "label": "Image"
+          },
+          {
+            "kind": "file",
+            "extensions": [
+              ".pdf",
+              ".docx",
+              ".xlsx",
+              ".pptx",
+              ".odt",
+              ".ods",
+              ".odp",
+              ".csv",
+              ".txt",
+              ".zip"
+            ],
+            "label": "File"
+          }
+        ],
+        "MAX_CONTENT": 8388608,
+        "MAX_BYTES": 6291456,
+        "IMAGE_TYPES": {
+          ".png": "image/png",
+          ".jpg": "image/jpeg",
+          ".jpeg": "image/jpeg",
+          ".gif": "image/gif",
+          ".webp": "image/webp"
+        },
+        "FILE_TYPES": {
+          ".pdf": "application/pdf",
+          ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          ".odt": "application/vnd.oasis.opendocument.text",
+          ".ods": "application/vnd.oasis.opendocument.spreadsheet",
+          ".odp": "application/vnd.oasis.opendocument.presentation",
+          ".csv": "text/csv",
+          ".txt": "text/plain",
+          ".zip": "application/zip"
+        },
+        "BLOCK_KINDS": [
+          "mermaid",
+          "excalidraw",
+          "drawio",
+          "bpmn",
+          "lonely-chart"
+        ],
+        "MOST_QUOTE": 2000,
+        "MOST_SENTENCE": 40,
+        "MOST_PARAGRAPH": 150
+      }
+    },
+    {
+      "name": "the extension of \"a/b.md\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.md"
+      ],
+      "expected": ".md"
+    },
+    {
+      "name": "the kind of \"a/b.md\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.md"
+      ],
+      "expected": "page"
+    },
+    {
+      "name": "the name of \"a/b.md\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.md"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.md\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.md"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/B.LCL.XML\"",
+      "call": "extensionOf",
+      "args": [
+        "a/B.LCL.XML"
+      ],
+      "expected": ".lcl.xml"
+    },
+    {
+      "name": "the kind of \"a/B.LCL.XML\"",
+      "call": "kindOf",
+      "args": [
+        "a/B.LCL.XML"
+      ],
+      "expected": "lonely-chart"
+    },
+    {
+      "name": "the name of \"a/B.LCL.XML\"",
+      "call": "nameOf",
+      "args": [
+        "a/B.LCL.XML"
+      ],
+      "expected": "B"
+    },
+    {
+      "name": "the folder of \"a/B.LCL.XML\"",
+      "call": "folderOf",
+      "args": [
+        "a/B.LCL.XML"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \".lcl.xml\"",
+      "call": "extensionOf",
+      "args": [
+        ".lcl.xml"
+      ],
+      "expected": ".xml"
+    },
+    {
+      "name": "the kind of \".lcl.xml\"",
+      "call": "kindOf",
+      "args": [
+        ".lcl.xml"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \".lcl.xml\"",
+      "call": "nameOf",
+      "args": [
+        ".lcl.xml"
+      ],
+      "expected": ".lcl"
+    },
+    {
+      "name": "the folder of \".lcl.xml\"",
+      "call": "folderOf",
+      "args": [
+        ".lcl.xml"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \"x.lcl.xml\"",
+      "call": "extensionOf",
+      "args": [
+        "x.lcl.xml"
+      ],
+      "expected": ".lcl.xml"
+    },
+    {
+      "name": "the kind of \"x.lcl.xml\"",
+      "call": "kindOf",
+      "args": [
+        "x.lcl.xml"
+      ],
+      "expected": "lonely-chart"
+    },
+    {
+      "name": "the name of \"x.lcl.xml\"",
+      "call": "nameOf",
+      "args": [
+        "x.lcl.xml"
+      ],
+      "expected": "x"
+    },
+    {
+      "name": "the folder of \"x.lcl.xml\"",
+      "call": "folderOf",
+      "args": [
+        "x.lcl.xml"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \"noext\"",
+      "call": "extensionOf",
+      "args": [
+        "noext"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the kind of \"noext\"",
+      "call": "kindOf",
+      "args": [
+        "noext"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"noext\"",
+      "call": "nameOf",
+      "args": [
+        "noext"
+      ],
+      "expected": "noext"
+    },
+    {
+      "name": "the folder of \"noext\"",
+      "call": "folderOf",
+      "args": [
+        "noext"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \".hidden\"",
+      "call": "extensionOf",
+      "args": [
+        ".hidden"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the kind of \".hidden\"",
+      "call": "kindOf",
+      "args": [
+        ".hidden"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \".hidden\"",
+      "call": "nameOf",
+      "args": [
+        ".hidden"
+      ],
+      "expected": ".hidden"
+    },
+    {
+      "name": "the folder of \".hidden\"",
+      "call": "folderOf",
+      "args": [
+        ".hidden"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \"a.b/c\"",
+      "call": "extensionOf",
+      "args": [
+        "a.b/c"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the kind of \"a.b/c\"",
+      "call": "kindOf",
+      "args": [
+        "a.b/c"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"a.b/c\"",
+      "call": "nameOf",
+      "args": [
+        "a.b/c"
+      ],
+      "expected": "c"
+    },
+    {
+      "name": "the folder of \"a.b/c\"",
+      "call": "folderOf",
+      "args": [
+        "a.b/c"
+      ],
+      "expected": "a.b"
+    },
+    {
+      "name": "the extension of \"a/b.PNG\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.PNG"
+      ],
+      "expected": ".png"
+    },
+    {
+      "name": "the kind of \"a/b.PNG\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.PNG"
+      ],
+      "expected": "image"
+    },
+    {
+      "name": "the name of \"a/b.PNG\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.PNG"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.PNG\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.PNG"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a.\"",
+      "call": "extensionOf",
+      "args": [
+        "a."
+      ],
+      "expected": "."
+    },
+    {
+      "name": "the kind of \"a.\"",
+      "call": "kindOf",
+      "args": [
+        "a."
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"a.\"",
+      "call": "nameOf",
+      "args": [
+        "a."
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the folder of \"a.\"",
+      "call": "folderOf",
+      "args": [
+        "a."
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \"a/b.tar.gz\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.tar.gz"
+      ],
+      "expected": ".gz"
+    },
+    {
+      "name": "the kind of \"a/b.tar.gz\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.tar.gz"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"a/b.tar.gz\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.tar.gz"
+      ],
+      "expected": "b.tar"
+    },
+    {
+      "name": "the folder of \"a/b.tar.gz\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.tar.gz"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.lcl\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.lcl"
+      ],
+      "expected": ".lcl"
+    },
+    {
+      "name": "the kind of \"a/b.lcl\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.lcl"
+      ],
+      "expected": "lonely-chart"
+    },
+    {
+      "name": "the name of \"a/b.lcl\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.lcl"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.lcl\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.lcl"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.excalidraw\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.excalidraw"
+      ],
+      "expected": ".excalidraw"
+    },
+    {
+      "name": "the kind of \"a/b.excalidraw\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.excalidraw"
+      ],
+      "expected": "excalidraw"
+    },
+    {
+      "name": "the name of \"a/b.excalidraw\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.excalidraw"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.excalidraw\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.excalidraw"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.drawio\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.drawio"
+      ],
+      "expected": ".drawio"
+    },
+    {
+      "name": "the kind of \"a/b.drawio\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.drawio"
+      ],
+      "expected": "drawio"
+    },
+    {
+      "name": "the name of \"a/b.drawio\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.drawio"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.drawio\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.drawio"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.bpmn\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.bpmn"
+      ],
+      "expected": ".bpmn"
+    },
+    {
+      "name": "the kind of \"a/b.bpmn\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.bpmn"
+      ],
+      "expected": "bpmn"
+    },
+    {
+      "name": "the name of \"a/b.bpmn\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.bpmn"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.bpmn\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.bpmn"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.mmd\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.mmd"
+      ],
+      "expected": ".mmd"
+    },
+    {
+      "name": "the kind of \"a/b.mmd\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.mmd"
+      ],
+      "expected": "mermaid"
+    },
+    {
+      "name": "the name of \"a/b.mmd\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.mmd"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.mmd\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.mmd"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.jpg\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.jpg"
+      ],
+      "expected": ".jpg"
+    },
+    {
+      "name": "the kind of \"a/b.jpg\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.jpg"
+      ],
+      "expected": "image"
+    },
+    {
+      "name": "the name of \"a/b.jpg\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.jpg"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.jpg\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.jpg"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.jpeg\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.jpeg"
+      ],
+      "expected": ".jpeg"
+    },
+    {
+      "name": "the kind of \"a/b.jpeg\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.jpeg"
+      ],
+      "expected": "image"
+    },
+    {
+      "name": "the name of \"a/b.jpeg\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.jpeg"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.jpeg\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.jpeg"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.gif\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.gif"
+      ],
+      "expected": ".gif"
+    },
+    {
+      "name": "the kind of \"a/b.gif\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.gif"
+      ],
+      "expected": "image"
+    },
+    {
+      "name": "the name of \"a/b.gif\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.gif"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.gif\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.gif"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.webp\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.webp"
+      ],
+      "expected": ".webp"
+    },
+    {
+      "name": "the kind of \"a/b.webp\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.webp"
+      ],
+      "expected": "image"
+    },
+    {
+      "name": "the name of \"a/b.webp\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.webp"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.webp\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.webp"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.pdf\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.pdf"
+      ],
+      "expected": ".pdf"
+    },
+    {
+      "name": "the kind of \"a/b.pdf\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.pdf"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.pdf\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.pdf"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.pdf\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.pdf"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.docx\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.docx"
+      ],
+      "expected": ".docx"
+    },
+    {
+      "name": "the kind of \"a/b.docx\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.docx"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.docx\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.docx"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.docx\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.docx"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.xlsx\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.xlsx"
+      ],
+      "expected": ".xlsx"
+    },
+    {
+      "name": "the kind of \"a/b.xlsx\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.xlsx"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.xlsx\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.xlsx"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.xlsx\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.xlsx"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.pptx\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.pptx"
+      ],
+      "expected": ".pptx"
+    },
+    {
+      "name": "the kind of \"a/b.pptx\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.pptx"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.pptx\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.pptx"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.pptx\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.pptx"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.odt\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.odt"
+      ],
+      "expected": ".odt"
+    },
+    {
+      "name": "the kind of \"a/b.odt\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.odt"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.odt\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.odt"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.odt\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.odt"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.ods\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.ods"
+      ],
+      "expected": ".ods"
+    },
+    {
+      "name": "the kind of \"a/b.ods\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.ods"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.ods\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.ods"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.ods\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.ods"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.odp\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.odp"
+      ],
+      "expected": ".odp"
+    },
+    {
+      "name": "the kind of \"a/b.odp\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.odp"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.odp\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.odp"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.odp\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.odp"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.csv\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.csv"
+      ],
+      "expected": ".csv"
+    },
+    {
+      "name": "the kind of \"a/b.csv\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.csv"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.csv\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.csv"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.csv\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.csv"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.txt\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.txt"
+      ],
+      "expected": ".txt"
+    },
+    {
+      "name": "the kind of \"a/b.txt\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.txt"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.txt\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.txt"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.txt\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.txt"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.zip\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.zip"
+      ],
+      "expected": ".zip"
+    },
+    {
+      "name": "the kind of \"a/b.zip\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.zip"
+      ],
+      "expected": "file"
+    },
+    {
+      "name": "the name of \"a/b.zip\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.zip"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.zip\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.zip"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.exe\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.exe"
+      ],
+      "expected": ".exe"
+    },
+    {
+      "name": "the kind of \"a/b.exe\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.exe"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"a/b.exe\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.exe"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.exe\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.exe"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/b.xml\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.xml"
+      ],
+      "expected": ".xml"
+    },
+    {
+      "name": "the kind of \"a/b.xml\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.xml"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"a/b.xml\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.xml"
+      ],
+      "expected": "b"
+    },
+    {
+      "name": "the folder of \"a/b.xml\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.xml"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"a/.hidden\"",
+      "call": "extensionOf",
+      "args": [
+        "a/.hidden"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the kind of \"a/.hidden\"",
+      "call": "kindOf",
+      "args": [
+        "a/.hidden"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"a/.hidden\"",
+      "call": "nameOf",
+      "args": [
+        "a/.hidden"
+      ],
+      "expected": ".hidden"
+    },
+    {
+      "name": "the folder of \"a/.hidden\"",
+      "call": "folderOf",
+      "args": [
+        "a/.hidden"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"c.md\"",
+      "call": "extensionOf",
+      "args": [
+        "c.md"
+      ],
+      "expected": ".md"
+    },
+    {
+      "name": "the kind of \"c.md\"",
+      "call": "kindOf",
+      "args": [
+        "c.md"
+      ],
+      "expected": "page"
+    },
+    {
+      "name": "the name of \"c.md\"",
+      "call": "nameOf",
+      "args": [
+        "c.md"
+      ],
+      "expected": "c"
+    },
+    {
+      "name": "the folder of \"c.md\"",
+      "call": "folderOf",
+      "args": [
+        "c.md"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \"/c.md\"",
+      "call": "extensionOf",
+      "args": [
+        "/c.md"
+      ],
+      "expected": ".md"
+    },
+    {
+      "name": "the kind of \"/c.md\"",
+      "call": "kindOf",
+      "args": [
+        "/c.md"
+      ],
+      "expected": "page"
+    },
+    {
+      "name": "the name of \"/c.md\"",
+      "call": "nameOf",
+      "args": [
+        "/c.md"
+      ],
+      "expected": "c"
+    },
+    {
+      "name": "the folder of \"/c.md\"",
+      "call": "folderOf",
+      "args": [
+        "/c.md"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \"a/b/c.md\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b/c.md"
+      ],
+      "expected": ".md"
+    },
+    {
+      "name": "the kind of \"a/b/c.md\"",
+      "call": "kindOf",
+      "args": [
+        "a/b/c.md"
+      ],
+      "expected": "page"
+    },
+    {
+      "name": "the name of \"a/b/c.md\"",
+      "call": "nameOf",
+      "args": [
+        "a/b/c.md"
+      ],
+      "expected": "c"
+    },
+    {
+      "name": "the folder of \"a/b/c.md\"",
+      "call": "folderOf",
+      "args": [
+        "a/b/c.md"
+      ],
+      "expected": "a/b"
+    },
+    {
+      "name": "the extension of \"\"",
+      "call": "extensionOf",
+      "args": [
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the kind of \"\"",
+      "call": "kindOf",
+      "args": [
+        ""
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"\"",
+      "call": "nameOf",
+      "args": [
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the folder of \"\"",
+      "call": "folderOf",
+      "args": [
+        ""
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \"a/\"",
+      "call": "extensionOf",
+      "args": [
+        "a/"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the kind of \"a/\"",
+      "call": "kindOf",
+      "args": [
+        "a/"
+      ],
+      "expected": null
+    },
+    {
+      "name": "the name of \"a/\"",
+      "call": "nameOf",
+      "args": [
+        "a/"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the folder of \"a/\"",
+      "call": "folderOf",
+      "args": [
+        "a/"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"Relatório.MD\"",
+      "call": "extensionOf",
+      "args": [
+        "Relatório.MD"
+      ],
+      "expected": ".md"
+    },
+    {
+      "name": "the kind of \"Relatório.MD\"",
+      "call": "kindOf",
+      "args": [
+        "Relatório.MD"
+      ],
+      "expected": "page"
+    },
+    {
+      "name": "the name of \"Relatório.MD\"",
+      "call": "nameOf",
+      "args": [
+        "Relatório.MD"
+      ],
+      "expected": "Relatório"
+    },
+    {
+      "name": "the folder of \"Relatório.MD\"",
+      "call": "folderOf",
+      "args": [
+        "Relatório.MD"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "the extension of \"a/b.md.md\"",
+      "call": "extensionOf",
+      "args": [
+        "a/b.md.md"
+      ],
+      "expected": ".md"
+    },
+    {
+      "name": "the kind of \"a/b.md.md\"",
+      "call": "kindOf",
+      "args": [
+        "a/b.md.md"
+      ],
+      "expected": "page"
+    },
+    {
+      "name": "the name of \"a/b.md.md\"",
+      "call": "nameOf",
+      "args": [
+        "a/b.md.md"
+      ],
+      "expected": "b.md"
+    },
+    {
+      "name": "the folder of \"a/b.md.md\"",
+      "call": "folderOf",
+      "args": [
+        "a/b.md.md"
+      ],
+      "expected": "a"
+    },
+    {
+      "name": "the extension of \"İ.MD\"",
+      "call": "extensionOf",
+      "args": [
+        "İ.MD"
+      ],
+      "expected": ".md"
+    },
+    {
+      "name": "the kind of \"İ.MD\"",
+      "call": "kindOf",
+      "args": [
+        "İ.MD"
+      ],
+      "expected": "page"
+    },
+    {
+      "name": "the name of \"İ.MD\"",
+      "call": "nameOf",
+      "args": [
+        "İ.MD"
+      ],
+      "expected": "İ"
+    },
+    {
+      "name": "the folder of \"İ.MD\"",
+      "call": "folderOf",
+      "args": [
+        "İ.MD"
+      ],
+      "expected": ""
+    },
+    {
+      "name": "whether \"image\" is bytes",
+      "call": "isBytes",
+      "args": [
+        "image"
+      ],
+      "expected": true
+    },
+    {
+      "name": "whether \"file\" is bytes",
+      "call": "isBytes",
+      "args": [
+        "file"
+      ],
+      "expected": true
+    },
+    {
+      "name": "whether \"page\" is bytes",
+      "call": "isBytes",
+      "args": [
+        "page"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"mermaid\" is bytes",
+      "call": "isBytes",
+      "args": [
+        "mermaid"
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether \"\" is bytes",
+      "call": "isBytes",
+      "args": [
+        ""
+      ],
+      "expected": false
+    },
+    {
+      "name": "whether null is bytes",
+      "call": "isBytes",
+      "args": [
+        null
+      ],
+      "expected": false
+    }
+  ]
+}

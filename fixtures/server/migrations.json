@@ -1,0 +1,111 @@
+{
+  "about": "The migrations that are published, version by version: the statements of crates/server/src/migrations.rs, each as it ran in the databases that exist. Written at the switch from `const MIGRATIONS` of apps/server/src/db.ts, the list of the Node server on its last day. A version that is here is never changed: the test the_published_migrations_are_never_edited of crates/server/tests/migrations.rs fails when migrations.rs differs from this file, and with UPDATE_FIXTURES=1 it adds the versions that migrations.rs has after the last one here, and nothing else.",
+  "versions": [
+    [
+      "create table principals (\n      id int generated always as identity primary key,\n      name text not null unique,\n      kind text not null check (kind in ('person', 'agent')),\n      role text not null check (role in ('reader', 'proposer', 'editor', 'owner')),\n      publish_under text[] not null default '{}',\n      token_hash text not null unique,\n      created_at timestamptz not null default now(),\n      revoked_at timestamptz\n    )",
+      "create table changes (\n      id int generated always as identity primary key,\n      status text not null check (status in ('proposed', 'published', 'rejected')),\n      author_id int not null references principals,\n      message text not null,\n      created_at timestamptz not null default now(),\n      decided_by int references principals,\n      decided_at timestamptz,\n      note text not null default ''\n    )",
+      "create table documents (\n      id int generated always as identity primary key,\n      path text not null,\n      path_key text not null,\n      kind text not null,\n      title text not null,\n      tags text[] not null default '{}',\n      deleted boolean not null default false,\n      current_revision_id int,\n      search tsvector not null default ''\n    )",
+      "create unique index documents_live_path on documents (path_key) where not deleted",
+      "create index documents_search on documents using gin (search)",
+      "create table revisions (\n      id int generated always as identity primary key,\n      document_id int not null references documents,\n      change_id int not null references changes,\n      action text not null check (action in ('write', 'delete')),\n      path text not null,\n      kind text not null,\n      title text not null,\n      content text not null,\n      created_at timestamptz not null default now()\n    )",
+      "create index revisions_document on revisions (document_id, id desc)",
+      "create table edits (\n      id int generated always as identity primary key,\n      change_id int not null references changes,\n      action text not null check (action in ('write', 'delete')),\n      path text not null,\n      new_path text,\n      content text,\n      base_revision_id int references revisions,\n      revision_id int references revisions\n    )",
+      "create index edits_change on edits (change_id)",
+      "create table links (\n      id int generated always as identity primary key,\n      from_id int not null references documents,\n      target text not null,\n      relation text not null,\n      to_id int references documents\n    )",
+      "create index links_from on links (from_id)",
+      "create index links_to on links (to_id)",
+      "create table tool_calls (\n      id int generated always as identity primary key,\n      principal_id int not null references principals,\n      tool text not null,\n      input text not null,\n      failed boolean not null,\n      created_at timestamptz not null default now()\n    )"
+    ],
+    [
+      "create table passages (\n      id int generated always as identity primary key,\n      document_id int not null references documents,\n      revision_id int not null references revisions,\n      model text not null,\n      text text not null,\n      vector bytea not null\n    )",
+      "create index passages_document on passages (document_id)"
+    ],
+    [
+      "create table closed_folders (\n      id int generated always as identity primary key,\n      folder text not null,\n      folder_key text not null unique\n    )",
+      "create table folder_readers (\n      folder_id int not null references closed_folders on delete cascade,\n      principal_id int not null references principals,\n      primary key (folder_id, principal_id)\n    )"
+    ],
+    [
+      "create table comments (\n      id int generated always as identity primary key,\n      document_id int not null references documents,\n      parent_id int references comments,\n      author_id int not null references principals,\n      text text not null,\n      created_at timestamptz not null default now(),\n      resolved_at timestamptz,\n      resolved_by int references principals\n    )",
+      "create index comments_document on comments (document_id)",
+      "create index comments_parent on comments (parent_id)"
+    ],
+    [
+      "alter table principals add column email text unique",
+      "alter table principals add column subject text unique",
+      "create table sessions (\n      id int generated always as identity primary key,\n      principal_id int not null references principals,\n      token_hash text not null unique,\n      expires_at timestamptz not null\n    )"
+    ],
+    [
+      "alter table principals add column password_hash text",
+      "create table settings (key text primary key, value text not null)"
+    ],
+    [
+      "create table follows (\n      id int generated always as identity primary key,\n      principal_id int not null references principals,\n      document_id int references documents,\n      folder text,\n      folder_key text,\n      created_at timestamptz not null default now(),\n      check ((document_id is null) <> (folder_key is null))\n    )",
+      "create unique index follows_document on follows (principal_id, document_id) where document_id is not null",
+      "create unique index follows_folder on follows (principal_id, folder_key) where folder_key is not null",
+      "create table notices (\n      id int generated always as identity primary key,\n      principal_id int not null references principals,\n      kind text not null,\n      document_id int references documents,\n      more int not null default 0,\n      change_id int references changes,\n      comment_id int references comments on delete cascade,\n      created_at timestamptz not null default now(),\n      read_at timestamptz,\n      mailed_at timestamptz\n    )",
+      "create index notices_of on notices (principal_id, id desc)",
+      "alter table principals add column mail text not null default 'each' check (mail in ('each', 'off'))",
+      "alter table principals add column language text not null default 'en' check (language in ('en', 'pt'))",
+      "create table resets (\n      token_hash text primary key,\n      principal_id int not null references principals,\n      expires_at timestamptz not null\n    )"
+    ],
+    [
+      "create table webhooks (\n      id int generated always as identity primary key,\n      url text not null,\n      secret text not null,\n      events text[] not null,\n      created_at timestamptz not null default now(),\n      last_at timestamptz,\n      last_status int,\n      last_error text\n    )"
+    ],
+    [
+      "create table highlights (\n      id int generated always as identity primary key,\n      document_id int not null references documents,\n      principal_id int not null references principals,\n      quote text not null,\n      prefix text not null default '',\n      suffix text not null default '',\n      note text not null default '',\n      created_at timestamptz not null default now()\n    )",
+      "create index highlights_document on highlights (document_id)",
+      "create index highlights_person on highlights (principal_id)",
+      "alter table comments add column quote text",
+      "alter table comments add column prefix text",
+      "alter table comments add column suffix text"
+    ],
+    [
+      "alter table documents add column review_on date",
+      "create table reads (\n      document_id int not null references documents,\n      day date not null,\n      views int not null default 0,\n      primary key (document_id, day)\n    )",
+      "create index reads_day on reads (day)"
+    ],
+    [
+      "create table second_factors (\n      principal_id int primary key references principals,\n      secret text not null,\n      started_at timestamptz not null default now(),\n      confirmed_at timestamptz,\n      last_step int\n    )",
+      "create table recovery_codes (\n      code_hash text primary key,\n      principal_id int not null references principals\n    )",
+      "create index recovery_codes_of on recovery_codes (principal_id)",
+      "create table tickets (\n      token_hash text primary key,\n      principal_id int not null references principals,\n      expires_at timestamptz not null,\n      forgets_password boolean not null default false\n    )"
+    ],
+    [
+      "create table favorites (\n      principal_id int not null references principals,\n      document_id int not null references documents,\n      created_at timestamptz not null default now(),\n      primary key (principal_id, document_id)\n    )"
+    ],
+    [
+      "create table groups (\n      id int generated always as identity primary key,\n      name text not null,\n      name_key text not null unique\n    )",
+      "create table group_members (\n      group_id int not null references groups on delete cascade,\n      principal_id int not null references principals,\n      primary key (group_id, principal_id)\n    )",
+      "create index group_members_of on group_members (principal_id)",
+      "alter table closed_folders add column mode text not null default 'read' check (mode in ('read', 'write'))",
+      "alter table closed_folders add column document_id int unique references documents",
+      "alter table closed_folders alter column folder drop not null",
+      "alter table closed_folders alter column folder_key drop not null",
+      "alter table closed_folders add constraint closed_folders_about check ((folder_key is null) <> (document_id is null))",
+      "create table folder_groups (\n      folder_id int not null references closed_folders on delete cascade,\n      group_id int not null references groups on delete cascade,\n      primary key (folder_id, group_id)\n    )"
+    ],
+    [
+      "create index links_target_key on links ((translate(regexp_replace(normalize(target, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')))",
+      "create index documents_title_key on documents ((translate(regexp_replace(normalize(title, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))) where not deleted",
+      "create index documents_name_key on documents ((translate(regexp_replace(normalize(regexp_replace(path, '^.*/', ''), NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'))) where not deleted",
+      "create index revisions_path_key on revisions ((translate(regexp_replace(normalize(path, NFD), '[^abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]', '', 'g'), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')))",
+      "create index documents_gone on documents (path_key, id) where deleted"
+    ],
+    [
+      "create table assistant_chats (\n      id int generated always as identity primary key,\n      principal_id int not null references principals on delete cascade,\n      provider text not null,\n      scope text not null,\n      subject text not null,\n      turns jsonb not null,\n      revisions int[] not null,\n      updated_at timestamptz not null default now()\n    )",
+      "create index assistant_chats_of on assistant_chats (principal_id, updated_at desc)"
+    ],
+    [
+      "create table study_notes (\n      id int generated always as identity primary key,\n      principal_id int not null references principals on delete cascade,\n      document_id int references documents,\n      kind text not null check (kind in ('fleeting','literature','permanent')),\n      title text not null,\n      body text not null,\n      question text not null,\n      version int not null default 1,\n      stage int not null default 0,\n      reviews int not null default 0,\n      due_at timestamptz,\n      updated_at timestamptz not null default now(),\n      unique (principal_id, id),\n      check ((question = '') = (due_at is null))\n    )",
+      "create table study_links (\n      principal_id int not null,\n      origin int not null,\n      target int not null,\n      primary key (principal_id, origin, target),\n      foreign key (principal_id, origin) references study_notes(principal_id, id) on delete cascade,\n      foreign key (principal_id, target) references study_notes(principal_id, id) on delete cascade,\n      check (origin <> target)\n    )",
+      "create index study_links_back on study_links (principal_id, target)"
+    ],
+    [
+      "create table personal_notes (\n      id int generated always as identity primary key,\n      author int not null references principals on delete cascade,\n      title text not null,\n      body text not null,\n      topic text not null,\n      pinned boolean not null default false,\n      audience text not null default 'private' check (audience in ('private','shared','public')),\n      version int not null default 1,\n      updated_at timestamptz not null default now()\n    )",
+      "create table note_readers (\n      note int not null references personal_notes on delete cascade,\n      reader int not null references principals on delete cascade,\n      primary key (note, reader)\n    )",
+      "create index notes_by_author on personal_notes (author, updated_at desc)",
+      "create index notes_by_reader on note_readers (reader, note)",
+      "create index public_notes on personal_notes (updated_at desc) where audience = 'public'"
+    ]
+  ]
+}

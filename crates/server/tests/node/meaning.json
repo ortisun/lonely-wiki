@@ -1,0 +1,2707 @@
+{
+  "passages": [
+    {
+      "parts": [
+        ""
+      ],
+      "passages": []
+    },
+    {
+      "parts": [
+        "  \n\n "
+      ],
+      "passages": []
+    },
+    {
+      "parts": [
+        "one"
+      ],
+      "passages": [
+        {
+          "length": 3,
+          "sha": "7692c3ad3540bb80",
+          "start": "one"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "one\n\ntwo"
+      ],
+      "passages": [
+        {
+          "length": 8,
+          "sha": "f1687a1c91e7dabb",
+          "start": "one\n\ntwo"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "one\n \t\n\n\ntwo\n \nthree"
+      ],
+      "passages": [
+        {
+          "length": 15,
+          "sha": "18850ac01545fc27",
+          "start": "one\n\ntwo\n\nthree"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "one\r\n\r\ntwo"
+      ],
+      "passages": [
+        {
+          "length": 8,
+          "sha": "f1687a1c91e7dabb",
+          "start": "one\n\ntwo"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "a\nb\nc"
+      ],
+      "passages": [
+        {
+          "length": 5,
+          "sha": "ea7fb08b7a2dc461",
+          "start": "a\nb\nc"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "one\n\n\n\n\ntwo\n\n"
+      ],
+      "passages": [
+        {
+          "length": 8,
+          "sha": "f1687a1c91e7dabb",
+          "start": "one\n\ntwo"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "\n\none"
+      ],
+      "passages": [
+        {
+          "length": 3,
+          "sha": "7692c3ad3540bb80",
+          "start": "one"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30 w31 w32 w33 w34 w35 w36 w37 w38 w39 w40 w41 w42 w43 w44 w45 w46 w47 w48 w49 w50 w51 w52 w53 w54 w55 w56 w57 w58 w59 w60 w61 w62 w63 w64 w65 w66 w67 w68 w69 w70 w71 w72 w73 w74 w75 w76 w77 w78 w79 w80 w81 w82 w83 w84 w85 w86 w87 w88 w89 w90 w91 w92 w93 w94 w95 w96 w97 w98 w99",
+        "\n\n",
+        "w100 w101 w102 w103 w104 w105 w106 w107 w108 w109 w110 w111 w112 w113 w114 w115 w116 w117 w118 w119 w120 w121 w122 w123 w124 w125 w126 w127 w128 w129 w130 w131 w132 w133 w134 w135 w136 w137 w138 w139 w140 w141 w142 w143 w144 w145 w146 w147 w148 w149 w150 w151 w152 w153 w154 w155 w156 w157 w158 w159 w160 w161 w162 w163 w164 w165 w166 w167 w168 w169 w170 w171 w172 w173 w174 w175 w176 w177 w178 w179 w180 w181 w182 w183 w184 w185 w186 w187 w188 w189 w190 w191 w192 w193 w194 w195 w196 w197 w198 w199",
+        "\n\n",
+        "w200 w201 w202 w203 w204 w205 w206 w207 w208 w209 w210 w211 w212 w213 w214 w215 w216 w217 w218 w219 w220 w221 w222 w223 w224 w225 w226 w227 w228 w229 w230 w231 w232 w233 w234 w235 w236 w237 w238 w239 w240 w241 w242 w243 w244 w245 w246 w247 w248 w249 w250 w251 w252 w253 w254 w255 w256 w257 w258 w259 w260 w261 w262 w263 w264 w265 w266 w267 w268 w269 w270 w271 w272 w273 w274 w275 w276 w277 w278 w279 w280 w281 w282 w283 w284 w285 w286 w287 w288 w289 w290 w291 w292 w293 w294 w295 w296 w297 w298 w299 w300 w301 w302 w303 w304 w305 w306 w307 w308 w309 w310 w311 w312 w313 w314 w315 w316 w317 w318 w319 w320 w321 w322 w323 w324 w325 w326 w327 w328 w329 w330 w331 w332 w333 w334 w335 w336 w337 w338 w339 w340 w341 w342 w343 w344 w345 w346 w347 w348 w349 w350 w351 w352 w353 w354 w355 w356 w357 w358 w359 w360 w361 w362 w363 w364 w365 w366 w367 w368 w369 w370 w371 w372 w373 w374 w375 w376 w377 w378 w379 w380 w381 w382 w383 w384 w385 w386 w387 w388 w389 w390 w391 w392 w393 w394 w395 w396 w397 w398 w399 w400 w401 w402 w403 w404 w405 w406 w407 w408 w409 w410 w411 w412 w413 w414 w415 w416 w417 w418 w419 w420 w421 w422 w423 w424 w425 w426 w427 w428 w429 w430 w431 w432 w433 w434 w435 w436 w437 w438 w439 w440 w441 w442 w443 w444 w445 w446 w447 w448 w449 w450 w451 w452 w453 w454 w455 w456 w457 w458 w459 w460 w461 w462 w463 w464 w465 w466 w467 w468 w469 w470 w471 w472 w473 w474 w475 w476 w477 w478 w479 w480 w481 w482 w483 w484 w485 w486 w487 w488 w489 w490 w491 w492 w493 w494 w495 w496 w497 w498 w499 w500 w501 w502 w503 w504 w505 w506 w507 w508 w509 w510 w511 w512 w513 w514 w515 w516 w517 w518 w519 w520 w521 w522 w523 w524 w525 w526 w527 w528 w529 w530 w531 w532 w533 w534 w535 w536 w537 w538 w539 w540 w541 w542 w543 w544 w545 w546 w547 w548 w549 w550 w551 w552 w553 w554 w555 w556 w557 w558 w559 w560 w561 w562 w563 w564 w565 w566 w567 w568 w569 w570 w571 w572 w573 w574 w575 w576 w577 w578 w579 w580 w581 w582 w583 w584 w585 w586 w587 w588 w589 w590 w591 w592 w593 w594 w595 w596 w597 w598 w599 w600 w601 w602 w603 w604 w605 w606 w607 w608 w609 w610 w611 w612 w613 w614 w615 w616 w617 w618 w619 w620 w621 w622 w623 w624 w625 w626 w627 w628 w629 w630 w631 w632 w633 w634 w635 w636 w637 w638 w639 w640 w641 w642 w643 w644 w645 w646 w647 w648 w649 w650 w651 w652 w653 w654 w655 w656 w657 w658 w659 w660 w661 w662 w663 w664 w665 w666 w667 w668 w669 w670 w671 w672 w673 w674 w675 w676 w677 w678 w679 w680 w681 w682 w683 w684 w685 w686 w687 w688 w689 w690 w691 w692 w693 w694 w695 w696 w697 w698 w699 w700 w701 w702 w703 w704 w705 w706 w707 w708 w709 w710 w711 w712 w713 w714 w715 w716 w717 w718 w719 w720 w721 w722 w723 w724 w725 w726 w727 w728 w729 w730 w731 w732 w733 w734 w735 w736 w737 w738 w739 w740 w741 w742 w743 w744 w745 w746 w747 w748 w749 w750 w751 w752 w753 w754 w755 w756 w757 w758 w759 w760 w761 w762 w763 w764 w765 w766 w767 w768 w769 w770 w771 w772 w773 w774 w775 w776 w777 w778 w779 w780 w781 w782 w783 w784 w785 w786 w787 w788 w789 w790 w791 w792 w793 w794 w795 w796 w797 w798 w799 w800 w801 w802 w803 w804 w805 w806 w807 w808 w809 w810 w811 w812 w813 w814 w815 w816 w817 w818 w819 w820 w821 w822 w823 w824 w825 w826 w827 w828 w829 w830 w831 w832 w833 w834 w835 w836 w837 w838 w839 w840 w841 w842 w843 w844 w845 w846 w847 w848 w849 w850 w851 w852 w853 w854 w855 w856 w857 w858 w859 w860 w861 w862 w863 w864 w865 w866 w867 w868 w869 w870 w871 w872 w873 w874 w875 w876 w877 w878 w879 w880 w881 w882 w883 w884 w885 w886 w887 w888 w889 w890 w891 w892 w893 w894 w895 w896 w897 w898 w899"
+      ],
+      "passages": [
+        {
+          "length": 890,
+          "sha": "51ea02b3ed6921af",
+          "start": "w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w1"
+        },
+        {
+          "length": 1199,
+          "sha": "3180b52674ff8fef",
+          "start": "w200 w201 w202 w203 w204 w205 w206 w207 "
+        },
+        {
+          "length": 1199,
+          "sha": "44d6cae75577588e",
+          "start": "w440 w441 w442 w443 w444 w445 w446 w447 "
+        },
+        {
+          "length": 1099,
+          "sha": "71b4443a4ac1ae15",
+          "start": "w680 w681 w682 w683 w684 w685 w686 w687 "
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "x",
+          3000
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1200,
+          "sha": "802df553d545f05a",
+          "start": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "length": 1200,
+          "sha": "802df553d545f05a",
+          "start": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "length": 600,
+          "sha": "5130b33e6b87fbf5",
+          "start": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "x",
+          700
+        ],
+        " ",
+        [
+          "y",
+          700
+        ],
+        " ",
+        [
+          "z",
+          100
+        ]
+      ],
+      "passages": [
+        {
+          "length": 700,
+          "sha": "12f6b82c283303ae",
+          "start": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "length": 801,
+          "sha": "7f79efb2124b25fc",
+          "start": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "x",
+          500
+        ],
+        " ",
+        [
+          "y",
+          900
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1200,
+          "sha": "e6a477e24c867c21",
+          "start": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "length": 201,
+          "sha": "9646bc459c4ca614",
+          "start": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "line ",
+          150
+        ],
+        "\n",
+        [
+          "other ",
+          150
+        ],
+        "\n\nshort"
+      ],
+      "passages": [
+        {
+          "length": 749,
+          "sha": "e6bdde2108b5e117",
+          "start": "line line line line line line line line "
+        },
+        {
+          "length": 906,
+          "sha": "2044e1919bb87dac",
+          "start": "other other other other other other othe"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "a ",
+          599
+        ],
+        "b\n\ncc"
+      ],
+      "passages": [
+        {
+          "length": 1199,
+          "sha": "cfb9cfa170439024",
+          "start": "a a a a a a a a a a a a a a a a a a a a "
+        },
+        {
+          "length": 2,
+          "sha": "355b1bbfc96725cd",
+          "start": "cc"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "a",
+          1199
+        ],
+        "\n\nb"
+      ],
+      "passages": [
+        {
+          "length": 1202,
+          "sha": "d53143d7b72dc923",
+          "start": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "a",
+          1200
+        ],
+        "\n\nb"
+      ],
+      "passages": [
+        {
+          "length": 1200,
+          "sha": "4d21dde662555b99",
+          "start": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "length": 1,
+          "sha": "3e23e8160039594a",
+          "start": "b"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "😀",
+          700
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1200,
+          "sha": "7f22fd88b289648f",
+          "start": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+        },
+        {
+          "length": 200,
+          "sha": "a7e0f4a3cea486e3",
+          "start": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "x",
+        [
+          "😀",
+          700
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1200,
+          "sha": "fa99ac4984b0690e",
+          "start": "x😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀�"
+        },
+        {
+          "length": 201,
+          "sha": "fc1ea9dbc0a6ab14",
+          "start": "�😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀�"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "é ",
+          900
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1199,
+          "sha": "9657b1c8017e7560",
+          "start": "é é é é é é é é é é é é é é é é é é é é "
+        },
+        {
+          "length": 599,
+          "sha": "1b7acf264511a85d",
+          "start": "é é é é é é é é é é é é é é é é é é é é "
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "word ",
+          239
+        ],
+        "12345 tail"
+      ],
+      "passages": [
+        {
+          "length": 1200,
+          "sha": "e1415030db361423",
+          "start": "word word word word word word word word "
+        },
+        {
+          "length": 4,
+          "sha": "0c62f876ef1dea83",
+          "start": "tail"
+        }
+      ]
+    },
+    {
+      "parts": [
+        " ",
+        [
+          "lead ",
+          300
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1199,
+          "sha": "616ebc9ab0c107f5",
+          "start": "lead lead lead lead lead lead lead lead "
+        },
+        {
+          "length": 299,
+          "sha": "8f9a348fd8ee070f",
+          "start": "lead lead lead lead lead lead lead lead "
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "a",
+          1200
+        ],
+        " ",
+        [
+          "b",
+          10
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1200,
+          "sha": "4d21dde662555b99",
+          "start": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "length": 10,
+          "sha": "6d2fe32dc4249ef7",
+          "start": "bbbbbbbbbb"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "a",
+          601
+        ],
+        " ",
+        [
+          "b",
+          1000
+        ]
+      ],
+      "passages": [
+        {
+          "length": 601,
+          "sha": "e2766fed9d24947f",
+          "start": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "length": 1000,
+          "sha": "f6f118e120e52be0",
+          "start": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "a",
+          600
+        ],
+        " ",
+        [
+          "b",
+          1000
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1200,
+          "sha": "9a718af919200bb5",
+          "start": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "length": 401,
+          "sha": "ca62b90a97256c28",
+          "start": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ]
+    },
+    {
+      "parts": [
+        "tab\tsep\n\n",
+        [
+          "t\t",
+          700
+        ]
+      ],
+      "passages": [
+        {
+          "length": 7,
+          "sha": "018f0f844e2222bc",
+          "start": "tab\tsep"
+        },
+        {
+          "length": 1199,
+          "sha": "9887a16a35be049a",
+          "start": "t\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\t"
+        },
+        {
+          "length": 199,
+          "sha": "dd0d49d744f884b0",
+          "start": "t\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\tt\t"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "p\n",
+          800
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1201,
+          "sha": "d283d6dea597949c",
+          "start": "p\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np"
+        },
+        {
+          "length": 1195,
+          "sha": "59e699f1e0ab93f1",
+          "start": "p\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np\n\np"
+        }
+      ]
+    },
+    {
+      "parts": [
+        [
+          "q \n\n",
+          500
+        ]
+      ],
+      "passages": [
+        {
+          "length": 1201,
+          "sha": "5c363baba6b57567",
+          "start": "q\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq"
+        },
+        {
+          "length": 295,
+          "sha": "a456e8f0a7c36874",
+          "start": "q\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq\n\nq"
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "path": "money/Refunds.md",
+      "content": "---\ntags: [money, rules]\n---\n# Refunds\n\nThe cash goes back to the card. A refund of a payment takes   three\ndays.\n\nSee [[Dogs]]."
+    },
+    {
+      "path": "pets/Dogs.md",
+      "content": "# Dogs\n\nA pet. A dog is an animal, and a cat is one too."
+    },
+    {
+      "path": "Weather.md",
+      "content": "# Weather\n\nThe rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. \n\nA cat watches the rain."
+    },
+    {
+      "path": "Empty.md",
+      "content": ""
+    },
+    {
+      "path": "notes/Mixed.md",
+      "content": "# Mixed\n\nMoney for the pet when the weather is bad: cash, cash, a dog."
+    },
+    {
+      "path": "pictures/dot.png",
+      "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    },
+    {
+      "path": "files/notes.txt",
+      "content": "QSByZWZ1bmQgaW4gYSB0ZXh0IGZpbGUgYWJvdXQgbW9uZXku"
+    },
+    {
+      "path": "Long.md",
+      "paragraph": "Paragraph {n} of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler end",
+      "count": 205
+    },
+    {
+      "path": "Unbroken.md",
+      "content": "# Unbroken\n\npaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpayment"
+    },
+    {
+      "path": "closed/Secret.md",
+      "content": "# Secret\n\nMoney money money payment refund cash."
+    },
+    {
+      "path": "Solid.md",
+      "content": "rainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrain"
+    }
+  ],
+  "steps": [
+    {
+      "name": "first",
+      "problem": "",
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Refunds\n\n# Refunds\n\nThe cash goes back to the card. A refund of a payment takes ",
+          "body": "d7fcd031c053b00adb7278439bc12cade5194bfdfc590030c737a520eebefbed",
+          "length": 141
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Dogs\n\n# Dogs\n\nA pet. A dog is an animal, and a cat is one too.",
+          "body": "0ee1665fb9506c1e6955e026717090a3622cec196bf3cf4ed319beb1bf3920cf",
+          "length": 92
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Weather\n\n# Weather\n\nThe rain comes after the sun and the weather turns again and",
+          "body": "5848f22d0b078809ec6e5fb4aa3c5e5a574b2fdfef03aace0341970751cfce70",
+          "length": 620
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Empty\n\n",
+          "body": "e86739ada1d4ba161d920c8566204936d32a3c172d97602c81f5eba4d7a2ae3f",
+          "length": 35
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Mixed\n\n# Mixed\n\nMoney for the pet when the weather is bad: cash, cash, a dog.",
+          "body": "96bb6acd52425d1a121c02315d858924652ab5d43131234e4899c8ec6a1aff63",
+          "length": 107
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "notes\n\n",
+          "body": "daff3f828742637003ebfdb213074110b6dc07f7fb3dde588a133479a0c842fe",
+          "length": 35
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 32,
+          "first": "Long\n\nParagraph 0 of a long page. filler filler filler filler filler filler fill",
+          "body": "a166b24b27f5d7dfd5d7b03c5a858e1fcc96a282c582cff4c391be15675e5861",
+          "length": 21101
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 32,
+          "first": "Long\n\nParagraph 32 of a long page. filler filler filler filler filler filler fil",
+          "body": "a5feee48f09f24be032149ead48602d1a6c9af484049f197cd0c223ac8e9e057",
+          "length": 21111
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 32,
+          "first": "Long\n\nParagraph 64 of a long page. filler filler filler filler filler filler fil",
+          "body": "fb08474b35049c446e5b70bcee542dc8e189ea64a469a02e6c15ee9a0d115b18",
+          "length": 21111
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 32,
+          "first": "Long\n\nParagraph 96 of a long page. filler filler filler filler filler filler fil",
+          "body": "4fb7fb4f6a422a9d4f9cd237e44482bb19148c1dce8ee90aa3aa8ea0eff97c1d",
+          "length": 21139
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 32,
+          "first": "Long\n\nParagraph 128 of a long page. filler filler filler filler filler filler fi",
+          "body": "f8f32e4572531fdb696ae1e6ca6326749d9b6209d6e89ddcc4da95593f76b92a",
+          "length": 21143
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 32,
+          "first": "Long\n\nParagraph 160 of a long page. filler filler filler filler filler filler fi",
+          "body": "37fe31b607228b4f8dfa1b3e68a9cd4077e7c749b7b5c1b32dc7a7d259a3d020",
+          "length": 21143
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 8,
+          "first": "Long\n\nParagraph 192 of a long page. filler filler filler filler filler filler fi",
+          "body": "5d1ee7a91392d3f5e0752a4c4eb2cb1cb0bc3b870893f7c13fb7afc99b791459",
+          "length": 5303
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Unbroken\n\n# Unbroken\n\npaymentpaymentpaymentpaymentpaymentpaymentpaymentpaymentpa",
+          "body": "230b04165dfd95ffaf7457fd8a19fe535d0a701a3aa454f37c66ed7e95ab7c62",
+          "length": 332
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Secret\n\n# Secret\n\nMoney money money payment refund cash.",
+          "body": "0d95ed2a149d0df72dec5b316bbc53a0327c99673eb2233261ce8aa33919e40d",
+          "length": 86
+        },
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Solid\n\nrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainr",
+          "body": "56499f25dd6ee886d5412839e3bedbb6450f41461ad89af35c84571251f39b03",
+          "length": 335
+        }
+      ],
+      "kept": [
+        "money/Refunds.md|1|m|99|7fb0021a13ba92dd|fbfa7a3fc9c8483e00000000a1a0a03c",
+        "pets/Dogs.md|2|m|56|2788f308facd089f|00000000e6f67f3f00000000ae83883c",
+        "Weather.md|3|m|579|42e9b972b64d2cd8|000000004699173da6d27f3fd78e723b",
+        "Empty.md|4|m|5|c6c094bc0054f9cb|0000000000000000000000000000803f",
+        "notes/Mixed.md|5|m|70|0b6cddb91ee7136d|f12e4d3ff6c9083ff6c9883ebddcda3c",
+        "files/notes.txt|7|m|5|ab5aa97074c454a0|0000000000000000000000000000803f",
+        "Long.md|8|m|647|505cba82b1eda9c6|0000000000000000000000000000803f",
+        "Long.md|8|m|647|7569b37c1195e7c6|0000000000000000000000000000803f",
+        "Long.md|8|m|647|3cf5387aa200a276|0000000000000000000000000000803f",
+        "Long.md|8|m|647|244a010e5fe57697|0000000000000000000000000000803f",
+        "Long.md|8|m|647|f287c2fbe6b2176d|0000000000000000000000000000803f",
+        "Long.md|8|m|647|eb603d22dca6936d|0000000000000000000000000000803f",
+        "Long.md|8|m|647|1ac48c895a094cf2|0000000000000000000000000000803f",
+        "Long.md|8|m|647|576765a8676b5551|0000000000000000000000000000803f",
+        "Long.md|8|m|647|3b25b352055d6b2c|0000000000000000000000000000803f",
+        "Long.md|8|m|647|77416411b98e8bd4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c07100a9bc4115b7|0000000000000000000000000000803f",
+        "Long.md|8|m|648|08c6f2d76d64e1dd|0000000000000000000000000000803f",
+        "Long.md|8|m|648|58623d0eae4fd0ae|0000000000000000000000000000803f",
+        "Long.md|8|m|648|3adca8a64ab943ed|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c22da83f21ede640|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9a262011071a9544|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e900dfb7c941e708|0000000000000000000000000000803f",
+        "Long.md|8|m|648|390d42eca141caec|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c78949c65d2bbe5b|0000000000000000000000000000803f",
+        "Long.md|8|m|648|83f09cfeb8dd6e96|0000000000000000000000000000803f",
+        "Long.md|8|m|648|aab182ea8bbf38ca|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ea7f7859d90e5fe4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1b58824bcc4f9465|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1a293c00fee04e1f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2fcb3c9887715ec1|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d1fceda2129e0f25|0000000000000000000000000000803f",
+        "Long.md|8|m|648|88b6527b5cad0a16|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c94b87680f81aed9|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5a80b2c878452c3c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9ca286c1ecff9f0a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|52d3f885939591cf|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f12e47a812817938|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c1e7d753c779ef48|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2a62ce3e23a0df15|0000000000000000000000000000803f",
+        "Long.md|8|m|648|0dc7d06e0465a6d3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|7a87f975a5a698a8|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6051e822de8fb08c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|0f1ae64285de432f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d923f4787a1744cc|0000000000000000000000000000803f",
+        "Long.md|8|m|648|785aad34a7425d78|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f5b5217b094bb09a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5967651ee460dc2f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|103296089fdb1280|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ed48dcc2f7d1a204|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6a94e1f3193eca74|0000000000000000000000000000803f",
+        "Long.md|8|m|648|b34a1263836428a4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|33271311b85ce84c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a143dc6baf83e40f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|3efa52f3e3354c31|0000000000000000000000000000803f",
+        "Long.md|8|m|648|caea1a7df832bbf0|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9a9a801da8be2faa|0000000000000000000000000000803f",
+        "Long.md|8|m|648|818baed0672e1c89|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cd75fceabb2eb74c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1af818e6b178bb11|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2e722e8edaebc0d1|0000000000000000000000000000803f",
+        "Long.md|8|m|648|35c08960465cd3eb|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6cd802a3c95fc974|0000000000000000000000000000803f",
+        "Long.md|8|m|648|4c22f27bd415c54e|0000000000000000000000000000803f",
+        "Long.md|8|m|648|55d03fb39a8f9bc9|0000000000000000000000000000803f",
+        "Long.md|8|m|648|7c6643a36210f651|0000000000000000000000000000803f",
+        "Long.md|8|m|648|aeb92711a3ec7379|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c84e69361d3a0479|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5a7b36ece12d7baa|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2313b0bfde769ae6|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d66ec5d8d521d076|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8c2fc2400c4478b5|0000000000000000000000000000803f",
+        "Long.md|8|m|648|44740076ffec1711|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c3074b92853cebaf|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f409d5110fb43e81|0000000000000000000000000000803f",
+        "Long.md|8|m|648|41bf2838712fa294|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cf3e9cf028bd563f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a6dd77530a5cb66c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|575824e49890d961|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8b7549afcc611668|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e9f40cdd7083473b|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8ef2f7a60cc66afe|0000000000000000000000000000803f",
+        "Long.md|8|m|648|353fba2323c61089|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cd1119fb8430a060|0000000000000000000000000000803f",
+        "Long.md|8|m|648|545636508b5541b3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d61108968b6a0ca3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e285667513ee8a01|0000000000000000000000000000803f",
+        "Long.md|8|m|648|12441141f9c6a08a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ca726558c203bde2|0000000000000000000000000000803f",
+        "Long.md|8|m|648|4dc5d81b077cd2bb|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5e936e37143d179e|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a253fced4599af48|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5e859e39723a5df3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|589adddb523e1116|0000000000000000000000000000803f",
+        "Long.md|8|m|648|41cd3ce75f97dec4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|af7ea7f817c9cf38|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8ae5c29f9ee1e45f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|df440635a3436e5c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|be0adefe5bf1594d|0000000000000000000000000000803f",
+        "Long.md|8|m|648|16fb3fec4a1c0ba7|0000000000000000000000000000803f",
+        "Long.md|8|m|648|54a3a2aa69bc4814|0000000000000000000000000000803f",
+        "Long.md|8|m|648|64b3429cbfbb9f19|0000000000000000000000000000803f",
+        "Long.md|8|m|648|48192a9d0a4277e0|0000000000000000000000000000803f",
+        "Long.md|8|m|648|58723b64e6e67276|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5d07fa9f9e97d956|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f03a1228977a2002|0000000000000000000000000000803f",
+        "Long.md|8|m|649|64e07273a4ef9e22|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c555cdd26295eb90|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b96fe1492f1d5cf5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|26535c0759aa9cbe|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f5d1b48ace710801|0000000000000000000000000000803f",
+        "Long.md|8|m|649|fc668317cc7ec975|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f69c8b5f65d6079a|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f62a446490abd030|0000000000000000000000000000803f",
+        "Long.md|8|m|649|e8ed48e82b902599|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d4712bca8034cd19|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2e704dbc242054b8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b7a20526666a1afe|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b5e19a5e04c081f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|07cb444f7d9cdd34|0000000000000000000000000000803f",
+        "Long.md|8|m|649|1e018114c5e6a2cb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8105998d73474198|0000000000000000000000000000803f",
+        "Long.md|8|m|649|6715edd0145a7cc8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c074b97bbcc2fed5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|ac920750db459654|0000000000000000000000000000803f",
+        "Long.md|8|m|649|146f14fe23071c04|0000000000000000000000000000803f",
+        "Long.md|8|m|649|467e6dfc1c054585|0000000000000000000000000000803f",
+        "Long.md|8|m|649|688451593e0d3c8f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f20f8a6c6a9c72bb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0c76016aaab5a5c3|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9ab2b1244bce7652|0000000000000000000000000000803f",
+        "Long.md|8|m|649|704388731bbe70b8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5468043753b1c3de|0000000000000000000000000000803f",
+        "Long.md|8|m|649|55b5a21823d74b73|0000000000000000000000000000803f",
+        "Long.md|8|m|649|6a00dadc26e82637|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5124cf5e3cf8d152|0000000000000000000000000000803f",
+        "Long.md|8|m|649|be19147e1c29e40e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|70d6ba2f82e980e5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|cbf251300cca5093|0000000000000000000000000000803f",
+        "Long.md|8|m|649|37ef212383619b5c|0000000000000000000000000000803f",
+        "Long.md|8|m|649|94f9a1913873e8a1|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bc3f0c640d2d4eeb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2b7ce4235f95b102|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d6a086bb8de117e9|0000000000000000000000000000803f",
+        "Long.md|8|m|649|16e237efb2677eef|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2f08fb0893ebe683|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0f7df76ab283f800|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8a89f1e82d41e178|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b7be05643381ed6d|0000000000000000000000000000803f",
+        "Long.md|8|m|649|eb66c9fc88086788|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2646c2a54e078e3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|46b08cf4c5d784ea|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9f0575de411f8cdf|0000000000000000000000000000803f",
+        "Long.md|8|m|649|810aedf24eb3fb3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|dc84bad7cbf4f3e2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|68dc22ce4454b321|0000000000000000000000000000803f",
+        "Long.md|8|m|649|a1fa26ad5dcd914b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|336f5febe6e08ff6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d786a8adb6770d6b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0ffdb1c24fd78981|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bbaecad3e6e0cd81|0000000000000000000000000000803f",
+        "Long.md|8|m|649|7e6324ccdc38310f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8f0768ffee7e969c|0000000000000000000000000000803f",
+        "Long.md|8|m|649|af9354f1355b386e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|50057eadccee4170|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f6fbc316f318df9f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|4b007b69a3c2c0f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0b1175f17537ae07|0000000000000000000000000000803f",
+        "Long.md|8|m|649|47539154a23fd752|0000000000000000000000000000803f",
+        "Long.md|8|m|649|78df921aefa0f001|0000000000000000000000000000803f",
+        "Long.md|8|m|649|81a51edce26128f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|73e8df40023f61ca|0000000000000000000000000000803f",
+        "Long.md|8|m|649|495d7a4abb1904ee|0000000000000000000000000000803f",
+        "Long.md|8|m|649|df8e002bfbf8e1d2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2484a0b028136fbf|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d37537e6530a3e43|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c4716a66388b50f3|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5aa78d14c5296f44|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0bc8107423e5da84|0000000000000000000000000000803f",
+        "Long.md|8|m|649|7ee3ea0dac13691e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|87494f23eff839e9|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2216dbcf5027826e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|e25d027c8c1358d2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|fe67ab4d519df8e8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|444ba5550ab01b97|0000000000000000000000000000803f",
+        "Long.md|8|m|649|3d6d41e0b0d47b71|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bb4c51f239109b30|0000000000000000000000000000803f",
+        "Long.md|8|m|649|37ffbc170388b5af|0000000000000000000000000000803f",
+        "Long.md|8|m|649|349aa19a6df2633a|0000000000000000000000000000803f",
+        "Long.md|8|m|649|95724f37bc25f810|0000000000000000000000000000803f",
+        "Long.md|8|m|649|97d5621e969c144b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9fcf02560cc17529|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f032238bc49ea22b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c9d0df99225a337e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|db7cbd9e4306fcf6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|292711fe2bfff869|0000000000000000000000000000803f",
+        "Long.md|8|m|649|21f0eeeb964b04d6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b64d30abcde09b3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|273dffc97e66bacb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5332e5189fe266f0|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c6f1e0ae3959fcfa|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f693b9783208c743|0000000000000000000000000000803f",
+        "Long.md|8|m|649|09250d950b3ebfd4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5b6731367853fcaa|0000000000000000000000000000803f",
+        "Long.md|8|m|649|97b65ca544f23b93|0000000000000000000000000000803f",
+        "Long.md|8|m|649|a53cfd70a64d7eab|0000000000000000000000000000803f",
+        "Unbroken.md|9|m|292|954cd6ee70986f91|ccff7f3f0000000000000000e9d6233b",
+        "closed/Secret.md|10|m|48|d39355bbf788f98a|e6f67f3f0000000000000000ae83883c",
+        "Solid.md|11|m|300|14733c36e4aaf2b7|0000000000000000f1ff7f3f34c3ae3a"
+      ]
+    },
+    {
+      "name": "again",
+      "problem": "",
+      "asked": [],
+      "kept": [
+        "money/Refunds.md|1|m|99|7fb0021a13ba92dd|fbfa7a3fc9c8483e00000000a1a0a03c",
+        "pets/Dogs.md|2|m|56|2788f308facd089f|00000000e6f67f3f00000000ae83883c",
+        "Weather.md|3|m|579|42e9b972b64d2cd8|000000004699173da6d27f3fd78e723b",
+        "Empty.md|4|m|5|c6c094bc0054f9cb|0000000000000000000000000000803f",
+        "notes/Mixed.md|5|m|70|0b6cddb91ee7136d|f12e4d3ff6c9083ff6c9883ebddcda3c",
+        "files/notes.txt|7|m|5|ab5aa97074c454a0|0000000000000000000000000000803f",
+        "Long.md|8|m|647|505cba82b1eda9c6|0000000000000000000000000000803f",
+        "Long.md|8|m|647|7569b37c1195e7c6|0000000000000000000000000000803f",
+        "Long.md|8|m|647|3cf5387aa200a276|0000000000000000000000000000803f",
+        "Long.md|8|m|647|244a010e5fe57697|0000000000000000000000000000803f",
+        "Long.md|8|m|647|f287c2fbe6b2176d|0000000000000000000000000000803f",
+        "Long.md|8|m|647|eb603d22dca6936d|0000000000000000000000000000803f",
+        "Long.md|8|m|647|1ac48c895a094cf2|0000000000000000000000000000803f",
+        "Long.md|8|m|647|576765a8676b5551|0000000000000000000000000000803f",
+        "Long.md|8|m|647|3b25b352055d6b2c|0000000000000000000000000000803f",
+        "Long.md|8|m|647|77416411b98e8bd4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c07100a9bc4115b7|0000000000000000000000000000803f",
+        "Long.md|8|m|648|08c6f2d76d64e1dd|0000000000000000000000000000803f",
+        "Long.md|8|m|648|58623d0eae4fd0ae|0000000000000000000000000000803f",
+        "Long.md|8|m|648|3adca8a64ab943ed|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c22da83f21ede640|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9a262011071a9544|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e900dfb7c941e708|0000000000000000000000000000803f",
+        "Long.md|8|m|648|390d42eca141caec|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c78949c65d2bbe5b|0000000000000000000000000000803f",
+        "Long.md|8|m|648|83f09cfeb8dd6e96|0000000000000000000000000000803f",
+        "Long.md|8|m|648|aab182ea8bbf38ca|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ea7f7859d90e5fe4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1b58824bcc4f9465|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1a293c00fee04e1f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2fcb3c9887715ec1|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d1fceda2129e0f25|0000000000000000000000000000803f",
+        "Long.md|8|m|648|88b6527b5cad0a16|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c94b87680f81aed9|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5a80b2c878452c3c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9ca286c1ecff9f0a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|52d3f885939591cf|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f12e47a812817938|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c1e7d753c779ef48|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2a62ce3e23a0df15|0000000000000000000000000000803f",
+        "Long.md|8|m|648|0dc7d06e0465a6d3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|7a87f975a5a698a8|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6051e822de8fb08c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|0f1ae64285de432f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d923f4787a1744cc|0000000000000000000000000000803f",
+        "Long.md|8|m|648|785aad34a7425d78|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f5b5217b094bb09a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5967651ee460dc2f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|103296089fdb1280|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ed48dcc2f7d1a204|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6a94e1f3193eca74|0000000000000000000000000000803f",
+        "Long.md|8|m|648|b34a1263836428a4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|33271311b85ce84c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a143dc6baf83e40f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|3efa52f3e3354c31|0000000000000000000000000000803f",
+        "Long.md|8|m|648|caea1a7df832bbf0|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9a9a801da8be2faa|0000000000000000000000000000803f",
+        "Long.md|8|m|648|818baed0672e1c89|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cd75fceabb2eb74c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1af818e6b178bb11|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2e722e8edaebc0d1|0000000000000000000000000000803f",
+        "Long.md|8|m|648|35c08960465cd3eb|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6cd802a3c95fc974|0000000000000000000000000000803f",
+        "Long.md|8|m|648|4c22f27bd415c54e|0000000000000000000000000000803f",
+        "Long.md|8|m|648|55d03fb39a8f9bc9|0000000000000000000000000000803f",
+        "Long.md|8|m|648|7c6643a36210f651|0000000000000000000000000000803f",
+        "Long.md|8|m|648|aeb92711a3ec7379|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c84e69361d3a0479|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5a7b36ece12d7baa|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2313b0bfde769ae6|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d66ec5d8d521d076|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8c2fc2400c4478b5|0000000000000000000000000000803f",
+        "Long.md|8|m|648|44740076ffec1711|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c3074b92853cebaf|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f409d5110fb43e81|0000000000000000000000000000803f",
+        "Long.md|8|m|648|41bf2838712fa294|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cf3e9cf028bd563f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a6dd77530a5cb66c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|575824e49890d961|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8b7549afcc611668|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e9f40cdd7083473b|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8ef2f7a60cc66afe|0000000000000000000000000000803f",
+        "Long.md|8|m|648|353fba2323c61089|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cd1119fb8430a060|0000000000000000000000000000803f",
+        "Long.md|8|m|648|545636508b5541b3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d61108968b6a0ca3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e285667513ee8a01|0000000000000000000000000000803f",
+        "Long.md|8|m|648|12441141f9c6a08a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ca726558c203bde2|0000000000000000000000000000803f",
+        "Long.md|8|m|648|4dc5d81b077cd2bb|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5e936e37143d179e|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a253fced4599af48|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5e859e39723a5df3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|589adddb523e1116|0000000000000000000000000000803f",
+        "Long.md|8|m|648|41cd3ce75f97dec4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|af7ea7f817c9cf38|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8ae5c29f9ee1e45f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|df440635a3436e5c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|be0adefe5bf1594d|0000000000000000000000000000803f",
+        "Long.md|8|m|648|16fb3fec4a1c0ba7|0000000000000000000000000000803f",
+        "Long.md|8|m|648|54a3a2aa69bc4814|0000000000000000000000000000803f",
+        "Long.md|8|m|648|64b3429cbfbb9f19|0000000000000000000000000000803f",
+        "Long.md|8|m|648|48192a9d0a4277e0|0000000000000000000000000000803f",
+        "Long.md|8|m|648|58723b64e6e67276|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5d07fa9f9e97d956|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f03a1228977a2002|0000000000000000000000000000803f",
+        "Long.md|8|m|649|64e07273a4ef9e22|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c555cdd26295eb90|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b96fe1492f1d5cf5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|26535c0759aa9cbe|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f5d1b48ace710801|0000000000000000000000000000803f",
+        "Long.md|8|m|649|fc668317cc7ec975|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f69c8b5f65d6079a|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f62a446490abd030|0000000000000000000000000000803f",
+        "Long.md|8|m|649|e8ed48e82b902599|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d4712bca8034cd19|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2e704dbc242054b8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b7a20526666a1afe|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b5e19a5e04c081f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|07cb444f7d9cdd34|0000000000000000000000000000803f",
+        "Long.md|8|m|649|1e018114c5e6a2cb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8105998d73474198|0000000000000000000000000000803f",
+        "Long.md|8|m|649|6715edd0145a7cc8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c074b97bbcc2fed5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|ac920750db459654|0000000000000000000000000000803f",
+        "Long.md|8|m|649|146f14fe23071c04|0000000000000000000000000000803f",
+        "Long.md|8|m|649|467e6dfc1c054585|0000000000000000000000000000803f",
+        "Long.md|8|m|649|688451593e0d3c8f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f20f8a6c6a9c72bb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0c76016aaab5a5c3|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9ab2b1244bce7652|0000000000000000000000000000803f",
+        "Long.md|8|m|649|704388731bbe70b8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5468043753b1c3de|0000000000000000000000000000803f",
+        "Long.md|8|m|649|55b5a21823d74b73|0000000000000000000000000000803f",
+        "Long.md|8|m|649|6a00dadc26e82637|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5124cf5e3cf8d152|0000000000000000000000000000803f",
+        "Long.md|8|m|649|be19147e1c29e40e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|70d6ba2f82e980e5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|cbf251300cca5093|0000000000000000000000000000803f",
+        "Long.md|8|m|649|37ef212383619b5c|0000000000000000000000000000803f",
+        "Long.md|8|m|649|94f9a1913873e8a1|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bc3f0c640d2d4eeb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2b7ce4235f95b102|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d6a086bb8de117e9|0000000000000000000000000000803f",
+        "Long.md|8|m|649|16e237efb2677eef|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2f08fb0893ebe683|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0f7df76ab283f800|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8a89f1e82d41e178|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b7be05643381ed6d|0000000000000000000000000000803f",
+        "Long.md|8|m|649|eb66c9fc88086788|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2646c2a54e078e3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|46b08cf4c5d784ea|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9f0575de411f8cdf|0000000000000000000000000000803f",
+        "Long.md|8|m|649|810aedf24eb3fb3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|dc84bad7cbf4f3e2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|68dc22ce4454b321|0000000000000000000000000000803f",
+        "Long.md|8|m|649|a1fa26ad5dcd914b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|336f5febe6e08ff6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d786a8adb6770d6b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0ffdb1c24fd78981|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bbaecad3e6e0cd81|0000000000000000000000000000803f",
+        "Long.md|8|m|649|7e6324ccdc38310f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8f0768ffee7e969c|0000000000000000000000000000803f",
+        "Long.md|8|m|649|af9354f1355b386e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|50057eadccee4170|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f6fbc316f318df9f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|4b007b69a3c2c0f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0b1175f17537ae07|0000000000000000000000000000803f",
+        "Long.md|8|m|649|47539154a23fd752|0000000000000000000000000000803f",
+        "Long.md|8|m|649|78df921aefa0f001|0000000000000000000000000000803f",
+        "Long.md|8|m|649|81a51edce26128f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|73e8df40023f61ca|0000000000000000000000000000803f",
+        "Long.md|8|m|649|495d7a4abb1904ee|0000000000000000000000000000803f",
+        "Long.md|8|m|649|df8e002bfbf8e1d2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2484a0b028136fbf|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d37537e6530a3e43|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c4716a66388b50f3|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5aa78d14c5296f44|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0bc8107423e5da84|0000000000000000000000000000803f",
+        "Long.md|8|m|649|7ee3ea0dac13691e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|87494f23eff839e9|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2216dbcf5027826e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|e25d027c8c1358d2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|fe67ab4d519df8e8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|444ba5550ab01b97|0000000000000000000000000000803f",
+        "Long.md|8|m|649|3d6d41e0b0d47b71|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bb4c51f239109b30|0000000000000000000000000000803f",
+        "Long.md|8|m|649|37ffbc170388b5af|0000000000000000000000000000803f",
+        "Long.md|8|m|649|349aa19a6df2633a|0000000000000000000000000000803f",
+        "Long.md|8|m|649|95724f37bc25f810|0000000000000000000000000000803f",
+        "Long.md|8|m|649|97d5621e969c144b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9fcf02560cc17529|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f032238bc49ea22b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c9d0df99225a337e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|db7cbd9e4306fcf6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|292711fe2bfff869|0000000000000000000000000000803f",
+        "Long.md|8|m|649|21f0eeeb964b04d6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b64d30abcde09b3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|273dffc97e66bacb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5332e5189fe266f0|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c6f1e0ae3959fcfa|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f693b9783208c743|0000000000000000000000000000803f",
+        "Long.md|8|m|649|09250d950b3ebfd4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5b6731367853fcaa|0000000000000000000000000000803f",
+        "Long.md|8|m|649|97b65ca544f23b93|0000000000000000000000000000803f",
+        "Long.md|8|m|649|a53cfd70a64d7eab|0000000000000000000000000000803f",
+        "Unbroken.md|9|m|292|954cd6ee70986f91|ccff7f3f0000000000000000e9d6233b",
+        "closed/Secret.md|10|m|48|d39355bbf788f98a|e6f67f3f0000000000000000ae83883c",
+        "Solid.md|11|m|300|14733c36e4aaf2b7|0000000000000000f1ff7f3f34c3ae3a"
+      ]
+    },
+    {
+      "name": "after a change and a deletion",
+      "problem": "",
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "Dogs\n\n# Dogs\n\nNow about the sun and the weather.",
+          "body": "87668089f0aacf7d7b442ee73ffca2111d4049aab45ff99d64ec831e5f38bb86",
+          "length": 78
+        }
+      ],
+      "kept": [
+        "money/Refunds.md|1|m|99|7fb0021a13ba92dd|fbfa7a3fc9c8483e00000000a1a0a03c",
+        "Weather.md|3|m|579|42e9b972b64d2cd8|000000004699173da6d27f3fd78e723b",
+        "notes/Mixed.md|5|m|70|0b6cddb91ee7136d|f12e4d3ff6c9083ff6c9883ebddcda3c",
+        "files/notes.txt|7|m|5|ab5aa97074c454a0|0000000000000000000000000000803f",
+        "Long.md|8|m|647|505cba82b1eda9c6|0000000000000000000000000000803f",
+        "Long.md|8|m|647|7569b37c1195e7c6|0000000000000000000000000000803f",
+        "Long.md|8|m|647|3cf5387aa200a276|0000000000000000000000000000803f",
+        "Long.md|8|m|647|244a010e5fe57697|0000000000000000000000000000803f",
+        "Long.md|8|m|647|f287c2fbe6b2176d|0000000000000000000000000000803f",
+        "Long.md|8|m|647|eb603d22dca6936d|0000000000000000000000000000803f",
+        "Long.md|8|m|647|1ac48c895a094cf2|0000000000000000000000000000803f",
+        "Long.md|8|m|647|576765a8676b5551|0000000000000000000000000000803f",
+        "Long.md|8|m|647|3b25b352055d6b2c|0000000000000000000000000000803f",
+        "Long.md|8|m|647|77416411b98e8bd4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c07100a9bc4115b7|0000000000000000000000000000803f",
+        "Long.md|8|m|648|08c6f2d76d64e1dd|0000000000000000000000000000803f",
+        "Long.md|8|m|648|58623d0eae4fd0ae|0000000000000000000000000000803f",
+        "Long.md|8|m|648|3adca8a64ab943ed|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c22da83f21ede640|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9a262011071a9544|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e900dfb7c941e708|0000000000000000000000000000803f",
+        "Long.md|8|m|648|390d42eca141caec|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c78949c65d2bbe5b|0000000000000000000000000000803f",
+        "Long.md|8|m|648|83f09cfeb8dd6e96|0000000000000000000000000000803f",
+        "Long.md|8|m|648|aab182ea8bbf38ca|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ea7f7859d90e5fe4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1b58824bcc4f9465|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1a293c00fee04e1f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2fcb3c9887715ec1|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d1fceda2129e0f25|0000000000000000000000000000803f",
+        "Long.md|8|m|648|88b6527b5cad0a16|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c94b87680f81aed9|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5a80b2c878452c3c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9ca286c1ecff9f0a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|52d3f885939591cf|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f12e47a812817938|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c1e7d753c779ef48|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2a62ce3e23a0df15|0000000000000000000000000000803f",
+        "Long.md|8|m|648|0dc7d06e0465a6d3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|7a87f975a5a698a8|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6051e822de8fb08c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|0f1ae64285de432f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d923f4787a1744cc|0000000000000000000000000000803f",
+        "Long.md|8|m|648|785aad34a7425d78|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f5b5217b094bb09a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5967651ee460dc2f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|103296089fdb1280|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ed48dcc2f7d1a204|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6a94e1f3193eca74|0000000000000000000000000000803f",
+        "Long.md|8|m|648|b34a1263836428a4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|33271311b85ce84c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a143dc6baf83e40f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|3efa52f3e3354c31|0000000000000000000000000000803f",
+        "Long.md|8|m|648|caea1a7df832bbf0|0000000000000000000000000000803f",
+        "Long.md|8|m|648|9a9a801da8be2faa|0000000000000000000000000000803f",
+        "Long.md|8|m|648|818baed0672e1c89|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cd75fceabb2eb74c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|1af818e6b178bb11|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2e722e8edaebc0d1|0000000000000000000000000000803f",
+        "Long.md|8|m|648|35c08960465cd3eb|0000000000000000000000000000803f",
+        "Long.md|8|m|648|6cd802a3c95fc974|0000000000000000000000000000803f",
+        "Long.md|8|m|648|4c22f27bd415c54e|0000000000000000000000000000803f",
+        "Long.md|8|m|648|55d03fb39a8f9bc9|0000000000000000000000000000803f",
+        "Long.md|8|m|648|7c6643a36210f651|0000000000000000000000000000803f",
+        "Long.md|8|m|648|aeb92711a3ec7379|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c84e69361d3a0479|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5a7b36ece12d7baa|0000000000000000000000000000803f",
+        "Long.md|8|m|648|2313b0bfde769ae6|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d66ec5d8d521d076|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8c2fc2400c4478b5|0000000000000000000000000000803f",
+        "Long.md|8|m|648|44740076ffec1711|0000000000000000000000000000803f",
+        "Long.md|8|m|648|c3074b92853cebaf|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f409d5110fb43e81|0000000000000000000000000000803f",
+        "Long.md|8|m|648|41bf2838712fa294|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cf3e9cf028bd563f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a6dd77530a5cb66c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|575824e49890d961|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8b7549afcc611668|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e9f40cdd7083473b|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8ef2f7a60cc66afe|0000000000000000000000000000803f",
+        "Long.md|8|m|648|353fba2323c61089|0000000000000000000000000000803f",
+        "Long.md|8|m|648|cd1119fb8430a060|0000000000000000000000000000803f",
+        "Long.md|8|m|648|545636508b5541b3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|d61108968b6a0ca3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|e285667513ee8a01|0000000000000000000000000000803f",
+        "Long.md|8|m|648|12441141f9c6a08a|0000000000000000000000000000803f",
+        "Long.md|8|m|648|ca726558c203bde2|0000000000000000000000000000803f",
+        "Long.md|8|m|648|4dc5d81b077cd2bb|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5e936e37143d179e|0000000000000000000000000000803f",
+        "Long.md|8|m|648|a253fced4599af48|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5e859e39723a5df3|0000000000000000000000000000803f",
+        "Long.md|8|m|648|589adddb523e1116|0000000000000000000000000000803f",
+        "Long.md|8|m|648|41cd3ce75f97dec4|0000000000000000000000000000803f",
+        "Long.md|8|m|648|af7ea7f817c9cf38|0000000000000000000000000000803f",
+        "Long.md|8|m|648|8ae5c29f9ee1e45f|0000000000000000000000000000803f",
+        "Long.md|8|m|648|df440635a3436e5c|0000000000000000000000000000803f",
+        "Long.md|8|m|648|be0adefe5bf1594d|0000000000000000000000000000803f",
+        "Long.md|8|m|648|16fb3fec4a1c0ba7|0000000000000000000000000000803f",
+        "Long.md|8|m|648|54a3a2aa69bc4814|0000000000000000000000000000803f",
+        "Long.md|8|m|648|64b3429cbfbb9f19|0000000000000000000000000000803f",
+        "Long.md|8|m|648|48192a9d0a4277e0|0000000000000000000000000000803f",
+        "Long.md|8|m|648|58723b64e6e67276|0000000000000000000000000000803f",
+        "Long.md|8|m|648|5d07fa9f9e97d956|0000000000000000000000000000803f",
+        "Long.md|8|m|648|f03a1228977a2002|0000000000000000000000000000803f",
+        "Long.md|8|m|649|64e07273a4ef9e22|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c555cdd26295eb90|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b96fe1492f1d5cf5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|26535c0759aa9cbe|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f5d1b48ace710801|0000000000000000000000000000803f",
+        "Long.md|8|m|649|fc668317cc7ec975|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f69c8b5f65d6079a|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f62a446490abd030|0000000000000000000000000000803f",
+        "Long.md|8|m|649|e8ed48e82b902599|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d4712bca8034cd19|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2e704dbc242054b8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b7a20526666a1afe|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b5e19a5e04c081f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|07cb444f7d9cdd34|0000000000000000000000000000803f",
+        "Long.md|8|m|649|1e018114c5e6a2cb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8105998d73474198|0000000000000000000000000000803f",
+        "Long.md|8|m|649|6715edd0145a7cc8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c074b97bbcc2fed5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|ac920750db459654|0000000000000000000000000000803f",
+        "Long.md|8|m|649|146f14fe23071c04|0000000000000000000000000000803f",
+        "Long.md|8|m|649|467e6dfc1c054585|0000000000000000000000000000803f",
+        "Long.md|8|m|649|688451593e0d3c8f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f20f8a6c6a9c72bb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0c76016aaab5a5c3|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9ab2b1244bce7652|0000000000000000000000000000803f",
+        "Long.md|8|m|649|704388731bbe70b8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5468043753b1c3de|0000000000000000000000000000803f",
+        "Long.md|8|m|649|55b5a21823d74b73|0000000000000000000000000000803f",
+        "Long.md|8|m|649|6a00dadc26e82637|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5124cf5e3cf8d152|0000000000000000000000000000803f",
+        "Long.md|8|m|649|be19147e1c29e40e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|70d6ba2f82e980e5|0000000000000000000000000000803f",
+        "Long.md|8|m|649|cbf251300cca5093|0000000000000000000000000000803f",
+        "Long.md|8|m|649|37ef212383619b5c|0000000000000000000000000000803f",
+        "Long.md|8|m|649|94f9a1913873e8a1|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bc3f0c640d2d4eeb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2b7ce4235f95b102|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d6a086bb8de117e9|0000000000000000000000000000803f",
+        "Long.md|8|m|649|16e237efb2677eef|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2f08fb0893ebe683|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0f7df76ab283f800|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8a89f1e82d41e178|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b7be05643381ed6d|0000000000000000000000000000803f",
+        "Long.md|8|m|649|eb66c9fc88086788|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2646c2a54e078e3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|46b08cf4c5d784ea|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9f0575de411f8cdf|0000000000000000000000000000803f",
+        "Long.md|8|m|649|810aedf24eb3fb3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|dc84bad7cbf4f3e2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|68dc22ce4454b321|0000000000000000000000000000803f",
+        "Long.md|8|m|649|a1fa26ad5dcd914b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|336f5febe6e08ff6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d786a8adb6770d6b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0ffdb1c24fd78981|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bbaecad3e6e0cd81|0000000000000000000000000000803f",
+        "Long.md|8|m|649|7e6324ccdc38310f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|8f0768ffee7e969c|0000000000000000000000000000803f",
+        "Long.md|8|m|649|af9354f1355b386e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|50057eadccee4170|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f6fbc316f318df9f|0000000000000000000000000000803f",
+        "Long.md|8|m|649|4b007b69a3c2c0f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0b1175f17537ae07|0000000000000000000000000000803f",
+        "Long.md|8|m|649|47539154a23fd752|0000000000000000000000000000803f",
+        "Long.md|8|m|649|78df921aefa0f001|0000000000000000000000000000803f",
+        "Long.md|8|m|649|81a51edce26128f4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|73e8df40023f61ca|0000000000000000000000000000803f",
+        "Long.md|8|m|649|495d7a4abb1904ee|0000000000000000000000000000803f",
+        "Long.md|8|m|649|df8e002bfbf8e1d2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2484a0b028136fbf|0000000000000000000000000000803f",
+        "Long.md|8|m|649|d37537e6530a3e43|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c4716a66388b50f3|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5aa78d14c5296f44|0000000000000000000000000000803f",
+        "Long.md|8|m|649|0bc8107423e5da84|0000000000000000000000000000803f",
+        "Long.md|8|m|649|7ee3ea0dac13691e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|87494f23eff839e9|0000000000000000000000000000803f",
+        "Long.md|8|m|649|2216dbcf5027826e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|e25d027c8c1358d2|0000000000000000000000000000803f",
+        "Long.md|8|m|649|fe67ab4d519df8e8|0000000000000000000000000000803f",
+        "Long.md|8|m|649|444ba5550ab01b97|0000000000000000000000000000803f",
+        "Long.md|8|m|649|3d6d41e0b0d47b71|0000000000000000000000000000803f",
+        "Long.md|8|m|649|bb4c51f239109b30|0000000000000000000000000000803f",
+        "Long.md|8|m|649|37ffbc170388b5af|0000000000000000000000000000803f",
+        "Long.md|8|m|649|349aa19a6df2633a|0000000000000000000000000000803f",
+        "Long.md|8|m|649|95724f37bc25f810|0000000000000000000000000000803f",
+        "Long.md|8|m|649|97d5621e969c144b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|9fcf02560cc17529|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f032238bc49ea22b|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c9d0df99225a337e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|db7cbd9e4306fcf6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|292711fe2bfff869|0000000000000000000000000000803f",
+        "Long.md|8|m|649|21f0eeeb964b04d6|0000000000000000000000000000803f",
+        "Long.md|8|m|649|b64d30abcde09b3e|0000000000000000000000000000803f",
+        "Long.md|8|m|649|273dffc97e66bacb|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5332e5189fe266f0|0000000000000000000000000000803f",
+        "Long.md|8|m|649|c6f1e0ae3959fcfa|0000000000000000000000000000803f",
+        "Long.md|8|m|649|f693b9783208c743|0000000000000000000000000000803f",
+        "Long.md|8|m|649|09250d950b3ebfd4|0000000000000000000000000000803f",
+        "Long.md|8|m|649|5b6731367853fcaa|0000000000000000000000000000803f",
+        "Long.md|8|m|649|97b65ca544f23b93|0000000000000000000000000000803f",
+        "Long.md|8|m|649|a53cfd70a64d7eab|0000000000000000000000000000803f",
+        "Unbroken.md|9|m|292|954cd6ee70986f91|ccff7f3f0000000000000000e9d6233b",
+        "closed/Secret.md|10|m|48|d39355bbf788f98a|e6f67f3f0000000000000000ae83883c",
+        "Solid.md|11|m|300|14733c36e4aaf2b7|0000000000000000f1ff7f3f34c3ae3a",
+        "pets/Dogs.md|12|m|42|34fc43c1c81ddb47|0000000004e8343f04e8343f9db9103d"
+      ]
+    }
+  ],
+  "found": [
+    {
+      "question": "payment",
+      "limit": 10,
+      "hidden": [],
+      "found": [
+        {
+          "path": "closed/Secret.md",
+          "title": "Secret",
+          "kind": "page",
+          "tags": [],
+          "revision": 10,
+          "snippet": "# Secret Money money money payment refund cash."
+        },
+        {
+          "path": "Unbroken.md",
+          "title": "Unbroken",
+          "kind": "page",
+          "tags": [],
+          "revision": 9,
+          "snippet": "# Unbroken …"
+        },
+        {
+          "path": "money/Refunds.md",
+          "title": "Refunds",
+          "kind": "page",
+          "tags": [
+            "money",
+            "rules"
+          ],
+          "revision": 1,
+          "snippet": "# Refunds The cash goes back to the card. A refund of a payment takes three days. See [[Dogs]]."
+        },
+        {
+          "path": "notes/Mixed.md",
+          "title": "Mixed",
+          "kind": "page",
+          "tags": [],
+          "revision": 5,
+          "snippet": "# Mixed Money for the pet when the weather is bad: cash, cash, a dog."
+        },
+        {
+          "path": "files/notes.txt",
+          "title": "notes",
+          "kind": "file",
+          "tags": [],
+          "revision": 7,
+          "snippet": "notes"
+        },
+        {
+          "path": "Long.md",
+          "title": "Long",
+          "kind": "page",
+          "tags": [],
+          "revision": 8,
+          "snippet": "Paragraph 0 of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler …"
+        },
+        {
+          "path": "pets/Dogs.md",
+          "title": "Dogs",
+          "kind": "page",
+          "tags": [],
+          "revision": 12,
+          "snippet": "# Dogs Now about the sun and the weather."
+        },
+        {
+          "path": "Weather.md",
+          "title": "Weather",
+          "kind": "page",
+          "tags": [],
+          "revision": 3,
+          "snippet": "# Weather The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The …"
+        },
+        {
+          "path": "Solid.md",
+          "title": "Solid",
+          "kind": "page",
+          "tags": [],
+          "revision": 11,
+          "snippet": "rainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrai …"
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "payment",
+          "body": "669f3dea01dd679911c82f6b25aa97cd3901847e45c6878e3629ca721e9b7d53",
+          "length": 33
+        }
+      ]
+    },
+    {
+      "question": "animal",
+      "limit": 10,
+      "hidden": [],
+      "found": [
+        {
+          "path": "pets/Dogs.md",
+          "title": "Dogs",
+          "kind": "page",
+          "tags": [],
+          "revision": 12,
+          "snippet": "# Dogs Now about the sun and the weather."
+        },
+        {
+          "path": "notes/Mixed.md",
+          "title": "Mixed",
+          "kind": "page",
+          "tags": [],
+          "revision": 5,
+          "snippet": "# Mixed Money for the pet when the weather is bad: cash, cash, a dog."
+        },
+        {
+          "path": "money/Refunds.md",
+          "title": "Refunds",
+          "kind": "page",
+          "tags": [
+            "money",
+            "rules"
+          ],
+          "revision": 1,
+          "snippet": "# Refunds The cash goes back to the card. A refund of a payment takes three days. See [[Dogs]]."
+        },
+        {
+          "path": "files/notes.txt",
+          "title": "notes",
+          "kind": "file",
+          "tags": [],
+          "revision": 7,
+          "snippet": "notes"
+        },
+        {
+          "path": "Long.md",
+          "title": "Long",
+          "kind": "page",
+          "tags": [],
+          "revision": 8,
+          "snippet": "Paragraph 0 of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler …"
+        },
+        {
+          "path": "Weather.md",
+          "title": "Weather",
+          "kind": "page",
+          "tags": [],
+          "revision": 3,
+          "snippet": "# Weather The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The …"
+        },
+        {
+          "path": "closed/Secret.md",
+          "title": "Secret",
+          "kind": "page",
+          "tags": [],
+          "revision": 10,
+          "snippet": "# Secret Money money money payment refund cash."
+        },
+        {
+          "path": "Unbroken.md",
+          "title": "Unbroken",
+          "kind": "page",
+          "tags": [],
+          "revision": 9,
+          "snippet": "# Unbroken …"
+        },
+        {
+          "path": "Solid.md",
+          "title": "Solid",
+          "kind": "page",
+          "tags": [],
+          "revision": 11,
+          "snippet": "rainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrai …"
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "animal",
+          "body": "74c832f52f2fb41aa51683f1be388caa4c3ecaeaa5bf91610326a7f836788e2c",
+          "length": 32
+        }
+      ]
+    },
+    {
+      "question": "rain",
+      "limit": 3,
+      "hidden": [],
+      "found": [
+        {
+          "path": "Solid.md",
+          "title": "Solid",
+          "kind": "page",
+          "tags": [],
+          "revision": 11,
+          "snippet": "rainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrai …"
+        },
+        {
+          "path": "Weather.md",
+          "title": "Weather",
+          "kind": "page",
+          "tags": [],
+          "revision": 3,
+          "snippet": "# Weather The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The …"
+        },
+        {
+          "path": "pets/Dogs.md",
+          "title": "Dogs",
+          "kind": "page",
+          "tags": [],
+          "revision": 12,
+          "snippet": "# Dogs Now about the sun and the weather."
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "rain",
+          "body": "cd036d7e15a95b3f2fb8714aa0214ce620317902642ce7dddbd2fba38e502eb2",
+          "length": 30
+        }
+      ]
+    },
+    {
+      "question": "payment",
+      "limit": 1,
+      "hidden": [
+        "money/"
+      ],
+      "found": [
+        {
+          "path": "closed/Secret.md",
+          "title": "Secret",
+          "kind": "page",
+          "tags": [],
+          "revision": 10,
+          "snippet": "# Secret Money money money payment refund cash."
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "payment",
+          "body": "669f3dea01dd679911c82f6b25aa97cd3901847e45c6878e3629ca721e9b7d53",
+          "length": 33
+        }
+      ]
+    },
+    {
+      "question": "cash and a dog in the rain",
+      "limit": 10,
+      "hidden": [
+        "closed/",
+        "pets/dogs.md"
+      ],
+      "found": [
+        {
+          "path": "notes/Mixed.md",
+          "title": "Mixed",
+          "kind": "page",
+          "tags": [],
+          "revision": 5,
+          "snippet": "# Mixed Money for the pet when the weather is bad: cash, cash, a dog."
+        },
+        {
+          "path": "money/Refunds.md",
+          "title": "Refunds",
+          "kind": "page",
+          "tags": [
+            "money",
+            "rules"
+          ],
+          "revision": 1,
+          "snippet": "# Refunds The cash goes back to the card. A refund of a payment takes three days. See [[Dogs]]."
+        },
+        {
+          "path": "Weather.md",
+          "title": "Weather",
+          "kind": "page",
+          "tags": [],
+          "revision": 3,
+          "snippet": "# Weather The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The …"
+        },
+        {
+          "path": "Unbroken.md",
+          "title": "Unbroken",
+          "kind": "page",
+          "tags": [],
+          "revision": 9,
+          "snippet": "# Unbroken …"
+        },
+        {
+          "path": "Solid.md",
+          "title": "Solid",
+          "kind": "page",
+          "tags": [],
+          "revision": 11,
+          "snippet": "rainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrai …"
+        },
+        {
+          "path": "files/notes.txt",
+          "title": "notes",
+          "kind": "file",
+          "tags": [],
+          "revision": 7,
+          "snippet": "notes"
+        },
+        {
+          "path": "Long.md",
+          "title": "Long",
+          "kind": "page",
+          "tags": [],
+          "revision": 8,
+          "snippet": "Paragraph 0 of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler …"
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "cash and a dog in the rain",
+          "body": "783d59a2721b7354513d2692f0bdc263ae13cc06b85b1e1571c46c4a200906bf",
+          "length": 52
+        }
+      ]
+    },
+    {
+      "question": "tag:money payment",
+      "limit": 10,
+      "hidden": [],
+      "found": [
+        {
+          "path": "closed/Secret.md",
+          "title": "Secret",
+          "kind": "page",
+          "tags": [],
+          "revision": 10,
+          "snippet": "# Secret Money money money payment refund cash."
+        },
+        {
+          "path": "Unbroken.md",
+          "title": "Unbroken",
+          "kind": "page",
+          "tags": [],
+          "revision": 9,
+          "snippet": "# Unbroken …"
+        },
+        {
+          "path": "money/Refunds.md",
+          "title": "Refunds",
+          "kind": "page",
+          "tags": [
+            "money",
+            "rules"
+          ],
+          "revision": 1,
+          "snippet": "# Refunds The cash goes back to the card. A refund of a payment takes three days. See [[Dogs]]."
+        },
+        {
+          "path": "notes/Mixed.md",
+          "title": "Mixed",
+          "kind": "page",
+          "tags": [],
+          "revision": 5,
+          "snippet": "# Mixed Money for the pet when the weather is bad: cash, cash, a dog."
+        },
+        {
+          "path": "files/notes.txt",
+          "title": "notes",
+          "kind": "file",
+          "tags": [],
+          "revision": 7,
+          "snippet": "notes"
+        },
+        {
+          "path": "Long.md",
+          "title": "Long",
+          "kind": "page",
+          "tags": [],
+          "revision": 8,
+          "snippet": "Paragraph 0 of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler …"
+        },
+        {
+          "path": "pets/Dogs.md",
+          "title": "Dogs",
+          "kind": "page",
+          "tags": [],
+          "revision": 12,
+          "snippet": "# Dogs Now about the sun and the weather."
+        },
+        {
+          "path": "Weather.md",
+          "title": "Weather",
+          "kind": "page",
+          "tags": [],
+          "revision": 3,
+          "snippet": "# Weather The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The …"
+        },
+        {
+          "path": "Solid.md",
+          "title": "Solid",
+          "kind": "page",
+          "tags": [],
+          "revision": 11,
+          "snippet": "rainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrai …"
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "payment",
+          "body": "669f3dea01dd679911c82f6b25aa97cd3901847e45c6878e3629ca721e9b7d53",
+          "length": 33
+        }
+      ]
+    },
+    {
+      "question": "payment tag:money tag:rules",
+      "limit": 2,
+      "hidden": [],
+      "found": [
+        {
+          "path": "closed/Secret.md",
+          "title": "Secret",
+          "kind": "page",
+          "tags": [],
+          "revision": 10,
+          "snippet": "# Secret Money money money payment refund cash."
+        },
+        {
+          "path": "Unbroken.md",
+          "title": "Unbroken",
+          "kind": "page",
+          "tags": [],
+          "revision": 9,
+          "snippet": "# Unbroken …"
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "payment",
+          "body": "669f3dea01dd679911c82f6b25aa97cd3901847e45c6878e3629ca721e9b7d53",
+          "length": 33
+        }
+      ]
+    },
+    {
+      "question": "tag:money",
+      "limit": 10,
+      "hidden": [],
+      "found": [],
+      "asked": []
+    },
+    {
+      "question": "   ",
+      "limit": 10,
+      "hidden": [],
+      "found": [],
+      "asked": []
+    },
+    {
+      "question": "xtag:money cat",
+      "limit": 10,
+      "hidden": [],
+      "found": [
+        {
+          "path": "notes/Mixed.md",
+          "title": "Mixed",
+          "kind": "page",
+          "tags": [],
+          "revision": 5,
+          "snippet": "# Mixed Money for the pet when the weather is bad: cash, cash, a dog."
+        },
+        {
+          "path": "money/Refunds.md",
+          "title": "Refunds",
+          "kind": "page",
+          "tags": [
+            "money",
+            "rules"
+          ],
+          "revision": 1,
+          "snippet": "# Refunds The cash goes back to the card. A refund of a payment takes three days. See [[Dogs]]."
+        },
+        {
+          "path": "closed/Secret.md",
+          "title": "Secret",
+          "kind": "page",
+          "tags": [],
+          "revision": 10,
+          "snippet": "# Secret Money money money payment refund cash."
+        },
+        {
+          "path": "Unbroken.md",
+          "title": "Unbroken",
+          "kind": "page",
+          "tags": [],
+          "revision": 9,
+          "snippet": "# Unbroken …"
+        },
+        {
+          "path": "pets/Dogs.md",
+          "title": "Dogs",
+          "kind": "page",
+          "tags": [],
+          "revision": 12,
+          "snippet": "# Dogs Now about the sun and the weather."
+        },
+        {
+          "path": "files/notes.txt",
+          "title": "notes",
+          "kind": "file",
+          "tags": [],
+          "revision": 7,
+          "snippet": "notes"
+        },
+        {
+          "path": "Long.md",
+          "title": "Long",
+          "kind": "page",
+          "tags": [],
+          "revision": 8,
+          "snippet": "Paragraph 0 of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler …"
+        },
+        {
+          "path": "Weather.md",
+          "title": "Weather",
+          "kind": "page",
+          "tags": [],
+          "revision": 3,
+          "snippet": "# Weather The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The …"
+        },
+        {
+          "path": "Solid.md",
+          "title": "Solid",
+          "kind": "page",
+          "tags": [],
+          "revision": 11,
+          "snippet": "rainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrainrai …"
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "xtag:money cat",
+          "body": "3fb12f8fa42d068fa6c59d22dcf9111e0b1907f04e59855e25f1110249e77d34",
+          "length": 40
+        }
+      ]
+    },
+    {
+      "question": "nothing known",
+      "limit": 2,
+      "hidden": [],
+      "found": [
+        {
+          "path": "files/notes.txt",
+          "title": "notes",
+          "kind": "file",
+          "tags": [],
+          "revision": 7,
+          "snippet": "notes"
+        },
+        {
+          "path": "Long.md",
+          "title": "Long",
+          "kind": "page",
+          "tags": [],
+          "revision": 8,
+          "snippet": "Paragraph 0 of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler …"
+        }
+      ],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "nothing known",
+          "body": "49da25a60c7acbaf210aec3b7e46f940b41b05efaeccb96d9763e8429996ce06",
+          "length": 39
+        }
+      ]
+    },
+    {
+      "question": "refund",
+      "limit": 0,
+      "hidden": [],
+      "found": [],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "refund",
+          "body": "9bdce1dc42c89d48d537bb0f4f5937675d3d7a3324d7d6eca785ee67c1925e38",
+          "length": 32
+        }
+      ]
+    },
+    {
+      "question": "refund",
+      "limit": 10,
+      "hidden": [
+        ""
+      ],
+      "found": [],
+      "asked": [
+        {
+          "url": "http://model.test/v1/embeddings",
+          "method": "POST",
+          "redirect": "error",
+          "headers": {
+            "content-type": "application/json",
+            "authorization": "Bearer k-of-the-model"
+          },
+          "model": "m",
+          "texts": 1,
+          "first": "refund",
+          "body": "9bdce1dc42c89d48d537bb0f4f5937675d3d7a3324d7d6eca785ee67c1925e38",
+          "length": 32
+        }
+      ]
+    }
+  ],
+  "refused": [
+    {
+      "status": 200,
+      "body": "<html>",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model for the search by meaning, m, does not work: Unexpected token '<', \"<html>\" is not valid JSON"
+      }
+    },
+    {
+      "status": 200,
+      "body": "",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model for the search by meaning, m, does not work: Unexpected end of JSON input"
+      }
+    },
+    {
+      "status": 200,
+      "body": "{}",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 0 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "null",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "Cannot read properties of null (reading 'data')"
+      }
+    },
+    {
+      "status": 200,
+      "body": "5",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 0 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "\"text\"",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 0 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "[]",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 0 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":null}",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 0 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[]}",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 0 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":{}}",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "(answer.data ?? []) is not iterable"
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":5}",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "(answer.data ?? []) is not iterable"
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":\"\"}",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 0 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":\"ab\"}",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[5]}",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[[]]}",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"index\":0,\"embedding\":[1,2]},{\"index\":1,\"embedding\":[3]}]}",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 2 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[null]}",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "Cannot destructure property 'embedding' of 'object null' as it is null."
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{}]}",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "undefined is not iterable (cannot read property Symbol(Symbol.iterator))"
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":null}]}",
+      "result": {
+        "status": null,
+        "name": "TypeError",
+        "message": "object null is not iterable (cannot read property Symbol(Symbol.iterator))"
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":5}]}",
+      "result": {
+        "found": []
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":{}}]}",
+      "result": {
+        "found": []
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":\"12\"}]}",
+      "result": {
+        "found": []
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":[]}]}",
+      "result": {
+        "found": []
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":[0,0]}]}",
+      "result": {
+        "found": []
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":[\"1\",null,true,\"x\",1e40,[2]]}]}",
+      "result": {
+        "found": []
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":[\"1\",null,true,\"0x10\"]}]}",
+      "result": {
+        "found": [
+          {
+            "path": "files/notes.txt",
+            "title": "notes",
+            "kind": "file",
+            "tags": [],
+            "revision": 7,
+            "snippet": "notes"
+          },
+          {
+            "path": "Long.md",
+            "title": "Long",
+            "kind": "page",
+            "tags": [],
+            "revision": 8,
+            "snippet": "Paragraph 0 of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler …"
+          },
+          {
+            "path": "notes/Mixed.md",
+            "title": "Mixed",
+            "kind": "page",
+            "tags": [],
+            "revision": 5,
+            "snippet": "# Mixed Money for the pet when the weather is bad: cash, cash, a dog."
+          },
+          {
+            "path": "money/Refunds.md",
+            "title": "Refunds",
+            "kind": "page",
+            "tags": [
+              "money",
+              "rules"
+            ],
+            "revision": 1,
+            "snippet": "# Refunds The cash goes back to the card. A refund of a payment takes three days. See [[Dogs]]."
+          },
+          {
+            "path": "pets/Dogs.md",
+            "title": "Dogs",
+            "kind": "page",
+            "tags": [],
+            "revision": 12,
+            "snippet": "# Dogs Now about the sun and the weather."
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":[1e40,0,0,0]}]}",
+      "result": {
+        "found": []
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"embedding\":[0,0,0,0]}]}",
+      "result": {
+        "found": [
+          {
+            "path": "money/Refunds.md",
+            "title": "Refunds",
+            "kind": "page",
+            "tags": [
+              "money",
+              "rules"
+            ],
+            "revision": 1,
+            "snippet": "# Refunds The cash goes back to the card. A refund of a payment takes three days. See [[Dogs]]."
+          },
+          {
+            "path": "Weather.md",
+            "title": "Weather",
+            "kind": "page",
+            "tags": [],
+            "revision": 3,
+            "snippet": "# Weather The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The …"
+          },
+          {
+            "path": "notes/Mixed.md",
+            "title": "Mixed",
+            "kind": "page",
+            "tags": [],
+            "revision": 5,
+            "snippet": "# Mixed Money for the pet when the weather is bad: cash, cash, a dog."
+          },
+          {
+            "path": "files/notes.txt",
+            "title": "notes",
+            "kind": "file",
+            "tags": [],
+            "revision": 7,
+            "snippet": "notes"
+          },
+          {
+            "path": "Long.md",
+            "title": "Long",
+            "kind": "page",
+            "tags": [],
+            "revision": 8,
+            "snippet": "Paragraph 0 of a long page. filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler filler …"
+          }
+        ]
+      }
+    },
+    {
+      "status": 200,
+      "body": "{\"data\":[{\"index\":1,\"embedding\":[1,0,0,0]},{\"index\":0,\"embedding\":[0,0,1,0]}]}",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model m gave 2 vectors for 1 texts."
+      }
+    },
+    {
+      "status": 200,
+      "body": "﻿{\"data\":[{\"embedding\":[0,1,0,0]}]}",
+      "result": {
+        "found": [
+          {
+            "path": "pets/Dogs.md",
+            "title": "Dogs",
+            "kind": "page",
+            "tags": [],
+            "revision": 12,
+            "snippet": "# Dogs Now about the sun and the weather."
+          },
+          {
+            "path": "notes/Mixed.md",
+            "title": "Mixed",
+            "kind": "page",
+            "tags": [],
+            "revision": 5,
+            "snippet": "# Mixed Money for the pet when the weather is bad: cash, cash, a dog."
+          },
+          {
+            "path": "money/Refunds.md",
+            "title": "Refunds",
+            "kind": "page",
+            "tags": [
+              "money",
+              "rules"
+            ],
+            "revision": 1,
+            "snippet": "# Refunds The cash goes back to the card. A refund of a payment takes three days. See [[Dogs]]."
+          },
+          {
+            "path": "Weather.md",
+            "title": "Weather",
+            "kind": "page",
+            "tags": [],
+            "revision": 3,
+            "snippet": "# Weather The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The rain comes after the sun and the weather turns again and again. The …"
+          },
+          {
+            "path": "files/notes.txt",
+            "title": "notes",
+            "kind": "file",
+            "tags": [],
+            "revision": 7,
+            "snippet": "notes"
+          }
+        ]
+      }
+    },
+    {
+      "status": 500,
+      "body": "no memory",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model for the search by meaning, m, does not work: it answered 500: no memory"
+      }
+    },
+    {
+      "status": 404,
+      "body": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model for the search by meaning, m, does not work: it answered 404: long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long "
+      }
+    },
+    {
+      "status": 401,
+      "body": "{\"error\":\"wrong key\"}",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model for the search by meaning, m, does not work: it answered 401: {\"error\":\"wrong key\"}"
+      }
+    },
+    {
+      "status": 429,
+      "body": "",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model for the search by meaning, m, does not work: it answered 429: "
+      }
+    },
+    {
+      "status": 204,
+      "body": "",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model for the search by meaning, m, does not work: Unexpected end of JSON input"
+      }
+    },
+    {
+      "status": 301,
+      "body": "",
+      "result": {
+        "status": 502,
+        "name": "Error",
+        "message": "The model for the search by meaning, m, does not work: it answered 301: "
+      }
+    }
+  ],
+  "failures": [
+    {
+      "name": "refused",
+      "result": {
+        "status": 502,
+        "message": "The model for the search by meaning, m, does not work: connect ECONNREFUSED 127.0.0.1:1"
+      }
+    },
+    {
+      "name": "redirect",
+      "result": {
+        "status": 502,
+        "message": "The model for the search by meaning, m, does not work: unexpected redirect"
+      }
+    },
+    {
+      "name": "timeout",
+      "result": {
+        "status": 502,
+        "message": "The model for the search by meaning, m, does not work: The operation was aborted due to timeout"
+      }
+    },
+    {
+      "name": "no cause",
+      "result": {
+        "status": 502,
+        "message": "The model for the search by meaning, m, does not work: fetch failed"
+      }
+    }
+  ],
+  "broken": {
+    "problem": "The model for the search by meaning, another, does not work: it answered 500: no memory",
+    "asked": 3,
+    "kept": 0
+  },
+  "prefixes": [
+    {
+      "model": "m",
+      "passage": "Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "payment",
+      "key": null
+    },
+    {
+      "model": "nomic-embed-text",
+      "passage": "search_document: Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "search_query: payment",
+      "key": null
+    },
+    {
+      "model": "Nomic-Embed-Text-v1.5",
+      "passage": "search_document: Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "search_query: payment",
+      "key": null
+    },
+    {
+      "model": "intfloat/multilingual-e5-large",
+      "passage": "passage: Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "query: payment",
+      "key": null
+    },
+    {
+      "model": "E5-base",
+      "passage": "passage: Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "query: payment",
+      "key": null
+    },
+    {
+      "model": "my-e5-model",
+      "passage": "passage: Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "query: payment",
+      "key": null
+    },
+    {
+      "model": "be5-x",
+      "passage": "Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "payment",
+      "key": null
+    },
+    {
+      "model": "e5",
+      "passage": "Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "payment",
+      "key": null
+    },
+    {
+      "model": "x/e5-small:latest",
+      "passage": "passage: Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "query: payment",
+      "key": null
+    },
+    {
+      "model": "nomic-embed-e5-",
+      "passage": "search_document: Refunds\n\n# Refunds\n\nThe cash.",
+      "question": "search_query: payment",
+      "key": null
+    }
+  ]
+}

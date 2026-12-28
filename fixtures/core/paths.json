@@ -1,0 +1,565 @@
+{
+  "about": "The path of a document: packages/core/src/paths.ts and crates/core/src/paths.rs.",
+  "cases": [
+    {
+      "name": "check \"/payments/Cycle.md\"",
+      "call": "checkPath",
+      "args": [
+        "/payments/Cycle.md"
+      ],
+      "expected": {
+        "path": "payments/Cycle.md"
+      }
+    },
+    {
+      "name": "check \"\"",
+      "call": "checkPath",
+      "args": [
+        ""
+      ],
+      "expected": {
+        "problem": "The path is empty."
+      }
+    },
+    {
+      "name": "check \"   \"",
+      "call": "checkPath",
+      "args": [
+        "   "
+      ],
+      "expected": {
+        "problem": "The path is empty."
+      }
+    },
+    {
+      "name": "check \"../x.md\"",
+      "call": "checkPath",
+      "args": [
+        "../x.md"
+      ],
+      "expected": {
+        "problem": "The path `../x.md` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"a//b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a//b.md"
+      ],
+      "expected": {
+        "problem": "The path `a//b.md` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"a/.git/x.md\"",
+      "call": "checkPath",
+      "args": [
+        "a/.git/x.md"
+      ],
+      "expected": {
+        "problem": "The path `a/.git/x.md` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"a\\\\b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a\\b.md"
+      ],
+      "expected": {
+        "problem": "The path `a\\b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a/b\"",
+      "call": "checkPath",
+      "args": [
+        "a/b"
+      ],
+      "expected": {
+        "problem": "The path `a/b` needs an extension of a known kind, such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd."
+      }
+    },
+    {
+      "name": "check \"a/b.exe\"",
+      "call": "checkPath",
+      "args": [
+        "a/b.exe"
+      ],
+      "expected": {
+        "problem": "The path `a/b.exe` needs an extension of a known kind, such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd."
+      }
+    },
+    {
+      "name": "check \"a/b.md/../../c.md\"",
+      "call": "checkPath",
+      "args": [
+        "a/b.md/../../c.md"
+      ],
+      "expected": {
+        "problem": "The path `a/b.md/../../c.md` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \" /a/b.md \"",
+      "call": "checkPath",
+      "args": [
+        " /a/b.md "
+      ],
+      "expected": {
+        "path": "a/b.md"
+      }
+    },
+    {
+      "name": "check \"///a.md\"",
+      "call": "checkPath",
+      "args": [
+        "///a.md"
+      ],
+      "expected": {
+        "path": "a.md"
+      }
+    },
+    {
+      "name": "check \"Liquidação.md\"",
+      "call": "checkPath",
+      "args": [
+        "Liquidação.md"
+      ],
+      "expected": {
+        "path": "Liquidação.md"
+      }
+    },
+    {
+      "name": "check \"a/ b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a/ b.md"
+      ],
+      "expected": {
+        "problem": "The path `a/ b.md` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"a/b .md\"",
+      "call": "checkPath",
+      "args": [
+        "a/b .md"
+      ],
+      "expected": {
+        "path": "a/b .md"
+      }
+    },
+    {
+      "name": "check \"a /b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a /b.md"
+      ],
+      "expected": {
+        "problem": "The path `a /b.md` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"a/.b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a/.b.md"
+      ],
+      "expected": {
+        "problem": "The path `a/.b.md` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"a/b.md.\"",
+      "call": "checkPath",
+      "args": [
+        "a/b.md."
+      ],
+      "expected": {
+        "problem": "The path `a/b.md.` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"a/b.MD\"",
+      "call": "checkPath",
+      "args": [
+        "a/b.MD"
+      ],
+      "expected": {
+        "path": "a/b.MD"
+      }
+    },
+    {
+      "name": "check \"a\\tb.md\"",
+      "call": "checkPath",
+      "args": [
+        "a\tb.md"
+      ],
+      "expected": {
+        "problem": "The path `a\tb.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a/b.lcl.xml\"",
+      "call": "checkPath",
+      "args": [
+        "a/b.lcl.xml"
+      ],
+      "expected": {
+        "path": "a/b.lcl.xml"
+      }
+    },
+    {
+      "name": "check \"x.unknown\"",
+      "call": "checkPath",
+      "args": [
+        "x.unknown"
+      ],
+      "expected": {
+        "problem": "The path `x.unknown` needs an extension of a known kind, such as .md, .lcl, .excalidraw, .drawio, .bpmn or .mmd."
+      }
+    },
+    {
+      "name": "check \"a:b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a:b.md"
+      ],
+      "expected": {
+        "problem": "The path `a:b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a*b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a*b.md"
+      ],
+      "expected": {
+        "problem": "The path `a*b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a?b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a?b.md"
+      ],
+      "expected": {
+        "problem": "The path `a?b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a\\\"b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a\"b.md"
+      ],
+      "expected": {
+        "problem": "The path `a\"b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a<b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a<b.md"
+      ],
+      "expected": {
+        "problem": "The path `a<b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a>b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a>b.md"
+      ],
+      "expected": {
+        "problem": "The path `a>b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a|b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a|b.md"
+      ],
+      "expected": {
+        "problem": "The path `a|b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a[b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a[b.md"
+      ],
+      "expected": {
+        "problem": "The path `a[b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a]b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a]b.md"
+      ],
+      "expected": {
+        "problem": "The path `a]b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a#b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a#b.md"
+      ],
+      "expected": {
+        "problem": "The path `a#b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a^b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a^b.md"
+      ],
+      "expected": {
+        "problem": "The path `a^b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a\\u0000b.md\"",
+      "call": "checkPath",
+      "args": [
+        "a\u0000b.md"
+      ],
+      "expected": {
+        "problem": "The path `a\u0000b.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a\\u001fb.md\"",
+      "call": "checkPath",
+      "args": [
+        "a\u001fb.md"
+      ],
+      "expected": {
+        "problem": "The path `a\u001fb.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a b/c d.md\"",
+      "call": "checkPath",
+      "args": [
+        "a b/c d.md"
+      ],
+      "expected": {
+        "path": "a b/c d.md"
+      }
+    },
+    {
+      "name": "check \"payments/2026/Fees (draft).md\"",
+      "call": "checkPath",
+      "args": [
+        "payments/2026/Fees (draft).md"
+      ],
+      "expected": {
+        "path": "payments/2026/Fees (draft).md"
+      }
+    },
+    {
+      "name": "check \"a/b.\"",
+      "call": "checkPath",
+      "args": [
+        "a/b."
+      ],
+      "expected": {
+        "problem": "The path `a/b.` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"a/..md\"",
+      "call": "checkPath",
+      "args": [
+        "a/..md"
+      ],
+      "expected": {
+        "problem": "The path `a/..md` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \" a.md \"",
+      "call": "checkPath",
+      "args": [
+        " a.md "
+      ],
+      "expected": {
+        "path": "a.md"
+      }
+    },
+    {
+      "name": "check \"﻿a.md\"",
+      "call": "checkPath",
+      "args": [
+        "﻿a.md"
+      ],
+      "expected": {
+        "path": "a.md"
+      }
+    },
+    {
+      "name": "check \"aaaaaaaaaaaaaaaaaaaa… of 400 units\"",
+      "call": "checkPath",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md"
+      ],
+      "expected": {
+        "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md"
+      }
+    },
+    {
+      "name": "check \"aaaaaaaaaaaaaaaaaaaa… of 401 units\"",
+      "call": "checkPath",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md"
+      ],
+      "expected": {
+        "problem": "The path is longer than 400 characters."
+      }
+    },
+    {
+      "name": "check \"aaaaaaaaaaaaaaaaaaaa… of 399 units\"",
+      "call": "checkPath",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀.md"
+      ],
+      "expected": {
+        "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀.md"
+      }
+    },
+    {
+      "name": "check \"aaaaaaaaaaaaaaaaaaaa… of 401 units\"",
+      "call": "checkPath",
+      "args": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀.md"
+      ],
+      "expected": {
+        "problem": "The path is longer than 400 characters."
+      }
+    },
+    {
+      "name": "check a name of 250 bytes",
+      "call": "checkPath",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.md"
+      ],
+      "expected": {
+        "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.md"
+      }
+    },
+    {
+      "name": "check a name of 251 bytes",
+      "call": "checkPath",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.md"
+      ],
+      "expected": {
+        "problem": "A name of the path, between two `/`, is longer than 250 bytes, and a disk holds no file with such a name."
+      }
+    },
+    {
+      "name": "check a folder of 251 bytes",
+      "call": "checkPath",
+      "args": [
+        "notes/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy/a.md"
+      ],
+      "expected": {
+        "problem": "A name of the path, between two `/`, is longer than 250 bytes, and a disk holds no file with such a name."
+      }
+    },
+    {
+      "name": "check a name of 127 letters and 250 bytes",
+      "call": "checkPath",
+      "args": [
+        "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééx.md"
+      ],
+      "expected": {
+        "path": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééx.md"
+      }
+    },
+    {
+      "name": "check a name of 127 letters and 251 bytes",
+      "call": "checkPath",
+      "args": [
+        "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.md"
+      ],
+      "expected": {
+        "problem": "A name of the path, between two `/`, is longer than 250 bytes, and a disk holds no file with such a name."
+      }
+    },
+    {
+      "name": "check a name whose letters are written in two parts",
+      "call": "checkPath",
+      "args": [
+        "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééx.md"
+      ],
+      "expected": {
+        "path": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééx.md"
+      }
+    },
+    {
+      "name": "check \"a/😀.md\"",
+      "call": "checkPath",
+      "args": [
+        "a/😀.md"
+      ],
+      "expected": {
+        "path": "a/😀.md"
+      }
+    },
+    {
+      "name": "check \"a/b.md\\n\"",
+      "call": "checkPath",
+      "args": [
+        "a/b.md\n"
+      ],
+      "expected": {
+        "path": "a/b.md"
+      }
+    },
+    {
+      "name": "check \"a\\nb.md\"",
+      "call": "checkPath",
+      "args": [
+        "a\nb.md"
+      ],
+      "expected": {
+        "problem": "The path `a\nb.md` has a character that is not allowed: \\ : * ? \" < > | [ ] # ^"
+      }
+    },
+    {
+      "name": "check \"a/b.md/\"",
+      "call": "checkPath",
+      "args": [
+        "a/b.md/"
+      ],
+      "expected": {
+        "problem": "The path `a/b.md/` has an empty part, or one that starts or ends with a dot or a space."
+      }
+    },
+    {
+      "name": "check \"é/ü.png\"",
+      "call": "checkPath",
+      "args": [
+        "é/ü.png"
+      ],
+      "expected": {
+        "path": "é/ü.png"
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="manual-cover">
+  <div class="manual-intro">
+    <small>wiki++ &nbsp; / &nbsp; Documentation</small>
+    <h1>A home for shared knowledge and private ideas.</h1>
+    <p>Write versioned pages, connect diagrams and keep personal notes. Decide who can read, edit or suggest a change.</p>
+    <div class="manual-actions"><a href="quick-start/">Quick start &nbsp; →</a><a href="user-guide/">Read the user guide</a></div>
+  </div>
+  <img src="assets/overview.svg" width="412" height="300" alt="">
+</section>
+<h2 class="manual-title">Explore by task</h2>
+<section class="manual-grid">
+  <a href="personal-notes/"><span class="manual-icon">{% include ".icons/material/notebook-outline.svg" %}</span>
+    <strong>Personal notes</strong><span>Organize ideas by topic and share only the notes you choose.</span></a>
+  <a href="study/"><span class="manual-icon">{% include ".icons/material/head-lightbulb-outline.svg" %}</span>
+    <strong>Study</strong><span>Connect ideas and schedule reviews with spaced repetition.</span></a>
+  <a href="assistant/"><span class="manual-icon">{% include ".icons/material/creation-outline.svg" %}</span>
+    <strong>AI assistant</strong><span>Configure a provider, review drafts and publish changes.</span></a>
+  <a href="agents/"><span class="manual-icon">{% include ".icons/material/connection.svg" %}</span>
+    <strong>Agent tools</strong><span>Connect a client over MCP with its own permissions.</span></a>
+  <a href="sign-in/"><span class="manual-icon">{% include ".icons/material/shield-account-outline.svg" %}</span>
+    <strong>Access</strong><span>Manage identities, groups and permissions.</span></a>
+  <a href="online/"><span class="manual-icon">{% include ".icons/material/server-outline.svg" %}</span>
+    <strong>Deployment</strong><span>Install with Docker, configure HTTPS and restore backups.</span></a>
+</section>
+<details class="manual-index" open>
+  <summary>Documentation index</summary>
+  {{ page.content }}
+</details>
+{% endblock %}

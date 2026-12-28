@@ -1,0 +1,99 @@
+{{- $host := required "Set host to the public DNS name" .Values.host }}
+{{- if and $host (not (regexMatch "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$" $host)) }}
+{{- fail "host must be a DNS name without scheme, port or path" }}
+{{- end }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "wiki-pp.name" . }}
+  labels:
+    {{- include "wiki-pp.labels" . | nindent 4 }}
+spec:
+  serviceName: {{ include "wiki-pp.name" . }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "wiki-pp.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "wiki-pp.selector" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: {{ .Chart.Name }}
+          image: {{ printf "%s:%s" (required "Set image.repository" .Values.image.repository) (default .Chart.AppVersion .Values.image.tag) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 4780
+          envFrom:
+            - secretRef:
+                name: {{ required "Set existingSecret" .Values.existingSecret | quote }}
+          env:
+            - name: WIKI_URL
+              value: {{ printf "https://%s" $host | quote }}
+            {{- range $key, $value := .Values.env }}
+            {{- if eq $key "WIKI_URL" }}{{ fail "Configure WIKI_URL through host" }}{{ end }}
+            - name: {{ $key | quote }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+          startupProbe:
+            tcpSocket:
+              port: http
+            failureThreshold: 60
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              port: http
+              path: /health
+            timeoutSeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- with .Values.persistence.existingClaim }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ . | quote }}
+        {{- end }}
+  {{- if not .Values.persistence.existingClaim }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if ne .Values.persistence.storageClass nil }}
+        storageClassName: {{ .Values.persistence.storageClass | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size | quote }}
+  {{- end }}

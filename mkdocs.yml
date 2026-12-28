@@ -1,0 +1,114 @@
+site_name: wiki++
+site_description: Write, connect and review knowledge together.
+site_url: https://ortisun.github.io/wiki-pp/
+repo_name: ortisun/wiki-pp
+repo_url: https://github.com/ortisun/wiki-pp
+edit_uri: edit/develop/docs/
+docs_dir: docs
+site_dir: site/build
+theme:
+  name: material
+  custom_dir: site/overrides
+  language: en
+  font: false
+  logo: assets/brand.svg
+  favicon: assets/brand.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Use dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Use light theme
+  features:
+    - content.action.edit
+    - content.code.copy
+    - navigation.footer
+    - navigation.indexes
+    - navigation.sections
+    - navigation.tabs
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.suggest
+    - toc.follow
+plugins:
+  - search:
+      lang: [en, pt]
+extra_css:
+  - assets/manual.css
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - github-callouts
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+validation:
+  nav:
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+nav:
+  - Home: index.md
+  - Guides:
+      - Quick start: quick-start.md
+      - User guide: user-guide.md
+      - Personal notes: personal-notes.md
+      - Study and spaced review: study.md
+  - Administration:
+      - Server setup: online.md
+      - Kubernetes: kubernetes.md
+      - Accounts and identity: sign-in.md
+      - Administração em português: administracao.pt-BR.md
+      - Logs, metrics and traces: telemetry.md
+  - Integrations:
+      - AI assistant: assistant.md
+      - MCP tools: agents.md
+      - Webhooks: webhooks.md
+  - Engineering:
+      - Architecture: architecture.md
+      - Interface design: design.md
+      - Rust server: server-in-rust.md
+      - Roadmap: roadmap.md
+      - Documentation: documentation.md
+      - Decisions:
+          - decisions/0001-the-wiki-is-its-own-product.md
+          - decisions/0002-the-database-holds-the-versions.md
+          - decisions/0003-agents-propose-and-people-decide.md
+          - decisions/0004-diagrams.md
+          - decisions/0005-the-installation-chooses-the-model-of-the-search.md
+          - decisions/0006-mermaid-draws-its-own-diagrams.md
+          - decisions/0007-the-bytes-of-files-may-live-in-a-bucket.md
+          - decisions/0008-the-second-factor-is-the-code-of-an-app.md
+          - decisions/0009-the-visual-editor-is-a-view-of-the-same-markdown.md
+          - decisions/0010-people-write-one-text-through-yjs.md
+          - decisions/0011-suggestions-are-rules-and-papers-come-from-crossref.md
+          - decisions/0012-the-server-is-written-in-rust.md
+          - decisions/0013-three-libraries-run-in-an-interpreter-inside-the-server.md
+          - decisions/0014-a-diagram-of-any-kind-is-written-in-the-text-of-a-page.md
+          - decisions/0015-a-diagram-of-a-page-becomes-a-document-with-the-page.md

@@ -1,0 +1,7 @@
+Check the server with:
+  kubectl -n {{ .Release.Namespace }} rollout status statefulset/{{ include "wiki-pp.name" . }}
+{{ if not .Values.ingress.enabled }}
+Route HTTPS traffic from your proxy to service {{ include "wiki-pp.name" . }} on port 80.
+{{ end }}
+Open https://{{ .Values.host }}/ after DNS and TLS are ready.
+Back up the data volume and database before upgrading.

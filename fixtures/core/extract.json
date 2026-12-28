@@ -1,0 +1,3926 @@
+{
+  "about": "What the index knows of a document: packages/core/src/extract.ts and crates/core/src/extract.rs. A problem that ends in `*` is compared up to there, since what a library says about a text it cannot read is not the same in two languages.",
+  "cases": [
+    {
+      "name": "a page with a title, tags, links, embeds and typed relations",
+      "call": "extract",
+      "args": [
+        "page",
+        "pay.md",
+        "---\ntitle: Payment cycle\ntags: [payments, core]\ndepends-on: \"[[Settlement]]\"\npart-of: [[Platform]]\nsee:\n  - \"[[A]]\"\n  - \"[[B|the second]]\"\n---\nStarts in [[Authorization#Rules|the rules]].\n\n![[flow.bpmn]]\n\n`[[not a link]]`\n\n```\n[[nor this]]\n```\n"
+      ],
+      "expected": {
+        "title": "Payment cycle",
+        "text": "Starts in [[Authorization#Rules|the rules]].\n\n![[flow.bpmn]]\n\n`[[not a link]]`\n\n```\n[[nor this]]\n```\n",
+        "links": [
+          {
+            "target": "Authorization",
+            "relation": "links"
+          },
+          {
+            "target": "flow.bpmn",
+            "relation": "embeds"
+          },
+          {
+            "target": "Settlement",
+            "relation": "depends-on"
+          },
+          {
+            "target": "Platform",
+            "relation": "part-of"
+          },
+          {
+            "target": "A",
+            "relation": "see"
+          },
+          {
+            "target": "B",
+            "relation": "see"
+          }
+        ],
+        "tags": [
+          "payments",
+          "core"
+        ],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "the first heading as the title",
+      "call": "extract",
+      "args": [
+        "page",
+        "a/b.md",
+        "text\n# Real *title*\n"
+      ],
+      "expected": {
+        "title": "Real *title*",
+        "text": "text\n# Real *title*\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "the name as the title",
+      "call": "extract",
+      "args": [
+        "page",
+        "a/b.md",
+        "text"
+      ],
+      "expected": {
+        "title": "b",
+        "text": "text",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a heading that closes with hashes",
+      "call": "extract",
+      "args": [
+        "page",
+        "a/b.md",
+        "#   Fees and rates   ##\n"
+      ],
+      "expected": {
+        "title": "Fees and rates",
+        "text": "#   Fees and rates   ##\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a heading in code is not the title",
+      "call": "extract",
+      "args": [
+        "page",
+        "a/b.md",
+        "```\n# not this\n```\n\n# This one\n"
+      ],
+      "expected": {
+        "title": "This one",
+        "text": "```\n# not this\n```\n\n# This one\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a title of the front matter that is not text",
+      "call": "extract",
+      "args": [
+        "page",
+        "a/b.md",
+        "---\ntitle: 2024\n---\n# The heading\n"
+      ],
+      "expected": {
+        "title": "The heading",
+        "text": "# The heading\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a title of spaces",
+      "call": "extract",
+      "args": [
+        "page",
+        "a/b.md",
+        "---\ntitle: \"   \"\n---\ntext"
+      ],
+      "expected": {
+        "title": "b",
+        "text": "text",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a title with runs of white space, cut at 300 characters",
+      "call": "extract",
+      "args": [
+        "page",
+        "a/b.md",
+        "---\ntitle: \"A   title\\twith  spaces xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n---\n"
+      ],
+      "expected": {
+        "title": "A title with spaces xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "tags as text with commas and hashes",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\ntags: payments, #core,  , payments\n---\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [
+          "payments"
+        ],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "tags of every type",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\ntags: [a, 1, true, 1.50, null, ~, '#b', [c, d], {e: f}, 1e3, 0x1f, 0o17, -0, .5, 12345678901234567890]\n---\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [
+          "a",
+          "1",
+          "true",
+          "1.5",
+          "null",
+          "b",
+          "c,d",
+          "[object Object]",
+          "1000",
+          "31",
+          "15",
+          "0",
+          "0.5",
+          "12345678901234567000"
+        ],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "tags that are not a list or a text",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\ntags: 7\n---\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a front matter that does not parse",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\na: [\n---\nx"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "x",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The front matter does not parse: *"
+        ]
+      }
+    },
+    {
+      "name": "a front matter that is a list",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\n- a\n- b\n---\nx [[y]]"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "x [[y]]",
+        "links": [
+          {
+            "target": "y",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The front matter is not a list of `key: value`."
+        ]
+      }
+    },
+    {
+      "name": "a front matter that is a text",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\njust words\n---\nx"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "x",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The front matter is not a list of `key: value`."
+        ]
+      }
+    },
+    {
+      "name": "a front matter with nothing",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\n\n---\nx"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "x",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a front matter with only a comment",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\n# nothing here\n---\n# Title\n"
+      ],
+      "expected": {
+        "title": "Title",
+        "text": "# Title\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a front matter with a key twice",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\na: 1\na: 2\n---\nx"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "x",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The front matter does not parse: *"
+        ]
+      }
+    },
+    {
+      "name": "a front matter with an anchor and aliases",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nbase: &b \"[[Base]]\"\nsame: *b\nlist: [*b, *b]\n---\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [
+          {
+            "target": "Base",
+            "relation": "base"
+          },
+          {
+            "target": "Base",
+            "relation": "same"
+          },
+          {
+            "target": "Base",
+            "relation": "list"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a front matter with too many aliases",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nbase: &b x\nlist: [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b]\n---\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The front matter does not parse: *"
+        ]
+      }
+    },
+    {
+      "name": "relations without quotes, in lists and nested",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nsee: [[A]]\nalso: [[[B]], [[C|c]]]\nmixed: [\"[[D]]\", [[E]], 5]\ndeep: [[[[F]]]]\nempty: []\nnumber: 5\nmap: {x: \"[[G]]\"}\ntext: \"[[H]] and ![[I]]\"\n---\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [
+          {
+            "target": "A",
+            "relation": "see"
+          },
+          {
+            "target": "B",
+            "relation": "also"
+          },
+          {
+            "target": "C|c",
+            "relation": "also"
+          },
+          {
+            "target": "D",
+            "relation": "mixed"
+          },
+          {
+            "target": "H",
+            "relation": "text"
+          },
+          {
+            "target": "I",
+            "relation": "embeds"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a block of text in the front matter",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nsummary: |\n  See [[Rules]]\n  and [[Fees|the fees]].\nfolded: >\n  one\n  two\n---\nbody"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "body",
+        "links": [
+          {
+            "target": "Rules",
+            "relation": "summary"
+          },
+          {
+            "target": "Fees",
+            "relation": "summary"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "the day of review",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: 2027-03-01\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": "2027-03-01",
+        "problems": []
+      }
+    },
+    {
+      "name": "the day of review in quotes",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: \"2027-03-01\"\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": "2027-03-01",
+        "problems": []
+      }
+    },
+    {
+      "name": "the day of review with spaces",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: ' 2027-03-01 '\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": "2027-03-01",
+        "problems": []
+      }
+    },
+    {
+      "name": "a review that is soon",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: soon\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again."
+        ]
+      }
+    },
+    {
+      "name": "a review that is 2027-02-30",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: 2027-02-30\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again."
+        ]
+      }
+    },
+    {
+      "name": "a review that is 01/03/2027",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: 01/03/2027\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again."
+        ]
+      }
+    },
+    {
+      "name": "a review that is [2027-03-01]",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: [2027-03-01]\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again."
+        ]
+      }
+    },
+    {
+      "name": "a review that is 2027-3-1",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: 2027-3-1\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again."
+        ]
+      }
+    },
+    {
+      "name": "a review that is 20270301",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: 20270301\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again."
+        ]
+      }
+    },
+    {
+      "name": "a review that is true",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: true\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again."
+        ]
+      }
+    },
+    {
+      "name": "a review that is ~",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\nreview: ~\n---\nText\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "Windows line ends",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\r\ntitle: A\r\ntags: [x, y]\r\n---\r\n# Heading\r\n\r\nSee [[B]].\r\n"
+      ],
+      "expected": {
+        "title": "A",
+        "text": "# Heading\r\n\r\nSee [[B]].\r\n",
+        "links": [
+          {
+            "target": "B",
+            "relation": "links"
+          }
+        ],
+        "tags": [
+          "x",
+          "y"
+        ],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a byte order mark",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "﻿---\ntitle: A\n---\nSee [[B]]."
+      ],
+      "expected": {
+        "title": "A",
+        "text": "See [[B]].",
+        "links": [
+          {
+            "target": "B",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "code in fences of tildes and of four backticks",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "~~~\n[[a]]\n~~~\n\n````md\n```\n[[b]]\n```\n````\n\n[[c]]\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "~~~\n[[a]]\n~~~\n\n````md\n```\n[[b]]\n```\n````\n\n[[c]]\n",
+        "links": [
+          {
+            "target": "c",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a fence that never closes",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "[[a]]\n\n```\n[[b]]\n[[c]]"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "[[a]]\n\n```\n[[b]]\n[[c]]",
+        "links": [
+          {
+            "target": "a",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "code in a line, with one and two backticks",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "`[[a]]` ``[[b]] ` [[c]]`` [[d]] ` [[e]]"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "`[[a]]` ``[[b]] ` [[c]]`` [[d]] ` [[e]]",
+        "links": [
+          {
+            "target": "d",
+            "relation": "links"
+          },
+          {
+            "target": "e",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "an indented fence",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "   ```\n[[a]]\n   ```\n    ```\n[[b]]\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "   ```\n[[a]]\n   ```\n    ```\n[[b]]\n",
+        "links": [
+          {
+            "target": "b",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "the same link twice, and as a link and an embed",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "[[a]] [[a]] ![[a]] [[A]] [[a|x]]"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "[[a]] [[a]] ![[a]] [[A]] [[a|x]]",
+        "links": [
+          {
+            "target": "a",
+            "relation": "links"
+          },
+          {
+            "target": "a",
+            "relation": "embeds"
+          },
+          {
+            "target": "A",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "accents",
+      "call": "extract",
+      "args": [
+        "page",
+        "notas/Liquidação.md",
+        "---\ntags: [câmbio, São Paulo]\nveja: \"[[Compensação]]\"\n---\n# Liquidação  diária\n\nVeja [[Câmbio|o câmbio]].\n"
+      ],
+      "expected": {
+        "title": "Liquidação diária",
+        "text": "# Liquidação  diária\n\nVeja [[Câmbio|o câmbio]].\n",
+        "links": [
+          {
+            "target": "Câmbio",
+            "relation": "links"
+          },
+          {
+            "target": "Compensação",
+            "relation": "veja"
+          }
+        ],
+        "tags": [
+          "câmbio",
+          "São Paulo"
+        ],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "an empty page",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        ""
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a NUL character",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "a\u0000b"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content holds a NUL character."
+        ]
+      }
+    },
+    {
+      "name": "a line separator inside a heading",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "# One Two\n"
+      ],
+      "expected": {
+        "title": "One",
+        "text": "# One Two\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a story, and not its lists of points",
+      "call": "extract",
+      "args": [
+        "lonely-chart",
+        "a.lcl",
+        "lcl: 1.0\ndocument:\n  id: a\n  title: \"The flow\"\n# about [[Theme]]\nmodel:\n  entities:\n    - {id: gw, title: Gateway, description: \"Opens [[Gateway page]]\"}\n    points: [[0, 1], [2, 3]]"
+      ],
+      "expected": {
+        "title": "The flow",
+        "text": "The flow\nGateway\nOpens [[Gateway page]]",
+        "links": [
+          {
+            "target": "Theme",
+            "relation": "links"
+          },
+          {
+            "target": "Gateway page",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a story with every key, quotes and what it draws",
+      "call": "extract",
+      "args": [
+        "lonely-chart",
+        "stories/pay.lcl",
+        "lcl: 1.0\ndocument:\n\n  id: pay\n  title: 'Pay it'\nviews:\n  - {id: v, source: \"flow.bpmn\", image: 'img/a b.png'}\n  - source: ../out.mmd\nsteps:\n  - narration: \"He said \\\"go\\\" to [[Issuer]]\"\n    caption: plain words, then more\n    note: 'single [[Acquirer]]'\n    label: x, text: y}\n    text: [[Not quoted]]\n  # a comment with [[Comment link]]\n    untold: \"[[No]]\""
+      ],
+      "expected": {
+        "title": "Pay it",
+        "text": "Pay it\nHe said \\\"go\\\" to [[Issuer]]\nplain words\nsingle [[Acquirer]]\nx\ny\n[[Not quoted]]",
+        "links": [
+          {
+            "target": "flow.bpmn",
+            "relation": "draws"
+          },
+          {
+            "target": "img/a b.png",
+            "relation": "draws"
+          },
+          {
+            "target": "Issuer",
+            "relation": "links"
+          },
+          {
+            "target": "Acquirer",
+            "relation": "links"
+          },
+          {
+            "target": "Not quoted",
+            "relation": "links"
+          },
+          {
+            "target": "Comment link",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a story without a title",
+      "call": "extract",
+      "args": [
+        "lonely-chart",
+        "a/Flow of pay.lcl",
+        "lcl: 1.0\nmodel:\n  title: Not the document\n"
+      ],
+      "expected": {
+        "title": "Flow of pay",
+        "text": "Not the document",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a story in XML",
+      "call": "extract",
+      "args": [
+        "lonely-chart",
+        "a.lcl.xml",
+        "<?xml version=\"1.0\"?>\n<!-- about [[Theme]] -->\n<lcl version=\"1.0\"><document id=\"a\" title=\"The flow\"/><model><entity id=\"gw\" title=\"Gateway\" description=\"Opens [[Gateway page]]\">Some [[Text link]] here</entity><bpmn id=\"v\" source=\"a &amp; b.bpmn\"/></model></lcl>"
+      ],
+      "expected": {
+        "title": "The flow",
+        "text": "The flow\nGateway\nOpens [[Gateway page]]\nSome [[Text link]] here",
+        "links": [
+          {
+            "target": "a & b.bpmn",
+            "relation": "draws"
+          },
+          {
+            "target": "Theme",
+            "relation": "links"
+          },
+          {
+            "target": "Gateway page",
+            "relation": "links"
+          },
+          {
+            "target": "Text link",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a story in XML that does not close",
+      "call": "extract",
+      "args": [
+        "lonely-chart",
+        "a.lcl.xml",
+        "<lcl><document title=\"T\"></lcl>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "*"
+        ]
+      }
+    },
+    {
+      "name": "a Mermaid diagram, with a link in a comment",
+      "call": "extract",
+      "args": [
+        "mermaid",
+        "a.mmd",
+        "flowchart LR\n %% [[Page]]\n a[[Shape]] --> b\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "flowchart LR\n\n a Shape    b\n",
+        "links": [
+          {
+            "target": "Page",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "an empty Mermaid diagram",
+      "call": "extract",
+      "args": [
+        "mermaid",
+        "a.mmd",
+        "  \n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The diagram is empty."
+        ]
+      }
+    },
+    {
+      "name": "a directive of Mermaid is not a comment",
+      "call": "extract",
+      "args": [
+        "mermaid",
+        "a.mmd",
+        "%%{init: {'theme': 'base'}}%%\nsequenceDiagram\n  A->>B: Olá [[x]]\n  %% see [[Sequence]] and [[Other|o]]\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "\nsequenceDiagram\n  A B: Olá  x \n\n",
+        "links": [
+          {
+            "target": "Sequence",
+            "relation": "links"
+          },
+          {
+            "target": "Other",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "an Excalidraw drawing",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "a.excalidraw",
+        "{\"elements\":[{\"type\":\"text\",\"text\":\"Gateway\"},{\"type\":\"rectangle\",\"link\":\"[[Gateway page]]\"},{\"type\":\"text\",\"text\":\"[[Old]]\",\"isDeleted\":true},{\"type\":\"frame\",\"name\":\"Frame [[Named]]\"},{\"type\":\"text\",\"text\":5},[],{\"isDeleted\":0,\"text\":\"kept\"},{\"isDeleted\":\"yes\",\"text\":\"gone\"}]}"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Gateway\nFrame [[Named]]\nkept",
+        "links": [
+          {
+            "target": "Gateway page",
+            "relation": "links"
+          },
+          {
+            "target": "Named",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a drawing that is not JSON",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "a.excalidraw",
+        "{"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The drawing is not JSON."
+        ]
+      }
+    },
+    {
+      "name": "a drawing without elements",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "a.excalidraw",
+        "{\"type\":\"excalidraw\"}"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The drawing has no list `elements`."
+        ]
+      }
+    },
+    {
+      "name": "a drawing that is null",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "a.excalidraw",
+        "null"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The drawing has no list `elements`."
+        ]
+      }
+    },
+    {
+      "name": "a drawing whose elements are not a list",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "a.excalidraw",
+        "{\"elements\":{}}"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The drawing has no list `elements`."
+        ]
+      }
+    },
+    {
+      "name": "a drawing with an element that is not an object",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "a.excalidraw",
+        "{\"elements\":[{\"text\":\"a\"},3]}"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "An element of the drawing is not an object."
+        ]
+      }
+    },
+    {
+      "name": "a drawing with a null element",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "a.excalidraw",
+        "{\"elements\":[null]}"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "An element of the drawing is not an object."
+        ]
+      }
+    },
+    {
+      "name": "a drawing with nothing",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "a/Sketch.excalidraw",
+        "{\"elements\":[]}"
+      ],
+      "expected": {
+        "title": "Sketch",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a draw.io diagram, plain",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "a.drawio",
+        "<mxfile><diagram name=\"P1\"><mxGraphModel><root><UserObject label=\"&lt;b&gt;Core&lt;/b&gt; bank\" link=\"[[Core]]\" id=\"1\"><mxCell/></UserObject></root></mxGraphModel></diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "P1\nCore bank",
+        "links": [
+          {
+            "target": "Core",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a draw.io diagram, compressed",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "a.drawio",
+        "<mxfile><diagram name=\"P1\">UzV2zq1wL0osyPDNT0nNUTV2VTV2LsrPL4GwQotTi/yTslKTS1SNDHISk0AqXFSNjFSNzHKASpySgIx0EMM5vygVJqhq5AYXB2pLSszLBmsxyMkEsiD6TZ2ACKzJ1AWEwPKZKRBZQxAXbH9uhXNqTg7QQAgXyEByEUwI4VwgB803AA==</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "P1\nCore bank",
+        "links": [
+          {
+            "target": "Core",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a draw.io diagram, compressed, with accents and entities",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "a.drawio",
+        "<mxfile><diagram name=\"Página 1\">\n  bVDRDsIgDPyavi8002dhzhf9CBxESWDFjZl9vgXiTNTk0lwvpXcFUIX1NOl4v5CxHvAIqCaiVFlYlfUeROMMYAdCCMhontovtipn91ic0aAQDvtSkXgCxE6HCChrZWWgEO04/062kvF3TdtlFMdE5JOL1ZOXe04oHZNbJsYN+i2C6Dd9SzFe5xKGTcr7vt7H5HMsN19/8QI=\n</diagram><diagram id=\"x\"/></mxfile>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Página 1\nLiquidação & compensação [[Liquidação]]\ndica aqui",
+        "links": [
+          {
+            "target": "Liquidação",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a draw.io model alone",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "a.drawio",
+        "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" value=\"One&lt;br&gt;two &amp;amp; three\" link=\"[[Link only]]\"/><object label=\"\" tooltip=\"tip [[T]]\"/></root></mxGraphModel>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "One two & three\ntip [[T]]",
+        "links": [
+          {
+            "target": "Link only",
+            "relation": "links"
+          },
+          {
+            "target": "T",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "XML that is not a draw.io diagram",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "a.drawio",
+        "<svg><text value=\"x\"/></svg>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The diagram has no `mxfile` or `mxGraphModel`."
+        ]
+      }
+    },
+    {
+      "name": "a compressed page that cannot be read",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "a.drawio",
+        "<mxfile><diagram>not base64 of anything</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "A compressed page of the diagram cannot be read."
+        ]
+      }
+    },
+    {
+      "name": "a compressed page with a wrong escape",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "a.drawio",
+        "<mxfile><diagram>s8mtcC9KLMjwzU9JzbFTdTVQdTRRdbTRRxEGAA==</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "A compressed page of the diagram cannot be read."
+        ]
+      }
+    },
+    {
+      "name": "a draw.io diagram with a DOCTYPE",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "a.drawio",
+        "<!doctype mxfile><mxfile/>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The XML declares a DOCTYPE or an entity, which is refused."
+        ]
+      }
+    },
+    {
+      "name": "a BPMN process",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<?xml version=\"1.0\"?><bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\">\n      <bpmn:task id=\"t\" name=\"Authorize\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>"
+      ],
+      "expected": {
+        "title": "Pay",
+        "text": "Pay\nAuthorize\nSee [[Authorization]]",
+        "links": [
+          {
+            "target": "Authorization",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a BPMN collaboration, annotations and character data",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "flows/Pay.bpmn",
+        "<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\"><collaboration id=\"c\" name=\"Pagar &amp; liquidar\"><participant id=\"a\" name=\"Banco [[Issuer]]\"/></collaboration><process id=\"p\" name=\"Second\"><textAnnotation id=\"n\"><text>  Note about [[Fees]]  </text></textAnnotation><task id=\"t\" name=\" Spaced \"><documentation><![CDATA[Raw <b> & [[Raw link]]]]></documentation></task><task id=\"u\" name=\"\"/><other>ignored [[No]]</other></process></definitions>"
+      ],
+      "expected": {
+        "title": "Pagar & liquidar",
+        "text": "Pagar & liquidar\nBanco [[Issuer]]\nSecond\nNote about [[Fees]]\nSpaced\nRaw <b> & [[Raw link]]",
+        "links": [
+          {
+            "target": "Issuer",
+            "relation": "links"
+          },
+          {
+            "target": "Fees",
+            "relation": "links"
+          },
+          {
+            "target": "Raw link",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "XML that is not BPMN",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<process name=\"x\"/>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The process has no `definitions` element of BPMN 2.0."
+        ]
+      }
+    },
+    {
+      "name": "XML with an entity",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<!DOCTYPE x [<!ENTITY a \"b\">]><definitions/>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The XML declares a DOCTYPE or an entity, which is refused."
+        ]
+      }
+    },
+    {
+      "name": "XML that does not close",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><process></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "*"
+        ]
+      }
+    },
+    {
+      "name": "an image that is the image its name says",
+      "call": "extract",
+      "args": [
+        "image",
+        "a.png",
+        "iVBORw0KGgoA"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "an image under another name",
+      "call": "extract",
+      "args": [
+        "image",
+        "a.jpg",
+        "iVBORw0KGgoA"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not an image of the type image/jpeg, in base64."
+        ]
+      }
+    },
+    {
+      "name": "a JPEG",
+      "call": "extract",
+      "args": [
+        "image",
+        "a.JPEG",
+        "/9j/4AAQSkZJRg=="
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a GIF",
+      "call": "extract",
+      "args": [
+        "image",
+        "a.gif",
+        "R0lGODlhAQA="
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a WebP",
+      "call": "extract",
+      "args": [
+        "image",
+        "a.webp",
+        "UklGRhAAAABXRUJQVlA4IA=="
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a RIFF that is not a WebP",
+      "call": "extract",
+      "args": [
+        "image",
+        "a.webp",
+        "UklGRhAAAABXQVZFZm10IA=="
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not an image of the type image/webp, in base64."
+        ]
+      }
+    },
+    {
+      "name": "an image in base64 with line breaks",
+      "call": "extract",
+      "args": [
+        "image",
+        "a.png",
+        "iVBO\nRw0KGgoA  "
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "an image that is empty",
+      "call": "extract",
+      "args": [
+        "image",
+        "a.png",
+        ""
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not an image of the type image/png, in base64."
+        ]
+      }
+    },
+    {
+      "name": "a PDF",
+      "call": "extract",
+      "args": [
+        "file",
+        "rules/Fees 2026.pdf",
+        "JVBERi0xLjcKJSVFT0YK"
+      ],
+      "expected": {
+        "title": "Fees 2026",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a PDF that is HTML",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.pdf",
+        "PGh0bWw+PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0PjwvaHRtbD4="
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not a file of the type application/pdf."
+        ]
+      }
+    },
+    {
+      "name": "a Word document, by the mark of a zip",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.docx",
+        "UEsDBBQABgA="
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a zip that is not one",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.zip",
+        "UEsFBg=="
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not a file of the type application/zip."
+        ]
+      }
+    },
+    {
+      "name": "a table of text, which is searched",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.csv",
+        "bm9tZTt2YWxvcgpMaXF1aWRhw6fDo287MTAK"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "nome;valor\nLiquidação;10\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a text with a zero byte",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.txt",
+        "YQBi"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not a file of the type text/plain."
+        ]
+      }
+    },
+    {
+      "name": "a text that is not UTF-8",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.txt",
+        "Yf/+"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not a file of the type text/plain."
+        ]
+      }
+    },
+    {
+      "name": "an empty text",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.txt",
+        ""
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a file that is not base64",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.pdf",
+        "%PDF-1.7"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content of a file is its bytes, in base64."
+        ]
+      }
+    },
+    {
+      "name": "a file whose base64 has a wrong length",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.txt",
+        "YWJj\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content of a file is its bytes, in base64."
+        ]
+      }
+    },
+    {
+      "name": "a file whose base64 stops early",
+      "call": "extract",
+      "args": [
+        "file",
+        "a.txt",
+        "YWJ"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content of a file is its bytes, in base64."
+        ]
+      }
+    },
+    {
+      "name": "a page without a front matter",
+      "call": "splitPage",
+      "args": [
+        "# A\n\ntext"
+      ],
+      "expected": {
+        "data": {},
+        "body": "# A\n\ntext"
+      }
+    },
+    {
+      "name": "a page with one",
+      "call": "splitPage",
+      "args": [
+        "---\ntitle: A\ncount: 3\nlist: [a, [b], {c: d}]\nnothing:\nyes: yes\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "title": "A",
+          "count": 3,
+          "list": [
+            "a",
+            [
+              "b"
+            ],
+            {
+              "c": "d"
+            }
+          ],
+          "nothing": null,
+          "yes": "yes"
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "a front matter that is a list",
+      "call": "splitPage",
+      "args": [
+        "---\n- a\n---\nbody"
+      ],
+      "expected": {
+        "data": {},
+        "body": "body",
+        "problem": "The front matter is not a list of `key: value`."
+      }
+    },
+    {
+      "name": "a front matter that does not parse",
+      "call": "splitPage",
+      "args": [
+        "---\na: [\n---\nbody"
+      ],
+      "expected": {
+        "data": {},
+        "body": "body",
+        "problem": "The front matter does not parse: *"
+      }
+    },
+    {
+      "name": "a front matter with keys that are not text",
+      "call": "splitPage",
+      "args": [
+        "---\n1: one\ntrue: yes\nnull: nothing\n1.5: half\n---\n"
+      ],
+      "expected": {
+        "data": {
+          "1": "one",
+          "true": "yes",
+          "": "nothing",
+          "1.5": "half"
+        },
+        "body": ""
+      }
+    },
+    {
+      "name": "the body without its code",
+      "call": "withoutCode",
+      "args": [
+        "a `b` c\n```js\nd\n```\ne ``f ` g`` h\n~~~\ni\n~~~~\nj\n   ```\nk"
+      ],
+      "expected": "a  c\n\ne  h\n\nj\n"
+    },
+    {
+      "name": "a fence closed by a longer one",
+      "call": "withoutCode",
+      "args": [
+        "```\na\n`````\nb\n"
+      ],
+      "expected": "\nb\n"
+    },
+    {
+      "name": "a fence of tildes closed by backticks",
+      "call": "withoutCode",
+      "args": [
+        "~~~\na\n```\nb\n~~~\nc"
+      ],
+      "expected": "\nc"
+    },
+    {
+      "name": "backticks that do not close",
+      "call": "withoutCode",
+      "args": [
+        "a `b c\nd ``e` f"
+      ],
+      "expected": "a  f"
+    },
+    {
+      "name": "both spellings of a story",
+      "call": "filesOfStory",
+      "args": [
+        "source: a.mmd\nviews: [{source: \"b c.bpmn\", image: 'd/e.png'}]"
+      ],
+      "expected": [
+        "a.mmd",
+        "b c.bpmn",
+        "d/e.png"
+      ]
+    },
+    {
+      "name": "a name with an entity",
+      "call": "filesOfStory",
+      "args": [
+        "<bpmn id=\"v\" source=\"a &amp; b.bpmn\"/> <x image=\"c&#38;d.png\"/>"
+      ],
+      "expected": [
+        "a & b.bpmn",
+        "c&d.png"
+      ]
+    },
+    {
+      "name": "never a file outside the folder, a page or a story",
+      "call": "filesOfStory",
+      "args": [
+        "source: ../a.mmd\nsource: /etc/x.png\nsource: a/./b.mmd\nsource: page.md\nsource: none\nsource: other.lcl\nimage: a//b.png"
+      ],
+      "expected": []
+    },
+    {
+      "name": "the same file twice, and keys that only end in the word",
+      "call": "filesOfStory",
+      "args": [
+        "source: a.mmd\nimage = a.mmd\nresource: b.mmd\nsource : c.mmd\nsource:d.mmd\nsource:\te.mmd\nimage=  \"f.PNG\""
+      ],
+      "expected": [
+        "a.mmd",
+        "e.mmd",
+        "f.PNG"
+      ]
+    },
+    {
+      "name": "front matter: 19 uses of an alias",
+      "call": "splitPage",
+      "args": [
+        "---\nbase: &b x\nlist: [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b]\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "base": "x",
+          "list": [
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x"
+          ]
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: 20 uses of an alias",
+      "call": "splitPage",
+      "args": [
+        "---\nbase: &b x\nlist: [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b, *b]\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {},
+        "body": "body\n",
+        "problem": "The front matter does not parse: Excessive alias count indicates a resource exhaustion attack"
+      }
+    },
+    {
+      "name": "front matter: an alias of an empty list, many times",
+      "call": "splitPage",
+      "args": [
+        "---\na: &x []\nb: [*x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x, *x]\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": [],
+          "b": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ]
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: an alias of a list, used three times",
+      "call": "splitPage",
+      "args": [
+        "---\na: &x [1, 2, 3]\nb: [*x, *x, *x]\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": [
+            1,
+            2,
+            3
+          ],
+          "b": [
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              1,
+              2,
+              3
+            ],
+            [
+              1,
+              2,
+              3
+            ]
+          ]
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: aliases inside aliases",
+      "call": "splitPage",
+      "args": [
+        "---\na: &a [x, x]\nb: &b [*a, *a]\nc: &c [*b, *b]\nd: [*c, *c, *c, *c, *c, *c]\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {},
+        "body": "body\n",
+        "problem": "The front matter does not parse: Excessive alias count indicates a resource exhaustion attack"
+      }
+    },
+    {
+      "name": "front matter: an alias that names nothing",
+      "call": "splitPage",
+      "args": [
+        "---\na: *nothing\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {},
+        "body": "body\n",
+        "problem": "The front matter does not parse: *"
+      }
+    },
+    {
+      "name": "front matter: explicit tags",
+      "call": "splitPage",
+      "args": [
+        "---\na: !!str 1\nb: !!int \"5\"\nc: !!float 1\nd: !!bool \"true\"\ne: !!null \"\"\nf: !custom x\ng: ! 7\nh: !!int 0x1f\ni: !!float 1.5e2\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": "1",
+          "b": 5,
+          "c": "1",
+          "d": true,
+          "e": null,
+          "f": "x",
+          "g": "7",
+          "h": 31,
+          "i": 150
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: numbers of every spelling",
+      "call": "splitPage",
+      "args": [
+        "---\na: 0o17\nb: 0x1F\nc: +12\nd: -0\ne: 1_000\nf: 1e3\ng: .5\nh: 5.\ni: -.inf\nj: .NaN\nk: 0b11\nl: 017\nm: 1.2.3\nn: 12345678901234567890\no: 1e400\np: +.5\nq: 0.1e-2\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": 15,
+          "b": 31,
+          "c": 12,
+          "d": 0,
+          "e": "1_000",
+          "f": 1000,
+          "g": 0.5,
+          "h": 5,
+          "i": null,
+          "j": null,
+          "k": "0b11",
+          "l": 17,
+          "m": "1.2.3",
+          "n": 12345678901234567000,
+          "o": null,
+          "p": 0.5,
+          "q": 0.001
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: words that YAML 1.1 reads as booleans",
+      "call": "splitPage",
+      "args": [
+        "---\na: yes\nb: No\nc: on\nd: TRUE\ne: False\nf: Null\ng: ~\nh:\ni: NULL\nj: nUll\nk: tRue\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": "yes",
+          "b": "No",
+          "c": "on",
+          "d": true,
+          "e": false,
+          "f": null,
+          "g": null,
+          "h": null,
+          "i": null,
+          "j": "nUll",
+          "k": "tRue"
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: block scalars",
+      "call": "splitPage",
+      "args": [
+        "---\na: |\n  one\n  two\nb: >\n  one\n  two\n\n  three\nc: |-\n  kept\nd: >+\n  more\n\ne: \"q\\tuoted\\u00e9\"\nf: 'it''s'\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": "one\ntwo\n",
+          "b": "one two\nthree\n",
+          "c": "kept",
+          "d": "more\n\n",
+          "e": "q\tuotedé",
+          "f": "it's"
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: keys of every type",
+      "call": "splitPage",
+      "args": [
+        "---\n1: a\n'1': b\ntrue: c\n~: d\n1.5: e\n0x10: f\nz: g\n10: h\n2: i\n? [x, y]\n: j\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "1": "b",
+          "2": "i",
+          "10": "h",
+          "16": "f",
+          "true": "c",
+          "": "d",
+          "1.5": "e",
+          "z": "g",
+          "[ x, y ]": "j"
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: two documents",
+      "call": "splitPage",
+      "args": [
+        "---\na: 1\n...\n---\nb: 2\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": 1
+        },
+        "body": "b: 2\n---\nbody\n"
+      }
+    },
+    {
+      "name": "front matter: a list at the top",
+      "call": "splitPage",
+      "args": [
+        "---\n- a\n- b\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {},
+        "body": "body\n",
+        "problem": "The front matter is not a list of `key: value`."
+      }
+    },
+    {
+      "name": "front matter: a text at the top",
+      "call": "splitPage",
+      "args": [
+        "---\njust words\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {},
+        "body": "body\n",
+        "problem": "The front matter is not a list of `key: value`."
+      }
+    },
+    {
+      "name": "front matter: with carriage returns",
+      "call": "splitPage",
+      "args": [
+        "---\r\ntitle: A\r\ntags: [x, y]\r\n---\r\nbody\r\n"
+      ],
+      "expected": {
+        "data": {
+          "title": "A",
+          "tags": [
+            "x",
+            "y"
+          ]
+        },
+        "body": "body\r\n"
+      }
+    },
+    {
+      "name": "front matter: a flow map and nested lists",
+      "call": "splitPage",
+      "args": [
+        "---\na: {b: 1, c: [2, {d: e}]}\nf: [[1, [2, [3, [4]]]]]\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": {
+            "b": 1,
+            "c": [
+              2,
+              {
+                "d": "e"
+              }
+            ]
+          },
+          "f": [
+            [
+              1,
+              [
+                2,
+                [
+                  3,
+                  [
+                    4
+                  ]
+                ]
+              ]
+            ]
+          ]
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: a tab after a key",
+      "call": "splitPage",
+      "args": [
+        "---\na:\tb\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": "b"
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: a merge key",
+      "call": "splitPage",
+      "args": [
+        "---\nbase: &base {x: 1}\nmore:\n  <<: *base\n  y: 2\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "base": {
+            "x": 1
+          },
+          "more": {
+            "<<": {
+              "x": 1
+            },
+            "y": 2
+          }
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: a timestamp",
+      "call": "splitPage",
+      "args": [
+        "---\nwhen: 2026-12-24\nat: 2026-12-24T10:00:00Z\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "when": "2026-12-24",
+          "at": "2026-12-24T10:00:00Z"
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "front matter: an anchor on a key and a null twice",
+      "call": "splitPage",
+      "args": [
+        "---\n&k a: 1\n*k : 2\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "a": 2
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "page: relations from nested and mixed lists",
+      "call": "extract",
+      "args": [
+        "page",
+        "p.md",
+        "---\nrel: [[[A]], \"[[B]]\", [[C], [D]], 7, [[[E]]]]\nother: [[[X]], [[Y]]]\none: \"[[Z|z]] and [[W]]\"\n3: \"[[N]]\"\n---\nbody\n"
+      ],
+      "expected": {
+        "title": "p",
+        "text": "body\n",
+        "links": [
+          {
+            "target": "N",
+            "relation": "3"
+          },
+          {
+            "target": "B",
+            "relation": "rel"
+          },
+          {
+            "target": "X",
+            "relation": "other"
+          },
+          {
+            "target": "Y",
+            "relation": "other"
+          },
+          {
+            "target": "Z",
+            "relation": "one"
+          },
+          {
+            "target": "W",
+            "relation": "one"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "page: tags of nested lists and nulls",
+      "call": "extract",
+      "args": [
+        "page",
+        "p.md",
+        "---\ntags: [a, [b, c], ~, [~, d], {e: f}, ' #g ', '', 1.50]\n---\nbody\n"
+      ],
+      "expected": {
+        "title": "p",
+        "text": "body\n",
+        "links": [],
+        "tags": [
+          "a",
+          "b,c",
+          "null",
+          ",d",
+          "[object Object]",
+          "g",
+          "1.5"
+        ],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "page: a title that is not a text",
+      "call": "extract",
+      "args": [
+        "page",
+        "p.md",
+        "---\ntitle: 12\n---\nbody\n# Heading here\n"
+      ],
+      "expected": {
+        "title": "Heading here",
+        "text": "body\n# Heading here\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "page: review in many forms",
+      "call": "extract",
+      "args": [
+        "page",
+        "p.md",
+        "---\nreview: ' 2027-03-01 '\n---\nbody\n"
+      ],
+      "expected": {
+        "title": "p",
+        "text": "body\n",
+        "links": [],
+        "tags": [],
+        "review": "2027-03-01",
+        "problems": []
+      }
+    },
+    {
+      "name": "page: review as a number",
+      "call": "extract",
+      "args": [
+        "page",
+        "p.md",
+        "---\nreview: 20270301\n---\nbody\n"
+      ],
+      "expected": {
+        "title": "p",
+        "text": "body\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "`review` in the front matter is a day such as `2027-03-01`: the day by which someone reads the page again."
+        ]
+      }
+    },
+    {
+      "name": "xml: entities by name and by number in an attribute",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><task name=\"a &amp; b &lt;c&gt; &quot;d&quot; &apos;e&apos; &nbsp;&copy;&euro;&#65;&#x42;&#0;&#x1F;&unknown;&#xD800;&#x110000;&birr;\"/></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "a & b <c> \"d\" 'e'  ©€AB&unknown;&#x110000;ብር",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "xml: entities in text and CDATA",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><documentation> one &amp; two <![CDATA[ <raw> &amp; ]]> three &#65; </documentation></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "one & two <raw> &amp; three A",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "xml: a declaration, a comment and an instruction",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!-- [[Note]] --><definitions name=\"d\"><?pi name=\"x\"?><process name=\"P\"><!-- c --><documentation>a<!-- b -->c</documentation></process></definitions>"
+      ],
+      "expected": {
+        "title": "P",
+        "text": "d\nx\nP\nac",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "xml: version 1.1 allows control characters by number",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<?xml version=\"1.1\"?><definitions><task name=\"a&#x1;b\"/></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "a\u0001b",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "xml: an attribute without quotes",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><task name=x/></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Attribute 'name' is without value.:1:20"
+        ]
+      }
+    },
+    {
+      "name": "xml: an attribute twice",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><task name=\"a\" name=\"b\"/></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Attribute 'name' is repeated.:1:29"
+        ]
+      }
+    },
+    {
+      "name": "xml: an attribute without a value",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><task done/></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "boolean attribute 'done' is not allowed.:1:20"
+        ]
+      }
+    },
+    {
+      "name": "xml: two roots",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions></definitions><definitions></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Multiple possible root nodes found.:1:40"
+        ]
+      }
+    },
+    {
+      "name": "xml: text after the root",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions></definitions> more"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Extra text at the end:1:29"
+        ]
+      }
+    },
+    {
+      "name": "xml: text before the root",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "words <definitions></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "char 'w' is not expected.:1:1"
+        ]
+      }
+    },
+    {
+      "name": "xml: a closing tag that was not opened",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions></process></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Expected closing tag 'definitions' (opened in line 1, col 1) instead of closing tag 'process'.:1:14"
+        ]
+      }
+    },
+    {
+      "name": "xml: a tag that never closes",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><process>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Invalid '[    \"definitions\",    \"process\"]' found.:1:1"
+        ]
+      }
+    },
+    {
+      "name": "xml: nothing",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "   "
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Start tag expected.:1:undefined"
+        ]
+      }
+    },
+    {
+      "name": "xml: an ampersand alone",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><documentation>a & b</documentation></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "char '&' is not expected.:1:31"
+        ]
+      }
+    },
+    {
+      "name": "xml: an open quote",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><task name=\"a></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Attributes for 'task' have open quote.:1:19"
+        ]
+      }
+    },
+    {
+      "name": "xml: a name of JavaScript",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><constructor/><toString name=\"t\"/></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "[SECURITY] Invalid name: \"constructor\" is a reserved JavaScript keyword that could cause prototype pollution"
+        ]
+      }
+    },
+    {
+      "name": "xml: an invalid tag name",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><1a/></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Tag '1a' is an invalid name.:1:17"
+        ]
+      }
+    },
+    {
+      "name": "xml: a byte order mark and carriage returns",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "﻿<?xml version=\"1.0\"?>\r\n<definitions>\r\n<process name=\"P\r\nQ\"/>\r\n</definitions>\r\n"
+      ],
+      "expected": {
+        "title": "P Q",
+        "text": "P\nQ",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "xml: an error on the third line with wide characters",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions>\n<task name=\"😀\"/>\n<a>😀😀</b>\n</definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Expected closing tag 'a' (opened in line 3, col 1) instead of closing tag 'b'.:3:8"
+        ]
+      }
+    },
+    {
+      "name": "xml: more than a hundred elements inside one another",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a><a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></a></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Maximum nested tags exceeded"
+        ]
+      }
+    },
+    {
+      "name": "xml: prefixes and a collaboration",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:collaboration name=\"C\"/><bpmn:process name=\"P\"><bpmn:text>[[T]] here</bpmn:text><bpmn:task name=\" spaced \"/></bpmn:process></bpmn:definitions>"
+      ],
+      "expected": {
+        "title": "C",
+        "text": "C\nP\n[[T]] here\nspaced",
+        "links": [
+          {
+            "target": "T",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "xml: a DOCTYPE in lower case",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<!doctype x><definitions/>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The XML declares a DOCTYPE or an entity, which is refused."
+        ]
+      }
+    },
+    {
+      "name": "xml: something that starts as a DOCTYPE",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><!Dx></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "Invalid Tag instead of DOCTYPE"
+        ]
+      }
+    },
+    {
+      "name": "xml: an empty CDATA and a strange one",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions><documentation><![CDATA[]]>x<![x]]></documentation></definitions>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "x]]></",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "xml: tabs and newlines between attributes",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions>\n<process\tname=\"P\"\n\tid='i'  >\n</process></definitions>"
+      ],
+      "expected": {
+        "title": "P",
+        "text": "P",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "xml: a self closing root",
+      "call": "extract",
+      "args": [
+        "bpmn",
+        "a.bpmn",
+        "<definitions/>"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "drawio: a compressed page",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "d.drawio",
+        "<mxfile><diagram name=\"Page 1\">XY1LCoAwEENPk73MoK61VXHhIQoOKLS2+MPjO+JCELJ4CSQBm3B1q0vTEEfx4AZs1hj3l8JlxHtQdjp/CNiCqF+2eRTNkNcqK5KQ20caUeFCAtcPG0ZVRm2A2ndO4dtW87u+AQ==</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "d",
+        "text": "Page 1\nInside [[Deep]] & ço",
+        "links": [
+          {
+            "target": "Deep",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "drawio: a compressed page cut short",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "d.drawio",
+        "<mxfile><diagram name=\"Page 1\">XY1LCoAwEENPk73MoK61VXHhIQoOKLS2+MPjO+JCELJ4CSQBm3B1q0vTEEfx4AZs1hj3</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "d",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "A compressed page of the diagram cannot be read."
+        ]
+      }
+    },
+    {
+      "name": "drawio: a compressed page with more after its end",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "d.drawio",
+        "<mxfile><diagram>XY1LCoAwEENPk73MoK61VXHhIQoOKLS2+MPjO+JCELJ4CSQBm3B1q0vTEEfx4AZs1hj3l8JlxHtQdjp/CNiCqF+2eRTNkNcqK5KQ20caUeFCAtcPG0ZVRm2A2ndO4dtW87u+AWV4dHJh</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "d",
+        "text": "Inside [[Deep]] & ço",
+        "links": [
+          {
+            "target": "Deep",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "drawio: a compressed page with spaces in its base64",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "d.drawio",
+        "<mxfile><diagram>\n  XY1LCoAwEE\n  NPk73MoK61VXHhIQoOKLS2+MPjO+JCELJ4CSQBm3B1q0vTEEfx4AZs1hj3l8JlxHtQdjp/CNiCqF+2eRTNkNcqK5KQ20caUeFCAtcPG0ZVRm2A2ndO4dtW87u+AQ==\n</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "d",
+        "text": "Inside [[Deep]] & ço",
+        "links": [
+          {
+            "target": "Deep",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "drawio: a compressed page with a wrong escape",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "d.drawio",
+        "<mxfile><diagram>UzV2zq1wL0osyPDNT0nN0Vc1dlWtqgIA</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "d",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "A compressed page of the diagram cannot be read."
+        ]
+      }
+    },
+    {
+      "name": "drawio: a page that is not compressed",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "d.drawio",
+        "<mxfile><diagram name=\"P\"><mxGraphModel><root><mxCell value=\"&lt;b&gt;Bold&lt;/b&gt;&amp;nbsp;[[L]]\" tooltip=\"tip\" link=\"[[K]]\"/><object label=\"Lab\"/></root></mxGraphModel></diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "d",
+        "text": "P\nBold [[L]]\ntip\nLab",
+        "links": [
+          {
+            "target": "L",
+            "relation": "links"
+          },
+          {
+            "target": "K",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "drawio: an empty compressed page",
+      "call": "extract",
+      "args": [
+        "drawio",
+        "d.drawio",
+        "<mxfile><diagram>====</diagram></mxfile>"
+      ],
+      "expected": {
+        "title": "d",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "A compressed page of the diagram cannot be read."
+        ]
+      }
+    },
+    {
+      "name": "excalidraw: elements of every type",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "e.excalidraw",
+        "{\"elements\": [{\"text\": \"a [[A]]\"}, [1, 2], {\"isDeleted\": 1, \"text\": \"gone\"}, {\"isDeleted\": \"\", \"text\": \"kept\"}, {\"isDeleted\": [], \"text\": \"gone too\"}, {\"link\": \"[[L]]\", \"name\": \"n\", \"text\": 5}]}"
+      ],
+      "expected": {
+        "title": "e",
+        "text": "a [[A]]\nkept\nn",
+        "links": [
+          {
+            "target": "A",
+            "relation": "links"
+          },
+          {
+            "target": "L",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "excalidraw: an element that is a number",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "e.excalidraw",
+        "{\"elements\":[{\"text\":\"a\"},0]}"
+      ],
+      "expected": {
+        "title": "e",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "An element of the drawing is not an object."
+        ]
+      }
+    },
+    {
+      "name": "excalidraw: an element that is null",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "e.excalidraw",
+        "{\"elements\":[null]}"
+      ],
+      "expected": {
+        "title": "e",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "An element of the drawing is not an object."
+        ]
+      }
+    },
+    {
+      "name": "excalidraw: a list at the top",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "e.excalidraw",
+        "[{\"elements\":[]}]"
+      ],
+      "expected": {
+        "title": "e",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The drawing has no list `elements`."
+        ]
+      }
+    },
+    {
+      "name": "excalidraw: the same key twice",
+      "call": "extract",
+      "args": [
+        "excalidraw",
+        "e.excalidraw",
+        "{\"elements\":5,\"elements\":[{\"text\":\"last\"}]}"
+      ],
+      "expected": {
+        "title": "e",
+        "text": "last",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "image: base64 with spaces and the other alphabet",
+      "call": "extract",
+      "args": [
+        "image",
+        "i.png",
+        "iVBOR \nw0KGgpyZXN0"
+      ],
+      "expected": {
+        "title": "i",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "image: base64 that stops at an equals sign",
+      "call": "extract",
+      "args": [
+        "image",
+        "i.png",
+        "iVBORw=0KGgpyZXN0"
+      ],
+      "expected": {
+        "title": "i",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not an image of the type image/png, in base64."
+        ]
+      }
+    },
+    {
+      "name": "image: a letter outside Latin-1 whose low byte is a letter",
+      "call": "extract",
+      "args": [
+        "image",
+        "i.png",
+        "ũVBORw0KGgo="
+      ],
+      "expected": {
+        "title": "i",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not an image of the type image/png, in base64."
+        ]
+      }
+    },
+    {
+      "name": "image: a webp",
+      "call": "extract",
+      "args": [
+        "image",
+        "i.webp",
+        "UklGRgAAAABXRUJQVlA4IA=="
+      ],
+      "expected": {
+        "title": "i",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "image: a webp cut short",
+      "call": "extract",
+      "args": [
+        "image",
+        "i.webp",
+        "UklGRgAAAABXRUI="
+      ],
+      "expected": {
+        "title": "i",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not an image of the type image/webp, in base64."
+        ]
+      }
+    },
+    {
+      "name": "file: a text with a byte order mark",
+      "call": "extract",
+      "args": [
+        "file",
+        "t.txt",
+        "77u/aGVsbG8gw6dv"
+      ],
+      "expected": {
+        "title": "t",
+        "text": "hello ço",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "file: a text that is not UTF-8",
+      "call": "extract",
+      "args": [
+        "file",
+        "t.txt",
+        "//5oZWxsbw=="
+      ],
+      "expected": {
+        "title": "t",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not a file of the type text/plain."
+        ]
+      }
+    },
+    {
+      "name": "file: a table with a NUL",
+      "call": "extract",
+      "args": [
+        "file",
+        "t.csv",
+        "YSxiAGM="
+      ],
+      "expected": {
+        "title": "t",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content is not a file of the type text/csv."
+        ]
+      }
+    },
+    {
+      "name": "file: base64 with a space",
+      "call": "extract",
+      "args": [
+        "file",
+        "t.txt",
+        "aGVs bG8="
+      ],
+      "expected": {
+        "title": "t",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content of a file is its bytes, in base64."
+        ]
+      }
+    },
+    {
+      "name": "file: base64 of a wrong length",
+      "call": "extract",
+      "args": [
+        "file",
+        "t.txt",
+        "aGVsbG8"
+      ],
+      "expected": {
+        "title": "t",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": [
+          "The content of a file is its bytes, in base64."
+        ]
+      }
+    },
+    {
+      "name": "file: an empty text",
+      "call": "extract",
+      "args": [
+        "file",
+        "t.txt",
+        ""
+      ],
+      "expected": {
+        "title": "t",
+        "text": "",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "story: comments, keys and quotes",
+      "call": "extract",
+      "args": [
+        "lonely-chart",
+        "s.lcl",
+        "# see [[A]]\r\n# and [[B]]\ndocument:\n  id: x\n\n  title: \"The 'story'\"\nscenes:\n  - {title: 'One, two', text: \"He said \\\"go\\\" to [[C]]\", note: plain [[D]], more}\n  - narration: last # [[E]]\n   caption:   \n"
+      ],
+      "expected": {
+        "title": "The 'story'",
+        "text": "The 'story'\nOne, two\nHe said \\\"go\\\" to [[C]]\nplain [[D]]\nlast # [[E]]\n",
+        "links": [
+          {
+            "target": "B",
+            "relation": "links"
+          },
+          {
+            "target": "C",
+            "relation": "links"
+          },
+          {
+            "target": "D",
+            "relation": "links"
+          },
+          {
+            "target": "E",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "story in XML: attributes and text",
+      "call": "extract",
+      "args": [
+        "lonely-chart",
+        "s.lcl.xml",
+        "﻿  <lcl><!-- [[A]] --><document title=\" The story \"><scene title=\"One\" description=\"d [[B]]\" text=\"t\" label=\"l\" caption=\"c\" note=\"not read\">  words [[C]] </scene></document></lcl>"
+      ],
+      "expected": {
+        "title": "The story",
+        "text": "The story\nOne\nd [[B]]\nt\nl\nc\nwords [[C]]",
+        "links": [
+          {
+            "target": "A",
+            "relation": "links"
+          },
+          {
+            "target": "B",
+            "relation": "links"
+          },
+          {
+            "target": "C",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "front matter: two keys that are the same number",
+      "call": "splitPage",
+      "args": [
+        "---\n1: a\n1.0: b\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {},
+        "body": "body\n",
+        "problem": "The front matter does not parse: *"
+      }
+    },
+    {
+      "name": "front matter: a key that is a map",
+      "call": "splitPage",
+      "args": [
+        "---\n? {a: 1}\n: x\n? []\n: y\n---\nbody\n"
+      ],
+      "expected": {
+        "data": {
+          "{ a: 1 }": "x",
+          "[]": "y"
+        },
+        "body": "body\n"
+      }
+    },
+    {
+      "name": "a page with a drawing in its text: its words and its links, and not its JSON",
+      "call": "extract",
+      "args": [
+        "page",
+        "flows/Flow.md",
+        "# Flow\n\nStarts in [[Home]].\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n\nAfter.\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "# Flow\n\nStarts in [[Home]].\n\nGateway\n\nAfter.\n",
+        "links": [
+          {
+            "target": "Home",
+            "relation": "links"
+          },
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a BPMN process in its text",
+      "call": "extract",
+      "args": [
+        "page",
+        "flows/Flow.md",
+        "---\ntitle: The flow\n---\n```bpmn\n<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\"><bpmn:task id=\"t\" name=\"Authorize the card\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>\n```\n"
+      ],
+      "expected": {
+        "title": "The flow",
+        "text": "Pay\nAuthorize the card\nSee [[Authorization]]\n",
+        "links": [
+          {
+            "target": "Authorization",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a draw.io diagram in its text",
+      "call": "extract",
+      "args": [
+        "page",
+        "Flow.md",
+        "Before.\n\n```drawio\n<mxfile><diagram name=\"Page 1\"><mxGraphModel><root><UserObject label=\"&lt;b&gt;Core&lt;/b&gt; bank\" link=\"[[Core]]\" id=\"1\"><mxCell/></UserObject></root></mxGraphModel></diagram></mxfile>\n```\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "Before.\n\nPage 1\nCore bank\n",
+        "links": [
+          {
+            "target": "Core",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a story in its text: the files that it draws",
+      "call": "extract",
+      "args": [
+        "page",
+        "flows/Flow.md",
+        "```lonely-chart\nlcl: 1.0\ndocument:\n  id: flow\n  title: \"The flow\"\n# about [[Theme]]\nviews:\n  - {id: v, source: pay.bpmn, title: \"The payment\"}\n```\n\nAfter [[Home]].\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "The flow\nThe payment\n\nAfter [[Home]].\n",
+        "links": [
+          {
+            "target": "Home",
+            "relation": "links"
+          },
+          {
+            "target": "pay.bpmn",
+            "relation": "draws"
+          },
+          {
+            "target": "Theme",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a Mermaid diagram in its text: its links, and its text as it is written",
+      "call": "extract",
+      "args": [
+        "page",
+        "Flow.md",
+        "Before.\n\n```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "Before.\n\n```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n",
+        "links": [
+          {
+            "target": "Clearing",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with the five kinds, and code between them",
+      "call": "extract",
+      "args": [
+        "page",
+        "Flow.md",
+        "```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n\n```json\n[[not a link]]\n```\n\n```drawio\n<mxfile><diagram name=\"Page 1\"><mxGraphModel><root><UserObject label=\"&lt;b&gt;Core&lt;/b&gt; bank\" link=\"[[Core]]\" id=\"1\"><mxCell/></UserObject></root></mxGraphModel></diagram></mxfile>\n```\n\n```bpmn\n<bpmn:definitions xmlns:bpmn=\"x\"><bpmn:process id=\"p\" name=\"Pay\"><bpmn:task id=\"t\" name=\"Authorize the card\"><bpmn:documentation>See [[Authorization]]</bpmn:documentation></bpmn:task></bpmn:process></bpmn:definitions>\n```\n\n```lonely-chart\nlcl: 1.0\ndocument:\n  id: flow\n  title: \"The flow\"\n# about [[Theme]]\nviews:\n  - {id: v, source: pay.bpmn, title: \"The payment\"}\n```\n"
+      ],
+      "expected": {
+        "title": "Flow",
+        "text": "```mermaid\nflowchart LR\n  %% [[Clearing]]\n  a[Start] --> b[End]\n```\n\nGateway\n\n```json\n[[not a link]]\n```\n\nPage 1\nCore bank\n\nPay\nAuthorize the card\nSee [[Authorization]]\n\nThe flow\nThe payment\n",
+        "links": [
+          {
+            "target": "Clearing",
+            "relation": "links"
+          },
+          {
+            "target": "Fees",
+            "relation": "links"
+          },
+          {
+            "target": "Core",
+            "relation": "links"
+          },
+          {
+            "target": "Authorization",
+            "relation": "links"
+          },
+          {
+            "target": "pay.bpmn",
+            "relation": "draws"
+          },
+          {
+            "target": "Theme",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a drawing that is not JSON stays a page",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "Text.\n\n```excalidraw\n{ not json\n```\n\nAfter.\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text.\n\n\n\nAfter.\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with XML that declares an entity in a block stays a page",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "```bpmn\n<!DOCTYPE x [<!ENTITY a \"b\">]><definitions/>\n```\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with an empty Mermaid block",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "```mermaid\n```\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "```mermaid\n```\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with a block that nothing closes",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "Text.\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "Text.\n\nGateway",
+        "links": [
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page whose block is indented is a page with code",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "- item\n\n  ```excalidraw\n  {\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n  ```\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "- item\n\n  ```excalidraw\n  {\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n  ```\n",
+        "links": [],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with the same link in its text and in its drawing",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "[[Fees]]\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "[[Fees]]\n\nGateway\n",
+        "links": [
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with characters of two units before a drawing",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "😀 é 𝒜\n\n```excalidraw\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\n```\n\n😀\n"
+      ],
+      "expected": {
+        "title": "a",
+        "text": "😀 é 𝒜\n\nGateway\n\n😀\n",
+        "links": [
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    },
+    {
+      "name": "a page with properties, returns and a drawing",
+      "call": "extract",
+      "args": [
+        "page",
+        "a.md",
+        "---\r\ntitle: T\r\n---\r\nText\r\n```excalidraw\r\n{\"type\": \"excalidraw\", \"elements\": [{\"type\": \"text\", \"text\": \"Gateway\"}, {\"type\": \"rectangle\", \"link\": \"[[Fees]]\"}]}\r\n```\r\nAfter\r\n"
+      ],
+      "expected": {
+        "title": "T",
+        "text": "Text\r\nGateway\r\nAfter\r\n",
+        "links": [
+          {
+            "target": "Fees",
+            "relation": "links"
+          }
+        ],
+        "tags": [],
+        "review": null,
+        "problems": []
+      }
+    }
+  ]
+}

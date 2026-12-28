@@ -1,0 +1,76 @@
+[package]
+name = "wiki-pp-server"
+description = "The server of wiki++: the people and their rights, the database, and the addresses that the screens and the agents call."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "wiki_pp_server"
+
+[[bin]]
+name = "wiki-pp"
+path = "src/main.rs"
+
+[dependencies]
+wiki-pp-core.workspace = true
+base64.workspace = true
+deadpool-postgres.workspace = true
+flate2.workspace = true
+futures-util.workspace = true
+getrandom.workspace = true
+hmac.workspace = true
+opentelemetry.workspace = true
+opentelemetry_sdk.workspace = true
+opentelemetry-otlp.workspace = true
+reqwest.workspace = true
+qrcode.workspace = true
+scrypt.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+# The command line of chart++ is a child process, and what it says is read as it comes.
+tokio = { workspace = true, features = ["io-util", "process"] }
+tokio-postgres.workspace = true
+tower.workspace = true
+unicode-normalization.workspace = true
+url.workspace = true
+# What speaks to other servers.
+aws-lc-rs.workspace = true
+http-body-util.workspace = true
+hyper-rustls.workspace = true
+hyper-util.workspace = true
+rustls.workspace = true
+lettre.workspace = true
+# Writing together: the WebSocket of axum, and the documents of Yjs.
+axum = { workspace = true, features = ["ws"] }
+yrs.workspace = true
+hyper.workspace = true
+tungstenite.workspace = true
+# The pages (markdown, mermaid, engine). They also use flate2, above.
+entities.workspace = true
+rquickjs.workspace = true
+
+# build.rs packs the scripts of the interpreter into the program.
+[build-dependencies]
+flate2.workspace = true
+
+# The mirror asks a command of git to end as Node does, with SIGTERM.
+[target.'cfg(unix)'.dependencies]
+nix.workspace = true
+
+[dev-dependencies]
+opentelemetry-proto.workspace = true
+prost.workspace = true
+http-body-util.workspace = true
+# The tests of writing together are the browser: a WebSocket over a real connection.
+tokio-tungstenite.workspace = true
+futures-util = { workspace = true, features = ["sink"] }

@@ -1,0 +1,126 @@
+{
+  "about": "Diagrams written in a page, on the screens and in a page without scripts. What apps/server/src/markdown.ts answers, for crates/server/src/markdown/ to answer the same.",
+  "made": "Made by `node tools/fixtures/markdown.mjs`. Do not edit: change the script or tools/fixtures/pages/ and run it again.",
+  "documents": {
+    "Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "finance/Clearing": {
+      "path": "finance/Clearing.md",
+      "kind": "page",
+      "title": "Clearing",
+      "revision": 3
+    },
+    "Olá mundo": {
+      "path": "guides/Olá mundo.md",
+      "kind": "page",
+      "title": "Olá, mundo & <amigos>",
+      "revision": 12
+    },
+    "logo.png": {
+      "path": "art/logo \"big\" <1>.png",
+      "kind": "image",
+      "title": "The <logo> & \"mark\"",
+      "revision": 7
+    },
+    "report.pdf": {
+      "path": "files/Q3 report.final.pdf",
+      "kind": "file",
+      "title": "Q3 report",
+      "revision": 41
+    },
+    "noext": {
+      "path": "files/LICENSE",
+      "kind": "file",
+      "title": "License",
+      "revision": 5
+    },
+    "strasse": {
+      "path": "files/maß.straße",
+      "kind": "file",
+      "title": "Maß",
+      "revision": 6
+    },
+    "flow": {
+      "path": "diagrams/flow.mmd",
+      "kind": "mermaid",
+      "title": "Flow of <money>",
+      "revision": 2
+    },
+    "story": {
+      "path": "stories/dns.lcl",
+      "kind": "lonely-chart",
+      "title": "How DNS answers",
+      "revision": 9
+    },
+    "sketch": {
+      "path": "drawings/sketch.excalidraw",
+      "kind": "excalidraw",
+      "title": "Sketch",
+      "revision": 1
+    },
+    "net": {
+      "path": "drawings/net.drawio",
+      "kind": "drawio",
+      "title": "Network",
+      "revision": 8
+    },
+    "process": {
+      "path": "processes/pay.bpmn",
+      "kind": "bpmn",
+      "title": "Payment",
+      "revision": 4
+    },
+    "https://example.com": {
+      "path": "odd/https:/example.com.md",
+      "kind": "page",
+      "title": "An address as a name",
+      "revision": 10
+    }
+  },
+  "still": {
+    "kindName": "A <{kind}> & more",
+    "download": "Save \"it\" <now>"
+  },
+  "cases": [
+    {"name":"a diagram","content":"```mermaid\nflowchart LR\n  a --> b\n```","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n  a --&gt; b\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a --> b\n"]},
+    {"name":"a diagram (still)","content":"```mermaid\nflowchart LR\n  a --> b\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n  a --&gt; b\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a --> b\n"]},
+    {"name":"upper case","content":"```Mermaid\nflowchart LR\n  a --> b\n```\n\n```MERMAID\ngraph TD\n```","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n  a --&gt; b\n\"></div>\n<div class=\"mermaid-block\" data-source=\"graph TD\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a --> b\n","graph TD\n"]},
+    {"name":"upper case (still)","content":"```Mermaid\nflowchart LR\n  a --> b\n```\n\n```MERMAID\ngraph TD\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n  a --&gt; b\n</code></pre></div>\n<div class=\"mermaid-block\"><pre><code>graph TD\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a --> b\n","graph TD\n"]},
+    {"name":"words after the name","content":"```mermaid title=\"x\"\nflowchart LR\n```","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n"]},
+    {"name":"words after the name (still)","content":"```mermaid title=\"x\"\nflowchart LR\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n"]},
+    {"name":"a tab after the name","content":"```mermaid\tx\nflowchart LR\n```","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n"]},
+    {"name":"a tab after the name (still)","content":"```mermaid\tx\nflowchart LR\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n"]},
+    {"name":"a name that only starts with mermaid","content":"```mermaids\nflowchart LR\n```\n\n```mermaid-x\nflowchart LR\n```\n\n```mermaid.\nflowchart LR\n```","html":"<pre><code class=\"language-mermaids\">flowchart LR\n</code></pre>\n<pre><code class=\"language-mermaid-x\">flowchart LR\n</code></pre>\n<pre><code class=\"language-mermaid.\">flowchart LR\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"a name that only starts with mermaid (still)","content":"```mermaids\nflowchart LR\n```\n\n```mermaid-x\nflowchart LR\n```\n\n```mermaid.\nflowchart LR\n```","still":true,"html":"<pre><code class=\"language-mermaids\">flowchart LR\n</code></pre>\n<pre><code class=\"language-mermaid-x\">flowchart LR\n</code></pre>\n<pre><code class=\"language-mermaid.\">flowchart LR\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"spaces before the name","content":"```   mermaid\nflowchart LR\n```","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n"]},
+    {"name":"spaces before the name (still)","content":"```   mermaid\nflowchart LR\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n"]},
+    {"name":"tildes","content":"~~~mermaid\nsequenceDiagram\n  A->>B: hello\n~~~","html":"<div class=\"mermaid-block\" data-source=\"sequenceDiagram\n  A-&gt;&gt;B: hello\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["sequenceDiagram\n  A->>B: hello\n"]},
+    {"name":"tildes (still)","content":"~~~mermaid\nsequenceDiagram\n  A->>B: hello\n~~~","still":true,"html":"<div class=\"mermaid-block\"><pre><code>sequenceDiagram\n  A-&gt;&gt;B: hello\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["sequenceDiagram\n  A->>B: hello\n"]},
+    {"name":"empty","content":"```mermaid\n```","html":"<div class=\"mermaid-block\" data-source=\"\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[""]},
+    {"name":"empty (still)","content":"```mermaid\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code></code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[""]},
+    {"name":"characters that the HTML escapes","content":"```mermaid\nflowchart LR\n  a[\"<b>bold</b> & \\\"quoted\\\" 'single'\"] --> b\n```","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n  a[&quot;&lt;b&gt;bold&lt;/b&gt; &amp; \\&quot;quoted\\&quot; 'single'&quot;] --&gt; b\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a[\"<b>bold</b> & \\\"quoted\\\" 'single'\"] --> b\n"]},
+    {"name":"characters that the HTML escapes (still)","content":"```mermaid\nflowchart LR\n  a[\"<b>bold</b> & \\\"quoted\\\" 'single'\"] --> b\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n  a[&quot;&lt;b&gt;bold&lt;/b&gt; &amp; \\&quot;quoted\\&quot; 'single'&quot;] --&gt; b\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a[\"<b>bold</b> & \\\"quoted\\\" 'single'\"] --> b\n"]},
+    {"name":"two diagrams and code between","content":"```mermaid\nflowchart LR\n  a --> b\n```\n\n```js\nconst a = 1;\n```\n\n```mermaid\npie\n  \"a\" : 1\n```","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n  a --&gt; b\n\"></div>\n<pre><code class=\"language-js\"><span class=\"hljs-keyword\">const</span> a = <span class=\"hljs-number\">1</span>;\n</code></pre>\n<div class=\"mermaid-block\" data-source=\"pie\n  &quot;a&quot; : 1\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a --> b\n","pie\n  \"a\" : 1\n"]},
+    {"name":"two diagrams and code between (still)","content":"```mermaid\nflowchart LR\n  a --> b\n```\n\n```js\nconst a = 1;\n```\n\n```mermaid\npie\n  \"a\" : 1\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n  a --&gt; b\n</code></pre></div>\n<pre><code class=\"language-js\"><span class=\"hljs-keyword\">const</span> a = <span class=\"hljs-number\">1</span>;\n</code></pre>\n<div class=\"mermaid-block\"><pre><code>pie\n  &quot;a&quot; : 1\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a --> b\n","pie\n  \"a\" : 1\n"]},
+    {"name":"unclosed","content":"```mermaid\nflowchart LR\n  a --> b","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n  a --&gt; b\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a --> b"]},
+    {"name":"unclosed (still)","content":"```mermaid\nflowchart LR\n  a --> b","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n  a --&gt; b</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a --> b"]},
+    {"name":"inside a list and a quote","content":"- ```mermaid\n  flowchart LR\n  ```\n\n> ```mermaid\n> flowchart TD\n> ```","html":"<ul>\n<li>\n<div class=\"mermaid-block\" data-source=\"flowchart LR\n\"></div>\n</li>\n</ul>\n<blockquote>\n<div class=\"mermaid-block\" data-source=\"flowchart TD\n\"></div>\n</blockquote>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n","flowchart TD\n"]},
+    {"name":"inside a list and a quote (still)","content":"- ```mermaid\n  flowchart LR\n  ```\n\n> ```mermaid\n> flowchart TD\n> ```","still":true,"html":"<ul>\n<li>\n<div class=\"mermaid-block\"><pre><code>flowchart LR\n</code></pre></div>\n</li>\n</ul>\n<blockquote>\n<div class=\"mermaid-block\"><pre><code>flowchart TD\n</code></pre></div>\n</blockquote>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n","flowchart TD\n"]},
+    {"name":"indented code named mermaid is not one","content":"    mermaid\n    flowchart LR","html":"<pre><code>mermaid\nflowchart LR\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"indented code named mermaid is not one (still)","content":"    mermaid\n    flowchart LR","still":true,"html":"<pre><code>mermaid\nflowchart LR\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"an escape and an entity in the name","content":"```mer\\maid\na\n```\n\n```&#109;ermaid\na\n```\n\n```mermaid&nbsp;x\na\n```","html":"<pre><code class=\"language-mer\\maid\">a\n</code></pre>\n<pre><code class=\"language-mermaid\">a\n</code></pre>\n<pre><code class=\"language-mermaid\">a\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"an escape and an entity in the name (still)","content":"```mer\\maid\na\n```\n\n```&#109;ermaid\na\n```\n\n```mermaid&nbsp;x\na\n```","still":true,"html":"<pre><code class=\"language-mer\\maid\">a\n</code></pre>\n<pre><code class=\"language-mermaid\">a\n</code></pre>\n<pre><code class=\"language-mermaid\">a\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"a non breaking space after the name","content":"```mermaid x\na\n```","html":"<div class=\"mermaid-block\" data-source=\"a\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["a\n"]},
+    {"name":"a non breaking space after the name (still)","content":"```mermaid x\na\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>a\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["a\n"]},
+    {"name":"accents and wide characters inside","content":"```mermaid\nflowchart LR\n  a[Olá 😀] --> b[São Paulo]\n```","html":"<div class=\"mermaid-block\" data-source=\"flowchart LR\n  a[Olá 😀] --&gt; b[São Paulo]\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a[Olá 😀] --> b[São Paulo]\n"]},
+    {"name":"accents and wide characters inside (still)","content":"```mermaid\nflowchart LR\n  a[Olá 😀] --> b[São Paulo]\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>flowchart LR\n  a[Olá 😀] --&gt; b[São Paulo]\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["flowchart LR\n  a[Olá 😀] --> b[São Paulo]\n"]},
+    {"name":"blank lines and trailing spaces inside","content":"```mermaid\n\nflowchart LR  \n\n  a --> b\n\n```","html":"<div class=\"mermaid-block\" data-source=\"\nflowchart LR  \n\n  a --&gt; b\n\n\"></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["\nflowchart LR  \n\n  a --> b\n\n"]},
+    {"name":"blank lines and trailing spaces inside (still)","content":"```mermaid\n\nflowchart LR  \n\n  a --> b\n\n```","still":true,"html":"<div class=\"mermaid-block\"><pre><code>\nflowchart LR  \n\n  a --&gt; b\n\n</code></pre></div>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":["\nflowchart LR  \n\n  a --> b\n\n"]},
+    {"name":"a dotless i is not an i","content":"```mermaıd\na\n```","html":"<pre><code class=\"language-mermaıd\">a\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]},
+    {"name":"a dotless i is not an i (still)","content":"```mermaıd\na\n```","still":true,"html":"<pre><code class=\"language-mermaıd\">a\n</code></pre>\n","headings":[],"words":"","wordsTitled":"","wordsShort":"","mermaid":[]}
+  ]
+}

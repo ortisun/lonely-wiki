@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+  - apps/*
+onlyBuiltDependencies:
+  - esbuild
+# The plugin that finds formulas asks for an older KaTeX than the one whose styles the screens
+# load, and the two name their classes differently. One version draws and styles.
+overrides:
+  "@vscode/markdown-it-katex>katex": 0.19.1

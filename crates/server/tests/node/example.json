@@ -1,0 +1,2055 @@
+{
+  "edits": [
+    {
+      "action": "write",
+      "path": "Home.md",
+      "content": "# Card payments\n\nHow a payment by card goes from the shop to the bank and back, in pages that point at each other and diagrams that point at the pages.\n\nStart with [[Authorization]], the two seconds that a buyer sees. Then read [[Clearing]] and [[Settlement]], the days that the buyer does not see.\n\n![[diagrams/payment-story.lcl]]\n\n## The parts\n\n| Part | What it does |\n|---|---|\n| [[Acquirer]] | Takes the payment for the shop |\n| [[Issuer]] | Gave the card to the buyer, and decides |\n\nThe [[diagrams/Who talks to whom.excalidraw|sketch of who talks to whom]] and the [[diagrams/systems.drawio|systems of the acquirer]] show the same parts from two sides.\n"
+    },
+    {
+      "action": "write",
+      "path": "concepts/Acquirer.md",
+      "content": "---\ntitle: Acquirer\ntags: [parties]\n---\nThe company that takes card payments for a shop. It sends each payment to the [[Issuer]] through the network, and pays the shop after the [[Settlement]].\n\n![[diagrams/systems.drawio]]\n"
+    },
+    {
+      "action": "write",
+      "path": "concepts/Authorization.md",
+      "content": "---\ntitle: Authorization\ntags: [cards, online]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Issuer]]\"\n---\nThe [[Issuer]] says yes or no to a payment while the buyer waits. No money moves yet: a yes only holds the amount, until the [[Clearing]] confirms it.\n\n![[diagrams/authorization.bpmn]]\n\nThe same process, told one answer at a time over the drawing above:\n\n![[diagrams/authorization-told.lcl]]\n\n## What is checked\n\n1. The card exists and is not blocked.\n2. The amount fits the limit.\n3. The payment looks like the buyer. The [[Fraud score]] is one input of this.\n\nThe choice of who retries is in [[One retry, by the acquirer]].\n"
+    },
+    {
+      "action": "write",
+      "path": "concepts/Clearing.md",
+      "content": "---\ntitle: Clearing\ntags: [cards, batch]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Authorization]]\"\n---\nAt the end of the day the [[Acquirer]] sends the payments it took, and each one is matched with its [[Authorization]]. The result says who owes whom, and the [[Settlement]] pays it.\n\nFor each bank, the net amount of the day is what it is owed for the sales less what it owes for the fees:\n\n$$\nn = \\sum_{i=1}^{k} a_i - \\sum_{i=1}^{k} f_i\n$$\n\nA bank with $n < 0$ pays, and one with $n > 0$ receives.\n\n![[The states of a payment.mmd]]\n"
+    },
+    {
+      "action": "write",
+      "path": "concepts/Issuer.md",
+      "content": "---\ntitle: Issuer\ntags: [parties]\n---\nThe bank that gave the card to the buyer. It answers each [[Authorization]], and carries the risk when it says yes.\n"
+    },
+    {
+      "action": "write",
+      "path": "concepts/Settlement.md",
+      "content": "---\ntitle: Settlement\ntags: [cards, batch]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Clearing]]\"\n---\nThe banks pay each other the net amounts that the [[Clearing]] found. After this the [[Acquirer]] pays the shop.\n\n```mermaid\nsequenceDiagram\n  participant I as Issuer\n  participant N as Card network\n  participant A as Acquirer\n  participant S as Shop\n  I->>N: pays the net amount\n  N->>A: pays the net amount\n  A->>S: pays the sales, less the fee\n```\n"
+    },
+    {
+      "action": "write",
+      "path": "decisions/One retry, by the acquirer.md",
+      "content": "---\ntitle: One retry, by the acquirer\ntags: [decisions]\ndecides: \"[[Authorization]]\"\n---\nWhen an answer is lost, the [[Acquirer]] asks once more with the same number, and the shop never retries by itself.\n\n**Why.** Two parts that retry can charge the buyer twice. With one number and one part that retries, the [[Issuer]] recognizes the second request.\n\nThe request carries the number that makes the second one recognizable[^number]:\n\n```json\n{\n  \"idempotency_key\": \"9f1c2e4a-shop-17-order-4411\",\n  \"amount\": 12990,\n  \"currency\": \"BRL\",\n  \"retry\": true\n}\n```\n\n## What the first week showed\n\nThe shop stopped its own retry on the fifth of November. The figures of each day are in the file:\n\n![[decisions/Retries in the first week.csv]]\n\n## Before this is in use\n\n- [x] The acquirer keeps the number for a day\n- [x] The issuer answers the second request with the first answer\n- [ ] The shop removes its own retry\n\n[^number]: The shop makes the number, once for each order. The same number with another amount is refused.\n"
+    },
+    {
+      "action": "write",
+      "path": "decisions/Retries in the first week.csv",
+      "content": "ZGF5LHBheW1lbnRzLHJldHJpZWQscGFpZCB0d2ljZQoyMDI2LTExLTAyLDE4NDIwLDM3LDMKMjAyNi0xMS0wMywxOTEwNSw0MSwyCjIwMjYtMTEtMDQsMTg3NzAsMzUsNAoyMDI2LTExLTA1LDIwMzExLDQ0LDAKMjAyNi0xMS0wNiwyMTQ4MCwzOSwwCg=="
+    },
+    {
+      "action": "write",
+      "path": "diagrams/The states of a payment.mmd",
+      "content": "%% [[Authorization]] [[Clearing]] [[Settlement]]\nstateDiagram-v2\n  direction LR\n  [*] --> Authorized: the issuer approves\n  [*] --> Declined: the issuer refuses\n  Authorized --> Cleared: end of the day\n  Authorized --> Reversed: the shop cancels\n  Cleared --> Settled: the banks pay\n  Settled --> [*]\n  Declined --> [*]\n  Reversed --> [*]\n"
+    },
+    {
+      "action": "write",
+      "path": "diagrams/Who talks to whom.excalidraw",
+      "content": "{\n  \"type\": \"excalidraw\",\n  \"version\": 2,\n  \"source\": \"lonely-wiki\",\n  \"elements\": [\n    {\n      \"id\": \"shop\",\n      \"type\": \"rectangle\",\n      \"x\": 0,\n      \"y\": 120,\n      \"width\": 160,\n      \"height\": 80,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": null\n    },\n    {\n      \"id\": \"shop-t\",\n      \"type\": \"text\",\n      \"x\": 50,\n      \"y\": 148,\n      \"width\": 60,\n      \"height\": 25,\n      \"text\": \"Shop\",\n      \"originalText\": \"Shop\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"acq\",\n      \"type\": \"rectangle\",\n      \"x\": 300,\n      \"y\": 120,\n      \"width\": 180,\n      \"height\": 80,\n      \"strokeColor\": \"#1971c2\",\n      \"backgroundColor\": \"#a5d8ff\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": \"[[Acquirer]]\"\n    },\n    {\n      \"id\": \"acq-t\",\n      \"type\": \"text\",\n      \"x\": 340,\n      \"y\": 148,\n      \"width\": 100,\n      \"height\": 25,\n      \"text\": \"Acquirer\",\n      \"originalText\": \"Acquirer\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"iss\",\n      \"type\": \"rectangle\",\n      \"x\": 640,\n      \"y\": 120,\n      \"width\": 180,\n      \"height\": 80,\n      \"strokeColor\": \"#2f9e44\",\n      \"backgroundColor\": \"#b2f2bb\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": \"[[Issuer]]\"\n    },\n    {\n      \"id\": \"iss-t\",\n      \"type\": \"text\",\n      \"x\": 690,\n      \"y\": 148,\n      \"width\": 80,\n      \"height\": 25,\n      \"text\": \"Issuer\",\n      \"originalText\": \"Issuer\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"a1\",\n      \"type\": \"arrow\",\n      \"x\": 170,\n      \"y\": 160,\n      \"width\": 120,\n      \"height\": 0,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          120,\n          0\n        ]\n      ],\n      \"endArrowhead\": \"arrow\",\n      \"strokeColor\": \"#1e1e1e\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1\n    },\n    {\n      \"id\": \"a2\",\n      \"type\": \"arrow\",\n      \"x\": 490,\n      \"y\": 160,\n      \"width\": 140,\n      \"height\": 0,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          140,\n          0\n        ]\n      ],\n      \"endArrowhead\": \"arrow\",\n      \"strokeColor\": \"#1e1e1e\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1\n    },\n    {\n      \"id\": \"a2-t\",\n      \"type\": \"text\",\n      \"x\": 500,\n      \"y\": 122,\n      \"width\": 110,\n      \"height\": 25,\n      \"text\": \"two seconds\",\n      \"originalText\": \"two seconds\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"n\",\n      \"type\": \"text\",\n      \"x\": 300,\n      \"y\": 236,\n      \"width\": 520,\n      \"height\": 25,\n      \"text\": \"The money comes later, see the clearing\",\n      \"originalText\": \"The money comes later, see the clearing\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    }\n  ],\n  \"appState\": {\n    \"viewBackgroundColor\": \"#ffffff\"\n  },\n  \"files\": {}\n}"
+    },
+    {
+      "action": "write",
+      "path": "diagrams/authorization-told.lcl",
+      "content": "# Told over the process of [[Authorization]], the same drawing that its own editor opens.\nlcl: 1.0\ndocument:\n  id: authorization-told\n  title: The two seconds of an authorization\n  language: en\n\nmodel:\n  entities:\n    - {id: ask, title: Ask the issuer, description: \"The [[Issuer]] looks at the account and the risk.\"}\n    - {id: decision, title: Approved}\n    - {id: hold, title: Hold the amount, description: \"Nothing moves yet. See [[Settlement]].\"}\n    - {id: refusal, title: Tell the buyer}\n  relations:\n    - {id: decides, from: ask, to: decision}\n    - {id: approved, from: decision, to: hold, label: \"yes\"}\n    - {id: refused, from: decision, to: refusal, label: \"no\"}\n\nviews:\n  - id: process\n    kind: bpmn\n    source: authorization.bpmn\n    appearances:\n      - {entity: ask, part: ask}\n      - {entity: decision, part: gw}\n      - {entity: hold, part: hold}\n      - {entity: refusal, part: \"no\"}\n      - {relation: decides, part: f2}\n      - {relation: approved, part: f3}\n      - {relation: refused, part: f4}\n\nstories:\n  - id: main\n    scenes:\n      - id: the-question\n        title: The question\n        view: process\n        actions:\n          - reveal: [ask]\n          - reveal: [decides, decision]\n      - id: the-answer\n        title: The answer\n        view: process\n        actions:\n          - reveal: [approved, hold]\n          - reveal: [refused, refusal]\n"
+    },
+    {
+      "action": "write",
+      "path": "diagrams/authorization.bpmn",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" id=\"definitions\" targetNamespace=\"http://lonely-wiki\">\n  <bpmn:process id=\"process\" name=\"Authorize a payment\" isExecutable=\"false\">\n    <bpmn:startEvent id=\"start\" name=\"Card read\">\n      <bpmn:outgoing>f1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"ask\" name=\"Ask the issuer\">\n      <bpmn:documentation>The network finds it by the first digits. See [[Issuer]].</bpmn:documentation>\n      <bpmn:incoming>f1</bpmn:incoming>\n      <bpmn:outgoing>f2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"gw\" name=\"Approved?\">\n      <bpmn:incoming>f2</bpmn:incoming>\n      <bpmn:outgoing>f3</bpmn:outgoing>\n      <bpmn:outgoing>f4</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"hold\" name=\"Hold the amount\">\n      <bpmn:documentation>The money moves later. See [[Clearing]].</bpmn:documentation>\n      <bpmn:incoming>f3</bpmn:incoming>\n      <bpmn:outgoing>f5</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:task id=\"no\" name=\"Tell the buyer\">\n      <bpmn:incoming>f4</bpmn:incoming>\n      <bpmn:outgoing>f6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"end\" name=\"Answered\">\n      <bpmn:incoming>f5</bpmn:incoming>\n      <bpmn:incoming>f6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:sequenceFlow id=\"f1\" sourceRef=\"start\" targetRef=\"ask\"/>\n    <bpmn:sequenceFlow id=\"f2\" sourceRef=\"ask\" targetRef=\"gw\"/>\n    <bpmn:sequenceFlow id=\"f3\" sourceRef=\"gw\" targetRef=\"hold\" name=\"yes\"/>\n    <bpmn:sequenceFlow id=\"f4\" sourceRef=\"gw\" targetRef=\"no\" name=\"no\"/>\n    <bpmn:sequenceFlow id=\"f5\" sourceRef=\"hold\" targetRef=\"end\"/>\n    <bpmn:sequenceFlow id=\"f6\" sourceRef=\"no\" targetRef=\"end\"/>\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"diagram\">\n    <bpmndi:BPMNPlane id=\"plane\" bpmnElement=\"process\">\n      <bpmndi:BPMNShape id=\"start_di\" bpmnElement=\"start\"><dc:Bounds x=\"160\" y=\"122\" width=\"36\" height=\"36\"/><bpmndi:BPMNLabel><dc:Bounds x=\"150\" y=\"164\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"ask_di\" bpmnElement=\"ask\"><dc:Bounds x=\"250\" y=\"100\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"gw_di\" bpmnElement=\"gw\" isMarkerVisible=\"true\"><dc:Bounds x=\"430\" y=\"115\" width=\"50\" height=\"50\"/><bpmndi:BPMNLabel><dc:Bounds x=\"384\" y=\"104\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"hold_di\" bpmnElement=\"hold\"><dc:Bounds x=\"550\" y=\"30\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"no_di\" bpmnElement=\"no\"><dc:Bounds x=\"550\" y=\"180\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"end_di\" bpmnElement=\"end\"><dc:Bounds x=\"740\" y=\"122\" width=\"36\" height=\"36\"/><bpmndi:BPMNLabel><dc:Bounds x=\"786\" y=\"133\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"f1_di\" bpmnElement=\"f1\"><di:waypoint x=\"196\" y=\"140\"/><di:waypoint x=\"250\" y=\"140\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f2_di\" bpmnElement=\"f2\"><di:waypoint x=\"370\" y=\"140\"/><di:waypoint x=\"430\" y=\"140\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f3_di\" bpmnElement=\"f3\"><di:waypoint x=\"455\" y=\"115\"/><di:waypoint x=\"455\" y=\"70\"/><di:waypoint x=\"550\" y=\"70\"/><bpmndi:BPMNLabel><dc:Bounds x=\"462\" y=\"85\" width=\"20\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f4_di\" bpmnElement=\"f4\"><di:waypoint x=\"455\" y=\"165\"/><di:waypoint x=\"455\" y=\"220\"/><di:waypoint x=\"550\" y=\"220\"/><bpmndi:BPMNLabel><dc:Bounds x=\"462\" y=\"185\" width=\"20\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f5_di\" bpmnElement=\"f5\"><di:waypoint x=\"670\" y=\"70\"/><di:waypoint x=\"758\" y=\"70\"/><di:waypoint x=\"758\" y=\"122\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f6_di\" bpmnElement=\"f6\"><di:waypoint x=\"670\" y=\"220\"/><di:waypoint x=\"758\" y=\"220\"/><di:waypoint x=\"758\" y=\"158\"/></bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n"
+    },
+    {
+      "action": "write",
+      "path": "diagrams/payment-story.lcl",
+      "content": "lcl: 1.0\ndocument:\n  id: card-payment\n  title: A card payment, in four steps\n  language: en\n\nmodel:\n  entities:\n    - {id: buyer, title: Buyer}\n    - {id: shop, title: Shop}\n    - {id: acquirer, title: Acquirer, description: \"Takes the payment for the shop, see [[Acquirer]]\"}\n    - {id: network, title: Card network}\n    - {id: issuer, title: Issuer, description: \"Decides, see [[Issuer]]\"}\n  relations:\n    - {id: pays, from: buyer, to: shop, label: taps the card}\n    - {id: asks, from: shop, to: acquirer, label: asks}\n    - {id: routes, from: acquirer, to: network, label: routes}\n    - {id: forwards, from: network, to: issuer, label: forwards}\n\nviews:\n  - id: path\n    kind: canvas\n    appearances:\n      - {entity: buyer, shape: rectangle}\n      - {entity: shop, shape: rectangle}\n      - {entity: acquirer, shape: rectangle}\n      - {entity: network, shape: rectangle}\n      - {entity: issuer, shape: rectangle}\n      - {relation: pays}\n      - {relation: asks}\n      - {relation: routes}\n      - {relation: forwards}\n\nstories:\n  - id: main\n    scenes:\n      - id: in-the-shop\n        view: path\n        actions:\n          - reveal: [buyer, shop]\n          - reveal: [pays]\n      - id: to-the-issuer\n        view: path\n        actions:\n          - reveal: [acquirer, asks]\n          - reveal: [network, routes]\n          - reveal: [issuer, forwards]\n"
+    },
+    {
+      "action": "write",
+      "path": "diagrams/systems.drawio",
+      "content": "<mxfile>\n  <diagram name=\"Systems of the acquirer\">\n    <mxGraphModel>\n      <root>\n        <mxCell id=\"0\"/>\n        <mxCell id=\"1\" parent=\"0\"/>\n        <UserObject id=\"gateway\" label=\"Gateway\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"40\" y=\"40\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"auth\" label=\"Authorization service\" link=\"[[Authorization]]\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"260\" y=\"40\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"clear\" label=\"Clearing batch\" link=\"[[Clearing]]\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"260\" y=\"160\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"db\" label=\"Ledger\">\n          <mxCell style=\"shape=cylinder3;whiteSpace=wrap;html=1;size=12;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"500\" y=\"100\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <mxCell id=\"e0\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"gateway\" target=\"auth\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n        <mxCell id=\"e1\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"auth\" target=\"db\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n        <mxCell id=\"e2\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"clear\" target=\"db\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n"
+    },
+    {
+      "action": "write",
+      "path": "templates/Decision.md",
+      "content": "---\ntags: [decisions]\n---\n**{{title}}.** Say in one sentence what is decided and who does it. Then name the page it decides in the properties above, as `decides: \"[[Authorization]]\"`.\n\n**Why.** What goes wrong without it, and how this stops it.\n\n## What showed it\n\nThe figures, the incident or the test that led here. Attach the file that holds them.\n\n## Before this is in use\n\n- [ ] The first thing that has to be true\n- [ ] The next one\n\nProposed by {{author}} on {{date}}.\n"
+    }
+  ],
+  "queries": {
+    "principals": "select id, name, kind, role, publish_under, revoked_at is not null as revoked from principals order by id",
+    "changes": "select id, status, author_id, message, decided_by, decided_at is not null as decided, note from changes order by id",
+    "edits": "select id, change_id, action, path, new_path, content, base_revision_id, revision_id from edits order by id",
+    "revisions": "select id, document_id, change_id, action, path, kind, title, content from revisions order by id",
+    "documents": "select id, path, path_key, kind, title, tags, deleted, current_revision_id from documents order by id",
+    "links": "select from_id, target, relation, to_id from links order by id"
+  },
+  "filled": {
+    "principals": [
+      {
+        "id": 1,
+        "name": "owner",
+        "kind": "person",
+        "role": "owner",
+        "publish_under": [],
+        "revoked": false
+      },
+      {
+        "id": 2,
+        "name": "example-agent",
+        "kind": "agent",
+        "role": "proposer",
+        "publish_under": [],
+        "revoked": false
+      }
+    ],
+    "changes": [
+      {
+        "id": 1,
+        "status": "published",
+        "author_id": 1,
+        "message": "Add the example about card payments",
+        "decided_by": 1,
+        "decided": true,
+        "note": ""
+      },
+      {
+        "id": 2,
+        "status": "proposed",
+        "author_id": 2,
+        "message": "Explain what happens when the issuer does not answer",
+        "decided_by": null,
+        "decided": false,
+        "note": ""
+      }
+    ],
+    "edits": [
+      {
+        "id": 1,
+        "change_id": 1,
+        "action": "write",
+        "path": "Home.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 1
+      },
+      {
+        "id": 2,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Acquirer.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 2
+      },
+      {
+        "id": 3,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 3
+      },
+      {
+        "id": 4,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Clearing.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 4
+      },
+      {
+        "id": 5,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Issuer.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 5
+      },
+      {
+        "id": 6,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Settlement.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 6
+      },
+      {
+        "id": 7,
+        "change_id": 1,
+        "action": "write",
+        "path": "decisions/One retry, by the acquirer.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 7
+      },
+      {
+        "id": 8,
+        "change_id": 1,
+        "action": "write",
+        "path": "decisions/Retries in the first week.csv",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 8
+      },
+      {
+        "id": 9,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/The states of a payment.mmd",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 9
+      },
+      {
+        "id": 10,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/Who talks to whom.excalidraw",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 10
+      },
+      {
+        "id": 11,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/authorization-told.lcl",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 11
+      },
+      {
+        "id": 12,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/authorization.bpmn",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 12
+      },
+      {
+        "id": 13,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/payment-story.lcl",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 13
+      },
+      {
+        "id": 14,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/systems.drawio",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 14
+      },
+      {
+        "id": 15,
+        "change_id": 1,
+        "action": "write",
+        "path": "templates/Decision.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 15
+      },
+      {
+        "id": 16,
+        "change_id": 2,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "new_path": null,
+        "content": "---\ntitle: Authorization\ntags: [cards, online]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Issuer]]\"\n---\nThe [[Issuer]] says yes or no to a payment while the buyer waits. No money moves yet: a yes only holds the amount, until the [[Clearing]] confirms it.\n\n![[diagrams/authorization.bpmn]]\n\nThe same process, told one answer at a time over the drawing above:\n\n![[diagrams/authorization-told.lcl]]\n\n## What is checked\n\n1. The card exists and is not blocked.\n2. The amount fits the limit.\n3. The payment looks like the buyer. The [[Fraud score]] is one input of this.\n\nThe choice of who retries is in [[One retry, by the acquirer]].\n\n## When the issuer does not answer\n\nThe network can decide in its place, within limits the issuer set before. The decision is sent to the issuer later, so the [[Settlement]] still matches.\n",
+        "base_revision_id": 3,
+        "revision_id": null
+      }
+    ],
+    "revisions": [
+      {
+        "id": 1,
+        "document_id": 1,
+        "change_id": 1,
+        "action": "write",
+        "path": "Home.md",
+        "kind": "page",
+        "title": "Card payments",
+        "content": "# Card payments\n\nHow a payment by card goes from the shop to the bank and back, in pages that point at each other and diagrams that point at the pages.\n\nStart with [[Authorization]], the two seconds that a buyer sees. Then read [[Clearing]] and [[Settlement]], the days that the buyer does not see.\n\n![[diagrams/payment-story.lcl]]\n\n## The parts\n\n| Part | What it does |\n|---|---|\n| [[Acquirer]] | Takes the payment for the shop |\n| [[Issuer]] | Gave the card to the buyer, and decides |\n\nThe [[diagrams/Who talks to whom.excalidraw|sketch of who talks to whom]] and the [[diagrams/systems.drawio|systems of the acquirer]] show the same parts from two sides.\n"
+      },
+      {
+        "id": 2,
+        "document_id": 2,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Acquirer.md",
+        "kind": "page",
+        "title": "Acquirer",
+        "content": "---\ntitle: Acquirer\ntags: [parties]\n---\nThe company that takes card payments for a shop. It sends each payment to the [[Issuer]] through the network, and pays the shop after the [[Settlement]].\n\n![[diagrams/systems.drawio]]\n"
+      },
+      {
+        "id": 3,
+        "document_id": 3,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "kind": "page",
+        "title": "Authorization",
+        "content": "---\ntitle: Authorization\ntags: [cards, online]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Issuer]]\"\n---\nThe [[Issuer]] says yes or no to a payment while the buyer waits. No money moves yet: a yes only holds the amount, until the [[Clearing]] confirms it.\n\n![[diagrams/authorization.bpmn]]\n\nThe same process, told one answer at a time over the drawing above:\n\n![[diagrams/authorization-told.lcl]]\n\n## What is checked\n\n1. The card exists and is not blocked.\n2. The amount fits the limit.\n3. The payment looks like the buyer. The [[Fraud score]] is one input of this.\n\nThe choice of who retries is in [[One retry, by the acquirer]].\n"
+      },
+      {
+        "id": 4,
+        "document_id": 4,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Clearing.md",
+        "kind": "page",
+        "title": "Clearing",
+        "content": "---\ntitle: Clearing\ntags: [cards, batch]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Authorization]]\"\n---\nAt the end of the day the [[Acquirer]] sends the payments it took, and each one is matched with its [[Authorization]]. The result says who owes whom, and the [[Settlement]] pays it.\n\nFor each bank, the net amount of the day is what it is owed for the sales less what it owes for the fees:\n\n$$\nn = \\sum_{i=1}^{k} a_i - \\sum_{i=1}^{k} f_i\n$$\n\nA bank with $n < 0$ pays, and one with $n > 0$ receives.\n\n![[The states of a payment.mmd]]\n"
+      },
+      {
+        "id": 5,
+        "document_id": 5,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Issuer.md",
+        "kind": "page",
+        "title": "Issuer",
+        "content": "---\ntitle: Issuer\ntags: [parties]\n---\nThe bank that gave the card to the buyer. It answers each [[Authorization]], and carries the risk when it says yes.\n"
+      },
+      {
+        "id": 6,
+        "document_id": 6,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Settlement.md",
+        "kind": "page",
+        "title": "Settlement",
+        "content": "---\ntitle: Settlement\ntags: [cards, batch]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Clearing]]\"\n---\nThe banks pay each other the net amounts that the [[Clearing]] found. After this the [[Acquirer]] pays the shop.\n\n```mermaid\nsequenceDiagram\n  participant I as Issuer\n  participant N as Card network\n  participant A as Acquirer\n  participant S as Shop\n  I->>N: pays the net amount\n  N->>A: pays the net amount\n  A->>S: pays the sales, less the fee\n```\n"
+      },
+      {
+        "id": 7,
+        "document_id": 7,
+        "change_id": 1,
+        "action": "write",
+        "path": "decisions/One retry, by the acquirer.md",
+        "kind": "page",
+        "title": "One retry, by the acquirer",
+        "content": "---\ntitle: One retry, by the acquirer\ntags: [decisions]\ndecides: \"[[Authorization]]\"\n---\nWhen an answer is lost, the [[Acquirer]] asks once more with the same number, and the shop never retries by itself.\n\n**Why.** Two parts that retry can charge the buyer twice. With one number and one part that retries, the [[Issuer]] recognizes the second request.\n\nThe request carries the number that makes the second one recognizable[^number]:\n\n```json\n{\n  \"idempotency_key\": \"9f1c2e4a-shop-17-order-4411\",\n  \"amount\": 12990,\n  \"currency\": \"BRL\",\n  \"retry\": true\n}\n```\n\n## What the first week showed\n\nThe shop stopped its own retry on the fifth of November. The figures of each day are in the file:\n\n![[decisions/Retries in the first week.csv]]\n\n## Before this is in use\n\n- [x] The acquirer keeps the number for a day\n- [x] The issuer answers the second request with the first answer\n- [ ] The shop removes its own retry\n\n[^number]: The shop makes the number, once for each order. The same number with another amount is refused.\n"
+      },
+      {
+        "id": 8,
+        "document_id": 8,
+        "change_id": 1,
+        "action": "write",
+        "path": "decisions/Retries in the first week.csv",
+        "kind": "file",
+        "title": "Retries in the first week",
+        "content": "ZGF5LHBheW1lbnRzLHJldHJpZWQscGFpZCB0d2ljZQoyMDI2LTExLTAyLDE4NDIwLDM3LDMKMjAyNi0xMS0wMywxOTEwNSw0MSwyCjIwMjYtMTEtMDQsMTg3NzAsMzUsNAoyMDI2LTExLTA1LDIwMzExLDQ0LDAKMjAyNi0xMS0wNiwyMTQ4MCwzOSwwCg=="
+      },
+      {
+        "id": 9,
+        "document_id": 9,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/The states of a payment.mmd",
+        "kind": "mermaid",
+        "title": "The states of a payment",
+        "content": "%% [[Authorization]] [[Clearing]] [[Settlement]]\nstateDiagram-v2\n  direction LR\n  [*] --> Authorized: the issuer approves\n  [*] --> Declined: the issuer refuses\n  Authorized --> Cleared: end of the day\n  Authorized --> Reversed: the shop cancels\n  Cleared --> Settled: the banks pay\n  Settled --> [*]\n  Declined --> [*]\n  Reversed --> [*]\n"
+      },
+      {
+        "id": 10,
+        "document_id": 10,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/Who talks to whom.excalidraw",
+        "kind": "excalidraw",
+        "title": "Who talks to whom",
+        "content": "{\n  \"type\": \"excalidraw\",\n  \"version\": 2,\n  \"source\": \"lonely-wiki\",\n  \"elements\": [\n    {\n      \"id\": \"shop\",\n      \"type\": \"rectangle\",\n      \"x\": 0,\n      \"y\": 120,\n      \"width\": 160,\n      \"height\": 80,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": null\n    },\n    {\n      \"id\": \"shop-t\",\n      \"type\": \"text\",\n      \"x\": 50,\n      \"y\": 148,\n      \"width\": 60,\n      \"height\": 25,\n      \"text\": \"Shop\",\n      \"originalText\": \"Shop\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"acq\",\n      \"type\": \"rectangle\",\n      \"x\": 300,\n      \"y\": 120,\n      \"width\": 180,\n      \"height\": 80,\n      \"strokeColor\": \"#1971c2\",\n      \"backgroundColor\": \"#a5d8ff\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": \"[[Acquirer]]\"\n    },\n    {\n      \"id\": \"acq-t\",\n      \"type\": \"text\",\n      \"x\": 340,\n      \"y\": 148,\n      \"width\": 100,\n      \"height\": 25,\n      \"text\": \"Acquirer\",\n      \"originalText\": \"Acquirer\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"iss\",\n      \"type\": \"rectangle\",\n      \"x\": 640,\n      \"y\": 120,\n      \"width\": 180,\n      \"height\": 80,\n      \"strokeColor\": \"#2f9e44\",\n      \"backgroundColor\": \"#b2f2bb\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": \"[[Issuer]]\"\n    },\n    {\n      \"id\": \"iss-t\",\n      \"type\": \"text\",\n      \"x\": 690,\n      \"y\": 148,\n      \"width\": 80,\n      \"height\": 25,\n      \"text\": \"Issuer\",\n      \"originalText\": \"Issuer\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"a1\",\n      \"type\": \"arrow\",\n      \"x\": 170,\n      \"y\": 160,\n      \"width\": 120,\n      \"height\": 0,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          120,\n          0\n        ]\n      ],\n      \"endArrowhead\": \"arrow\",\n      \"strokeColor\": \"#1e1e1e\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1\n    },\n    {\n      \"id\": \"a2\",\n      \"type\": \"arrow\",\n      \"x\": 490,\n      \"y\": 160,\n      \"width\": 140,\n      \"height\": 0,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          140,\n          0\n        ]\n      ],\n      \"endArrowhead\": \"arrow\",\n      \"strokeColor\": \"#1e1e1e\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1\n    },\n    {\n      \"id\": \"a2-t\",\n      \"type\": \"text\",\n      \"x\": 500,\n      \"y\": 122,\n      \"width\": 110,\n      \"height\": 25,\n      \"text\": \"two seconds\",\n      \"originalText\": \"two seconds\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"n\",\n      \"type\": \"text\",\n      \"x\": 300,\n      \"y\": 236,\n      \"width\": 520,\n      \"height\": 25,\n      \"text\": \"The money comes later, see the clearing\",\n      \"originalText\": \"The money comes later, see the clearing\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    }\n  ],\n  \"appState\": {\n    \"viewBackgroundColor\": \"#ffffff\"\n  },\n  \"files\": {}\n}"
+      },
+      {
+        "id": 11,
+        "document_id": 11,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/authorization-told.lcl",
+        "kind": "lonely-chart",
+        "title": "The two seconds of an authorization",
+        "content": "# Told over the process of [[Authorization]], the same drawing that its own editor opens.\nlcl: 1.0\ndocument:\n  id: authorization-told\n  title: The two seconds of an authorization\n  language: en\n\nmodel:\n  entities:\n    - {id: ask, title: Ask the issuer, description: \"The [[Issuer]] looks at the account and the risk.\"}\n    - {id: decision, title: Approved}\n    - {id: hold, title: Hold the amount, description: \"Nothing moves yet. See [[Settlement]].\"}\n    - {id: refusal, title: Tell the buyer}\n  relations:\n    - {id: decides, from: ask, to: decision}\n    - {id: approved, from: decision, to: hold, label: \"yes\"}\n    - {id: refused, from: decision, to: refusal, label: \"no\"}\n\nviews:\n  - id: process\n    kind: bpmn\n    source: authorization.bpmn\n    appearances:\n      - {entity: ask, part: ask}\n      - {entity: decision, part: gw}\n      - {entity: hold, part: hold}\n      - {entity: refusal, part: \"no\"}\n      - {relation: decides, part: f2}\n      - {relation: approved, part: f3}\n      - {relation: refused, part: f4}\n\nstories:\n  - id: main\n    scenes:\n      - id: the-question\n        title: The question\n        view: process\n        actions:\n          - reveal: [ask]\n          - reveal: [decides, decision]\n      - id: the-answer\n        title: The answer\n        view: process\n        actions:\n          - reveal: [approved, hold]\n          - reveal: [refused, refusal]\n"
+      },
+      {
+        "id": 12,
+        "document_id": 12,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/authorization.bpmn",
+        "kind": "bpmn",
+        "title": "Authorize a payment",
+        "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" id=\"definitions\" targetNamespace=\"http://lonely-wiki\">\n  <bpmn:process id=\"process\" name=\"Authorize a payment\" isExecutable=\"false\">\n    <bpmn:startEvent id=\"start\" name=\"Card read\">\n      <bpmn:outgoing>f1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"ask\" name=\"Ask the issuer\">\n      <bpmn:documentation>The network finds it by the first digits. See [[Issuer]].</bpmn:documentation>\n      <bpmn:incoming>f1</bpmn:incoming>\n      <bpmn:outgoing>f2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"gw\" name=\"Approved?\">\n      <bpmn:incoming>f2</bpmn:incoming>\n      <bpmn:outgoing>f3</bpmn:outgoing>\n      <bpmn:outgoing>f4</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"hold\" name=\"Hold the amount\">\n      <bpmn:documentation>The money moves later. See [[Clearing]].</bpmn:documentation>\n      <bpmn:incoming>f3</bpmn:incoming>\n      <bpmn:outgoing>f5</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:task id=\"no\" name=\"Tell the buyer\">\n      <bpmn:incoming>f4</bpmn:incoming>\n      <bpmn:outgoing>f6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"end\" name=\"Answered\">\n      <bpmn:incoming>f5</bpmn:incoming>\n      <bpmn:incoming>f6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:sequenceFlow id=\"f1\" sourceRef=\"start\" targetRef=\"ask\"/>\n    <bpmn:sequenceFlow id=\"f2\" sourceRef=\"ask\" targetRef=\"gw\"/>\n    <bpmn:sequenceFlow id=\"f3\" sourceRef=\"gw\" targetRef=\"hold\" name=\"yes\"/>\n    <bpmn:sequenceFlow id=\"f4\" sourceRef=\"gw\" targetRef=\"no\" name=\"no\"/>\n    <bpmn:sequenceFlow id=\"f5\" sourceRef=\"hold\" targetRef=\"end\"/>\n    <bpmn:sequenceFlow id=\"f6\" sourceRef=\"no\" targetRef=\"end\"/>\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"diagram\">\n    <bpmndi:BPMNPlane id=\"plane\" bpmnElement=\"process\">\n      <bpmndi:BPMNShape id=\"start_di\" bpmnElement=\"start\"><dc:Bounds x=\"160\" y=\"122\" width=\"36\" height=\"36\"/><bpmndi:BPMNLabel><dc:Bounds x=\"150\" y=\"164\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"ask_di\" bpmnElement=\"ask\"><dc:Bounds x=\"250\" y=\"100\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"gw_di\" bpmnElement=\"gw\" isMarkerVisible=\"true\"><dc:Bounds x=\"430\" y=\"115\" width=\"50\" height=\"50\"/><bpmndi:BPMNLabel><dc:Bounds x=\"384\" y=\"104\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"hold_di\" bpmnElement=\"hold\"><dc:Bounds x=\"550\" y=\"30\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"no_di\" bpmnElement=\"no\"><dc:Bounds x=\"550\" y=\"180\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"end_di\" bpmnElement=\"end\"><dc:Bounds x=\"740\" y=\"122\" width=\"36\" height=\"36\"/><bpmndi:BPMNLabel><dc:Bounds x=\"786\" y=\"133\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"f1_di\" bpmnElement=\"f1\"><di:waypoint x=\"196\" y=\"140\"/><di:waypoint x=\"250\" y=\"140\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f2_di\" bpmnElement=\"f2\"><di:waypoint x=\"370\" y=\"140\"/><di:waypoint x=\"430\" y=\"140\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f3_di\" bpmnElement=\"f3\"><di:waypoint x=\"455\" y=\"115\"/><di:waypoint x=\"455\" y=\"70\"/><di:waypoint x=\"550\" y=\"70\"/><bpmndi:BPMNLabel><dc:Bounds x=\"462\" y=\"85\" width=\"20\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f4_di\" bpmnElement=\"f4\"><di:waypoint x=\"455\" y=\"165\"/><di:waypoint x=\"455\" y=\"220\"/><di:waypoint x=\"550\" y=\"220\"/><bpmndi:BPMNLabel><dc:Bounds x=\"462\" y=\"185\" width=\"20\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f5_di\" bpmnElement=\"f5\"><di:waypoint x=\"670\" y=\"70\"/><di:waypoint x=\"758\" y=\"70\"/><di:waypoint x=\"758\" y=\"122\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f6_di\" bpmnElement=\"f6\"><di:waypoint x=\"670\" y=\"220\"/><di:waypoint x=\"758\" y=\"220\"/><di:waypoint x=\"758\" y=\"158\"/></bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n"
+      },
+      {
+        "id": 13,
+        "document_id": 13,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/payment-story.lcl",
+        "kind": "lonely-chart",
+        "title": "A card payment, in four steps",
+        "content": "lcl: 1.0\ndocument:\n  id: card-payment\n  title: A card payment, in four steps\n  language: en\n\nmodel:\n  entities:\n    - {id: buyer, title: Buyer}\n    - {id: shop, title: Shop}\n    - {id: acquirer, title: Acquirer, description: \"Takes the payment for the shop, see [[Acquirer]]\"}\n    - {id: network, title: Card network}\n    - {id: issuer, title: Issuer, description: \"Decides, see [[Issuer]]\"}\n  relations:\n    - {id: pays, from: buyer, to: shop, label: taps the card}\n    - {id: asks, from: shop, to: acquirer, label: asks}\n    - {id: routes, from: acquirer, to: network, label: routes}\n    - {id: forwards, from: network, to: issuer, label: forwards}\n\nviews:\n  - id: path\n    kind: canvas\n    appearances:\n      - {entity: buyer, shape: rectangle}\n      - {entity: shop, shape: rectangle}\n      - {entity: acquirer, shape: rectangle}\n      - {entity: network, shape: rectangle}\n      - {entity: issuer, shape: rectangle}\n      - {relation: pays}\n      - {relation: asks}\n      - {relation: routes}\n      - {relation: forwards}\n\nstories:\n  - id: main\n    scenes:\n      - id: in-the-shop\n        view: path\n        actions:\n          - reveal: [buyer, shop]\n          - reveal: [pays]\n      - id: to-the-issuer\n        view: path\n        actions:\n          - reveal: [acquirer, asks]\n          - reveal: [network, routes]\n          - reveal: [issuer, forwards]\n"
+      },
+      {
+        "id": 14,
+        "document_id": 14,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/systems.drawio",
+        "kind": "drawio",
+        "title": "systems",
+        "content": "<mxfile>\n  <diagram name=\"Systems of the acquirer\">\n    <mxGraphModel>\n      <root>\n        <mxCell id=\"0\"/>\n        <mxCell id=\"1\" parent=\"0\"/>\n        <UserObject id=\"gateway\" label=\"Gateway\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"40\" y=\"40\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"auth\" label=\"Authorization service\" link=\"[[Authorization]]\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"260\" y=\"40\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"clear\" label=\"Clearing batch\" link=\"[[Clearing]]\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"260\" y=\"160\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"db\" label=\"Ledger\">\n          <mxCell style=\"shape=cylinder3;whiteSpace=wrap;html=1;size=12;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"500\" y=\"100\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <mxCell id=\"e0\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"gateway\" target=\"auth\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n        <mxCell id=\"e1\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"auth\" target=\"db\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n        <mxCell id=\"e2\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"clear\" target=\"db\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n"
+      },
+      {
+        "id": 15,
+        "document_id": 15,
+        "change_id": 1,
+        "action": "write",
+        "path": "templates/Decision.md",
+        "kind": "page",
+        "title": "Decision",
+        "content": "---\ntags: [decisions]\n---\n**{{title}}.** Say in one sentence what is decided and who does it. Then name the page it decides in the properties above, as `decides: \"[[Authorization]]\"`.\n\n**Why.** What goes wrong without it, and how this stops it.\n\n## What showed it\n\nThe figures, the incident or the test that led here. Attach the file that holds them.\n\n## Before this is in use\n\n- [ ] The first thing that has to be true\n- [ ] The next one\n\nProposed by {{author}} on {{date}}.\n"
+      }
+    ],
+    "documents": [
+      {
+        "id": 1,
+        "path": "Home.md",
+        "path_key": "home.md",
+        "kind": "page",
+        "title": "Card payments",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 1
+      },
+      {
+        "id": 2,
+        "path": "concepts/Acquirer.md",
+        "path_key": "concepts/acquirer.md",
+        "kind": "page",
+        "title": "Acquirer",
+        "tags": [
+          "parties"
+        ],
+        "deleted": false,
+        "current_revision_id": 2
+      },
+      {
+        "id": 3,
+        "path": "concepts/Authorization.md",
+        "path_key": "concepts/authorization.md",
+        "kind": "page",
+        "title": "Authorization",
+        "tags": [
+          "cards",
+          "online"
+        ],
+        "deleted": false,
+        "current_revision_id": 3
+      },
+      {
+        "id": 4,
+        "path": "concepts/Clearing.md",
+        "path_key": "concepts/clearing.md",
+        "kind": "page",
+        "title": "Clearing",
+        "tags": [
+          "cards",
+          "batch"
+        ],
+        "deleted": false,
+        "current_revision_id": 4
+      },
+      {
+        "id": 5,
+        "path": "concepts/Issuer.md",
+        "path_key": "concepts/issuer.md",
+        "kind": "page",
+        "title": "Issuer",
+        "tags": [
+          "parties"
+        ],
+        "deleted": false,
+        "current_revision_id": 5
+      },
+      {
+        "id": 6,
+        "path": "concepts/Settlement.md",
+        "path_key": "concepts/settlement.md",
+        "kind": "page",
+        "title": "Settlement",
+        "tags": [
+          "cards",
+          "batch"
+        ],
+        "deleted": false,
+        "current_revision_id": 6
+      },
+      {
+        "id": 7,
+        "path": "decisions/One retry, by the acquirer.md",
+        "path_key": "decisions/one retry, by the acquirer.md",
+        "kind": "page",
+        "title": "One retry, by the acquirer",
+        "tags": [
+          "decisions"
+        ],
+        "deleted": false,
+        "current_revision_id": 7
+      },
+      {
+        "id": 8,
+        "path": "decisions/Retries in the first week.csv",
+        "path_key": "decisions/retries in the first week.csv",
+        "kind": "file",
+        "title": "Retries in the first week",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 8
+      },
+      {
+        "id": 9,
+        "path": "diagrams/The states of a payment.mmd",
+        "path_key": "diagrams/the states of a payment.mmd",
+        "kind": "mermaid",
+        "title": "The states of a payment",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 9
+      },
+      {
+        "id": 10,
+        "path": "diagrams/Who talks to whom.excalidraw",
+        "path_key": "diagrams/who talks to whom.excalidraw",
+        "kind": "excalidraw",
+        "title": "Who talks to whom",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 10
+      },
+      {
+        "id": 11,
+        "path": "diagrams/authorization-told.lcl",
+        "path_key": "diagrams/authorization-told.lcl",
+        "kind": "lonely-chart",
+        "title": "The two seconds of an authorization",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 11
+      },
+      {
+        "id": 12,
+        "path": "diagrams/authorization.bpmn",
+        "path_key": "diagrams/authorization.bpmn",
+        "kind": "bpmn",
+        "title": "Authorize a payment",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 12
+      },
+      {
+        "id": 13,
+        "path": "diagrams/payment-story.lcl",
+        "path_key": "diagrams/payment-story.lcl",
+        "kind": "lonely-chart",
+        "title": "A card payment, in four steps",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 13
+      },
+      {
+        "id": 14,
+        "path": "diagrams/systems.drawio",
+        "path_key": "diagrams/systems.drawio",
+        "kind": "drawio",
+        "title": "systems",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 14
+      },
+      {
+        "id": 15,
+        "path": "templates/Decision.md",
+        "path_key": "templates/decision.md",
+        "kind": "page",
+        "title": "Decision",
+        "tags": [
+          "decisions"
+        ],
+        "deleted": false,
+        "current_revision_id": 15
+      }
+    ],
+    "links": [
+      {
+        "from_id": 1,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 1,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 1,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 1,
+        "target": "diagrams/payment-story.lcl",
+        "relation": "embeds",
+        "to_id": 13
+      },
+      {
+        "from_id": 1,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 1,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 1,
+        "target": "diagrams/Who talks to whom.excalidraw",
+        "relation": "links",
+        "to_id": 10
+      },
+      {
+        "from_id": 1,
+        "target": "diagrams/systems.drawio",
+        "relation": "links",
+        "to_id": 14
+      },
+      {
+        "from_id": 2,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 2,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 2,
+        "target": "diagrams/systems.drawio",
+        "relation": "embeds",
+        "to_id": 14
+      },
+      {
+        "from_id": 3,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 3,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 3,
+        "target": "diagrams/authorization.bpmn",
+        "relation": "embeds",
+        "to_id": 12
+      },
+      {
+        "from_id": 3,
+        "target": "diagrams/authorization-told.lcl",
+        "relation": "embeds",
+        "to_id": 11
+      },
+      {
+        "from_id": 3,
+        "target": "Fraud score",
+        "relation": "links",
+        "to_id": null
+      },
+      {
+        "from_id": 3,
+        "target": "One retry, by the acquirer",
+        "relation": "links",
+        "to_id": 7
+      },
+      {
+        "from_id": 3,
+        "target": "Home",
+        "relation": "part-of",
+        "to_id": 1
+      },
+      {
+        "from_id": 3,
+        "target": "Issuer",
+        "relation": "depends-on",
+        "to_id": 5
+      },
+      {
+        "from_id": 4,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 4,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 4,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 4,
+        "target": "The states of a payment.mmd",
+        "relation": "embeds",
+        "to_id": 9
+      },
+      {
+        "from_id": 4,
+        "target": "Home",
+        "relation": "part-of",
+        "to_id": 1
+      },
+      {
+        "from_id": 4,
+        "target": "Authorization",
+        "relation": "depends-on",
+        "to_id": 3
+      },
+      {
+        "from_id": 5,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 6,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 6,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 6,
+        "target": "Home",
+        "relation": "part-of",
+        "to_id": 1
+      },
+      {
+        "from_id": 6,
+        "target": "Clearing",
+        "relation": "depends-on",
+        "to_id": 4
+      },
+      {
+        "from_id": 7,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 7,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 7,
+        "target": "decisions/Retries in the first week.csv",
+        "relation": "embeds",
+        "to_id": 8
+      },
+      {
+        "from_id": 7,
+        "target": "Authorization",
+        "relation": "decides",
+        "to_id": 3
+      },
+      {
+        "from_id": 9,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 9,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 9,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 10,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 10,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 11,
+        "target": "authorization.bpmn",
+        "relation": "draws",
+        "to_id": 12
+      },
+      {
+        "from_id": 11,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 11,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 11,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 12,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 12,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 13,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 13,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 14,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 14,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      }
+    ]
+  },
+  "clock": "update revisions set created_at = timestamptz '2026-03-01 12:00:00.999999+00' + id * interval '1 day 61 seconds'",
+  "steps": [
+    {
+      "does": "approve",
+      "change": 2,
+      "as": "owner"
+    },
+    {
+      "does": "publish",
+      "as": "owner",
+      "message": "Rename the template, and drop the table\n\nThe table is in the decision now.",
+      "edits": [
+        {
+          "action": "write",
+          "path": "templates/Decision.md",
+          "new_path": "templates/A decision é.md",
+          "base": "templates/Decision.md"
+        },
+        {
+          "action": "delete",
+          "path": "decisions/Retries in the first week.csv",
+          "base": "decisions/Retries in the first week.csv"
+        },
+        {
+          "action": "write",
+          "path": "pictures/dot.png",
+          "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        }
+      ]
+    },
+    {
+      "does": "restore",
+      "path": "concepts/Authorization.md",
+      "as": "owner"
+    }
+  ],
+  "histories": [
+    {
+      "commits": [
+        {
+          "commit": "c163cf34b1a4aa02fd82263723802ed729667d3c",
+          "tree": "68ed6f166d62d8179bc25b8de54aeca75ad17f70",
+          "author": "owner <wiki@localhost>",
+          "authored": 1772452861,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1772452861,
+          "message": "Add the example about card payments\n\nWiki-Revision: 15\n"
+        }
+      ],
+      "files": [
+        "100644 blob a470f0400bb833d0df5b30b053780bab6518e319\tHome.md",
+        "100644 blob f245573478fb861f21f83c2992e4758ee4b88a39\tconcepts/Acquirer.md",
+        "100644 blob fae45a831e0f1fa176e8b3ec3e5703471c4afd1b\tconcepts/Authorization.md",
+        "100644 blob 23ef6b9c5db9b10b86490046dcd3ba69535cad0d\tconcepts/Clearing.md",
+        "100644 blob 0c119dddcf6e68bd0cc989758b4c14d28ef09025\tconcepts/Issuer.md",
+        "100644 blob b63af2ffa9a4994107bf25c494416285cfc637d9\tconcepts/Settlement.md",
+        "100644 blob cf377f9f033e63814097ffe621eeaf093d19fd70\tdecisions/One retry, by the acquirer.md",
+        "100644 blob b43d47e9fa3bcefe517418cae4b1682a769cb38e\tdecisions/Retries in the first week.csv",
+        "100644 blob 0795fbdb7930dc2b3ede5dea5408a687293909db\tdiagrams/The states of a payment.mmd",
+        "100644 blob b1f241d768f1d440d8936bf7fce81c312349e31e\tdiagrams/Who talks to whom.excalidraw",
+        "100644 blob 491f558b70709f49b87418ed3678614cbcf5df22\tdiagrams/authorization-told.lcl",
+        "100644 blob 926d55835cf69ce504dc890718a199d2ebe189ac\tdiagrams/authorization.bpmn",
+        "100644 blob 086e056f8470f9c87fd029be3be3635927fba8a1\tdiagrams/payment-story.lcl",
+        "100644 blob 297d386b7ef4dd21bb3449043b585661b71122e5\tdiagrams/systems.drawio",
+        "100644 blob f53e66620de37cad51eec75abd8378315577457f\ttemplates/Decision.md"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "commit": "c163cf34b1a4aa02fd82263723802ed729667d3c",
+          "tree": "68ed6f166d62d8179bc25b8de54aeca75ad17f70",
+          "author": "owner <wiki@localhost>",
+          "authored": 1772452861,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1772452861,
+          "message": "Add the example about card payments\n\nWiki-Revision: 15\n"
+        },
+        {
+          "commit": "aba06ebd85cd99dba7480b2703d437baa8e15280",
+          "tree": "81d73d81acdddcac17c2c5710bbdf65d66abaf9a",
+          "author": "example-agent <wiki@localhost>",
+          "authored": 1773749776,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1773749776,
+          "message": "Explain what happens when the issuer does not answer\n\nApproved-By: owner\nWiki-Revision: 16\n"
+        }
+      ],
+      "files": [
+        "100644 blob a470f0400bb833d0df5b30b053780bab6518e319\tHome.md",
+        "100644 blob f245573478fb861f21f83c2992e4758ee4b88a39\tconcepts/Acquirer.md",
+        "100644 blob 4a6b3deba36a9831048b97cdeab490042e32eaf6\tconcepts/Authorization.md",
+        "100644 blob 23ef6b9c5db9b10b86490046dcd3ba69535cad0d\tconcepts/Clearing.md",
+        "100644 blob 0c119dddcf6e68bd0cc989758b4c14d28ef09025\tconcepts/Issuer.md",
+        "100644 blob b63af2ffa9a4994107bf25c494416285cfc637d9\tconcepts/Settlement.md",
+        "100644 blob cf377f9f033e63814097ffe621eeaf093d19fd70\tdecisions/One retry, by the acquirer.md",
+        "100644 blob b43d47e9fa3bcefe517418cae4b1682a769cb38e\tdecisions/Retries in the first week.csv",
+        "100644 blob 0795fbdb7930dc2b3ede5dea5408a687293909db\tdiagrams/The states of a payment.mmd",
+        "100644 blob b1f241d768f1d440d8936bf7fce81c312349e31e\tdiagrams/Who talks to whom.excalidraw",
+        "100644 blob 491f558b70709f49b87418ed3678614cbcf5df22\tdiagrams/authorization-told.lcl",
+        "100644 blob 926d55835cf69ce504dc890718a199d2ebe189ac\tdiagrams/authorization.bpmn",
+        "100644 blob 086e056f8470f9c87fd029be3be3635927fba8a1\tdiagrams/payment-story.lcl",
+        "100644 blob 297d386b7ef4dd21bb3449043b585661b71122e5\tdiagrams/systems.drawio",
+        "100644 blob f53e66620de37cad51eec75abd8378315577457f\ttemplates/Decision.md"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "commit": "c163cf34b1a4aa02fd82263723802ed729667d3c",
+          "tree": "68ed6f166d62d8179bc25b8de54aeca75ad17f70",
+          "author": "owner <wiki@localhost>",
+          "authored": 1772452861,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1772452861,
+          "message": "Add the example about card payments\n\nWiki-Revision: 15\n"
+        },
+        {
+          "commit": "aba06ebd85cd99dba7480b2703d437baa8e15280",
+          "tree": "81d73d81acdddcac17c2c5710bbdf65d66abaf9a",
+          "author": "example-agent <wiki@localhost>",
+          "authored": 1773749776,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1773749776,
+          "message": "Explain what happens when the issuer does not answer\n\nApproved-By: owner\nWiki-Revision: 16\n"
+        },
+        {
+          "commit": "75dc194a41c692cb4e93573126c4389c62189841",
+          "tree": "b8a97622833589b0f27c9b3add05f36d56ca1f33",
+          "author": "owner <wiki@localhost>",
+          "authored": 1773836237,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1773836237,
+          "message": "Rename the template, and drop the table\n\nThe table is in the decision now.\n\nWiki-Revision: 19\n"
+        }
+      ],
+      "files": [
+        "100644 blob a470f0400bb833d0df5b30b053780bab6518e319\tHome.md",
+        "100644 blob f245573478fb861f21f83c2992e4758ee4b88a39\tconcepts/Acquirer.md",
+        "100644 blob 4a6b3deba36a9831048b97cdeab490042e32eaf6\tconcepts/Authorization.md",
+        "100644 blob 23ef6b9c5db9b10b86490046dcd3ba69535cad0d\tconcepts/Clearing.md",
+        "100644 blob 0c119dddcf6e68bd0cc989758b4c14d28ef09025\tconcepts/Issuer.md",
+        "100644 blob b63af2ffa9a4994107bf25c494416285cfc637d9\tconcepts/Settlement.md",
+        "100644 blob cf377f9f033e63814097ffe621eeaf093d19fd70\tdecisions/One retry, by the acquirer.md",
+        "100644 blob 0795fbdb7930dc2b3ede5dea5408a687293909db\tdiagrams/The states of a payment.mmd",
+        "100644 blob b1f241d768f1d440d8936bf7fce81c312349e31e\tdiagrams/Who talks to whom.excalidraw",
+        "100644 blob 491f558b70709f49b87418ed3678614cbcf5df22\tdiagrams/authorization-told.lcl",
+        "100644 blob 926d55835cf69ce504dc890718a199d2ebe189ac\tdiagrams/authorization.bpmn",
+        "100644 blob 086e056f8470f9c87fd029be3be3635927fba8a1\tdiagrams/payment-story.lcl",
+        "100644 blob 297d386b7ef4dd21bb3449043b585661b71122e5\tdiagrams/systems.drawio",
+        "100644 blob 08cd6f2bfd1b53ec5a4db72bed55f40907e8bdfa\tpictures/dot.png",
+        "100644 blob f53e66620de37cad51eec75abd8378315577457f\ttemplates/A decision é.md"
+      ]
+    },
+    {
+      "commits": [
+        {
+          "commit": "c163cf34b1a4aa02fd82263723802ed729667d3c",
+          "tree": "68ed6f166d62d8179bc25b8de54aeca75ad17f70",
+          "author": "owner <wiki@localhost>",
+          "authored": 1772452861,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1772452861,
+          "message": "Add the example about card payments\n\nWiki-Revision: 15\n"
+        },
+        {
+          "commit": "aba06ebd85cd99dba7480b2703d437baa8e15280",
+          "tree": "81d73d81acdddcac17c2c5710bbdf65d66abaf9a",
+          "author": "example-agent <wiki@localhost>",
+          "authored": 1773749776,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1773749776,
+          "message": "Explain what happens when the issuer does not answer\n\nApproved-By: owner\nWiki-Revision: 16\n"
+        },
+        {
+          "commit": "75dc194a41c692cb4e93573126c4389c62189841",
+          "tree": "b8a97622833589b0f27c9b3add05f36d56ca1f33",
+          "author": "owner <wiki@localhost>",
+          "authored": 1773836237,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1773836237,
+          "message": "Rename the template, and drop the table\n\nThe table is in the decision now.\n\nWiki-Revision: 19\n"
+        },
+        {
+          "commit": "9092fb04889c1480346ba33069a9db5748f04994",
+          "tree": "f7d928cfee9a49d4f3cacd5aa49fcfabdfad64dd",
+          "author": "owner <wiki@localhost>",
+          "authored": 1774095620,
+          "committer": "lonely-wiki <wiki@localhost>",
+          "committed": 1774095620,
+          "message": "Restore revision 3\n\nWiki-Revision: 20\n"
+        }
+      ],
+      "files": [
+        "100644 blob a470f0400bb833d0df5b30b053780bab6518e319\tHome.md",
+        "100644 blob f245573478fb861f21f83c2992e4758ee4b88a39\tconcepts/Acquirer.md",
+        "100644 blob fae45a831e0f1fa176e8b3ec3e5703471c4afd1b\tconcepts/Authorization.md",
+        "100644 blob 23ef6b9c5db9b10b86490046dcd3ba69535cad0d\tconcepts/Clearing.md",
+        "100644 blob 0c119dddcf6e68bd0cc989758b4c14d28ef09025\tconcepts/Issuer.md",
+        "100644 blob b63af2ffa9a4994107bf25c494416285cfc637d9\tconcepts/Settlement.md",
+        "100644 blob cf377f9f033e63814097ffe621eeaf093d19fd70\tdecisions/One retry, by the acquirer.md",
+        "100644 blob 0795fbdb7930dc2b3ede5dea5408a687293909db\tdiagrams/The states of a payment.mmd",
+        "100644 blob b1f241d768f1d440d8936bf7fce81c312349e31e\tdiagrams/Who talks to whom.excalidraw",
+        "100644 blob 491f558b70709f49b87418ed3678614cbcf5df22\tdiagrams/authorization-told.lcl",
+        "100644 blob 926d55835cf69ce504dc890718a199d2ebe189ac\tdiagrams/authorization.bpmn",
+        "100644 blob 086e056f8470f9c87fd029be3be3635927fba8a1\tdiagrams/payment-story.lcl",
+        "100644 blob 297d386b7ef4dd21bb3449043b585661b71122e5\tdiagrams/systems.drawio",
+        "100644 blob 08cd6f2bfd1b53ec5a4db72bed55f40907e8bdfa\tpictures/dot.png",
+        "100644 blob f53e66620de37cad51eec75abd8378315577457f\ttemplates/A decision é.md"
+      ]
+    }
+  ],
+  "rows": {
+    "principals": [
+      {
+        "id": 1,
+        "name": "owner",
+        "kind": "person",
+        "role": "owner",
+        "publish_under": [],
+        "revoked": false
+      },
+      {
+        "id": 2,
+        "name": "example-agent",
+        "kind": "agent",
+        "role": "proposer",
+        "publish_under": [],
+        "revoked": false
+      }
+    ],
+    "changes": [
+      {
+        "id": 1,
+        "status": "published",
+        "author_id": 1,
+        "message": "Add the example about card payments",
+        "decided_by": 1,
+        "decided": true,
+        "note": ""
+      },
+      {
+        "id": 2,
+        "status": "published",
+        "author_id": 2,
+        "message": "Explain what happens when the issuer does not answer",
+        "decided_by": 1,
+        "decided": true,
+        "note": ""
+      },
+      {
+        "id": 3,
+        "status": "published",
+        "author_id": 1,
+        "message": "Rename the template, and drop the table\n\nThe table is in the decision now.",
+        "decided_by": 1,
+        "decided": true,
+        "note": ""
+      },
+      {
+        "id": 4,
+        "status": "published",
+        "author_id": 1,
+        "message": "Restore revision 3",
+        "decided_by": 1,
+        "decided": true,
+        "note": ""
+      }
+    ],
+    "edits": [
+      {
+        "id": 1,
+        "change_id": 1,
+        "action": "write",
+        "path": "Home.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 1
+      },
+      {
+        "id": 2,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Acquirer.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 2
+      },
+      {
+        "id": 3,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 3
+      },
+      {
+        "id": 4,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Clearing.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 4
+      },
+      {
+        "id": 5,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Issuer.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 5
+      },
+      {
+        "id": 6,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Settlement.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 6
+      },
+      {
+        "id": 7,
+        "change_id": 1,
+        "action": "write",
+        "path": "decisions/One retry, by the acquirer.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 7
+      },
+      {
+        "id": 8,
+        "change_id": 1,
+        "action": "write",
+        "path": "decisions/Retries in the first week.csv",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 8
+      },
+      {
+        "id": 9,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/The states of a payment.mmd",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 9
+      },
+      {
+        "id": 10,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/Who talks to whom.excalidraw",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 10
+      },
+      {
+        "id": 11,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/authorization-told.lcl",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 11
+      },
+      {
+        "id": 12,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/authorization.bpmn",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 12
+      },
+      {
+        "id": 13,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/payment-story.lcl",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 13
+      },
+      {
+        "id": 14,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/systems.drawio",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 14
+      },
+      {
+        "id": 15,
+        "change_id": 1,
+        "action": "write",
+        "path": "templates/Decision.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 15
+      },
+      {
+        "id": 16,
+        "change_id": 2,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": 3,
+        "revision_id": 16
+      },
+      {
+        "id": 17,
+        "change_id": 3,
+        "action": "write",
+        "path": "templates/Decision.md",
+        "new_path": "templates/A decision é.md",
+        "content": null,
+        "base_revision_id": 15,
+        "revision_id": 17
+      },
+      {
+        "id": 18,
+        "change_id": 3,
+        "action": "delete",
+        "path": "decisions/Retries in the first week.csv",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": 8,
+        "revision_id": 18
+      },
+      {
+        "id": 19,
+        "change_id": 3,
+        "action": "write",
+        "path": "pictures/dot.png",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": null,
+        "revision_id": 19
+      },
+      {
+        "id": 20,
+        "change_id": 4,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "new_path": null,
+        "content": null,
+        "base_revision_id": 16,
+        "revision_id": 20
+      }
+    ],
+    "revisions": [
+      {
+        "id": 1,
+        "document_id": 1,
+        "change_id": 1,
+        "action": "write",
+        "path": "Home.md",
+        "kind": "page",
+        "title": "Card payments",
+        "content": "# Card payments\n\nHow a payment by card goes from the shop to the bank and back, in pages that point at each other and diagrams that point at the pages.\n\nStart with [[Authorization]], the two seconds that a buyer sees. Then read [[Clearing]] and [[Settlement]], the days that the buyer does not see.\n\n![[diagrams/payment-story.lcl]]\n\n## The parts\n\n| Part | What it does |\n|---|---|\n| [[Acquirer]] | Takes the payment for the shop |\n| [[Issuer]] | Gave the card to the buyer, and decides |\n\nThe [[diagrams/Who talks to whom.excalidraw|sketch of who talks to whom]] and the [[diagrams/systems.drawio|systems of the acquirer]] show the same parts from two sides.\n"
+      },
+      {
+        "id": 2,
+        "document_id": 2,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Acquirer.md",
+        "kind": "page",
+        "title": "Acquirer",
+        "content": "---\ntitle: Acquirer\ntags: [parties]\n---\nThe company that takes card payments for a shop. It sends each payment to the [[Issuer]] through the network, and pays the shop after the [[Settlement]].\n\n![[diagrams/systems.drawio]]\n"
+      },
+      {
+        "id": 3,
+        "document_id": 3,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "kind": "page",
+        "title": "Authorization",
+        "content": "---\ntitle: Authorization\ntags: [cards, online]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Issuer]]\"\n---\nThe [[Issuer]] says yes or no to a payment while the buyer waits. No money moves yet: a yes only holds the amount, until the [[Clearing]] confirms it.\n\n![[diagrams/authorization.bpmn]]\n\nThe same process, told one answer at a time over the drawing above:\n\n![[diagrams/authorization-told.lcl]]\n\n## What is checked\n\n1. The card exists and is not blocked.\n2. The amount fits the limit.\n3. The payment looks like the buyer. The [[Fraud score]] is one input of this.\n\nThe choice of who retries is in [[One retry, by the acquirer]].\n"
+      },
+      {
+        "id": 4,
+        "document_id": 4,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Clearing.md",
+        "kind": "page",
+        "title": "Clearing",
+        "content": "---\ntitle: Clearing\ntags: [cards, batch]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Authorization]]\"\n---\nAt the end of the day the [[Acquirer]] sends the payments it took, and each one is matched with its [[Authorization]]. The result says who owes whom, and the [[Settlement]] pays it.\n\nFor each bank, the net amount of the day is what it is owed for the sales less what it owes for the fees:\n\n$$\nn = \\sum_{i=1}^{k} a_i - \\sum_{i=1}^{k} f_i\n$$\n\nA bank with $n < 0$ pays, and one with $n > 0$ receives.\n\n![[The states of a payment.mmd]]\n"
+      },
+      {
+        "id": 5,
+        "document_id": 5,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Issuer.md",
+        "kind": "page",
+        "title": "Issuer",
+        "content": "---\ntitle: Issuer\ntags: [parties]\n---\nThe bank that gave the card to the buyer. It answers each [[Authorization]], and carries the risk when it says yes.\n"
+      },
+      {
+        "id": 6,
+        "document_id": 6,
+        "change_id": 1,
+        "action": "write",
+        "path": "concepts/Settlement.md",
+        "kind": "page",
+        "title": "Settlement",
+        "content": "---\ntitle: Settlement\ntags: [cards, batch]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Clearing]]\"\n---\nThe banks pay each other the net amounts that the [[Clearing]] found. After this the [[Acquirer]] pays the shop.\n\n```mermaid\nsequenceDiagram\n  participant I as Issuer\n  participant N as Card network\n  participant A as Acquirer\n  participant S as Shop\n  I->>N: pays the net amount\n  N->>A: pays the net amount\n  A->>S: pays the sales, less the fee\n```\n"
+      },
+      {
+        "id": 7,
+        "document_id": 7,
+        "change_id": 1,
+        "action": "write",
+        "path": "decisions/One retry, by the acquirer.md",
+        "kind": "page",
+        "title": "One retry, by the acquirer",
+        "content": "---\ntitle: One retry, by the acquirer\ntags: [decisions]\ndecides: \"[[Authorization]]\"\n---\nWhen an answer is lost, the [[Acquirer]] asks once more with the same number, and the shop never retries by itself.\n\n**Why.** Two parts that retry can charge the buyer twice. With one number and one part that retries, the [[Issuer]] recognizes the second request.\n\nThe request carries the number that makes the second one recognizable[^number]:\n\n```json\n{\n  \"idempotency_key\": \"9f1c2e4a-shop-17-order-4411\",\n  \"amount\": 12990,\n  \"currency\": \"BRL\",\n  \"retry\": true\n}\n```\n\n## What the first week showed\n\nThe shop stopped its own retry on the fifth of November. The figures of each day are in the file:\n\n![[decisions/Retries in the first week.csv]]\n\n## Before this is in use\n\n- [x] The acquirer keeps the number for a day\n- [x] The issuer answers the second request with the first answer\n- [ ] The shop removes its own retry\n\n[^number]: The shop makes the number, once for each order. The same number with another amount is refused.\n"
+      },
+      {
+        "id": 8,
+        "document_id": 8,
+        "change_id": 1,
+        "action": "write",
+        "path": "decisions/Retries in the first week.csv",
+        "kind": "file",
+        "title": "Retries in the first week",
+        "content": "ZGF5LHBheW1lbnRzLHJldHJpZWQscGFpZCB0d2ljZQoyMDI2LTExLTAyLDE4NDIwLDM3LDMKMjAyNi0xMS0wMywxOTEwNSw0MSwyCjIwMjYtMTEtMDQsMTg3NzAsMzUsNAoyMDI2LTExLTA1LDIwMzExLDQ0LDAKMjAyNi0xMS0wNiwyMTQ4MCwzOSwwCg=="
+      },
+      {
+        "id": 9,
+        "document_id": 9,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/The states of a payment.mmd",
+        "kind": "mermaid",
+        "title": "The states of a payment",
+        "content": "%% [[Authorization]] [[Clearing]] [[Settlement]]\nstateDiagram-v2\n  direction LR\n  [*] --> Authorized: the issuer approves\n  [*] --> Declined: the issuer refuses\n  Authorized --> Cleared: end of the day\n  Authorized --> Reversed: the shop cancels\n  Cleared --> Settled: the banks pay\n  Settled --> [*]\n  Declined --> [*]\n  Reversed --> [*]\n"
+      },
+      {
+        "id": 10,
+        "document_id": 10,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/Who talks to whom.excalidraw",
+        "kind": "excalidraw",
+        "title": "Who talks to whom",
+        "content": "{\n  \"type\": \"excalidraw\",\n  \"version\": 2,\n  \"source\": \"lonely-wiki\",\n  \"elements\": [\n    {\n      \"id\": \"shop\",\n      \"type\": \"rectangle\",\n      \"x\": 0,\n      \"y\": 120,\n      \"width\": 160,\n      \"height\": 80,\n      \"strokeColor\": \"#1e1e1e\",\n      \"backgroundColor\": \"transparent\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": null\n    },\n    {\n      \"id\": \"shop-t\",\n      \"type\": \"text\",\n      \"x\": 50,\n      \"y\": 148,\n      \"width\": 60,\n      \"height\": 25,\n      \"text\": \"Shop\",\n      \"originalText\": \"Shop\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"acq\",\n      \"type\": \"rectangle\",\n      \"x\": 300,\n      \"y\": 120,\n      \"width\": 180,\n      \"height\": 80,\n      \"strokeColor\": \"#1971c2\",\n      \"backgroundColor\": \"#a5d8ff\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": \"[[Acquirer]]\"\n    },\n    {\n      \"id\": \"acq-t\",\n      \"type\": \"text\",\n      \"x\": 340,\n      \"y\": 148,\n      \"width\": 100,\n      \"height\": 25,\n      \"text\": \"Acquirer\",\n      \"originalText\": \"Acquirer\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"iss\",\n      \"type\": \"rectangle\",\n      \"x\": 640,\n      \"y\": 120,\n      \"width\": 180,\n      \"height\": 80,\n      \"strokeColor\": \"#2f9e44\",\n      \"backgroundColor\": \"#b2f2bb\",\n      \"fillStyle\": \"solid\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1,\n      \"roundness\": {\n        \"type\": 3\n      },\n      \"link\": \"[[Issuer]]\"\n    },\n    {\n      \"id\": \"iss-t\",\n      \"type\": \"text\",\n      \"x\": 690,\n      \"y\": 148,\n      \"width\": 80,\n      \"height\": 25,\n      \"text\": \"Issuer\",\n      \"originalText\": \"Issuer\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"a1\",\n      \"type\": \"arrow\",\n      \"x\": 170,\n      \"y\": 160,\n      \"width\": 120,\n      \"height\": 0,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          120,\n          0\n        ]\n      ],\n      \"endArrowhead\": \"arrow\",\n      \"strokeColor\": \"#1e1e1e\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1\n    },\n    {\n      \"id\": \"a2\",\n      \"type\": \"arrow\",\n      \"x\": 490,\n      \"y\": 160,\n      \"width\": 140,\n      \"height\": 0,\n      \"points\": [\n        [\n          0,\n          0\n        ],\n        [\n          140,\n          0\n        ]\n      ],\n      \"endArrowhead\": \"arrow\",\n      \"strokeColor\": \"#1e1e1e\",\n      \"strokeWidth\": 2,\n      \"roughness\": 1\n    },\n    {\n      \"id\": \"a2-t\",\n      \"type\": \"text\",\n      \"x\": 500,\n      \"y\": 122,\n      \"width\": 110,\n      \"height\": 25,\n      \"text\": \"two seconds\",\n      \"originalText\": \"two seconds\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    },\n    {\n      \"id\": \"n\",\n      \"type\": \"text\",\n      \"x\": 300,\n      \"y\": 236,\n      \"width\": 520,\n      \"height\": 25,\n      \"text\": \"The money comes later, see the clearing\",\n      \"originalText\": \"The money comes later, see the clearing\",\n      \"fontSize\": 20,\n      \"fontFamily\": 5,\n      \"textAlign\": \"center\",\n      \"strokeColor\": \"#1e1e1e\"\n    }\n  ],\n  \"appState\": {\n    \"viewBackgroundColor\": \"#ffffff\"\n  },\n  \"files\": {}\n}"
+      },
+      {
+        "id": 11,
+        "document_id": 11,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/authorization-told.lcl",
+        "kind": "lonely-chart",
+        "title": "The two seconds of an authorization",
+        "content": "# Told over the process of [[Authorization]], the same drawing that its own editor opens.\nlcl: 1.0\ndocument:\n  id: authorization-told\n  title: The two seconds of an authorization\n  language: en\n\nmodel:\n  entities:\n    - {id: ask, title: Ask the issuer, description: \"The [[Issuer]] looks at the account and the risk.\"}\n    - {id: decision, title: Approved}\n    - {id: hold, title: Hold the amount, description: \"Nothing moves yet. See [[Settlement]].\"}\n    - {id: refusal, title: Tell the buyer}\n  relations:\n    - {id: decides, from: ask, to: decision}\n    - {id: approved, from: decision, to: hold, label: \"yes\"}\n    - {id: refused, from: decision, to: refusal, label: \"no\"}\n\nviews:\n  - id: process\n    kind: bpmn\n    source: authorization.bpmn\n    appearances:\n      - {entity: ask, part: ask}\n      - {entity: decision, part: gw}\n      - {entity: hold, part: hold}\n      - {entity: refusal, part: \"no\"}\n      - {relation: decides, part: f2}\n      - {relation: approved, part: f3}\n      - {relation: refused, part: f4}\n\nstories:\n  - id: main\n    scenes:\n      - id: the-question\n        title: The question\n        view: process\n        actions:\n          - reveal: [ask]\n          - reveal: [decides, decision]\n      - id: the-answer\n        title: The answer\n        view: process\n        actions:\n          - reveal: [approved, hold]\n          - reveal: [refused, refusal]\n"
+      },
+      {
+        "id": 12,
+        "document_id": 12,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/authorization.bpmn",
+        "kind": "bpmn",
+        "title": "Authorize a payment",
+        "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" id=\"definitions\" targetNamespace=\"http://lonely-wiki\">\n  <bpmn:process id=\"process\" name=\"Authorize a payment\" isExecutable=\"false\">\n    <bpmn:startEvent id=\"start\" name=\"Card read\">\n      <bpmn:outgoing>f1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"ask\" name=\"Ask the issuer\">\n      <bpmn:documentation>The network finds it by the first digits. See [[Issuer]].</bpmn:documentation>\n      <bpmn:incoming>f1</bpmn:incoming>\n      <bpmn:outgoing>f2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"gw\" name=\"Approved?\">\n      <bpmn:incoming>f2</bpmn:incoming>\n      <bpmn:outgoing>f3</bpmn:outgoing>\n      <bpmn:outgoing>f4</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"hold\" name=\"Hold the amount\">\n      <bpmn:documentation>The money moves later. See [[Clearing]].</bpmn:documentation>\n      <bpmn:incoming>f3</bpmn:incoming>\n      <bpmn:outgoing>f5</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:task id=\"no\" name=\"Tell the buyer\">\n      <bpmn:incoming>f4</bpmn:incoming>\n      <bpmn:outgoing>f6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"end\" name=\"Answered\">\n      <bpmn:incoming>f5</bpmn:incoming>\n      <bpmn:incoming>f6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:sequenceFlow id=\"f1\" sourceRef=\"start\" targetRef=\"ask\"/>\n    <bpmn:sequenceFlow id=\"f2\" sourceRef=\"ask\" targetRef=\"gw\"/>\n    <bpmn:sequenceFlow id=\"f3\" sourceRef=\"gw\" targetRef=\"hold\" name=\"yes\"/>\n    <bpmn:sequenceFlow id=\"f4\" sourceRef=\"gw\" targetRef=\"no\" name=\"no\"/>\n    <bpmn:sequenceFlow id=\"f5\" sourceRef=\"hold\" targetRef=\"end\"/>\n    <bpmn:sequenceFlow id=\"f6\" sourceRef=\"no\" targetRef=\"end\"/>\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"diagram\">\n    <bpmndi:BPMNPlane id=\"plane\" bpmnElement=\"process\">\n      <bpmndi:BPMNShape id=\"start_di\" bpmnElement=\"start\"><dc:Bounds x=\"160\" y=\"122\" width=\"36\" height=\"36\"/><bpmndi:BPMNLabel><dc:Bounds x=\"150\" y=\"164\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"ask_di\" bpmnElement=\"ask\"><dc:Bounds x=\"250\" y=\"100\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"gw_di\" bpmnElement=\"gw\" isMarkerVisible=\"true\"><dc:Bounds x=\"430\" y=\"115\" width=\"50\" height=\"50\"/><bpmndi:BPMNLabel><dc:Bounds x=\"384\" y=\"104\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"hold_di\" bpmnElement=\"hold\"><dc:Bounds x=\"550\" y=\"30\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"no_di\" bpmnElement=\"no\"><dc:Bounds x=\"550\" y=\"180\" width=\"120\" height=\"80\"/></bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"end_di\" bpmnElement=\"end\"><dc:Bounds x=\"740\" y=\"122\" width=\"36\" height=\"36\"/><bpmndi:BPMNLabel><dc:Bounds x=\"786\" y=\"133\" width=\"56\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"f1_di\" bpmnElement=\"f1\"><di:waypoint x=\"196\" y=\"140\"/><di:waypoint x=\"250\" y=\"140\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f2_di\" bpmnElement=\"f2\"><di:waypoint x=\"370\" y=\"140\"/><di:waypoint x=\"430\" y=\"140\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f3_di\" bpmnElement=\"f3\"><di:waypoint x=\"455\" y=\"115\"/><di:waypoint x=\"455\" y=\"70\"/><di:waypoint x=\"550\" y=\"70\"/><bpmndi:BPMNLabel><dc:Bounds x=\"462\" y=\"85\" width=\"20\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f4_di\" bpmnElement=\"f4\"><di:waypoint x=\"455\" y=\"165\"/><di:waypoint x=\"455\" y=\"220\"/><di:waypoint x=\"550\" y=\"220\"/><bpmndi:BPMNLabel><dc:Bounds x=\"462\" y=\"185\" width=\"20\" height=\"14\"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f5_di\" bpmnElement=\"f5\"><di:waypoint x=\"670\" y=\"70\"/><di:waypoint x=\"758\" y=\"70\"/><di:waypoint x=\"758\" y=\"122\"/></bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"f6_di\" bpmnElement=\"f6\"><di:waypoint x=\"670\" y=\"220\"/><di:waypoint x=\"758\" y=\"220\"/><di:waypoint x=\"758\" y=\"158\"/></bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n"
+      },
+      {
+        "id": 13,
+        "document_id": 13,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/payment-story.lcl",
+        "kind": "lonely-chart",
+        "title": "A card payment, in four steps",
+        "content": "lcl: 1.0\ndocument:\n  id: card-payment\n  title: A card payment, in four steps\n  language: en\n\nmodel:\n  entities:\n    - {id: buyer, title: Buyer}\n    - {id: shop, title: Shop}\n    - {id: acquirer, title: Acquirer, description: \"Takes the payment for the shop, see [[Acquirer]]\"}\n    - {id: network, title: Card network}\n    - {id: issuer, title: Issuer, description: \"Decides, see [[Issuer]]\"}\n  relations:\n    - {id: pays, from: buyer, to: shop, label: taps the card}\n    - {id: asks, from: shop, to: acquirer, label: asks}\n    - {id: routes, from: acquirer, to: network, label: routes}\n    - {id: forwards, from: network, to: issuer, label: forwards}\n\nviews:\n  - id: path\n    kind: canvas\n    appearances:\n      - {entity: buyer, shape: rectangle}\n      - {entity: shop, shape: rectangle}\n      - {entity: acquirer, shape: rectangle}\n      - {entity: network, shape: rectangle}\n      - {entity: issuer, shape: rectangle}\n      - {relation: pays}\n      - {relation: asks}\n      - {relation: routes}\n      - {relation: forwards}\n\nstories:\n  - id: main\n    scenes:\n      - id: in-the-shop\n        view: path\n        actions:\n          - reveal: [buyer, shop]\n          - reveal: [pays]\n      - id: to-the-issuer\n        view: path\n        actions:\n          - reveal: [acquirer, asks]\n          - reveal: [network, routes]\n          - reveal: [issuer, forwards]\n"
+      },
+      {
+        "id": 14,
+        "document_id": 14,
+        "change_id": 1,
+        "action": "write",
+        "path": "diagrams/systems.drawio",
+        "kind": "drawio",
+        "title": "systems",
+        "content": "<mxfile>\n  <diagram name=\"Systems of the acquirer\">\n    <mxGraphModel>\n      <root>\n        <mxCell id=\"0\"/>\n        <mxCell id=\"1\" parent=\"0\"/>\n        <UserObject id=\"gateway\" label=\"Gateway\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"40\" y=\"40\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"auth\" label=\"Authorization service\" link=\"[[Authorization]]\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"260\" y=\"40\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"clear\" label=\"Clearing batch\" link=\"[[Clearing]]\">\n          <mxCell style=\"rounded=0;whiteSpace=wrap;html=1;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"260\" y=\"160\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <UserObject id=\"db\" label=\"Ledger\">\n          <mxCell style=\"shape=cylinder3;whiteSpace=wrap;html=1;size=12;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"500\" y=\"100\" width=\"150\" height=\"60\" as=\"geometry\"/></mxCell>\n        </UserObject>\n        <mxCell id=\"e0\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"gateway\" target=\"auth\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n        <mxCell id=\"e1\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"auth\" target=\"db\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n        <mxCell id=\"e2\" style=\"edgeStyle=orthogonalEdgeStyle;html=1;\" edge=\"1\" parent=\"1\" source=\"clear\" target=\"db\"><mxGeometry relative=\"1\" as=\"geometry\"/></mxCell>\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>\n"
+      },
+      {
+        "id": 15,
+        "document_id": 15,
+        "change_id": 1,
+        "action": "write",
+        "path": "templates/Decision.md",
+        "kind": "page",
+        "title": "Decision",
+        "content": "---\ntags: [decisions]\n---\n**{{title}}.** Say in one sentence what is decided and who does it. Then name the page it decides in the properties above, as `decides: \"[[Authorization]]\"`.\n\n**Why.** What goes wrong without it, and how this stops it.\n\n## What showed it\n\nThe figures, the incident or the test that led here. Attach the file that holds them.\n\n## Before this is in use\n\n- [ ] The first thing that has to be true\n- [ ] The next one\n\nProposed by {{author}} on {{date}}.\n"
+      },
+      {
+        "id": 16,
+        "document_id": 3,
+        "change_id": 2,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "kind": "page",
+        "title": "Authorization",
+        "content": "---\ntitle: Authorization\ntags: [cards, online]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Issuer]]\"\n---\nThe [[Issuer]] says yes or no to a payment while the buyer waits. No money moves yet: a yes only holds the amount, until the [[Clearing]] confirms it.\n\n![[diagrams/authorization.bpmn]]\n\nThe same process, told one answer at a time over the drawing above:\n\n![[diagrams/authorization-told.lcl]]\n\n## What is checked\n\n1. The card exists and is not blocked.\n2. The amount fits the limit.\n3. The payment looks like the buyer. The [[Fraud score]] is one input of this.\n\nThe choice of who retries is in [[One retry, by the acquirer]].\n\n## When the issuer does not answer\n\nThe network can decide in its place, within limits the issuer set before. The decision is sent to the issuer later, so the [[Settlement]] still matches.\n"
+      },
+      {
+        "id": 17,
+        "document_id": 15,
+        "change_id": 3,
+        "action": "write",
+        "path": "templates/A decision é.md",
+        "kind": "page",
+        "title": "A decision é",
+        "content": "---\ntags: [decisions]\n---\n**{{title}}.** Say in one sentence what is decided and who does it. Then name the page it decides in the properties above, as `decides: \"[[Authorization]]\"`.\n\n**Why.** What goes wrong without it, and how this stops it.\n\n## What showed it\n\nThe figures, the incident or the test that led here. Attach the file that holds them.\n\n## Before this is in use\n\n- [ ] The first thing that has to be true\n- [ ] The next one\n\nProposed by {{author}} on {{date}}.\n"
+      },
+      {
+        "id": 18,
+        "document_id": 8,
+        "change_id": 3,
+        "action": "delete",
+        "path": "decisions/Retries in the first week.csv",
+        "kind": "file",
+        "title": "Retries in the first week",
+        "content": "ZGF5LHBheW1lbnRzLHJldHJpZWQscGFpZCB0d2ljZQoyMDI2LTExLTAyLDE4NDIwLDM3LDMKMjAyNi0xMS0wMywxOTEwNSw0MSwyCjIwMjYtMTEtMDQsMTg3NzAsMzUsNAoyMDI2LTExLTA1LDIwMzExLDQ0LDAKMjAyNi0xMS0wNiwyMTQ4MCwzOSwwCg=="
+      },
+      {
+        "id": 19,
+        "document_id": 16,
+        "change_id": 3,
+        "action": "write",
+        "path": "pictures/dot.png",
+        "kind": "image",
+        "title": "dot",
+        "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+      },
+      {
+        "id": 20,
+        "document_id": 3,
+        "change_id": 4,
+        "action": "write",
+        "path": "concepts/Authorization.md",
+        "kind": "page",
+        "title": "Authorization",
+        "content": "---\ntitle: Authorization\ntags: [cards, online]\npart-of: \"[[Home]]\"\ndepends-on: \"[[Issuer]]\"\n---\nThe [[Issuer]] says yes or no to a payment while the buyer waits. No money moves yet: a yes only holds the amount, until the [[Clearing]] confirms it.\n\n![[diagrams/authorization.bpmn]]\n\nThe same process, told one answer at a time over the drawing above:\n\n![[diagrams/authorization-told.lcl]]\n\n## What is checked\n\n1. The card exists and is not blocked.\n2. The amount fits the limit.\n3. The payment looks like the buyer. The [[Fraud score]] is one input of this.\n\nThe choice of who retries is in [[One retry, by the acquirer]].\n"
+      }
+    ],
+    "documents": [
+      {
+        "id": 1,
+        "path": "Home.md",
+        "path_key": "home.md",
+        "kind": "page",
+        "title": "Card payments",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 1
+      },
+      {
+        "id": 2,
+        "path": "concepts/Acquirer.md",
+        "path_key": "concepts/acquirer.md",
+        "kind": "page",
+        "title": "Acquirer",
+        "tags": [
+          "parties"
+        ],
+        "deleted": false,
+        "current_revision_id": 2
+      },
+      {
+        "id": 3,
+        "path": "concepts/Authorization.md",
+        "path_key": "concepts/authorization.md",
+        "kind": "page",
+        "title": "Authorization",
+        "tags": [
+          "cards",
+          "online"
+        ],
+        "deleted": false,
+        "current_revision_id": 20
+      },
+      {
+        "id": 4,
+        "path": "concepts/Clearing.md",
+        "path_key": "concepts/clearing.md",
+        "kind": "page",
+        "title": "Clearing",
+        "tags": [
+          "cards",
+          "batch"
+        ],
+        "deleted": false,
+        "current_revision_id": 4
+      },
+      {
+        "id": 5,
+        "path": "concepts/Issuer.md",
+        "path_key": "concepts/issuer.md",
+        "kind": "page",
+        "title": "Issuer",
+        "tags": [
+          "parties"
+        ],
+        "deleted": false,
+        "current_revision_id": 5
+      },
+      {
+        "id": 6,
+        "path": "concepts/Settlement.md",
+        "path_key": "concepts/settlement.md",
+        "kind": "page",
+        "title": "Settlement",
+        "tags": [
+          "cards",
+          "batch"
+        ],
+        "deleted": false,
+        "current_revision_id": 6
+      },
+      {
+        "id": 7,
+        "path": "decisions/One retry, by the acquirer.md",
+        "path_key": "decisions/one retry, by the acquirer.md",
+        "kind": "page",
+        "title": "One retry, by the acquirer",
+        "tags": [
+          "decisions"
+        ],
+        "deleted": false,
+        "current_revision_id": 7
+      },
+      {
+        "id": 8,
+        "path": "decisions/Retries in the first week.csv",
+        "path_key": "decisions/retries in the first week.csv",
+        "kind": "file",
+        "title": "Retries in the first week",
+        "tags": [],
+        "deleted": true,
+        "current_revision_id": 18
+      },
+      {
+        "id": 9,
+        "path": "diagrams/The states of a payment.mmd",
+        "path_key": "diagrams/the states of a payment.mmd",
+        "kind": "mermaid",
+        "title": "The states of a payment",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 9
+      },
+      {
+        "id": 10,
+        "path": "diagrams/Who talks to whom.excalidraw",
+        "path_key": "diagrams/who talks to whom.excalidraw",
+        "kind": "excalidraw",
+        "title": "Who talks to whom",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 10
+      },
+      {
+        "id": 11,
+        "path": "diagrams/authorization-told.lcl",
+        "path_key": "diagrams/authorization-told.lcl",
+        "kind": "lonely-chart",
+        "title": "The two seconds of an authorization",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 11
+      },
+      {
+        "id": 12,
+        "path": "diagrams/authorization.bpmn",
+        "path_key": "diagrams/authorization.bpmn",
+        "kind": "bpmn",
+        "title": "Authorize a payment",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 12
+      },
+      {
+        "id": 13,
+        "path": "diagrams/payment-story.lcl",
+        "path_key": "diagrams/payment-story.lcl",
+        "kind": "lonely-chart",
+        "title": "A card payment, in four steps",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 13
+      },
+      {
+        "id": 14,
+        "path": "diagrams/systems.drawio",
+        "path_key": "diagrams/systems.drawio",
+        "kind": "drawio",
+        "title": "systems",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 14
+      },
+      {
+        "id": 15,
+        "path": "templates/A decision é.md",
+        "path_key": "templates/a decision e.md",
+        "kind": "page",
+        "title": "A decision é",
+        "tags": [
+          "decisions"
+        ],
+        "deleted": false,
+        "current_revision_id": 17
+      },
+      {
+        "id": 16,
+        "path": "pictures/dot.png",
+        "path_key": "pictures/dot.png",
+        "kind": "image",
+        "title": "dot",
+        "tags": [],
+        "deleted": false,
+        "current_revision_id": 19
+      }
+    ],
+    "links": [
+      {
+        "from_id": 1,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 1,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 1,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 1,
+        "target": "diagrams/payment-story.lcl",
+        "relation": "embeds",
+        "to_id": 13
+      },
+      {
+        "from_id": 1,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 1,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 1,
+        "target": "diagrams/Who talks to whom.excalidraw",
+        "relation": "links",
+        "to_id": 10
+      },
+      {
+        "from_id": 1,
+        "target": "diagrams/systems.drawio",
+        "relation": "links",
+        "to_id": 14
+      },
+      {
+        "from_id": 2,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 2,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 2,
+        "target": "diagrams/systems.drawio",
+        "relation": "embeds",
+        "to_id": 14
+      },
+      {
+        "from_id": 4,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 4,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 4,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 4,
+        "target": "The states of a payment.mmd",
+        "relation": "embeds",
+        "to_id": 9
+      },
+      {
+        "from_id": 4,
+        "target": "Home",
+        "relation": "part-of",
+        "to_id": 1
+      },
+      {
+        "from_id": 4,
+        "target": "Authorization",
+        "relation": "depends-on",
+        "to_id": 3
+      },
+      {
+        "from_id": 5,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 6,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 6,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 6,
+        "target": "Home",
+        "relation": "part-of",
+        "to_id": 1
+      },
+      {
+        "from_id": 6,
+        "target": "Clearing",
+        "relation": "depends-on",
+        "to_id": 4
+      },
+      {
+        "from_id": 7,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 7,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 7,
+        "target": "decisions/Retries in the first week.csv",
+        "relation": "embeds",
+        "to_id": null
+      },
+      {
+        "from_id": 7,
+        "target": "Authorization",
+        "relation": "decides",
+        "to_id": 3
+      },
+      {
+        "from_id": 9,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 9,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 9,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 10,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 10,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 11,
+        "target": "authorization.bpmn",
+        "relation": "draws",
+        "to_id": 12
+      },
+      {
+        "from_id": 11,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 11,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 11,
+        "target": "Settlement",
+        "relation": "links",
+        "to_id": 6
+      },
+      {
+        "from_id": 12,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 12,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 13,
+        "target": "Acquirer",
+        "relation": "links",
+        "to_id": 2
+      },
+      {
+        "from_id": 13,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 14,
+        "target": "Authorization",
+        "relation": "links",
+        "to_id": 3
+      },
+      {
+        "from_id": 14,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 3,
+        "target": "Issuer",
+        "relation": "links",
+        "to_id": 5
+      },
+      {
+        "from_id": 3,
+        "target": "Clearing",
+        "relation": "links",
+        "to_id": 4
+      },
+      {
+        "from_id": 3,
+        "target": "diagrams/authorization.bpmn",
+        "relation": "embeds",
+        "to_id": 12
+      },
+      {
+        "from_id": 3,
+        "target": "diagrams/authorization-told.lcl",
+        "relation": "embeds",
+        "to_id": 11
+      },
+      {
+        "from_id": 3,
+        "target": "Fraud score",
+        "relation": "links",
+        "to_id": null
+      },
+      {
+        "from_id": 3,
+        "target": "One retry, by the acquirer",
+        "relation": "links",
+        "to_id": 7
+      },
+      {
+        "from_id": 3,
+        "target": "Home",
+        "relation": "part-of",
+        "to_id": 1
+      },
+      {
+        "from_id": 3,
+        "target": "Issuer",
+        "relation": "depends-on",
+        "to_id": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitions" targetNamespace="http://lonely-wiki">
+  <bpmn:process id="process" name="Authorize a payment" isExecutable="false">
+    <bpmn:startEvent id="start" name="Card read">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="ask" name="Ask the issuer">
+      <bpmn:documentation>The network finds it by the first digits. See [[Issuer]].</bpmn:documentation>
+      <bpmn:incoming>f1</bpmn:incoming>
+      <bpmn:outgoing>f2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="gw" name="Approved?">
+      <bpmn:incoming>f2</bpmn:incoming>
+      <bpmn:outgoing>f3</bpmn:outgoing>
+      <bpmn:outgoing>f4</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="hold" name="Hold the amount">
+      <bpmn:documentation>The money moves later. See [[Clearing]].</bpmn:documentation>
+      <bpmn:incoming>f3</bpmn:incoming>
+      <bpmn:outgoing>f5</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="no" name="Tell the buyer">
+      <bpmn:incoming>f4</bpmn:incoming>
+      <bpmn:outgoing>f6</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="end" name="Answered">
+      <bpmn:incoming>f5</bpmn:incoming>
+      <bpmn:incoming>f6</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="ask"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="ask" targetRef="gw"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="gw" targetRef="hold" name="yes"/>
+    <bpmn:sequenceFlow id="f4" sourceRef="gw" targetRef="no" name="no"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="hold" targetRef="end"/>
+    <bpmn:sequenceFlow id="f6" sourceRef="no" targetRef="end"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="process">
+      <bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="160" y="122" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="150" y="164" width="56" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ask_di" bpmnElement="ask"><dc:Bounds x="250" y="100" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_di" bpmnElement="gw" isMarkerVisible="true"><dc:Bounds x="430" y="115" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="384" y="104" width="56" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="hold_di" bpmnElement="hold"><dc:Bounds x="550" y="30" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="no_di" bpmnElement="no"><dc:Bounds x="550" y="180" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="740" y="122" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="786" y="133" width="56" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="196" y="140"/><di:waypoint x="250" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="370" y="140"/><di:waypoint x="430" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="455" y="115"/><di:waypoint x="455" y="70"/><di:waypoint x="550" y="70"/><bpmndi:BPMNLabel><dc:Bounds x="462" y="85" width="20" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="455" y="165"/><di:waypoint x="455" y="220"/><di:waypoint x="550" y="220"/><bpmndi:BPMNLabel><dc:Bounds x="462" y="185" width="20" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="670" y="70"/><di:waypoint x="758" y="70"/><di:waypoint x="758" y="122"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="670" y="220"/><di:waypoint x="758" y="220"/><di:waypoint x="758" y="158"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

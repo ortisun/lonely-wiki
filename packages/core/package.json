@@ -1,0 +1,21 @@
+{
+  "name": "@wiki-pp/core",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./blocks": "./src/blocks.ts",
+    "./kinds": "./src/kinds.ts",
+    "./links": "./src/links.ts",
+    "./passages": "./src/passages.ts",
+    "./paths": "./src/paths.ts",
+    "./review": "./src/review.ts",
+    "./suggest": "./src/suggest.ts"
+  },
+  "dependencies": {
+    "fast-xml-parser": "5.12.1",
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,245 @@
+//! The papers that a person may cite in a page, asked of Crossref: a public index of what was
+//! published with a DOI. The wiki asks only when the installation turned this on and a person
+//! pressed the button, and it sends the words of the question and nothing else: no name, no
+//! address of the wiki, no cookie. What comes back is read as plain words.
+//!
+//! The address that this module owns:
+//!
+//! | Address | Who | What |
+//! |---|---|---|
+//! | `GET /api/sources?q=` | who writes: a proposer or more | The works that fit the words, at most five. 404 when the installation did not set `SOURCES=crossref`. |
+//!
+//! The wiki waits eight seconds for Crossref, follows no answer that sends it elsewhere, and
+//! reads at most [`MOST_ANSWER`] bytes of the answer, where the Node server read without a
+//! limit.
+//!
+//! Its tests: `crates/server/tests/sources.rs`.
+
+use std::sync::{Arc, LazyLock};
+
+use axum::Router;
+use axum::extract::{RawQuery, State};
+use axum::response::Response;
+use axum::routing::get;
+use serde::Serialize;
+use serde_json::Value;
+use wiki_pp_core::js::{Pattern, start16, trim};
+
+use crate::auth::{User, query};
+use crate::errors::{Error, Result};
+use crate::fetch::{self, Keep, Redirect, Request, Sender};
+use crate::principals::{Role, require_role};
+use crate::reply;
+use crate::state::{AppState, Part};
+
+const WORKS: &str = "https://api.crossref.org/works";
+/// The most of a question that is sent, in the units of JavaScript.
+const MOST_QUESTION: usize = 300;
+/// The most that is read of an answer of Crossref. Twenty works with the six fields that the
+/// wiki asks for are far smaller, even when a work has thousands of authors.
+pub const MOST_ANSWER: usize = 32 * 1024 * 1024;
+
+static DOI: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r#"^10\.\d{4,9}\/[^\s"<>]+$"#, ""));
+static TAG: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"<[^>]*>", "g"));
+static WHITE: LazyLock<Pattern> = LazyLock::new(|| Pattern::new(r"\s+", "g"));
+
+/// A published work, as a page cites it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Source {
+    /// The title.
+    pub title: String,
+    /// Each author as `Given Family`, in the order of the work.
+    pub authors: Vec<String>,
+    /// The year it was issued, when Crossref gives one.
+    pub year: Option<i64>,
+    /// The journal, the book or the proceedings it is in.
+    #[serde(rename = "where")]
+    pub place: String,
+    /// The DOI.
+    pub doi: String,
+    /// The address that the DOI resolves at.
+    pub url: String,
+    /// The type that Crossref gives, such as `journal-article`.
+    pub kind: String,
+}
+
+/// Words of an answer as plain text: no tag, no entity, and none of the marks that mean
+/// something in a page.
+fn plain(value: Option<&Value>, most: usize) -> String {
+    let Some(Value::String(value)) = value else { return String::new() };
+    let text = TAG
+        .replace_all(value, |_| String::new())
+        .replace("&amp;", "&")
+        .replace("&lt;", "")
+        .replace("&gt;", "")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&apos;", "'")
+        .replace(['[', ']', '<', '>', '`', '|', '\\'], "");
+    start16(trim(&WHITE.replace_all(&text, |_| " ".to_owned())), most)
+}
+
+/// The first of a list, or nothing for what is not a list: `Array.isArray(value) ? value[0] : undefined`.
+fn first(value: Option<&Value>) -> Option<&Value> {
+    value?.as_array()?.first()
+}
+
+/// A text as `encodeURI` of JavaScript writes it: what an address may hold stays, and the
+/// rest is escaped.
+fn encode_uri(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b";/?:@&=+$,-_.!~*'()#".contains(&byte) {
+            out.push(char::from(byte));
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+fn read(item: &Value) -> Option<Source> {
+    let work = item.as_object()?;
+    let doi = work.get("DOI").and_then(Value::as_str).map(trim).unwrap_or_default();
+    let title = plain(first(work.get("title")), 300);
+    if title.is_empty() || !DOI.test(doi) {
+        return None;
+    }
+    let authors = work
+        .get("author")
+        .and_then(Value::as_array)
+        .map(|authors| {
+            authors
+                .iter()
+                .take(20)
+                .filter_map(|one| {
+                    let one = one.as_object()?;
+                    let names: Vec<String> =
+                        [plain(one.get("given"), 80), plain(one.get("family"), 80)].into_iter().filter(|name| !name.is_empty()).collect();
+                    let whole = if names.is_empty() { plain(one.get("name"), 160) } else { names.join(" ") };
+                    (!whole.is_empty()).then_some(whole)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let year = fetch::number(first(first(work.get("issued").and_then(Value::as_object).and_then(|issued| issued.get("date-parts")))));
+    #[allow(clippy::cast_possible_truncation)]
+    let year = (year.fract() == 0.0 && year > 0.0 && year < 3000.0).then_some(year as i64);
+    Some(Source {
+        title,
+        authors,
+        year,
+        place: plain(first(work.get("container-title")), 200),
+        url: format!("https://doi.org/{}", encode_uri(doi)),
+        doi: doi.to_owned(),
+        kind: plain(work.get("type"), 40),
+    })
+}
+
+/// What asks Crossref for the works that fit some words.
+pub struct Sources {
+    /// Whether the installation turned this on.
+    on: bool,
+    send: Sender,
+    /// How long the wiki waits for the answer, in milliseconds.
+    wait: u64,
+}
+
+impl std::fmt::Debug for Sources {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.debug_struct("Sources").field("on", &self.on).field("wait", &self.wait).finish_non_exhaustive()
+    }
+}
+
+impl Part for Sources {
+    fn open(state: &AppState) -> Self {
+        Self { on: state.config().sources, ..Self::new(fetch::of(state)) }
+    }
+}
+
+impl Sources {
+    /// The papers of a wiki that asks for them, through a sender. A test gives one that asks
+    /// no network. The wiki waits eight seconds for the answer.
+    #[must_use]
+    pub fn new(send: Sender) -> Self {
+        Self { on: true, send, wait: 8000 }
+    }
+
+    /// How long the wiki waits for the answer, in milliseconds.
+    #[must_use]
+    pub fn with_wait(mut self, wait: u64) -> Self {
+        self.wait = wait;
+        self
+    }
+
+    /// The works that fit the words, the closest first, at most `most`, which the address
+    /// gives as five. None for no words.
+    ///
+    /// # Errors
+    /// 502 when Crossref cannot be reached, answers with an error, or answers something that
+    /// is not its list of works.
+    pub async fn search(&self, words: &str, most: usize) -> Result<Vec<Source>> {
+        let question = start16(trim(&WHITE.replace_all(words, |_| " ".to_owned())), MOST_QUESTION);
+        let question = trim(&question);
+        if question.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut url = url::Url::parse(WORKS).map_err(Error::internal)?;
+        url.query_pairs_mut()
+            .append_pair("query.bibliographic", question)
+            .append_pair("rows", &most.clamp(1, 20).to_string())
+            .append_pair("select", "DOI,title,author,issued,container-title,type");
+        let request = Request::get(url)
+            .header("accept", "application/json")
+            .header("user-agent", "wiki++")
+            .redirect(Redirect::Refuse)
+            .wait(self.wait)
+            .keep(Keep::AtMost(MOST_ANSWER));
+        let Ok(response) = (self.send)(request).await else {
+            return Err(Error::wiki(502, "Crossref could not be reached. Try again in a while."));
+        };
+        if !response.ok() {
+            return Err(Error::wiki(502, format!("Crossref did not answer ({}). Try again in a while.", response.status)));
+        }
+        let answer = response.json();
+        let Some(items) =
+            answer.as_ref().and_then(|answer| answer.get("message")).and_then(|message| message.get("items")).and_then(Value::as_array)
+        else {
+            return Err(Error::wiki(502, "Crossref answered something that is not a list of works."));
+        };
+        Ok(items.iter().filter_map(read).collect())
+    }
+}
+
+/// What asks Crossref, when the installation turned it on with `SOURCES=crossref`. The
+/// screens show the button only then: `Boolean(sources)` of `/api/me`.
+#[must_use]
+pub fn of(state: &AppState) -> Option<Arc<Sources>> {
+    Some(state.part::<Sources>()).filter(|sources| sources.on)
+}
+
+/// The addresses of this module. Papers to cite, from Crossref: only when the installation
+/// turned it on, and only at the press of a button.
+pub fn routes() -> Router<AppState> {
+    Router::new().route("/api/sources", get(search))
+}
+
+async fn search(State(state): State<AppState>, User(user): User, RawQuery(raw): RawQuery) -> Result<Response> {
+    require_role(&user, Role::Proposer)?;
+    let Some(sources) = of(&state) else {
+        return Err(Error::wiki(404, "This wiki does not ask for papers. Its installation turns it on with SOURCES=crossref."));
+    };
+    Ok(reply::json(&sources.search(&query(raw.as_deref(), "q").unwrap_or_default(), 5).await?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn escapes_an_identifier_as_encode_uri_does() {
+        // What `encodeURI` gives in Node.
+        assert_eq!(encode_uri("10.1000/ü[x]^{y}%25#?a=1&b;c,d"), "10.1000/%C3%BC%5Bx%5D%5E%7By%7D%2525#?a=1&b;c,d");
+        assert_eq!(encode_uri("a b|c\\d`e(f)*g'h!i~j$k+l@m:n"), "a%20b%7Cc%5Cd%60e(f)*g'h!i~j$k+l@m:n");
+    }
+}

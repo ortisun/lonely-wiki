@@ -1,0 +1,79 @@
+name: check
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+permissions:
+  contents: read
+# A newer push to the same branch ends the run of the older one.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      # The tests of the server make one database for each test in this PostgreSQL. It is
+      # set up as tools/test-db.sh sets up the one of a person's machine: nothing is kept
+      # safe on the disk, and many tests connect at once.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_INITDB_ARGS: -c max_connections=300 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      # The version of pnpm is the one of `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      # The version and the components are those of rust-toolchain.toml, which rustup reads.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.19.9
+      - run: pnpm install --frozen-lockfile
+      # Node builds the screens and the scripts of the interpreter, and runs the tests of
+      # packages/core and apps/web. Nothing of the server runs in it.
+      # `pnpm check` builds the scripts of the interpreter (`pnpm bundles`) before cargo runs.
+      # The runner has git and unzip, which the tests of the mirror and of the export run. It
+      # has no command line of chart++, whose repository this workflow does not read: the
+      # four tests of the server that need it are skipped and say so. tools/linux/check.sh
+      # runs them on Linux when it is given one.
+      - run: pnpm check
+
+  helm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.2
+      - name: Check and package the Kubernetes chart
+        run: |
+          chart=deploy/helm/wiki-pp
+          settings="host=app.example.org,existingSecret=server,image.repository=local/server"
+          helm lint "$chart" --strict --set "$settings"
+          helm template demo "$chart" --set "$settings" >/dev/null
+          helm template demo "$chart" --set "$settings,ingress.enabled=true,ingress.tlsSecret=tls,persistence.existingClaim=data" >/dev/null
+          if helm template demo "$chart" --set "$settings,ingress.enabled=true" >/dev/null 2>&1; then
+            echo "Ingress accepted without TLS"
+            exit 1
+          fi
+          helm package "$chart" --destination "$RUNNER_TEMP"
