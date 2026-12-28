@@ -744,10 +744,16 @@ fn installation(settings: &[(&str, &str)]) -> config::Config {
 #[tokio::test]
 async fn only_hodor_requests_the_confirmed_email_in_the_id_token() {
     let (_server, provider) = begin().await;
-    for name in ["hodor", "keycloak"] {
+    for name in ["hodor", "saml2", "ldap", "keycloak"] {
         let kit = Kit::with(|config| {
             let issuer = provider.issuer();
-            let settings = installation(&[("IAM_PROVIDER", name), ("HODOR_ISSUER", &issuer), ("KEYCLOAK_ISSUER", &issuer)]);
+            let settings = installation(&[
+                ("IAM_PROVIDER", name),
+                ("HODOR_ISSUER", &issuer),
+                ("HODOR_DOMAIN_HINT", "Example.ORG"),
+                ("HODOR_CLIENT_ID", "wiki-client"),
+                ("KEYCLOAK_ISSUER", &issuer),
+            ]);
             config.iam = settings.iam;
             config.oidc = settings.oidc;
         })
@@ -757,7 +763,9 @@ async fn only_hodor_requests_the_confirmed_email_in_the_id_token() {
         let address = url::Url::parse(start.header("location")).unwrap();
         let claims =
             address.query_pairs().find(|(key, _)| key == "claims").map(|(_, value)| serde_json::from_str::<Value>(&value).unwrap());
-        let expected = (name == "hodor").then(|| json!({"id_token":{"email":null,"email_verified":null,"name":null}}));
+        let hint = address.query_pairs().find(|(key, _)| key == "domain_hint").map(|(_, value)| value.into_owned());
+        assert_eq!(hint.as_deref(), (name != "keycloak").then_some("example.org"));
+        let expected = (name != "keycloak").then(|| json!({"id_token":{"email":null,"email_verified":null,"name":null}}));
         assert_eq!(claims, expected);
     }
 }
@@ -893,4 +901,21 @@ async fn firebase_password_uses_only_the_configured_service_and_checks_its_respo
     assert_eq!(rejected.status, 401);
     assert!(!rejected.text().contains("private-test-key"));
     assert_eq!(kit.me(&login("correct").await.cookie()).await["role"], "reader");
+}
+
+#[test]
+fn federation_requires_an_application_and_keeps_email_verification() {
+    for (name, label) in [("saml2", "SAML 2.0"), ("ldap", "LDAP")] {
+        let profile = ("IAM_PROVIDER", name);
+        let issuer = ("HODOR_ISSUER", "https://id.example.org/t/staff");
+        let client = ("HODOR_CLIENT_ID", "wiki-staff");
+        let config = installation(&[profile, issuer, client, ("OIDC_TRUST_EMAIL", "1")]);
+        assert_eq!(config.iam.label(), Some(label));
+        assert!(!config.oidc.unwrap().trust_email);
+        assert!(installation(&[profile, issuer]).iam.validate().is_err());
+        assert!(installation(&[profile, client]).iam.validate().is_err());
+        for hint in ["a@example.org", "example.org&prompt=none", "bad..example", "-a.org"] {
+            assert!(installation(&[profile, issuer, client, ("HODOR_DOMAIN_HINT", hint)]).iam.validate().is_err());
+        }
+    }
 }

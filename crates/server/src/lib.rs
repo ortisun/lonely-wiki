@@ -27,6 +27,7 @@ pub mod principals;
 pub mod reply;
 pub mod second_factor;
 pub mod state;
+pub mod telemetry;
 pub mod web;
 
 // The modules of the wiki, in the order of the alphabet.

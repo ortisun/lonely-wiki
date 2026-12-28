@@ -55,6 +55,12 @@ Sitemap: https://wiki.example.com/sitemap.xml
 
 The proxy needs no rule for it: `/robots.txt`, `/sitemap.xml` and `/feed.xml` are addresses of the wiki like the others.
 
+## Sign-in and monitoring
+
+Set the [Hodor tenant and client](sign-in.md#hodor) in the wiki environment. For a directory or enterprise identity provider, follow the [SAML 2.0 and LDAP instructions](sign-in.md#saml-20-and-ldap). Keep connector secrets on the Hodor host.
+
+To export [logs, metrics and traces](telemetry.md), set `OTEL_EXPORTER_OTLP_ENDPOINT` to your collector's OTLP HTTP base URL. Apply environment changes with `docker compose up -d wiki`. Check the service at `/health` and look for its trace in the collector's destination.
+
 ## Backups
 
 The service `backup` writes one copy of the database a day in `deploy/backups` and keeps the last 14 (`BACKUPS_KEPT` in `.env`). A copy has everything: pages, versions, comments, people. **Those files are on the same disk as the wiki. Copy the folder to another machine**, for example with `rsync` from there, each day. A copy holds every closed folder too, so keep it as private as the wiki.

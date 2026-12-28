@@ -734,3 +734,98 @@ async fn moves_to_the_storage_what_the_database_held_before_and_ends() {
     assert_eq!((ended.code, ended.out.len()), (Some(1), 0));
     assert!(ended.err.starts_with("FILES_URL is not an address"), "{}", ended.err);
 }
+
+#[tokio::test]
+async fn otlp_exports_correlated_redacted_signals_and_flushes_on_stop() {
+    use opentelemetry_proto::tonic::collector::{
+        logs::v1::ExportLogsServiceRequest, metrics::v1::ExportMetricsServiceRequest, trace::v1::ExportTraceServiceRequest,
+    };
+    use prost::Message as _;
+
+    let packets = Arc::new(Mutex::new(Vec::new()));
+    let received = packets.clone();
+    let endpoint = network::listen(Router::new().fallback(move |uri: axum::http::Uri, body: Bytes| async move {
+        received.lock().unwrap().push((uri.path().to_owned(), body));
+        StatusCode::OK
+    }))
+    .await;
+    let (kit, scratch) = (Kit::new().await, Scratch::new());
+    let url = database(&kit).await;
+    let mut wiki = Program::start(
+        &scratch,
+        &[],
+        &[
+            ("DATABASE_URL", &url),
+            ("OTEL_EXPORTER_OTLP_ENDPOINT", &endpoint),
+            ("OTEL_SERVICE_NAME", "wiki-test"),
+            ("HODOR_ISSUER", &endpoint),
+            ("HODOR_CLIENT_SECRET", "private-client-sentinel"),
+        ],
+    );
+    wiki.answers().await;
+    let token = wiki.token().unwrap();
+    let request = Request::get(format!("{}/health?token=private-query-sentinel", wiki.address()))
+        .header("traceparent", "00-11111111111111111111111111111111-2222222222222222-01")
+        .header("cookie", "session=private-cookie-sentinel")
+        .header("authorization", format!("Bearer {token}"));
+    assert_eq!(fetch::sender()(request).await.unwrap().status, 200);
+    wiki.ask("", "/w/private-path-sentinel").await;
+    wiki.ask("", "/api/oidc/callback?code=private-code-sentinel").await;
+    // A failed discovery gives the server span an outbound child.
+    wiki.ask("", "/api/oidc/start").await;
+    wiki.signal(Signal::SIGTERM);
+    let stopped = wiki.ended().await;
+    assert_eq!(stopped.code, Some(0), "{}", stopped.err);
+    let mut spans = Vec::new();
+    let mut logs = Vec::new();
+    let mut metrics = Vec::new();
+    for (path, body) in packets.lock().unwrap().drain(..) {
+        if path == "/.well-known/openid-configuration" {
+            continue;
+        }
+        let raw = String::from_utf8_lossy(&body);
+        assert!(!raw.contains("sentinel") && !raw.contains(&token));
+        assert!(raw.contains("wiki-test"));
+        match path.as_str() {
+            "/v1/logs" => logs.extend(
+                ExportLogsServiceRequest::decode(body)
+                    .unwrap()
+                    .resource_logs
+                    .into_iter()
+                    .flat_map(|r| r.scope_logs)
+                    .flat_map(|s| s.log_records),
+            ),
+            "/v1/traces" => spans.extend(
+                ExportTraceServiceRequest::decode(body)
+                    .unwrap()
+                    .resource_spans
+                    .into_iter()
+                    .flat_map(|r| r.scope_spans)
+                    .flat_map(|s| s.spans),
+            ),
+            "/v1/metrics" => metrics.extend(
+                ExportMetricsServiceRequest::decode(body)
+                    .unwrap()
+                    .resource_metrics
+                    .into_iter()
+                    .flat_map(|r| r.scope_metrics)
+                    .flat_map(|s| s.metrics)
+                    .map(|m| m.name),
+            ),
+            _ => panic!("unexpected collector path"),
+        }
+    }
+    let health = spans.iter().find(|s| s.name == "GET /health").expect("health span");
+    assert_eq!(health.trace_id, [0x11; 16]);
+    assert_eq!(health.parent_span_id, [0x22; 8]);
+    assert!(logs.iter().any(|log| log.trace_id == health.trace_id && log.span_id == health.span_id));
+    let start = spans.iter().find(|s| s.name == "GET /api/oidc/start").unwrap();
+    assert!(spans.iter().any(|s| s.parent_span_id == start.span_id && s.trace_id == start.trace_id));
+    let callback = spans.iter().find(|s| s.name == "GET /api/oidc/callback").unwrap();
+    assert!(
+        logs.iter().any(|log| log.event_name == "wiki.iam.sign_in" && log.trace_id == callback.trace_id && log.span_id == callback.span_id)
+    );
+    for name in ["wiki.http.server.requests", "http.server.request.duration", "http.client.request.duration", "wiki.iam.sign_ins"] {
+        assert!(metrics.iter().any(|m| m == name), "{name} missing");
+    }
+}

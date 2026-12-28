@@ -43,11 +43,12 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use lonely_wiki_server::app::app;
+use lonely_wiki_server::app::observed;
 use lonely_wiki_server::config::Config;
 use lonely_wiki_server::db::{Db, Queries as _};
 use lonely_wiki_server::errors::Result;
 use lonely_wiki_server::state::AppState;
+use lonely_wiki_server::telemetry::Telemetry;
 use lonely_wiki_server::{events, example, store, wiki};
 
 #[tokio::main]
@@ -151,7 +152,8 @@ async fn run() -> Result<ExitCode> {
         db.close();
         return Ok(ExitCode::FAILURE);
     }
-    let app = app(state.clone())?;
+    let telemetry = Telemetry::start().await.map_err(lonely_wiki_server::errors::Error::internal)?;
+    let app = observed(state.clone(), telemetry.clone())?;
     let token = state.principals().owner_token(asked("--sign-in")).await?;
     if example {
         example::fill(&wiki::of(&state), state.principals()).await?;
@@ -190,6 +192,9 @@ async fn run() -> Result<ExitCode> {
         })
         .await?;
     db.close();
+    if let Some(telemetry) = telemetry {
+        telemetry.shutdown().await;
+    }
     Ok(ExitCode::SUCCESS)
 }
 

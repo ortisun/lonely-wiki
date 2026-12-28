@@ -180,11 +180,63 @@ The wiki requests `email`, `email_verified` and `name` in the signed ID token. C
 
 `HODOR_ISSUER` can name the complete address instead of the two parts. For a local Hodor installation with tenant `t-01`, the issuer is `http://localhost:21080/t/t-01`. Use HTTPS outside loopback. Both the browser and the wiki must reach the issuer. Inside a container, localhost is the container itself.
 
+### SAML 2.0 and LDAP
+
+Hodor can connect the wiki to an external SAML 2.0 identity provider or LDAP directory. The browser signs in through Hodor. Hodor validates the assertion or checks the directory password and issues a signed OpenID Connect token to the wiki. The wiki never needs a directory password, a bind secret or a SAML signing key.
+
+Hodor 0.7.0 [lists an external review of SAML as pending](https://github.com/ortisun/hodor/blob/832649d4d43ca0c9ea9ec52e6e5f5a6be35a9c99/README.md). Check the status of your version before using SAML for real accounts.
+
+1.  Create a dedicated Hodor application and client as above. Keep the application ID for routing and the client ID for the wiki. Register the callback on the wiki origin.
+2.  On the Hodor administration host, add the connector to the same tenant. Use the [Hodor provider guide](https://github.com/ortisun/hodor/blob/main/docs/examples/signing-in-through-identity-providers.md) and the settings below. Hodor administration credentials belong on that host alone.
+3.  Check that the alias belongs to the right connector. Review existing [routing rules](https://github.com/ortisun/hodor/blob/main/docs/guide/tenants/route-people-to-their-provider.md) and their priority. Run the helper once to add an application rule. It offers only the named provider for this application. For LDAP substitute `ldap` and `wiki-directory`.
+
+    ```sh
+    IAM_PROVIDER=saml2 HODOR_TENANT=team HODOR_APPLICATION_ID=your-application-id \
+      HODOR_PROVIDER_ALIAS=wiki-saml ./deploy/hodor-route.sh
+    ```
+
+4.  Set the following variables on the wiki and restart it. Use `IAM_PROVIDER=ldap` for a directory. The profile controls the sign-in button and the checks in the wiki. Hodor controls which upstream can sign in. A profile alone cannot enforce routing at the issuer.
+
+    ```sh
+    WIKI_URL=https://wiki.example.com
+    IAM_PROVIDER=saml2
+    HODOR_ISSUER=https://login.example.com/t/team
+    HODOR_CLIENT_ID=your-client-id
+    ```
+
+5.  Test in a private window with a reader who has a confirmed address in **Access**. Check the provider shown, the returned account and its permissions. Both profiles ignore `OIDC_TRUST_EMAIL`. Before the first binding, Hodor must confirm the address. Only let a connector vouch for email if it verifies the address and users cannot replace it with someone else's.
+
+To offer several connectors on one sign-in screen, keep the default `hodor` profile and configure the choice in Hodor. For domain routing, optionally set `HODOR_DOMAIN_HINT=example.com` to a domain verified by the tenant. The hint helps route the browser. Access rules still apply.
+
+#### Connect a SAML identity provider
+
+Obtain the entity ID, HTTPS sign-on address and current public signing certificate directly from the administrator of the provider. Configure Hodor with the public address browsers reach. For example, run this on the Hodor host.
+
+```sh
+hodor-cli provider add --tenant team --alias wiki-saml --kind saml \
+  --name "Company sign-in" --issuer "$SAML_ENTITY_ID" \
+  --sign-on-address "$SAML_SSO_URL" --certificate "$(cat "$SAML_CERTIFICATE_FILE")"
+```
+
+Give the provider the metadata address printed by Hodor. It ends in `/t/team/interaction/sign-in/providers/wiki-saml/saml/metadata`. Require signed responses and a stable identifier. Coordinate certificate rotation with the provider.
+
+#### Connect an LDAP directory
+
+Allow the exact directory host and port in Hodor's `HODOR_DIRECTORY_HOSTS`. Use LDAPS with a trusted certificate. Give a read-only bind account access to the required subtree and supply its password to the Hodor CLI as `HODOR_PROVIDER_CLIENT_SECRET` from a secret store. Adapt the search base and unique login attribute to the directory.
+
+```sh
+hodor-cli provider add --tenant team --alias wiki-directory --kind ldap \
+  --name "Company directory" --issuer ldaps://directory.example.com:636 \
+  --client-id "$LDAP_BIND_DN" --base "ou=people,dc=example,dc=com" \
+  --filter '(uid={identifier})'
+```
+
 ### Other providers
 
 | IAM_PROVIDER | Configure | Browser sign-in |
 |---|---|---|
 | `hodor` (default) | `HODOR_ISSUER` or `HODOR_URL` and `HODOR_TENANT` | Hodor at `/t/<tenant>` |
+| `saml2` or `ldap` | Hodor issuer and dedicated `HODOR_CLIENT_ID` | [SAML 2.0 or LDAP through Hodor](#saml-20-and-ldap) |
 | `keycloak` | `KEYCLOAK_ISSUER` or `KEYCLOAK_URL` and `KEYCLOAK_REALM`. Optional `KEYCLOAK_CLIENT_ID` and `KEYCLOAK_CLIENT_SECRET` | The [realm](https://www.keycloak.org/securing-apps/oidc-layers) at `/realms/<realm>` with the same callback and default client name |
 | `oidc` | `OIDC_ISSUER`, `OIDC_CLIENT_ID` and optionally `OIDC_CLIENT_SECRET` | OpenID Connect discovery, including Authentik and Entra ID |
 | `firebase` | `FIREBASE_PROJECT_ID` and optionally `FIREBASE_API_KEY` | A Firebase ID token or, when the API key is set, the project's email and password sign-in |
