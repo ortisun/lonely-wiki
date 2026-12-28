@@ -21,7 +21,7 @@
 //! in a cookie that `oidc` sets for this address alone, so that no link can put words on the
 //! screen. It is answered once and the cookie is taken away.
 //!
-//! The answers say nothing of writing together or of `/mcp`.
+//! The shell reports whether MCP is enabled and whether this account may use chat.
 //!
 //! Its tests: `crates/server/tests/shell.rs`, and the tests that ask these addresses in the
 //! file of each module.
@@ -121,6 +121,14 @@ async fn me(State(state): State<AppState>, view: View) -> Result<Response> {
     answer.insert("provider".to_owned(), json!(oidc::of(&state).is_some() || state.config().iam.label() == Some("Firebase")));
     // The words of a question for papers leave the wiki, so only who writes in it asks.
     answer.insert("sources".to_owned(), json!(sources::of(&state).is_some() && at_least(user, Role::Proposer)));
+    let features = state.config().features;
+    answer.insert(
+        "features".to_owned(),
+        json!({
+            "mcp": features.mcp,
+            "chat": features.chat && crate::auth::person(user).is_ok() && at_least(user, Role::Proposer),
+        }),
+    );
     // The name, the logo and the menu of the owner, so that the shell asks once.
     answer.insert("wiki".to_owned(), serde_json::to_value(shown)?);
     Ok(json_answer(&answer))

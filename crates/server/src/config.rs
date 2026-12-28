@@ -62,9 +62,32 @@ pub struct Files {
     pub secret: String,
 }
 
+/// Independent installation switches for external agents and the in-browser assistant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Features {
+    /// Serve the authenticated MCP transport.
+    pub mcp: bool,
+    /// Allow authors to use the assistant and its conversation history.
+    pub chat: bool,
+}
+
+fn feature(name: &str, value: Option<String>) -> Option<bool> {
+    match value?.trim().to_ascii_lowercase().as_str() {
+        "" => None,
+        "1" | "on" | "true" => Some(true),
+        "0" | "off" | "false" => Some(false),
+        _ => {
+            eprintln!("Invalid {name}. Expected 1 or 0. Disabling this feature.");
+            Some(false)
+        }
+    }
+}
+
 /// Everything the installation says.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Config {
+    /// Which optional interfaces this server exposes.
+    pub features: Features,
     /// Models explicitly enabled for the assistant. Their keys stay on this server.
     pub assistant: Vec<crate::assistant::Provider>,
     /// `PORT`, or 4780.
@@ -248,6 +271,12 @@ impl Config {
     pub fn read(get: impl Fn(&str) -> Option<String>) -> Self {
         // An empty variable is not set.
         let set = |name: &str| get(name).filter(|value| !value.is_empty());
+        let chat = feature("WIKI_CHAT_ENABLED", set("WIKI_CHAT_ENABLED"));
+        let assistant = if chat == Some(false) { Vec::new() } else { crate::assistant::providers(set) };
+        let features = Features {
+            mcp: feature("WIKI_MCP_ENABLED", set("WIKI_MCP_ENABLED")).unwrap_or(true),
+            chat: chat.unwrap_or(!assistant.is_empty()),
+        };
         let root = root();
         let data = get("WIKI_DATA").map_or_else(|| root.join("data"), PathBuf::from);
         let found = [data.join("bin/lonely-chart"), root.join("../lonely-chart/target/release/lonely-chart")]
@@ -289,7 +318,8 @@ impl Config {
             database_url: get("DATABASE_URL"),
             statement_timeout: statement_timeout(get("STATEMENT_TIMEOUT_SECONDS")),
             lonely_chart: get("LONELY_CHART_BIN").map(PathBuf::from).or(found),
-            assistant: crate::assistant::providers(set),
+            features,
+            assistant,
             sources: get("SOURCES").as_deref() == Some("crossref"),
             mirror: get("WIKI_MIRROR").map(PathBuf::from),
             mirror_push: get("WIKI_MIRROR_PUSH").as_deref() == Some("1"),

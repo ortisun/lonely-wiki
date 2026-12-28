@@ -19,6 +19,7 @@ export interface Me {
   meaning: boolean;
   /** Whether this person may ask an index of papers for works to cite. */
   sources: boolean;
+  features: { mcp: boolean; chat: boolean };
   /** Whether people sign in with an identity provider. */
   provider: boolean;
   /** Whether the installation sends email, and whether this person wants it for what they follow. */

@@ -103,6 +103,10 @@ fn token(headers: &HeaderMap) -> Option<String> {
 }
 
 async fn serve(State(state): State<AppState>, request: Request) -> Result<Response> {
+    // Keep this path out of the browser fallback even when the transport is off.
+    if !state.config().features.mcp {
+        return Err(Error::wiki(404, "MCP is disabled."));
+    }
     let (parts, body) = request.into_parts();
     let agent = match token(&parts.headers) {
         Some(token) => state.principals().by_token(&token).await?,

@@ -28,7 +28,10 @@ use crate::view::View;
 use crate::wiki::{Does, EditInput};
 
 /// Private conversation and model endpoints for signed-in authors.
-pub fn routes() -> Router<AppState> {
+pub fn routes(enabled: bool) -> Router<AppState> {
+    if !enabled {
+        return Router::new();
+    }
     Router::new().route("/api/assistant", get(index).post(ask)).route("/api/assistant/{id}", get(open).delete(forget))
 }
 

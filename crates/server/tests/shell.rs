@@ -227,6 +227,7 @@ async fn me_asks_for_a_sign_in_and_answers_a_visitor_only_when_the_wiki_is_publi
             r#""visitor":true,"notices":0,"sends_mail":false,"#,
             r#""can":{"propose":false,"publish":false,"manage":false,"comment":false},"#,
             r#""drawio":null,"stories":false,"meaning":false,"provider":false,"sources":false,"#,
+            r#""features":{"mcp":true,"chat":false},"#,
             r#""wiki":{"name":"","logo":null,"menu":[]}}"#
         )
     );
@@ -268,6 +269,7 @@ async fn me_tells_each_person_their_own_account_and_nobody_elses() {
             "meaning",
             "provider",
             "sources",
+            "features",
             "wiki"
         ]
     );

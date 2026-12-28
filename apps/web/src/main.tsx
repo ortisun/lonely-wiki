@@ -105,7 +105,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "notices": return <NoticesScreen me={me} notices={notices} onMe={onMe} />;
       case "study": return <StudyScreen id={Number(rest)} />;
       case "highlights": return <HighlightsScreen />;
-      case "access": return me.can.manage ? <AccessScreen provider={me.provider} sendsMail={me.sends_mail} /> : <Administration manage={false} pathname={pathname} />;
+      case "access": return me.can.manage ? <AccessScreen mcp={me.features.mcp} provider={me.provider} sendsMail={me.sends_mail} /> : <Administration manage={false} pathname={pathname} />;
       case "settings": return me.can.manage ? <SettingsScreen documents={list} onMe={onMe} /> : <Administration manage={false} pathname={pathname} />;
       default: return <main className="screen"><h1>{t("Nothing is at this address")}</h1><p><a href="/">{t("Go to the first page")}</a></p></main>;
     }
@@ -118,7 +118,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
             waiting={waiting.data?.length ?? 0} unread={notices.data?.filter((one) => !one.read).length ?? 0} />
           <LeaveDialog />
           <InPlaceDiagrams me={me} documents={list} onChanged={changed}>{screen()}</InPlaceDiagrams>
-          {me.can.propose && !me.visitor && <Assistant current={list.find((doc) => doc.path === current || doc.path === current + ".md")}
+          {me.features.chat && <Assistant current={list.find((doc) => doc.path === current || doc.path === current + ".md")}
             onChanged={changed} />}
         </div></StudyTools>
       </Moves>
