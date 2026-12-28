@@ -378,6 +378,8 @@ pub struct Principals {
     asked: Brake,
     /// Wrong codes of the second factor, counted for each person as wrong passwords are.
     codes: Brake,
+    /// Default when the owner has no stored visitor preference.
+    anonymous: Option<bool>,
     /// The name of the owner that the first run makes.
     owner: String,
 }
@@ -405,8 +407,14 @@ impl Principals {
             asked: Brake::new(3, now.clone()),
             codes: Brake::saying(10, now.clone(), "Too many wrong codes for this account."),
             now,
+            anonymous: None,
             owner: "owner".to_owned(),
         }
+    }
+
+    pub(crate) fn with_anonymous_access(mut self, anonymous: Option<bool>) -> Self {
+        self.anonymous = anonymous;
+        self
     }
 
     /// The same principals, with the name that the first run gives the owner: `WIKI_OWNER`.
@@ -916,7 +924,10 @@ impl Principals {
     /// # Errors
     /// When the database does not answer.
     pub async fn is_public(&self) -> Result<bool> {
-        Ok(!self.db.query("select 1 from settings where key = 'public' and value = 'yes'", &[]).await?.is_empty())
+        match self.db.first("select value from settings where key = 'public'", &[]).await? {
+            Some(row) => Ok(row.try_get::<_, String>(0)? == "yes"),
+            None => Ok(self.anonymous.unwrap_or(false)),
+        }
     }
 
     /// Opens the wiki to visitors, or closes it to them.

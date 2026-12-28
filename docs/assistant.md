@@ -13,9 +13,27 @@ For **Organize pages**, the [move preview](design.md#moving-documents) includes 
 
 The history button reopens your conversations. To remove one, choose its trash button and confirm. Deleting a conversation leaves proposals and published documents in place. A conversation holds up to 24 exchanges. The model receives the recent turns that fit the context budget.
 
+## Manage models and credentials
+
+On the first start the wiki creates the administrator named by `WIKI_OWNER` (default `owner`). Open the private sign-in link from the startup log and set an email and password. An ordinary restart keeps the same account and password.
+
+Open **Administration → Features and AI** with that account. Saved choices take precedence over the environment. Each switch can follow its installation default. Save to apply the choices to new requests without restarting. Reload other open tabs to update their buttons.
+
+1. Enable **AI assistant**. Select Ollama, OpenAI, Claude or Gemini and enter a model name available at that service. Selecting one model limits authors to that model. The installation default restores the models and keys configured in the environment. Old conversations with a disabled provider remain readable.
+2. Set the output limit (256–8192 tokens) and timeout (5–300 seconds). For Ollama you can also set temperature from 0 to 1. Organizing pages always uses zero. The server chooses the service address, including `WIKI_AI_OLLAMA_URL`.
+3. For cloud providers, use a key from the environment or enter a new key. A saved key applies to its provider when you select it in the panel. Leave the field blank to keep it. To rotate it, enter a replacement and save. To remove it, check **Remove the stored key when saving**. If there is no environment key, disable chat in the same save or supply a replacement before enabling chat again.
+
+### Installation master key
+
+To save cloud credentials from the browser, generate a random 32-byte key once using `openssl rand -base64 32`. Set the result as `WIKI_AI_MASTER_KEY` in the server's secret configuration and restart it. Use HTTPS for remote administration. Keep a separate, protected backup of the key and use the same value on all replicas. Do not commit it or put it in a database backup.
+
+The server encrypts provider keys with AES-256-GCM and a fresh random nonce, binding each credential to the provider name. The panel only receives its status. A missing or incorrect master key leaves saved credentials locked. Restore the original master key or enter replacement credentials. To change the master key, reprovision the saved provider credentials under the new key. Changing an API key does not require changing the master key.
+
+The local example launcher creates `data/assistant/example-master.key` with owner-only permissions when no installation key is supplied. Keep this file across restarts.
+
 ## Enable or disable chat
 
-Set `WIKI_CHAT_ENABLED=1` on the wiki server and restart it. With Docker Compose, recreate the wiki container after editing `.env`. Reload any open tabs. With chat enabled and no configured model, authors can read history and see setup instructions. Sending a message needs a model.
+When the switch follows the installation default, set `WIKI_CHAT_ENABLED=1` on the wiki server and restart it. With Docker Compose, recreate the wiki container after editing `.env`. Reload any open tabs. With chat enabled and no configured model, authors can read history and see setup instructions. Sending a message needs a model.
 
 Set `WIKI_CHAT_ENABLED=0` to hide the button and disable messages and conversation history at `/api/assistant`, even with provider keys present. Stored conversations remain available when chat is enabled again. Leaving the switch blank enables chat only when at least one model is configured.
 

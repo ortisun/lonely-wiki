@@ -2,6 +2,16 @@
 # Start the local example with Ollama. Reuse its database and the existing owner's sign-in.
 set -eu
 cd "$(dirname "$0")/.."
+# Keep the example's encryption key across restarts, outside the example database.
+if [ -z "${WIKI_AI_MASTER_KEY:-}" ]; then
+  mkdir -p data/assistant
+  master=data/assistant/example-master.key
+  if [ ! -e "$master" ]; then
+    (umask 077; set -C; openssl rand -base64 32 > "$master")
+  fi
+  WIKI_AI_MASTER_KEY=$(cat "$master")
+  export WIKI_AI_MASTER_KEY
+fi
 export WIKI_MCP_ENABLED=${WIKI_MCP_ENABLED:-1}
 export WIKI_CHAT_ENABLED=${WIKI_CHAT_ENABLED:-1}
 # Do not start Ollama or download a model when the example runs without chat.

@@ -253,7 +253,7 @@ export function AccessScreen({ provider, sendsMail, mcp }: { provider: boolean; 
         <h2>{t("Give access")}</h2>
         {kind === "agent" && <p className="quiet">
           {mcp ? t("MCP endpoint for agents: {url}", { url: location.origin + "/mcp" })
-            : t("MCP is disabled. Set WIKI_MCP_ENABLED=1 and restart the wiki to enable it. Agents can still use the wiki API.")}
+            : t("MCP is disabled. Enable it under Features and AI. Agents can still use the wiki API.")}
         </p>}
         <div className="row">
           <Picker label={t("To")} value={kind} onChange={(value) => { setKind(value === "person" ? "person" : "agent"); setRole("proposer"); }}

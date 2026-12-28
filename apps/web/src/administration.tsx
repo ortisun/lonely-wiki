@@ -41,6 +41,12 @@ const governanceDestinations = (): Destination[] => [
     icon: "access",
   },
   {
+    path: "/admin/features",
+    title: t("Features and AI"),
+    description: t("Control guest access, MCP, chat and model credentials."),
+    icon: "assistant",
+  },
+  {
     path: "/settings",
     title: t("Settings"),
     description: t("Change the wiki name, logo and the links in its sidebar."),
@@ -134,6 +140,7 @@ export function AdminNav({ manage, pathname }: Props) {
         <NavLink pathname={pathname} path="/upkeep" label={t("Upkeep")} icon="upkeep" />
         <NavLink pathname={pathname} path="/files" label={t("Import and export")} icon="files" />
         {manage && <NavLink pathname={pathname} path="/access" label={t("Access")} icon="access" />}
+        {manage && <NavLink pathname={pathname} path="/admin/features" label={t("Features and AI")} icon="assistant" />}
         {manage && <NavLink pathname={pathname} path="/settings" label={t("Settings")} icon="settings" />}
       </div>
     </div>

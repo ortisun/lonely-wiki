@@ -1,5 +1,4 @@
-//! The model receives data, never wiki credentials or tools. All endpoints and keys
-//! come from the installation. No request from the browser can change them.
+//! Only the installation chooses service addresses. The owner can select a model and store credentials.
 
 use axum::http::Method;
 use serde_json::{Value, json};
@@ -14,27 +13,39 @@ pub struct Provider {
     pub(super) id: &'static str,
     pub(super) model: String,
     url: String,
-    key: Option<String>,
+    pub(super) key: Option<String>,
+    pub(super) max_tokens: u32,
+    pub(super) timeout: u64,
+    pub(super) temperature: u16,
 }
 
 /// Read only the explicit model choices and credentials for this installation.
 pub fn providers(set: impl Fn(&str) -> Option<String>) -> Vec<Provider> {
-    let mut enabled = Vec::new();
-    if let Some(model) = set("WIKI_AI_OLLAMA_MODEL") {
-        let url = set("WIKI_AI_OLLAMA_URL").unwrap_or_else(|| "http://127.0.0.1:11434".into());
-        enabled.push(Provider { id: "ollama", model, url: format!("{}/api/chat", url.trim_end_matches('/')), key: None });
-    }
-    for (id, url) in [
-        ("openai", "https://api.openai.com/v1/chat/completions"),
-        ("claude", "https://api.anthropic.com/v1/messages"),
-        ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"),
-    ] {
+    catalog(set).into_iter().filter(Provider::ready).collect()
+}
+
+pub(super) fn catalog(set: impl Fn(&str) -> Option<String>) -> Vec<Provider> {
+    let ollama = set("WIKI_AI_OLLAMA_URL").unwrap_or_else(|| "http://127.0.0.1:11434".into());
+    [
+        ("ollama", format!("{}/api/chat", ollama.trim_end_matches('/'))),
+        ("openai", "https://api.openai.com/v1/chat/completions".into()),
+        ("claude", "https://api.anthropic.com/v1/messages".into()),
+        ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions".into()),
+    ]
+    .into_iter()
+    .map(|(id, url)| {
         let prefix = format!("WIKI_AI_{}", id.to_uppercase());
-        if let (Some(key), Some(model)) = (set(&format!("{prefix}_KEY")), set(&format!("{prefix}_MODEL"))) {
-            enabled.push(Provider { id, model, url: url.into(), key: Some(key) });
+        Provider {
+            id,
+            url,
+            model: set(&format!("{prefix}_MODEL")).unwrap_or_default(),
+            key: if id == "ollama" { None } else { set(&format!("{prefix}_KEY")) },
+            max_tokens: 4096,
+            timeout: 150,
+            temperature: 20,
         }
-    }
-    enabled
+    })
+    .collect()
 }
 
 fn format(task: &str, docs: &[Value]) -> Value {
@@ -70,19 +81,23 @@ fn format(task: &str, docs: &[Value]) -> Value {
 }
 
 impl Provider {
+    pub(super) fn ready(&self) -> bool {
+        !self.model.trim().is_empty() && (self.id == "ollama" || self.key.is_some())
+    }
+
     fn request(&self, system: &str, prompt: &str, task: &str, docs: &[Value]) -> Request {
         let mut request = Request::new(Method::POST, &self.url)
             .header("content-type", "application/json")
             .keep(Keep::AtMost(512 * 1024))
             .redirect(Redirect::Refuse)
-            .wait(150_000);
+            .wait(self.timeout * 1000);
         let mut body = json!({"model":self.model,"messages":[{"role":"system","content":system},{"role":"user","content":prompt}]});
         match self.id {
             "ollama" => {
                 body["format"] = format(task, docs);
                 body["stream"] = json!(false);
                 body["think"] = json!(false);
-                body["options"] = json!({"temperature":0.2,"num_ctx":16384,"num_predict":4096});
+                body["options"] = json!({"temperature":f64::from(self.temperature)/100.0,"num_ctx":16384,"num_predict":self.max_tokens});
                 if task == "organize" {
                     body["options"]["temperature"] = json!(0);
                 }
@@ -91,12 +106,12 @@ impl Provider {
                 request = request.header("x-api-key", self.key.as_deref().unwrap_or_default()).header("anthropic-version", "2023-06-01");
                 body["system"] = json!(system);
                 body["messages"] = json!([{"role":"user","content":prompt}]);
-                body["max_tokens"] = json!(4096);
+                body["max_tokens"] = json!(self.max_tokens);
             }
             _ => {
                 request = request.header("authorization", format!("Bearer {}", self.key.as_deref().unwrap_or_default()));
                 body["response_format"] = json!({"type":"json_object"});
-                body["max_completion_tokens"] = json!(4096);
+                body["max_completion_tokens"] = json!(self.max_tokens);
             }
         }
         request.body(body.to_string())

@@ -38,7 +38,7 @@ export function Sidebar({ me, pathname, current, words, documents, waiting, unre
   const field = useRef<HTMLInputElement>(null);
   const [expanded, expand] = useState(false);
   const tools = useRef<HTMLButtonElement>(null);
-  const administration = ["/admin", "/access", "/settings", "/files", "/upkeep"].includes(pathname);
+  const administration = ["/admin", "/admin/features", "/access", "/settings", "/files", "/upkeep"].includes(pathname);
   const list = documents.data ?? [];
   const root = useDropFolder("");
   const close = () => { expand(false); drawer.current?.close(); };

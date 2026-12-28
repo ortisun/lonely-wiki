@@ -121,12 +121,12 @@ async fn me(State(state): State<AppState>, view: View) -> Result<Response> {
     answer.insert("provider".to_owned(), json!(oidc::of(&state).is_some() || state.config().iam.label() == Some("Firebase")));
     // The words of a question for papers leave the wiki, so only who writes in it asks.
     answer.insert("sources".to_owned(), json!(sources::of(&state).is_some() && at_least(user, Role::Proposer)));
-    let features = state.config().features;
+    let features = crate::assistant::admin::load(&state).await?;
     answer.insert(
         "features".to_owned(),
         json!({
-            "mcp": features.mcp,
-            "chat": features.chat && crate::auth::person(user).is_ok() && at_least(user, Role::Proposer),
+            "mcp": features.mcp(&state),
+            "chat": features.chat(&state) && crate::auth::person(user).is_ok() && at_least(user, Role::Proposer),
         }),
     );
     // The name, the logo and the menu of the owner, so that the shell asks once.

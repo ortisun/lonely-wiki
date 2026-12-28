@@ -20,6 +20,8 @@ docker compose up -d --build
 docker compose logs wiki
 ```
 
+On the first start, the wiki creates the administrator named by `WIKI_OWNER` with the owner role. A normal restart keeps the account and its credentials. Use **Administration → Features and AI** to configure public reading, MCP and chat. To manage encrypted provider credentials, supply [the installation master key](assistant.md#installation-master-key).
+
 The log ends with the address of the owner:
 
 ```

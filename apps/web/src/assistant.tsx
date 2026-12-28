@@ -138,7 +138,7 @@ export function Assistant({ current, onChanged }: Props) {
           {!selected && <div className="assistant-info">
             <h3>{t("Connect a model")}</h3>
             <p>{t("Ask the wiki administrator to enable Ollama, OpenAI, Claude or Gemini on the server.")}</p>
-            <p>{t("For a local model, set WIKI_AI_OLLAMA_MODEL to its name and restart the wiki.")}</p>
+            <p>{t("Choose a model in Administration → Features and AI.")}</p>
           </div>}
           {selected && !turns.length && !sending && <div className="assistant-start">
             <h3>{t("What would you like to work on?")}</h3>

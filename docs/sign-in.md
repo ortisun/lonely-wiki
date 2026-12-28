@@ -95,7 +95,11 @@ The wiki keeps the recovery codes as fingerprints and cannot show them again. It
 
 ## Without signing in
 
-**Access**, **Visitors**, **Let anyone read it** makes the wiki public. A visitor reads the pages and the diagrams, searches and opens the graph, and sees who created each page and who changed it last. They do not see the closed folders, the history, the comments or the proposals, and they change nothing.
+In **Administration → Features and AI**, set **Anonymous reading** to **On** to let anyone with the address read published pages, the feed and the sitemap. Choose **Off** to require sign-in. The setting is shared with **Access → Visitors** and takes effect on the next request.
+
+Choose the default in **Features and AI** to follow `WIKI_ANONYMOUS_ENABLED`. The server accepts `1`, `true` or `on` for public reading, and `0`, `false` or `off` for private reading. The default is private. Restart the server or recreate the container after an environment change. A saved owner preference takes precedence, including a choice made before an upgrade.
+
+A visitor reads the pages and the diagrams, searches and opens the graph, and sees who created each page and who changed it last. They do not see the closed folders, the history, the comments or the proposals, and they change nothing. Visitors cannot use chat. MCP clients still need a token. People can still sign in to use their usual permissions.
 
 A public wiki is also read by programs, and by a browser without scripts:
 
@@ -103,7 +107,7 @@ A public wiki is also read by programs, and by a browser without scripts:
 *   **A reader of feeds** follows `/feed.xml`: the last 50 published changes, each with the documents it touched, who published it, when, and its message. So the name of an author and the message of a change are public too. Write a message that can be read by anyone.
 *   **A closed folder is in none of them.** Its pages answer as a page that does not exist, and ask a search engine not to list them. A change that touches a closed folder and an open one shows only the open documents, without its message, which could tell what the closed page says.
 
-A wiki that is not public tells every crawler to stay out, has no sitemap and no feed, and marks every page `noindex`. `robots.txt` is a request that a polite crawler obeys, and it is not what protects the wiki: without **Let anyone read it**, nothing is sent to someone who did not sign in.
+A wiki that is not public tells every crawler to stay out, has no sitemap and no feed, and marks every page `noindex`. The server checks access on each request, even when a crawler ignores `robots.txt`.
 
 When you make a public wiki private again, the wiki stops sending its pages at once. A search engine keeps what it copied until it reads the address again and finds `noindex`.
 

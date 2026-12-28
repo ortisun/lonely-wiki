@@ -44,7 +44,8 @@ pub fn observed(state: AppState, telemetry: Option<std::sync::Arc<crate::telemet
         .merge(principals::routes::routes())
         // One line for each module, in the order of the alphabet. A module declares its
         // addresses in its own `routes`.
-        .merge(crate::assistant::routes(state.config().features.chat))
+        .merge(crate::assistant::routes())
+        .merge(crate::assistant::admin::routes())
         .merge(comments::routes())
         .merge(example::routes())
         .merge(favorites::routes())

@@ -62,9 +62,11 @@ pub struct Files {
     pub secret: String,
 }
 
-/// Independent installation switches for external agents and the in-browser assistant.
+/// Installation switches for public reading, external agents and the in-browser assistant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Features {
+    /// Default for public reading until the owner chooses a setting.
+    pub anonymous: Option<bool>,
     /// Serve the authenticated MCP transport.
     pub mcp: bool,
     /// Allow authors to use the assistant and its conversation history.
@@ -90,6 +92,7 @@ pub struct Config {
     pub features: Features,
     /// Models explicitly enabled for the assistant. Their keys stay on this server.
     pub assistant: Vec<crate::assistant::Provider>,
+    pub(crate) ai: crate::assistant::admin::Installation,
     /// `PORT`, or 4780.
     pub port: u16,
     /// `HOST`, or `127.0.0.1`: only this machine, unless the installation says otherwise.
@@ -274,6 +277,7 @@ impl Config {
         let chat = feature("WIKI_CHAT_ENABLED", set("WIKI_CHAT_ENABLED"));
         let assistant = if chat == Some(false) { Vec::new() } else { crate::assistant::providers(set) };
         let features = Features {
+            anonymous: feature("WIKI_ANONYMOUS_ENABLED", set("WIKI_ANONYMOUS_ENABLED")),
             mcp: feature("WIKI_MCP_ENABLED", set("WIKI_MCP_ENABLED")).unwrap_or(true),
             chat: chat.unwrap_or(!assistant.is_empty()),
         };
@@ -319,6 +323,7 @@ impl Config {
             statement_timeout: statement_timeout(get("STATEMENT_TIMEOUT_SECONDS")),
             lonely_chart: get("LONELY_CHART_BIN").map(PathBuf::from).or(found),
             features,
+            ai: crate::assistant::admin::Installation::read(set),
             assistant,
             sources: get("SOURCES").as_deref() == Some("crossref"),
             mirror: get("WIKI_MIRROR").map(PathBuf::from),
