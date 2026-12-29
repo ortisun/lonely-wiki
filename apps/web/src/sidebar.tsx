@@ -115,7 +115,6 @@ export function Sidebar({ me, pathname, current, words, documents, waiting, unre
                     : <a key={index} href={pageUrl(one.path)} aria-current={one.path === current ? "page" : undefined}><KindMark kind={one.kind} /><span>{one.label}</span></a>))}
                 </div>
               )}
-              {!me.visitor && link("/rooms", t("My rooms"), "comment")}
               {!me.visitor && link("/recent", t("Recent changes"), "recent")}
               {!me.visitor && link("/review", t("Review"), "review", waiting)}
               {!me.visitor && link("/notices", t("Notices"), "bell", unread, t("{count} not read", { count: unread }))}

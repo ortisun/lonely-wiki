@@ -21,7 +21,7 @@ it("transfers a large update without losing Unicode text", () => {
   expect(other.getText("text").toString()).toBe(doc.getText("text").toString());
 });
 
-import { colorOf, stagePosition } from "../src/room.ts";
+import { colorOf, stagePosition } from "../src/live-position.ts";
 
 it("projects a shared point onto a different camera and hides it outside the scene", () => {
   const box = { left: 0, top: 20, right: 800, bottom: 520, a: 0.5, d: 0.5, e: 90, f: 70, scene: "sales" };

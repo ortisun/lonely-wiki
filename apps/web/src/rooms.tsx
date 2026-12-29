@@ -7,8 +7,9 @@ import { RoomFrame } from "./diagrams/view.tsx";
 import { PagePreview } from "./edit.tsx";
 import { useAction, useApi, useDebounced, useTitle, when } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
-import { RoomPointers } from "./room-pointers.tsx";
-import { colorOf, LiveDraft, type Presence, encode, locate, targetsIn } from "./room.ts";
+import { LivePointers } from "./live-pointers.tsx";
+import { colorOf } from "./live-position.ts";
+import { LiveDraft, type Presence, encode, locate, targetsIn } from "./room.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
 import TextEditor from "./text-editor.tsx";
 import { useScreenTheme } from "./theme.ts";
@@ -292,7 +293,7 @@ function RoomScreen({ me, route, documents }: Props) {
               <button className="primary" disabled={!ready || before.text === content || !message.trim()}>{t("Send for review")}</button>
             </form>}
         </div>}
-        {!room.closed && <RoomPointers url={url} editor={editor} version={room.version} enabled={pointers} connected={setConnected} name={me.name} view={tab + target} />}
+        {!room.closed && <LivePointers url={url} editor={editor} version={room.version} enabled={pointers} connected={setConnected} name={me.name} view={tab + target} />}
       </section>
       <aside className="room-chat">
         <div className="room-roster">

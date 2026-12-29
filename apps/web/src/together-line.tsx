@@ -16,9 +16,9 @@ function said(shared: Shared): React.ReactNode {
   return rich("<strong>{name}</strong> published another version of this document outside this session. Saving joins it with this text.", { name: news.by, strong });
 }
 
-export function TogetherLine({ shared }: { shared: Shared }) {
+export function TogetherLine({ shared, listed }: { shared: Shared; listed: string[] }) {
   const [hidden, setHidden] = useState(0);
-  const here = others(shared);
+  const here = others(shared).filter(person => !listed.includes(person.name));
   const state = shared.stage === "away" ? t("The connection dropped. Go on writing: your words join the others' when it returns, and saving waits for it.")
     : shared.stage === "ended" ? (shared.why === "access"
       ? t("This session ended for you, because your access to this document changed. Your text is still here.")

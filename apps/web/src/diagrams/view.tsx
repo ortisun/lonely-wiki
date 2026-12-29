@@ -125,7 +125,7 @@ export function StoryView({ path, title, content, block }: { path: string; title
   if (story.state === "ready") {
     return (
       <>
-        <StoryFrame title={title} address={`/render/${story.hash}?theme=${theme}`} />
+        <StoryFrame title={title} address={`/render/${story.hash}?theme=${theme}${visiting ? "" : "&pointers=1"}`} />
         {/* A story is a frame that plays, which paper cannot do: there it is a line that says where it plays. */}
         <p className="on-paper">{t("This story plays on a screen, at {address}", { address: location.origin + pageUrl(path) })}</p>
       </>

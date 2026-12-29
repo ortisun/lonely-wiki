@@ -47,7 +47,7 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 4000 },
   server: { proxy: {
     // Preserve both Host and Origin for the WebSocket handshake.
-    "^/api/rooms/[0-9]+/pointers$": { target: server, ws: true, changeOrigin: false },
+    "^/api/(rooms|live/(read|edit))/[0-9]+/pointers$": { target: server, ws: true, changeOrigin: false },
     ...Object.fromEntries(["/api", "/render", "/raw", "/logo"].map((path) => [path, toServer])),
   } },
 });

@@ -23,6 +23,7 @@ import { kindName } from "./kind-names.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
 import { Suggestions, useFound } from "./suggestions.tsx";
 import { blank, fill, isTemplate } from "./templates.ts";
+import { usePagePresence } from "./page-presence.tsx";
 import { TogetherLine } from "./together-line.tsx";
 import { others, useTogether } from "./together-state.ts";
 import { Upload } from "./upload.tsx";
@@ -197,6 +198,8 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   const pending = useMemo<Pending>(() => ({ ...attached, ...made }), [attached, made]);
   const [refusedFile, setRefusedFile] = useState("");
   const mode = useEditorMode();
+  const live = usePagePresence(shared.me?.name ?? "", joined &&
+    (kind === "page" || kind === "lonely-chart") ? shared.base : null, text, shared.people, path);
   // What the text shows by itself is counted on the button even while the suggestions are closed.
   // An embed of what waits to be saved with the page is not a link to nothing.
   const known = useMemo(() => withWaiting(documents, Object.keys(pending)), [documents, pending]);
@@ -342,7 +345,8 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
         {/* With others in the text, closing the editor discards no text: it stays with them. A file that waits is discarded. */}
         <button type="button" className="quiet-button" onClick={discard}>{word === "close" ? t("Close") : word === "leave" ? t("Leave|the editor") : t("Discard")}</button>
       </Form>
-      <TogetherLine shared={shared} />
+      {live.controls}
+      <TogetherLine shared={shared} listed={live.listed} />
       {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
       {other && (
         <section className="conflict" aria-label={t("Changed meanwhile")}>
@@ -418,6 +422,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
               {(kind !== "page" || mode.preview) && <div className="preview" aria-label={t("Preview")}>
                 {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} pending={pending} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
               </div>}
+              {live.layer}
               {kind === "page" && mode.suggestions && <Suggestions path={path} content={found.settled} links={found.links} places={found.places} documents={documents} text={text} sources={papers} />}
             </div>
           )}

@@ -3,8 +3,9 @@
 use super::{access, denied, missing};
 use crate::{
     auth::{self, number, person},
+    db::Queries,
     errors::Result,
-    principals::SESSION_COOKIE,
+    principals::{Role, SESSION_COOKIE, require_role},
     state::{AppState, Part},
     view::View,
 };
@@ -43,7 +44,7 @@ impl Point {
             && match self.surface.as_str() {
                 "page" => (0.0..=1.0).contains(&self.x) && (0.0..=1.0).contains(&self.y),
                 "source" => self.x.abs() <= 20000.0 && self.y.abs() <= 20000.0,
-                "chart" => self.x.abs() <= 1e8 && self.y.abs() <= 1e8 && self.block < 8,
+                "chart" => self.x.abs() <= 1e8 && self.y.abs() <= 1e8 && self.block < 4096,
                 _ => false,
             }
             && self.block <= 8 * 1024 * 1024
@@ -52,7 +53,64 @@ impl Point {
     }
 }
 
-type Peers = HashMap<i32, Vec<mpsc::Sender<Message>>>;
+// Published readers, unsaved edits and invitation-only drafts never mix.
+#[derive(Clone, Copy, Hash, PartialEq, Eq)]
+enum Scope {
+    Room(i32),
+    Reading(i32),
+    Editing(i32),
+}
+impl Scope {
+    async fn check(self, db: &impl Queries, view: &View) -> Result<()> {
+        match self {
+            Self::Room(id) => {
+                if access(db, view, id, false).await?["closed"] == true {
+                    return Err(missing());
+                }
+            }
+            Self::Reading(rev) | Self::Editing(rev) => {
+                person(view.user())?;
+                if matches!(self, Self::Editing(_)) {
+                    require_role(view.user(), Role::Proposer)?;
+                }
+                let row = db
+                    .first(
+                        "select path from documents where current_revision_id=$1 and not deleted and kind in ('page','lonely-chart')",
+                        &[&rev],
+                    )
+                    .await?
+                    .ok_or_else(missing)?;
+                let path: String = row.try_get(0)?;
+                if !view.sees(&path) {
+                    return Err(missing());
+                }
+            }
+        }
+        Ok(())
+    }
+    fn accepts(self, p: &Point) -> bool {
+        match self {
+            Self::Room(_) => true,
+            Self::Reading(rev) => p.version == rev && p.surface != "source",
+            Self::Editing(rev) => p.version == rev,
+        }
+    }
+    fn announce(self, members: &[Peer]) {
+        if matches!(self, Self::Room(_)) {
+            return;
+        }
+        let people = members.iter().map(|m| &m.name).collect::<std::collections::BTreeSet<_>>();
+        let packet = Message::text(json!({"people":people}).to_string());
+        for m in members {
+            let _ = m.sender.try_send(packet.clone());
+        }
+    }
+}
+struct Peer {
+    name: String,
+    sender: mpsc::Sender<Message>,
+}
+type Peers = HashMap<Scope, Vec<Peer>>;
 pub(super) struct Hub(Mutex<Peers>);
 impl Part for Hub {
     fn open(_: &AppState) -> Self {
@@ -61,12 +119,12 @@ impl Part for Hub {
 }
 impl Hub {
     pub(super) fn reset(&self, id: i32) {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).remove(&id);
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).remove(&Scope::Room(id));
     }
 }
 struct Connection {
     hub: Arc<Hub>,
-    id: i32,
+    id: Scope,
     name: String,
     sender: mpsc::WeakSender<Message>,
 }
@@ -76,10 +134,10 @@ impl Connection {
         let packet = Message::text(json!({"name":self.name,"point":point}).to_string());
         let rooms = self.hub.0.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(peers) = rooms.get(&self.id)
-            && peers.iter().any(|s| s.same_channel(&sender))
+            && peers.iter().any(|s| s.sender.same_channel(&sender))
         {
-            for peer in peers.iter().filter(|s| !s.same_channel(&sender)) {
-                let _ = peer.try_send(packet.clone());
+            for peer in peers.iter().filter(|s| !s.sender.same_channel(&sender)) {
+                let _ = peer.sender.try_send(packet.clone());
             }
         }
     }
@@ -90,7 +148,8 @@ impl Drop for Connection {
         let Some(sender) = self.sender.upgrade() else { return };
         let mut rooms = self.hub.0.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(peers) = rooms.get_mut(&self.id) {
-            peers.retain(|s| !s.same_channel(&sender));
+            peers.retain(|s| !s.sender.same_channel(&sender));
+            self.id.announce(peers);
             if peers.is_empty() {
                 rooms.remove(&self.id);
             }
@@ -105,7 +164,24 @@ pub(super) async fn connect(
     headers: HeaderMap,
     ws: WebSocketUpgrade,
 ) -> Result<Response> {
-    let id = number(&id)?;
+    subscribe(state, view, Scope::Room(number(&id)?), headers, ws).await
+}
+pub(super) async fn page(
+    State(state): State<AppState>,
+    view: View,
+    Path((mode, id)): Path<(String, String)>,
+    headers: HeaderMap,
+    ws: WebSocketUpgrade,
+) -> Result<Response> {
+    let revision = number(&id)?;
+    let scope = match mode.as_str() {
+        "read" => Scope::Reading(revision),
+        "edit" => Scope::Editing(revision),
+        _ => return Err(missing()),
+    };
+    subscribe(state, view, scope, headers, ws).await
+}
+async fn subscribe(state: AppState, view: View, id: Scope, headers: HeaderMap, ws: WebSocketUpgrade) -> Result<Response> {
     let user = person(view.user())?;
     let origin = auth::header(&headers, "origin").and_then(auth::host_of).ok_or_else(denied)?;
     if Some(origin.as_str()) != auth::header(&headers, "host")
@@ -115,12 +191,15 @@ pub(super) async fn connect(
     }
     let token = auth::bearer(&headers).map(str::to_owned).or_else(|| auth::cookie(&headers, SESSION_COOKIE)).ok_or_else(denied)?;
     let tx = state.db().begin().await?;
-    if access(&tx, &view, id, false).await?["closed"] == true {
-        return Err(missing());
-    }
+    id.check(&tx, &view).await?;
     let hub = state.part::<Hub>();
     let (sender, mut inbox) = mpsc::channel(24);
-    hub.0.lock().unwrap_or_else(PoisonError::into_inner).entry(id).or_default().push(sender.clone());
+    {
+        let mut channels = hub.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let peers = channels.entry(id).or_default();
+        peers.push(Peer { name: user.name.clone(), sender: sender.clone() });
+        id.announce(peers);
+    }
     let peer = Connection { hub, id, name: user.name.clone(), sender: sender.downgrade() };
     drop(sender);
     tx.commit().await?;
@@ -139,7 +218,7 @@ async fn serve(mut socket: WebSocket, state: &AppState, peer: &Connection, inbox
                 let user = state.principals().by_token(token).await?.ok_or_else(denied)?;
                 if user.name != peer.name { break; }
                 let view = crate::view::of(state, user).await?;
-                if access(state.db(), &view, peer.id, false).await?["closed"] == true { break; }
+                peer.id.check(state.db(), &view).await?;
             }
             event = inbox.recv() => {
                 let Some(message) = event else { break };
@@ -151,7 +230,7 @@ async fn serve(mut socket: WebSocket, state: &AppState, peer: &Connection, inbox
                     Some(Ok(Message::Text(data))) => {
                         let Ok(point) = serde_json::from_str::<Option<Point>>(&data) else { break };
                         if let Some(p) = &point {
-                            if !p.valid() { break; }
+                            if !p.valid() || !peer.id.accepts(p) { break; }
                             let (last, delay) = if p.ping { (&mut click, 100) } else { (&mut motion, 20) };
                             if last.is_some_and(|t: Instant| t.elapsed() < Duration::from_millis(delay)) { continue; }
                             *last = Some(Instant::now());

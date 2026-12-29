@@ -1,3 +1,13 @@
+# Direct collaboration on 2026-12-28
+
+- [x] Open the ordinary document to see participants and pointers on text and charts.
+- [x] Keep readers and editors separate. Check permissions and revocation over WebSocket.
+- [x] Follow a pointer across a long page and in the visual editor. Test shared typing,
+  undo, hiding presence, reload, a 390px screen and two different preview widths.
+- [x] Check direct links, inline and standalone stories. Keep old draft links working.
+- [x] Run strict MkDocs and `pnpm check`. 1,345 TypeScript and 941 Rust tests passed.
+  The existing timing measurement was ignored.
+
 # Room acceptance checklist
 
 - [x] 1. Create and invite. Verify membership, roles and closed folders in server tests.

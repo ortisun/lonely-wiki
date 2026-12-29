@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 
 pub(crate) fn routes() -> Router<AppState> {
     Router::new()
+        .route("/api/live/{mode}/{id}/pointers", get(pointers::page))
         .route("/api/rooms", get(list).post(create))
         .route("/api/rooms/{id}", get(open).post(act))
         .route("/api/rooms/{id}/pointers", get(pointers::connect))
@@ -421,15 +422,7 @@ async fn frame(State(state): State<AppState>, view: View, Path(id): Path<String>
     let html = crate::wiki::of(&state).rehearse(field(&room, "path", 2000)?, &source, &|p| view.sees(p)).await?;
     access(state.db(), &view, id, false).await?;
     let mut page = html.replacen(r#"<div id="app">"#, &format!(r#"<div id="app" data-start-scene="{scene}">"#), 1);
-    // The offline player has its own script allowlist. Add only the fixed
-    // bridge, never executable text from the room or its query parameters.
-    use sha2::{Digest as _, Sha256};
-    const BRIDGE: &str = include_str!("rooms/stage.js");
-    let digest = STANDARD.encode(Sha256::digest(BRIDGE.as_bytes()));
-    page = page.replacen("script-src ", &format!("script-src 'sha256-{digest}' "), 1);
-    page.push_str("<script>");
-    page.push_str(BRIDGE);
-    page.push_str("</script>");
+    page = crate::stories::with_pointers(page);
     Ok((
         [
             (header::CONTENT_TYPE, "text/html; charset=utf-8"),

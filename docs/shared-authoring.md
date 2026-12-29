@@ -1,4 +1,48 @@
-# Prepare a page or a chart++ story together
+# Work together on a wiki page or chart++ story
+
+Open a saved page or chart++ story. People signed in on the same version see one
+another’s names and pointers automatically. Use **Copy link** to share the page
+address. The link keeps the wiki’s existing permissions. Public visitors and agents
+do not join.
+
+![A named pointer on the text of a published wiki page in Portuguese.](assets/tour/live-page.jpg)
+
+## Read or edit together
+
+1. Open the same page in two accounts. Move over the text and click. The other
+   person sees your name, pointer and a brief ring. A click on a link still opens it.
+   On a chart, select the same scene. Each browser controls its own playback.
+2. Select someone’s name to follow their pointer. The page scrolls to their next
+   paragraph, drawing or line of source. Select the name again to stop.
+3. Choose **Edit** to work on the text together. **Copy link** in the editor
+   copies the editing address. Use the visual editor, Markdown or the chart++
+   source. Writers see one another’s typing, selections and pointers. The preview
+   shows pointers over rendered paragraphs and drawings when both have it open.
+4. Publishing or proposing a change still requires the usual permissions.
+   Readers stay on the published version. They do not see the editor’s presence or
+   unpublished changes. Reload an older reading tab after a new version is published.
+
+## Control presence
+
+**Live pointers** starts on. Selecting it disconnects pointer sharing and hides
+your name from the live reader list. **Pointers off** reconnects it. The browser
+remembers your choice for ordinary pages and editors. The coediting session still
+identifies writers and shares their text cursors. Private notes, review forms and the
+discussion are outside the pointer surface. Presence is transient and adds no
+reading history. In full-screen playback the pointer overlay stays outside the player.
+
+In a single wiki process, the WebSocket endpoints
+`/api/live/read/{revision}/pointers` and `/api/live/edit/{revision}/pointers`
+separate readers from editors. Allow WebSocket upgrades through the proxy.
+The server checks the current document, session and folder access at connection
+and every three seconds. The editor also needs the existing `/api/together`
+connection. Turning off pointers leaves coediting available.
+
+## Existing private drafts
+
+Private draft links under `/rooms` still open. The ordinary wiki and chart++ screens
+use the document directly. The rest of this guide describes the optional drafts
+available at those older addresses.
 
 Start a **room** when several people need to prepare a change before sending it for
 review. A room has its own link, editable copy, discussion and optional shared assistant.
@@ -9,9 +53,8 @@ the same page have different drafts.
 
 ## Start or rejoin a room
 
-1. Sign in as a person who can propose changes. Open an existing Markdown page or
-   chart++ story and choose **Prepare together**. Alternatively open **Shortcuts →
-   My rooms** and choose the document. Give the room a name and choose **Create room**.
+1. Sign in as a person who can propose changes. Open `/rooms` and choose an
+   existing page or chart++ story. Give the room a name and choose **Create room**.
    The starting point is the saved revision. Browser drafts stay in the ordinary editor.
 2. Choose **People**, enter an existing account name, choose a role and select
    **Invite or update**. Use **Copy link** to send the address yourself. Invited

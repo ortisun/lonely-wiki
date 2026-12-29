@@ -144,3 +144,52 @@ async fn pointers_are_scoped_to_a_room_and_removed_with_access() {
     assert!(!matches!(closed, Some(Ok(Message::Text(_)))));
     assert!(connect(&url, &w.eva, &host).await.is_err());
 }
+
+#[tokio::test]
+async fn ordinary_pages_share_presence_without_invitations_and_keep_drafts_separate() {
+    use futures_util::{SinkExt as _, StreamExt as _};
+    use tokio::{
+        net::{TcpListener, TcpStream},
+        time::{Duration, timeout},
+    };
+    use tokio_tungstenite::tungstenite::{Message, client::IntoClientRequest as _};
+    use wiki_pp_server::principals::{Kind, Role};
+    let w = world().await;
+    let (_, reader) = w.kit.create("Reader", Kind::Person, Role::Reader, None).await;
+    w.publish(&w.owner, json!([write("Home/Talk.md", "Hello")])).await;
+    let revision = w.read("Home/Talk.md").await["revision"].clone();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let host = listener.local_addr().unwrap().to_string();
+    let app = w.kit.app.clone();
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    let connect = async |token: &str, mode: &str| {
+        let mut request = format!("ws://{host}/api/live/{mode}/{revision}/pointers").into_client_request().unwrap();
+        request.headers_mut().insert("origin", format!("http://{host}").parse().unwrap());
+        request.headers_mut().insert("cookie", format!("lonely_wiki={token}").parse().unwrap());
+        tokio_tungstenite::client_async(request, TcpStream::connect(&host).await.unwrap()).await.map(|r| r.0)
+    };
+    assert!(connect(&reader, "edit").await.is_err());
+    assert!(connect(&w.agent, "read").await.is_err());
+    let mut ana = connect(&w.owner, "read").await.unwrap();
+    let mut eva = connect(&reader, "read").await.unwrap();
+    let mut editor = connect(&w.eva, "edit").await.unwrap();
+    macro_rules! receive {
+        ($socket:ident) => {
+            serde_json::from_str::<serde_json::Value>(
+                timeout(Duration::from_secs(2), $socket.next()).await.unwrap().unwrap().unwrap().to_text().unwrap(),
+            )
+            .unwrap()
+        };
+    }
+    assert_eq!(receive!(ana)["people"], json!(["Ana"]));
+    assert_eq!(receive!(ana)["people"], json!(["Ana", "Reader"]));
+    assert_eq!(receive!(eva)["people"], json!(["Ana", "Reader"]));
+    assert_eq!(receive!(editor)["people"], json!(["Eva"]));
+    let point = json!({"surface":"page","version":revision,"x":0.5,"y":0.7,"ping":false,"block":2});
+    eva.send(Message::text(point.to_string())).await.unwrap();
+    assert_eq!(receive!(ana)["point"]["block"], 2);
+    assert!(timeout(Duration::from_millis(100), editor.next()).await.is_err());
+    w.close("Home", &[]).await;
+    assert!(connect(&w.eva, "read").await.is_err());
+    assert!(connect(&w.eva, "edit").await.is_err());
+}

@@ -1,7 +1,12 @@
 # Shared authoring in wiki++
 
-Start with existing Markdown pages and chart++ stories. Keep the local Studio and ordinary
-edit sessions unchanged. The [proposal](../docs/shared-authoring.md) defines the rehearsal.
+The ordinary document is the entry point for [shared authoring](../docs/shared-authoring.md).
+Readers see named pointers on the published page or story. Editors automatically
+join the existing Yjs session and see their collaborators in the draft. Keep reading,
+editing and any existing private draft links separate. The independent chart++ team
+client follows design 31 in its own repository.
+
+## Earlier plan for optional drafts
 
 1. Start an isolated room from a saved revision. Enforce document visibility and explicit
    membership at every request. Use PostgreSQL for durable Yjs snapshots, roles and discussion.

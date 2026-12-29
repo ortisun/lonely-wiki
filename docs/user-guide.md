@@ -128,10 +128,11 @@ In **Visual**, the embedded diagrams appear in the text. The suggestions panel o
 
 ### Write together
 
-Choose [Prepare together](shared-authoring.md) to invite people to a separate, persistent
-draft with discussion, a shared assistant and review. Choose **Edit** for ordinary live
-editing of the document.
-
+Open the same page or chart++ story to [work together](shared-authoring.md).
+Use **Copy link** on the page to read together or in **Edit** to write together.
+Select a name to follow that person’s pointer. **Live pointers** disconnects
+pointer sharing and removes you from the list of readers. The browser remembers
+this choice. Editors still see who writes with them.
 
 When two people edit the same page, each sees the other's text and cursor as it is typed. A save is still one versioned change. If changes cannot be combined safely, the editor shows the conflict and preserves your text so you can compare it with the current revision.
 
