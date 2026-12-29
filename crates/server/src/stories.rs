@@ -437,6 +437,21 @@ async fn story(view: View, input: Input) -> Result<Response> {
     Ok(reply::json(&view.story(&path, &content).await?))
 }
 
+impl Stories {
+    // Do not put a private rehearsal in the normal hash-addressed render cache.
+    pub(crate) async fn rehearse(&self, source: &str, files: &HashMap<String, Vec<u8>>) -> Result<String> {
+        let _slot = self.turns.acquire().await.map_err(Error::internal)?;
+        let folder = Folder::new()?;
+        let temporary = Self::new(self.command.clone(), folder.at("preview")).with_limit(self.limit);
+        match temporary.build(source, files).await? {
+            StoryResult::Ready { hash, .. } => {
+                temporary.page(&hash).await.ok_or_else(|| Error::wiki(422, "The story could not be played."))
+            }
+            StoryResult::Unchecked { diagnostics } | StoryResult::Refused { diagnostics } => Err(Error::wiki(422, diagnostics)),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;

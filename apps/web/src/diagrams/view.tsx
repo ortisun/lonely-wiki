@@ -20,6 +20,8 @@ const DrawioView = lazy(() => import("./drawio.tsx").then((module) => ({ default
 
 /** A visitor sees only what is published, so the server takes the story from the wiki and not from them. */
 export const Visiting = createContext(false);
+/** Room previews load inline stories through a membership-checked address. */
+export const RoomFrame = createContext<((content: string) => ReactNode) | null>(null);
 
 export interface DiagramProps {
   kind: Kind;
@@ -43,8 +45,9 @@ export function DiagramView(props: DiagramProps) {
 }
 
 function Drawn({ kind, path, title, content, links, block }: DiagramProps) {
+  const frame = useContext(RoomFrame);
   switch (kind) {
-    case "lonely-chart": return <StoryView path={path} title={title} content={content} block={block} />;
+    case "lonely-chart": return frame && block !== undefined ? frame(content) : <StoryView path={path} title={title} content={content} block={block} />;
     case "mermaid": return <MermaidView title={title} content={content} />;
     case "excalidraw": return <ExcalidrawView title={title} content={content} links={links} />;
     case "bpmn": return <BpmnView title={title} content={content} links={links} />;

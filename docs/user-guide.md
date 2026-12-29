@@ -128,6 +128,11 @@ In **Visual**, the embedded diagrams appear in the text. The suggestions panel o
 
 ### Write together
 
+Choose [Prepare together](shared-authoring.md) to invite people to a separate, persistent
+draft with discussion, a shared assistant and review. Choose **Edit** for ordinary live
+editing of the document.
+
+
 When two people edit the same page, each sees the other's text and cursor as it is typed. A save is still one versioned change. If changes cannot be combined safely, the editor shows the conflict and preserves your text so you can compare it with the current revision.
 
 The browser keeps a local draft when possible. Leaving with unsaved work asks for confirmation. A local draft is a recovery aid, not a published revision or a backup.

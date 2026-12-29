@@ -1,5 +1,7 @@
 # The AI assistant
 
+For a question and suggestion that room members can see, use the [group assistant](shared-authoring.md#ask-the-group-assistant). This guide covers personal conversations.
+
 Choose the floating sparkle button **AI assistant**. It sits at the lower right while reading and beside the toolbar while editing. Anyone signed in as a person who can propose a change can use it. A reader, a visitor and an agent cannot.
 
 ## Write and review

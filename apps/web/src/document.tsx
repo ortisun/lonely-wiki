@@ -79,6 +79,8 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
             {writable && (inPlace && editsInPlace(shown.kind)
               ? <button onClick={() => inPlace.open({ path: shown.path })}><Icon name="edit" />{t("Edit")}</button>
               : <a className="button" href={editUrl(shown.path)}><Icon name="edit" />{t("Edit")}</a>)}
+            {writable && (shown.kind === "page" || shown.kind === "lonely-chart") &&
+              <a className="button quiet-button" href={query("/rooms", { path: shown.path })}><Icon name="comment" />{t("Prepare together")}</a>}
             {canPresent && <button className="quiet-button present-button" type="button" aria-keyshortcuts="P" title={t("Present") + " (P)"}
               aria-haspopup="dialog" onClick={() => present(true)}><Icon name="present" />{t("Present")}</button>}
             {!me.visitor && <a className="button quiet-button" href={historyUrl(shown.path)}><Icon name="history" />{t("History")}</a>}

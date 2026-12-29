@@ -6,7 +6,7 @@ import "katex/dist/katex.min.css";
 import "./styles.css";
 import "./controls.css";
 import { I18nProvider } from "react-aria-components";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
@@ -37,6 +37,8 @@ import { HighlightsScreen } from "./passages.tsx";
 import { SettingsScreen } from "./settings.tsx";
 import { language, locale, t } from "./words.ts";
 
+const Rooms = lazy(() => import("./rooms.tsx"));
+
 function App() {
   const [me, setMe] = useState<Me | null>(() => taken<Me>("/me"));
   const [state, setState] = useState<"loading" | "out" | "in" | "failed">(me ? "in" : "loading");
@@ -52,7 +54,7 @@ function App() {
   const signedOut = state === "out" || !me;
   if (signedOut || pathname === "/sign-in" || (me.visitor && !FOR_VISITORS.has(split(pathname)[0]))) {
     const target = pathname === "/sign-in" ? search.get("notes") ?? "" : pathname;
-    const notes = /^\/notes(?:\/\d+)?$/.test(target) ? target : null;
+    const notes = /^\/(?:notes|rooms)(?:\/\d+)?$/.test(target) ? target : null;
     return <SignIn visitor={Boolean(me?.visitor)} onSignedIn={(user, next) => {
       setMe(user);
       setState("in");
@@ -111,6 +113,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
       case "files": return <FilesScreen me={me} documents={list} onChanged={changed} />;
       case "account": return <AccountScreen me={me} onMe={onMe} />;
       case "notices": return <NoticesScreen me={me} notices={notices} onMe={onMe} />;
+      case "rooms": return <Suspense fallback={<main className="screen">{t("Opening room…")}</main>}><Rooms key={pathname} me={me} route={rest} path={search.get("path")} documents={list} /></Suspense>;
       case "notes": return <NotesScreen key={rest} route={rest} me={me} />;
       case "study": return <StudyScreen id={Number(rest)} />;
       case "highlights": return <HighlightsScreen />;
@@ -127,7 +130,7 @@ function Shell({ me, pathname, search, onMe }: { me: Me; pathname: string; searc
             waiting={waiting.data?.length ?? 0} unread={notices.data?.filter((one) => !one.read).length ?? 0} />
           <LeaveDialog />
           <InPlaceDiagrams me={me} documents={list} onChanged={changed}>{screen()}</InPlaceDiagrams>
-          {me.features.chat && <Assistant current={list.find((doc) => doc.path === current || doc.path === current + ".md")}
+          {section !== "rooms" && me.features.chat && <Assistant current={list.find((doc) => doc.path === current || doc.path === current + ".md")}
             onChanged={changed} />}
         </div></StudyTools>
       </Moves>

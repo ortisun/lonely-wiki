@@ -106,6 +106,16 @@
       "create index notes_by_author on personal_notes (author, updated_at desc)",
       "create index notes_by_reader on note_readers (reader, note)",
       "create index public_notes on personal_notes (updated_at desc) where audience = 'public'"
+    ],
+    [
+      "create table author_rooms (\n      id int generated always as identity primary key,\n      document int not null references documents,\n      original_path text not null,\n      base int not null references revisions,\n      creator int not null references principals,\n      title text not null,\n      draft bytea not null,\n      version int not null default 1,\n      proposal int unique references changes,\n      closed boolean not null default false,\n      updated_at timestamptz not null default now()\n    )",
+      "create table room_members (\n      room int not null references author_rooms on delete cascade,\n      member int not null references principals,\n      role text not null check (role in ('observer','reviewer','author')),\n      primary key (room,member)\n    )",
+      "create index rooms_of on room_members(member,room)",
+      "create table room_messages (\n      id int generated always as identity primary key,\n      room int not null references author_rooms on delete cascade,\n      author int not null references principals,\n      version int not null,\n      body text not null,\n      target text not null default '',\n      resolved boolean not null default false,\n      answer text,\n      suggestion text,\n      outcome text,\n      created_at timestamptz not null default now()\n    )",
+      "create index messages_of_room on room_messages(room,id)"
+    ],
+    [
+      "alter table room_messages add column provider text, add column prior_text text, add column applied_by int references principals"
     ]
   ]
 }

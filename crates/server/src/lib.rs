@@ -53,6 +53,7 @@ pub mod oidc;
 pub mod public;
 pub mod reads;
 pub mod related;
+mod rooms;
 pub mod settings;
 pub mod shell;
 pub mod sources;

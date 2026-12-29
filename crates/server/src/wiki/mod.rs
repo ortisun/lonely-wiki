@@ -1250,6 +1250,25 @@ impl Wiki {
         resolver: &Resolver,
         find: &(dyn Fn(i32) -> Option<Drawn<'d>> + Sync),
     ) -> Result<StoryResult> {
+        let files = self.story_files(db, path, content, resolver, find).await?;
+        self.stories.build(content, &files).await
+    }
+
+    pub(crate) async fn rehearse(&self, path: &str, content: &str, sees: Sees<'_>) -> Result<String> {
+        let (resolver, by_id) = self.resolver(sees).await?;
+        let find = |id: i32| by_id.get(&id).map(|d| Drawn::Kept { path: &d.path, revision: d.current_revision_id });
+        let files = self.story_files(&self.db, path, content, &resolver, &find).await?;
+        self.stories.rehearse(content, &files).await
+    }
+
+    async fn story_files<'d>(
+        &self,
+        db: &impl Queries,
+        path: &str,
+        content: &str,
+        resolver: &Resolver,
+        find: &(dyn Fn(i32) -> Option<Drawn<'d>> + Sync),
+    ) -> Result<HashMap<String, Vec<u8>>> {
         // The documents that the story names, and then their contents, the kept ones in one statement.
         let mut named: Vec<(String, Drawn<'d>)> = Vec::new();
         for name in files_of_story(content) {
@@ -1284,7 +1303,7 @@ impl Wiki {
             let text = if is_bytes(kind) { Cow::Owned(self.files.whole(kind, &text).await?) } else { text };
             files.insert(name, content_of(kind, &text));
         }
-        self.stories.build(content, &files).await
+        Ok(files)
     }
 }
 

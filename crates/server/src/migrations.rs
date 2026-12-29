@@ -349,4 +349,41 @@ pub const MIGRATIONS: &[&[&str]] = &[
         "create index notes_by_reader on note_readers (reader, note)",
         "create index public_notes on personal_notes (updated_at desc) where audience = 'public'",
     ],
+    &[
+        r#"create table author_rooms (
+      id int generated always as identity primary key,
+      document int not null references documents,
+      original_path text not null,
+      base int not null references revisions,
+      creator int not null references principals,
+      title text not null,
+      draft bytea not null,
+      version int not null default 1,
+      proposal int unique references changes,
+      closed boolean not null default false,
+      updated_at timestamptz not null default now()
+    )"#,
+        r#"create table room_members (
+      room int not null references author_rooms on delete cascade,
+      member int not null references principals,
+      role text not null check (role in ('observer','reviewer','author')),
+      primary key (room,member)
+    )"#,
+        "create index rooms_of on room_members(member,room)",
+        r#"create table room_messages (
+      id int generated always as identity primary key,
+      room int not null references author_rooms on delete cascade,
+      author int not null references principals,
+      version int not null,
+      body text not null,
+      target text not null default '',
+      resolved boolean not null default false,
+      answer text,
+      suggestion text,
+      outcome text,
+      created_at timestamptz not null default now()
+    )"#,
+        "create index messages_of_room on room_messages(room,id)",
+    ],
+    &["alter table room_messages add column provider text, add column prior_text text, add column applied_by int references principals"],
 ];

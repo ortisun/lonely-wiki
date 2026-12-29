@@ -544,7 +544,7 @@ function draftAt(key: string): { base: number | null; content: string } | null {
   }
 }
 
-function PagePreview({ path, content, turn, pending }: { path: string; content: string; turn: number; pending: Pending }) {
+export function PagePreview({ path, content, turn, pending }: { path: string; content: string; turn: number; pending: Pending }) {
   const settled = useDebounced(content, 300);
   const [html, setHtml] = useState("");
   const [error, setError] = useState("");
