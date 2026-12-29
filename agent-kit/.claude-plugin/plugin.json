@@ -1,6 +1,6 @@
 {
   "name": "wiki-pp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Read, write and keep a wiki++ from an agent: its tools over the Model Context Protocol, and four skills that say how to use them.",
   "author": {
     "name": "The wiki++ project"

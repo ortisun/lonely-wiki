@@ -6,14 +6,14 @@ Use Kubernetes 1.25 or later, Helm, kubectl and a registry accessible to your no
 
 ## Build the image
 
-Use the 0.2.0 release with the [matching chart++ compiler](online.md#chart-compatibility). Replace the registry address. Build for the architecture of your nodes.
+Use the 0.3.0 release with the [matching chart++ compiler](online.md#chart-compatibility). Replace the registry address. Build for the architecture of your nodes.
 
 ```sh
-git clone --branch v0.2.0 https://github.com/ortisun/wiki-pp.git
+git clone --branch v0.3.0 https://github.com/ortisun/wiki-pp.git
 cd wiki-pp
 IMAGE=registry.example.org/knowledge/wiki-pp
-docker build --build-context chart-pp=https://github.com/ortisun/chart-pp.git#58e53d4379850df780136575fb66a80932bce818 -t "$IMAGE:0.2.0" .
-docker push "$IMAGE:0.2.0"
+docker build --build-context chart-pp=https://github.com/ortisun/chart-pp.git#58e53d4379850df780136575fb66a80932bce818 -t "$IMAGE:0.3.0" .
+docker push "$IMAGE:0.3.0"
 kubectl config current-context
 kubectl create namespace knowledge
 ```
@@ -39,9 +39,7 @@ Keep credentials out of values files and command arguments. Kubernetes exposes t
 
 ## Mount a PostgreSQL CA
 
-The published 0.2.0 image and chart predate database TLS. To use it, build the
-image from the checkout containing this change, use a new image tag in the
-values below and install the chart from that same checkout. For a public CA,
+Use the 0.3.0 server image and Helm chart together. For a public CA,
 append `?sslmode=verify-full` to the database URL. Use `&` if a query already
 exists. The Ingress certificate covers a separate connection.
 
@@ -70,7 +68,7 @@ host: wiki-pp.example.org
 existingSecret: wiki-pp-config
 image:
   repository: registry.example.org/knowledge/wiki-pp
-  tag: 0.2.0
+  tag: 0.3.0
 ingress:
   enabled: true
   className: nginx
@@ -87,7 +85,7 @@ kubectl -n knowledge rollout status statefulset/team-wiki-pp
 kubectl -n knowledge get pods,pvc,service,ingress
 ```
 
-You can replace the local chart path with the downloaded [Helm package](https://github.com/ortisun/wiki-pp/releases/download/v0.2.0/wiki-pp-0.2.0.tgz). The application image is built separately.
+You can replace the local chart path with the downloaded [Helm package](https://github.com/ortisun/wiki-pp/releases/download/v0.3.0/wiki-pp-0.3.0.tgz). The application image is built separately.
 
 Verify that `/health` returns HTTP 200. On first start, read the private owner sign-in link with `kubectl -n knowledge logs statefulset/team-wiki-pp` in a private terminal. Complete the [initial sign-in](quick-start.md) immediately. Restrict access to the logs. Enable WebSocket upgrades on your proxy for collaborative editing.
 
