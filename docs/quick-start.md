@@ -24,7 +24,7 @@ pnpm install
 pnpm start
 ```
 
-When `DATABASE_URL` is not set, the start command runs PostgreSQL in a Docker container named `lonely-wiki-db` on `127.0.0.1:54332`. The database remains there between starts.
+For a remote PostgreSQL database use [verified TLS](online.md#postgresql-over-tls). When `DATABASE_URL` is not set, the start command runs PostgreSQL in a Docker container named `lonely-wiki-db` on `127.0.0.1:54332`. The database remains there between starts.
 
 The log prints the local address, normally `http://127.0.0.1:4780`. On the first start it also prints a private owner link:
 

@@ -72,11 +72,24 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
+            {{- if .Values.databaseCaSecret }}
+            - name: database-ca
+              mountPath: /etc/wiki-pp/postgres
+              readOnly: true
+            {{- end }}
             - name: data
               mountPath: /data
             - name: tmp
               mountPath: /tmp
       volumes:
+        {{- with .Values.databaseCaSecret }}
+        - name: database-ca
+          secret:
+            secretName: {{ . | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
         - name: tmp
           emptyDir: {}
         {{- with .Values.persistence.existingClaim }}

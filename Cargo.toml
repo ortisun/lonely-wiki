@@ -5,7 +5,7 @@ resolver = "3"
 members = ["crates/core", "crates/server"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
@@ -46,6 +46,9 @@ sha1 = "0.11"
 sha2 = "0.11"
 subtle = "2.6"
 tokio = { version = "1.55", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-postgres-rustls = { version = "0.14", default-features = false }
+webpki-roots = "1"
+percent-encoding = "2"
 tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
 url = "2.5"

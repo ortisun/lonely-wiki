@@ -2,6 +2,32 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+### Added
+
+- Connect wiki++ to PostgreSQL over TLS. Set `sslmode=verify-full` in
+  `DATABASE_URL` to require encryption and verify the certificate chain and
+  server name. In wiki++, `sslmode=require` performs the same checks.
+- Trust a private database CA with `sslrootcert`. The Helm chart can mount a
+  PEM bundle from a Secret using `databaseCaSecret`.
+
+### Upgrade from 0.2.0
+
+The database stays at schema version 19. No new migration is required. The
+default `prefer` tries TLS first and permits plaintext if the server declines
+TLS. An invalid certificate fails the connection. Configure the CA bundle
+before upgrading a database that uses a private certificate.
+
+For production, require verified TLS and check the wiki sessions in
+`pg_stat_ssl` after restarting. The 0.2.0 server cannot use PostgreSQL TLS.
+The chart++ compiler stays at 0.2.0.
+
+Read the [TLS guide](https://github.com/ortisun/wiki-pp/blob/v0.3.0/docs/online.md#postgresql-over-tls),
+[upgrade and recovery plan](https://github.com/ortisun/wiki-pp/blob/v0.3.0/docs/online.md#update)
+and [Kubernetes instructions](https://github.com/ortisun/wiki-pp/blob/v0.3.0/docs/kubernetes.md#mount-a-postgresql-ca).
+The attached Helm package requires a separately built wiki image.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
@@ -60,6 +86,7 @@ The attached Helm package requires a separately built wiki image.
 - Enforce the limit of 20 webhook addresses even when several requests arrive together.
 - Respect links that open in another tab and keep move confirmations in sync with unsaved edits.
 
-[Unreleased]: https://github.com/ortisun/wiki-pp/compare/v0.2.0...develop
+[Unreleased]: https://github.com/ortisun/wiki-pp/compare/v0.3.0...develop
+[0.3.0]: https://github.com/ortisun/wiki-pp/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ortisun/wiki-pp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0

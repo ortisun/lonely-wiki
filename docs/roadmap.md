@@ -11,9 +11,9 @@ Stories that play inside a page, in the embedded player of chart++, and tell any
 
 ## Known limits
 
-*   The wiki keeps its documents in PostgreSQL and nowhere else, so a machine that starts it needs Docker or a PostgreSQL. The connection to the database has no TLS, which a database on another machine would need.
+*   The wiki keeps its documents in PostgreSQL and nowhere else, so a machine that starts it needs Docker or a PostgreSQL. For a remote database, [require PostgreSQL TLS](online.md#postgresql-over-tls).
 *   The server keeps the catalog of the documents, the graph and the list in memory, each read again after a change to a document and each kept only up to 32 MiB, about 200,000 documents. Past that they are read at each request. [The server](server-in-rust.md#limits-and-known-defects) has its own list of limits, known defects and what is still slow.
-*   A server that the wiki asks over TLS, such as an identity provider, a model, a bucket or an email server, is reached only with a certificate that the authorities of Mozilla signed. A private authority is not trusted.
+*   An HTTPS or email service, such as an identity provider, a model, a bucket or an email server, is reached only with a certificate that the authorities of Mozilla signed. A private authority is not trusted.
 *   Search shows documents that have all the words, not some of them.
 *   Nobody is told when the day of review of a page passes: the page says it, and the upkeep lists it.
 *   The count of openings does not tell one visitor from another, and a restart of the server lets a person count again within the half hour.
