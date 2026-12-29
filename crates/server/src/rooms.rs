@@ -1,5 +1,6 @@
 //! Private, persistent working copies. Only explicit review creates a wiki change.
 mod ai;
+mod pointers;
 use crate::{
     auth::{number, person, query},
     db::{Queries, json_answer},
@@ -24,6 +25,7 @@ pub(crate) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/rooms", get(list).post(create))
         .route("/api/rooms/{id}", get(open).post(act))
+        .route("/api/rooms/{id}/pointers", get(pointers::connect))
         .route("/api/rooms/{id}/frame", get(frame))
 }
 fn missing() -> Error {
@@ -242,6 +244,10 @@ async fn act(
         _ => return Err(bad()),
     }
     tx.execute("update author_rooms set updated_at=now() where id=$1", &[&id]).await?;
+    if matches!(action, "member" | "close" | "delete") {
+        // Drop subscriptions under the room lock. Reconnects check the new access.
+        state.part::<pointers::Hub>().reset(id);
+    }
     tx.commit().await?;
     Ok(answer(&json!({"ok":true})))
 }
@@ -370,7 +376,12 @@ impl Presence {
             return Err(bad());
         }
         let user = view.user();
-        let value = json!({"name":user.name,"client":client,"scene":scene,"cursor":if room["role"]=="author"{cursor}else{&Value::Null},"version":body["version"].as_i64()});
+        let tab = match body["tab"].as_str() {
+            Some("source") => "source",
+            Some("preview") => "preview",
+            _ => "",
+        };
+        let value = json!({"tab":tab,"typing":room["role"]!="observer" && body["typing"]==true,"name":user.name,"client":client,"scene":scene,"cursor":if room["role"]=="author"{cursor}else{&Value::Null},"version":body["version"].as_i64()});
         live.insert((id, user.id), (Instant::now(), value));
         Ok(json!(
             live.iter()
@@ -409,7 +420,16 @@ async fn frame(State(state): State<AppState>, view: View, Path(id): Path<String>
     }
     let html = crate::wiki::of(&state).rehearse(field(&room, "path", 2000)?, &source, &|p| view.sees(p)).await?;
     access(state.db(), &view, id, false).await?;
-    let page = html.replacen(r#"<div id="app">"#, &format!(r#"<div id="app" data-start-scene="{scene}">"#), 1);
+    let mut page = html.replacen(r#"<div id="app">"#, &format!(r#"<div id="app" data-start-scene="{scene}">"#), 1);
+    // The offline player has its own script allowlist. Add only the fixed
+    // bridge, never executable text from the room or its query parameters.
+    use sha2::{Digest as _, Sha256};
+    const BRIDGE: &str = include_str!("rooms/stage.js");
+    let digest = STANDARD.encode(Sha256::digest(BRIDGE.as_bytes()));
+    page = page.replacen("script-src ", &format!("script-src 'sha256-{digest}' "), 1);
+    page.push_str("<script>");
+    page.push_str(BRIDGE);
+    page.push_str("</script>");
     Ok((
         [
             (header::CONTENT_TYPE, "text/html; charset=utf-8"),

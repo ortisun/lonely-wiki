@@ -5,6 +5,12 @@
 // "tipo", to link is "apontar", to embed is "embutir". A test refuses a sentence of the
 // screens without its entry here, and an entry that no screen says.
 export const PT: Readonly<Record<string, string>> = {
+  "Live pointers": "Ponteiros ao vivo",
+  "Connecting pointers…": "Conectando ponteiros…",
+  "Pointers off": "Ponteiros desligados",
+  "Share your pointer and see others in the draft and preview": "Mostrar seu ponteiro e ver os outros no rascunho e na prévia",
+  "{count} online": "{count} online",
+  "Typing…": "Digitando…",
   "Prepare together": "Preparar em conjunto",
   "Opening room…": "Abrindo sala…",
   "Reviewer": "Revisor",

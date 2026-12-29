@@ -1,6 +1,6 @@
 import { type CompletionContext, autocompletion } from "@codemirror/autocomplete";
 import { markdown } from "@codemirror/lang-markdown";
-import { Prec } from "@codemirror/state";
+import { EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import type { Kind } from "@wiki-pp/core/kinds";
@@ -27,7 +27,7 @@ const look = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--accent)", color: "var(--on-accent)" },
 });
 
-export default function TextEditor({ content, label, plain, documents, handle, together, visual = false, figures, page = "", onChange, onFiles, onDiagram, onDocument }: {
+export default function TextEditor({ content, label, plain, documents, handle, together, readOnly = false, visual = false, figures, page = "", onChange, onFiles, onDiagram, onDocument }: {
   content: string; label: string; plain: boolean; documents: readonly DocumentEntry[];
   /** The path of the page that is written, where a story of its text looks for its files. */
   page?: string;
@@ -40,6 +40,7 @@ export default function TextEditor({ content, label, plain, documents, handle, t
   onDocument?: ((from: number) => void) | undefined;
   /** The text that several people write. With it the editor shows that text and not `content`, with the cursor of each person, and undoes only one's own words. */
   together?: Binding | undefined;
+  readOnly?: boolean;
   /** A page reads as it will be drawn, over the same text. Otherwise the text is shown as it is written. */
   visual?: boolean;
   /** Finds what an embed of the page shows, for the visual mode. */
@@ -91,6 +92,7 @@ export default function TextEditor({ content, label, plain, documents, handle, t
     const view = new EditorView({
       doc: together ? together.text.toString() : content, parent: place.current as HTMLElement,
       extensions: [
+        ...(readOnly ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []),
         basicSetup, look, EditorView.lineWrapping, EditorView.contentAttributes.of({ "aria-label": label, spellcheck: plain ? "false" : "true" }),
         ...(plain ? [] : [markdown({ extensions: pageGrammar }), pageEditing(visual, (target) => figure.current?.(target) ?? null)]), autocompletion({ override: [complete] }),
         EditorView.updateListener.of((update) => { if (update.docChanged) report.current(update.state.doc.toString()); }),
@@ -116,7 +118,7 @@ export default function TextEditor({ content, label, plain, documents, handle, t
         }),
       ],
     });
-    view.focus();
+    if (!readOnly) view.focus();
     editor.current = view;
     const stop = plain ? undefined : hostDiagrams(view, { edit: (from) => diagram.current?.(from), document: (from) => made.current?.(from), drawn: setDrawn });
     if (!plain) offerDocuments(view, made.current !== undefined);

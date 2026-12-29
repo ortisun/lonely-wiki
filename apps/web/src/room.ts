@@ -45,7 +45,24 @@ export function locate(target: string, content: string, story: boolean): Target 
   return found.length === 1 ? found[0]! : null;
 }
 
-export interface Presence { name: string; client: number; cursor: unknown; scene: string; version: number }
+const colors = ["#1169ca", "#b04417", "#7242ce", "#087a62", "#ac2d67", "#52620b", "#ad3453", "#006f8e", "#9b4b00", "#7040cf", "#077573", "#4756b9", "#b32445"];
+export function colorOf(name: string) {
+  let hash = 0;
+  for (const c of name) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  return colors[hash % colors.length]!;
+}
+
+export interface StageBox {
+  a: number; d: number; e: number; f: number;
+  left: number; top: number; right: number; bottom: number; scene: string;
+}
+export function stagePosition(box: StageBox, point: {x: number; y: number; scene: string}) {
+  const x = box.a * point.x + box.e;
+  const y = box.d * point.y + box.f;
+  return box.scene === point.scene && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom ? {x, y} : null;
+}
+
+export interface Presence { tab: string; typing: boolean; name: string; client: number; cursor: unknown; scene: string; version: number }
 export class LiveDraft {
   readonly doc = new Y.Doc();
   readonly text = this.doc.getText("text");
@@ -56,7 +73,8 @@ export class LiveDraft {
   private clock = 0;
 
   constructor(name: string, pending: () => void) {
-    this.awareness.setLocalStateField("user", { name, color: "#00805e", colorLight: "#00805e33" });
+    const color = colorOf(name);
+    this.awareness.setLocalStateField("user", { name, color, colorLight: color + "33" });
     this.doc.on("update", (bytes: Uint8Array, origin: unknown) => {
       if (origin === this) return;
       this.pending.push(bytes);
@@ -76,7 +94,7 @@ export class LiveDraft {
     for (const p of others) {
       encoding.writeVarUint(e, p.client);
       encoding.writeVarUint(e, ++this.clock);
-      const color = ["#d4303a", "#1f6feb", "#8957e5", "#ac5400"][p.client % 4]!;
+      const color = colorOf(p.name);
       encoding.writeVarString(e, JSON.stringify({ user: { name: p.name, color, colorLight: color + "33" }, cursor: p.cursor }));
     }
     applyAwarenessUpdate(this.awareness, encoding.toUint8Array(e), this);

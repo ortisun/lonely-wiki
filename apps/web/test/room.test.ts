@@ -20,3 +20,17 @@ it("transfers a large update without losing Unicode text", () => {
   Y.applyUpdate(other,decode(encode(Y.encodeStateAsUpdate(doc))));
   expect(other.getText("text").toString()).toBe(doc.getText("text").toString());
 });
+
+import { colorOf, stagePosition } from "../src/room.ts";
+
+it("projects a shared point onto a different camera and hides it outside the scene", () => {
+  const box = { left: 0, top: 20, right: 800, bottom: 520, a: 0.5, d: 0.5, e: 90, f: 70, scene: "sales" };
+  expect(stagePosition(box, {x:220, y:130, scene:"sales"})).toEqual({x:200,y:135});
+  expect(stagePosition(box, {x:220, y:130, scene:"bugs"})).toBeNull();
+  expect(stagePosition(box, {x:1500, y:130, scene:"sales"})).toBeNull();
+  expect(stagePosition(box, {x:NaN, y:130, scene:"sales"})).toBeNull();
+});
+it("uses a stable identity across the pointer, avatar and caret", () => {
+  expect(colorOf("Ana")).toMatch(/^#[a-f0-9]{6}$/);
+  expect(colorOf("Ana")).not.toEqual(colorOf("Bruno"));
+});

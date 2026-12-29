@@ -93,3 +93,54 @@ async fn only_members_see_presence_and_scene_selection() {
     assert!(r.json()["draft"].is_null());
     assert_eq!(w.ask(&w.eva, &url, Some(poll)).await.status, 404);
 }
+
+#[tokio::test]
+async fn pointers_are_scoped_to_a_room_and_removed_with_access() {
+    use futures_util::{SinkExt as _, StreamExt as _};
+    use tokio::{
+        net::{TcpListener, TcpStream},
+        time::{Duration, timeout},
+    };
+    use tokio_tungstenite::tungstenite::{Message, client::IntoClientRequest as _};
+    let w = world().await;
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let host = listener.local_addr().unwrap().to_string();
+    let app = w.kit.app.clone();
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    w.publish(&w.owner, json!([write("A.md", "Hello")])).await;
+    let make = || w.ask(&w.owner, "/api/rooms", Some(json!({"path":"A.md","title":"Demo"})));
+    let url = format!("/api/rooms/{}", make().await.json()["id"]);
+    let second = format!("/api/rooms/{}", make().await.json()["id"]);
+    let connect = async |path: &str, token: &str, origin: &str| {
+        let mut request = format!("ws://{host}{path}/pointers").into_client_request().unwrap();
+        request.headers_mut().insert("origin", format!("http://{origin}").parse().unwrap());
+        request.headers_mut().insert("cookie", format!("lonely_wiki={token}").parse().unwrap());
+        tokio_tungstenite::client_async(request, TcpStream::connect(&host).await.unwrap()).await.map(|r| r.0)
+    };
+    assert!(connect(&url, &w.owner, "other.invalid").await.is_err());
+    assert!(connect(&url, &w.eva, &host).await.is_err());
+    let member = |role| json!({"action":"member","name":"Eva","role":role});
+    w.ask(&w.owner, &url, Some(member("reviewer"))).await;
+    let mut ana = connect(&url, &w.owner, &host).await.unwrap();
+    let mut eva = connect(&url, &w.eva, &host).await.unwrap();
+    let mut elsewhere = connect(&second, &w.owner, &host).await.unwrap();
+    let point = json!({"surface":"page","x":0.25,"y":0.75,"block":1,"version":1,"ping":true});
+    ana.send(Message::text(point.to_string())).await.unwrap();
+    let msg = timeout(Duration::from_secs(2), eva.next()).await.unwrap().unwrap().unwrap();
+    let received: serde_json::Value = serde_json::from_str(msg.to_text().unwrap()).unwrap();
+    assert_eq!(received["name"], "Ana");
+    assert_eq!(received["point"]["x"], 0.25);
+    assert_eq!(received["point"]["ping"], true);
+    assert!(timeout(Duration::from_millis(80), elsewhere.next()).await.is_err());
+    let mut forged = point;
+    forged["name"] = json!("Ana");
+    eva.send(Message::text(forged.to_string())).await.unwrap();
+    let event = timeout(Duration::from_secs(2), ana.next()).await.unwrap().unwrap().unwrap();
+    let gone: serde_json::Value = serde_json::from_str(event.to_text().unwrap()).unwrap();
+    assert_eq!(gone, json!({"name":"Eva","point":null}));
+    let mut eva = connect(&url, &w.eva, &host).await.unwrap();
+    w.ask(&w.owner, &url, Some(member("remove"))).await;
+    let closed = timeout(Duration::from_secs(2), eva.next()).await.unwrap();
+    assert!(!matches!(closed, Some(Ok(Message::Text(_)))));
+    assert!(connect(&url, &w.eva, &host).await.is_err());
+}

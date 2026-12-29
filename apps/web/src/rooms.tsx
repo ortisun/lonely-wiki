@@ -7,7 +7,8 @@ import { RoomFrame } from "./diagrams/view.tsx";
 import { PagePreview } from "./edit.tsx";
 import { useAction, useApi, useDebounced, useTitle, when } from "./hooks.ts";
 import { Icon } from "./icons.tsx";
-import { LiveDraft, type Presence, encode, locate, targetsIn } from "./room.ts";
+import { RoomPointers } from "./room-pointers.tsx";
+import { colorOf, LiveDraft, type Presence, encode, locate, targetsIn } from "./room.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
 import TextEditor from "./text-editor.tsx";
 import { useScreenTheme } from "./theme.ts";
@@ -68,14 +69,15 @@ function Lobby({ me, path, documents }: Props) {
   </main>;
 }
 
-function useDraft(url: string, name: string, scene: string) {
+function useDraft(url: string, name: string, scene: string, tab: string) {
   const [room, setRoom] = useState<Room | null>(null);
   const [content, setContent] = useState("");
   const [dirty, mark] = useState(false);
   const [problem, warn] = useState("");
   const [live] = useState(() => new LiveDraft(name, () => { mark(true); setUnsaved(true); }));
-  const showing = useRef(scene);
-  showing.current = scene;
+  const typing = useRef(0);
+  const showing = useRef({scene, tab});
+  showing.current = {scene, tab};
   useEffect(() => {
     let ended = false;
     let timer = 0;
@@ -94,7 +96,7 @@ function useDraft(url: string, name: string, scene: string) {
           }
         }
         if (ended) return;
-        const data = await post<Room>(url, { action: "sync", version: live.version, scene: showing.current,
+        const data = await post<Room>(url, { action: "sync", version: live.version, ...showing.current, typing: typing.current > Date.now(),
           client: live.doc.clientID, cursor: live.awareness.getLocalState()?.cursor ?? null });
         if (ended) return;
         live.receive(data.version, data.draft, data.online);
@@ -115,15 +117,17 @@ function useDraft(url: string, name: string, scene: string) {
     void tick();
     return () => { ended = true; clearTimeout(timer); live.destroy(); setUnsaved(false); };
   }, [live, url]);
-  return { live, room, content, setContent, dirty, problem };
+  return { live, room, content, setContent, dirty, problem, typing };
 }
 
 function RoomScreen({ me, route, documents }: Props) {
   const url = "/rooms/" + encodeURIComponent(route);
   const [target, focus] = useState("");
   const [follow, track] = useState("");
-  const { room, live, content, setContent, dirty, problem } = useDraft(url, me.name, target.startsWith("scene:") ? target : "");
   const [tab, show] = useState<"source" | "preview" | "review">("source");
+  const { room, live, content, setContent, dirty, problem, typing } = useDraft(url, me.name, tab === "preview" && target.startsWith("scene:") ? target : "", tab);
+  const [pointers, share] = useState(true);
+  const [connected, setConnected] = useState(false);
   const [people, manage] = useState(false);
   const [copied, copy] = useState(false);
   const [chat, write] = useState("");
@@ -151,11 +155,14 @@ function RoomScreen({ me, route, documents }: Props) {
   useEffect(() => {
     if (!follow) return;
     if (!presenter) { track(""); return; }
-    if (presenter.scene && presenter.version === room?.version && locate(presenter.scene, content, story)) {
+    if (presenter.version !== room?.version) return;
+    if (presenter.tab === "source") show("source");
+    if (presenter.tab === "preview") {
+      if (presenter.scene && !locate(presenter.scene, content, story)) return;
       focus(presenter.scene);
       show("preview");
     }
-  }, [follow, presenter?.scene, presenter?.version, room?.version, content, story]);
+  }, [follow, presenter?.tab, presenter?.scene, presenter?.version, room?.version, content, story]);
   if (!room) return <main className="screen"><a href="/rooms">{t("My rooms")}</a>
     <p role="status">{problem || t("Opening room…")}</p>
     {dirty && <textarea readOnly value={content} aria-label={t("Unsent draft")} />}</main>;
@@ -165,7 +172,7 @@ function RoomScreen({ me, route, documents }: Props) {
   const scenes = targetsIn(content, story);
   const blocks = story ? [] : diagramBlocks(content).filter(b => b.kind === "lonely-chart");
   const player = (block: number, scene = "") => block < 0 || !version ? null :
-    <iframe title={t("Story preview")} className="room-player" sandbox="allow-scripts" allow="fullscreen"
+    <iframe title={t("Story preview")} className="room-player" data-version={version} data-block={block} sandbox="allow-scripts" allow="fullscreen"
       src={query("/api" + url + "/frame", { version: String(version), theme, block: String(block), scene })} />;
   const model = provider || models.data?.providers[0]?.id || "";
   const act = (action: string, fields: Record<string, unknown> = {}) => run(async () => {
@@ -194,6 +201,7 @@ function RoomScreen({ me, route, documents }: Props) {
     show("review"); track("");
   });
   const send = () => {
+    typing.current = 0;
     if (ai) {
       if (!ready || !model || !confirm(t("Send the entire room draft and this question to {model}? No other messages are sent.", { model }))) return;
       setAiError("");
@@ -242,17 +250,23 @@ function RoomScreen({ me, route, documents }: Props) {
       <section className="room-work">
         <div className="room-bar">
           <button aria-pressed={tab === "source"} onClick={() => { show("source"); track(""); }}>{t("Source")}</button>
-          <button aria-pressed={tab === "preview"} onClick={() => show("preview")}>{t("Preview")}</button>
+          <button aria-pressed={tab === "preview"} onClick={() => { show("preview"); track(""); }}>{t("Preview")}</button>
           {scenes.length > 0 && <select aria-label={t("Scene")} value={target.startsWith("scene:") ? target : ""} onChange={e => jump(e.target.value)}>
             <option value="">{t("Choose a scene")}</option>
             {scenes.map(s => <option key={s.from} value={"scene:" + s.id}>{s.id}</option>)}
           </select>}
+          {!room.closed && <button className="room-sharing" aria-pressed={pointers} onClick={() => share(!pointers)}
+            title={t("Share your pointer and see others in the draft and preview")}>
+            <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2L17 12L10 12L7 18Z" stroke="currentColor" fill={connected ? "currentColor" : "none"} strokeLinejoin="round" strokeWidth="1.6" /></svg>
+            {pointers ? connected ? t("Live pointers") : t("Connecting pointers…") : t("Pointers off")}
+          </button>}
+          {follow && <button onClick={() => track("")}>{t("Following")} {follow} ×</button>}
           <small>v{room.version} · {roleName(room.role)}</small>
         </div>
         {editing && story && tab === "source" && <Suspense fallback={null}><ChartTools text={editor} /></Suspense>}
         <div hidden={tab !== "source"} className="room-source">
-          {editing ? <TextEditor content={content} handle={editor} plain label={t("Shared draft")} documents={documents}
-            together={live.binding} onChange={setContent} /> : <pre>{content}</pre>}
+          <TextEditor key={editing ? "edit" : "read"} readOnly={!editing} content={content} handle={editor} plain label={t("Shared draft")} documents={documents}
+            together={live.binding} onChange={setContent} />
         </div>
         {tab === "preview" && <div className="room-scroll preview">
           {play ? <>
@@ -278,12 +292,18 @@ function RoomScreen({ me, route, documents }: Props) {
               <button className="primary" disabled={!ready || before.text === content || !message.trim()}>{t("Send for review")}</button>
             </form>}
         </div>}
+        {!room.closed && <RoomPointers url={url} editor={editor} version={room.version} enabled={pointers} connected={setConnected} name={me.name} view={tab + target} />}
       </section>
       <aside className="room-chat">
-        <div className="room-bar"><strong>{t("Discussion")}</strong>
-          {room.online.map(p => <span className="room-person" key={p.name}>{p.name}
-            {p.name !== me.name && p.scene && <button onClick={() => track(follow === p.name ? "" : p.name)}>
-              {follow === p.name ? t("Stop following") : t("Follow scene")}</button>}</span>)}
+        <div className="room-roster">
+          <div><strong>{t("Discussion")}</strong><small>{t("{count} online", { count: room.online.length })}</small></div>
+          {room.online.slice().sort((a,b) => a.name.localeCompare(b.name)).map(p => <div className="room-person" key={p.name}>
+            <span aria-hidden="true" className="room-avatar" style={{backgroundColor:colorOf(p.name)}}>{Array.from(p.name)[0]?.toUpperCase()}</span>
+            <strong>{p.name}</strong>
+            <small>{p.typing ? t("Typing…") : p.tab === "source" ? t("Source") : p.tab === "preview" ? p.scene.slice(6) || t("Preview") : t("Review draft")}</small>
+            {p.name !== me.name && (p.tab || follow === p.name) && <button aria-pressed={follow === p.name} onClick={() => track(follow === p.name ? "" : p.name)}>
+              {follow === p.name ? t("Stop following") : p.scene ? t("Follow scene") : t("Follow")}</button>}
+          </div>)}
         </div>
         <div className="room-feed" ref={feed}>
           {!room.messages.length && <p className="quiet">{t("Ask a question or select a passage to discuss.")}</p>}
@@ -318,7 +338,7 @@ function RoomScreen({ me, route, documents }: Props) {
             {models.data?.providers.map(p => <option value={p.id} key={p.id}>{p.id} · {p.model}</option>)}</select>
             {models.data?.providers.length === 0 && t("No model is configured.")}</label>}
           <textarea rows={3} required maxLength={4000} placeholder={ai ? t("Ask the assistant") : t("Message the room")}
-            aria-label={t("Room message")} value={chat} onChange={e => write(e.target.value)} />
+            aria-label={t("Room message")} value={chat} onChange={e => { typing.current = !ai && e.target.value ? Date.now() + 2400 : 0; write(e.target.value); }} onBlur={() => { typing.current = 0; }} />
           <div className="actions">
             {editing && tab === "source" && !ai && <button type="button" onClick={() => {
               const view = editor.current?.view;

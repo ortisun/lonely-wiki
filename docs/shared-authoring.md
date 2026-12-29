@@ -19,9 +19,10 @@ the same page have different drafts.
    Everyone invited can read the entire draft and its earlier discussion, including
    every inline story of a page. For a separate story open the story itself first.
 3. Write in **Source**. **Preview** shows the page or plays a story. Use the scene
-   selector to rehearse a particular step. **Follow scene** follows another person's
-   scene selections. Play, pause, speed and zoom remain personal. Use **Stop following**
-   to explore independently.
+   selector to rehearse a particular step. Select **Follow** or **Follow scene**
+   beside a participant to follow their choice of source, preview and selected
+   scene. Scrolling, play, pause, speed and zoom remain personal. Choose a tab or
+   **Stop following** to explore independently.
 4. Write a message to the room. Select text in the editor and choose **Pin selection**
    to attach a passage, or choose a scene to attach its identifier. An author can
    **Resolve** and **Reopen** a question. A missing or ambiguous target says
@@ -49,6 +50,28 @@ wiki history stay intact. A wiki reader invited as an author has reviewer access
 The server checks both the original path and the current document on each request.
 Visitors and agent accounts cannot join.
 
+## Point something out
+
+**Live pointers** starts on for everyone in an open room, including observers.
+Open the same draft version and view as a colleague. Move over a line of source,
+a paragraph in the preview or the drawing in a chart++ player. Others see your
+name next to a colored arrow. Click or tap to leave a brief ring at that spot.
+Clicks still perform their normal action. The list beside the draft shows each
+participant’s color, view and when they are typing in the discussion.
+
+Choose **Live pointers** to stop sharing and hide other pointers in this tab.
+Choose **Pointers off** to reconnect. Reloading restores the default. Text
+selections, the participant list and typing indicators work independently.
+The room sends no mouse positions from the discussion, review or membership forms.
+It sends no unsent message text. A pointer disappears when its owner leaves the
+work area, after five seconds of inactivity, or when its target is out of view.
+The overlay sits outside the player and is hidden in full-screen playback.
+
+To verify, use two accounts in different browsers. Resize one window, select
+the same scene and point to an object. Check the name and click ring on the other
+screen. Switch to source and try **Follow**, then turn off pointers in one tab.
+Check that editing still works.
+
 ## Ask the group assistant
 
 With the [assistant enabled](assistant.md#enable-or-disable-chat), an author can choose
@@ -71,6 +94,12 @@ A disabled provider or failed request does not prevent manual editing.
   is imported. Rooms remain until the creator deletes them. No new service or key
   is required. Use the [matching chart++ executable](online.md#chart-compatibility)
   for playback and submission of a story.
+- Pointer positions and clicks travel over a separate same-origin WebSocket at
+  `/api/rooms/{id}/pointers`. Pass WebSocket upgrades through the proxy. The server
+  keeps only short queues in memory. It checks membership and document access
+  on connection and rechecks access every three seconds. Changes to membership
+  or archiving disconnect the room sockets. Browsers retry while the room is open.
+  A failed pointer connection leaves draft editing and discussion available.
 - The single wiki process exchanges Yjs updates by authenticated HTTP, polling
   about once a second. Presence expires after eight seconds. Acknowledged updates
   survive a restart. Unsent edits need the original tab. The active view shows
