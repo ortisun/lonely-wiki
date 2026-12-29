@@ -40,6 +40,9 @@ subtle.workspace = true
 # The command line of chart++ is a child process, and what it says is read as it comes.
 tokio = { workspace = true, features = ["io-util", "process"] }
 tokio-postgres.workspace = true
+tokio-postgres-rustls.workspace = true
+webpki-roots.workspace = true
+percent-encoding.workspace = true
 tower.workspace = true
 unicode-normalization.workspace = true
 url.workspace = true

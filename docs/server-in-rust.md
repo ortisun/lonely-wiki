@@ -224,7 +224,13 @@ The server prints, in this order: where the wiki is, the address for the owner t
 
 **The port is held before the wiki is written.** The server takes its port before it makes the owner, before `--sign-in` forgets the password, the second factor and the sessions of the owner, and before `--example` fills the wiki. On a port that another program uses it ends with 1, says "Another program uses the port 4780. Choose one with PORT, such as PORT=4790.", and has written nothing but the tables, which every start makes or brings up to date. So the next start is still the first one, and prints the address of the owner. The address is made once and printed once, on the standard output: a start that made the owner and then failed to listen would leave an owner whose address nobody read. `tests/main.rs` starts the program on a taken port three ways, as a first start, with `--sign-in` and with `--example`, and reads that no owner was made, that the address the owner had still opens the wiki, and that nothing was filled. What a start says, the address of the wiki, the address of the owner and its notes, is written to the output at once, so a program that reads the first line finds the address of the owner under it.
 
-The connection to PostgreSQL has no TLS yet. In `deploy/compose.yml` the database is on a private network beside the wiki, so nothing changes there. A database on another machine waits for it.
+The pool uses [PostgreSQL TLS](online.md#postgresql-over-tls) through Rustls.
+Use `sslmode=verify-full` in `DATABASE_URL` for a remote server. The default
+`prefer` permits the local Compose database to decline TLS. A private CA in
+`sslrootcert` is loaded once when the pool is built. The database connector
+checks the server name on each new connection. Run `tools/test-postgres-tls.sh`
+with Docker and OpenSSL to test migrations, two encrypted sessions, channel
+binding, direct TLS on PostgreSQL 17, certificate refusal and a plaintext server.
 
 ### The tests
 
@@ -272,6 +278,8 @@ Only permissive licenses. `cargo deny check licenses` runs in `pnpm check` with 
 |---|---|---|---|
 | `axum` 0.8 | MIT | server | The addresses and the middleware, on `tokio` and `hyper`. Without its default features: only HTTP/1, the query and the `tokio` listener |
 | `tokio` 1 | MIT | server | The runtime: the network, the timers, the signals, and the threads where a fingerprint is computed. With its `process` and `io-util` features in the server, for the command line of chart++ |
+| `tokio-postgres-rustls` 0.14 | MIT | server | TLS for PostgreSQL connections and SCRAM channel binding |
+| `percent-encoding` 2 | MIT or Apache-2.0 | server | Decode the TLS parameters of the PostgreSQL URL |
 | `tokio-postgres` 0.7 | MIT or Apache-2.0 | server | The client of PostgreSQL. A statement is plain SQL with `$1`, and a row is read by the names of its columns |
 | `deadpool-postgres` 0.15 | MIT or Apache-2.0 | server | The pool, with a cache of prepared statements for each connection |
 | `serde` 1, `serde_json` 1 | MIT or Apache-2.0 | core, server | JSON in and out. `serde_json` keeps the order of the keys, as JavaScript does |
@@ -1107,7 +1115,7 @@ The context `chart-pp` is a checkout of chart++ whose command line takes `build 
 
 **The base and its license.** Debian is free software under many licenses. The programs of the base that the wiki runs or links are `git` (GPL 2), which the server runs as a program of its own for the mirror, and the C library (LGPL 2.1 or later), which the program links as every program of Linux does. The base also holds programs under the GPL that the wiki never runs, such as `bash` and the core utilities. None of it is linked into the program or changed, and the image of the Node server held the same Debian and the same `git`. The program itself links `libc`, `libm` and `libgcc_s` and nothing else.
 
-**`ca-certificates` is not needed by the server.** The server trusts the roots of Mozilla that are compiled into it (`webpki-roots`), and reads no file of the system: with `/etc/ssl/certs` hidden under an empty folder, it asked Crossref over HTTPS and got its answer ([what only Linux shows](#what-only-linux-shows)). The package is in the image for `git`, which uses it when the mirror pushes over HTTPS, as `openssh-client` is there for a push over SSH. An installation that never pushes the mirror needs neither.
+**`ca-certificates` is not needed by the server.** Except for an explicit PostgreSQL CA file, the server trusts the roots of Mozilla that are compiled into it (`webpki-roots`), and reads no file of the system: with `/etc/ssl/certs` hidden under an empty folder, it asked Crossref over HTTPS and got its answer ([what only Linux shows](#what-only-linux-shows)). The package is in the image for `git`, which uses it when the mirror pushes over HTTPS, as `openssh-client` is there for a push over SSH. An installation that never pushes the mirror needs neither.
 
 **It runs as the user `wiki`, number 1000,** which was the number of the user `node` in the image of the Node server, so a volume that the Node server wrote is read by this one. `/data` belongs to that user. The image exposes the port 4780 and nothing else.
 
@@ -1536,8 +1544,7 @@ What is known to be missing, wrong, slow or never run, in one place. It is the l
 
 **Not built**
 
-*   **TLS on the connection to PostgreSQL.** A database on another machine waits for it ([how it ends](#what-the-server-says-and-how-it-ends)).
-*   **A certificate of a private authority.** The server trusts the certificates of Mozilla that are compiled into it, and no variable adds one: an identity provider, a model, a bucket or an email server with such a certificate is not reached over TLS.
+*   **A private CA for HTTP or email.** The server trusts the certificates of Mozilla that are compiled into it, and no variable adds one: an identity provider, a model, a bucket or an email server with such a certificate is not reached over TLS.
 *   **Nothing writes most of the fixtures again** ([the tests](#the-tests)). A change of behavior that is meant is written into the expected answers by hand.
 *   **Nothing watches the source** and starts the server again after a change.
 *   **Nothing compares two versions of the server** request by request, as `pnpm compare` compared this one with the Node server.
