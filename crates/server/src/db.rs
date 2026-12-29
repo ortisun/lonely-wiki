@@ -38,12 +38,13 @@
 //! null an `Option`. A value of another type is refused when the statement runs, with an error
 //! that names both types.
 
+mod tls;
+
 use std::collections::HashMap;
 use std::error::Error as StdError;
 use std::future::Future;
 use std::hash::Hash;
 use std::ops::Deref;
-use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -54,9 +55,9 @@ use axum::response::{IntoResponse, Response};
 use deadpool_postgres::{Manager, ManagerConfig, Object, Pool, PoolError, RecyclingMethod, TimeoutType, Timeouts};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+use tokio_postgres::Row;
 use tokio_postgres::types::private::BytesMut;
 use tokio_postgres::types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
-use tokio_postgres::{NoTls, Row};
 use wiki_pp_core::js;
 
 use crate::errors::{Error, LARGE, Result};
@@ -167,13 +168,14 @@ impl Db {
     /// statements may take `limit` ([`Db::of`]). Nothing is asked of the database yet, and its
     /// tables are left as they are.
     ///
+    /// Use `?sslmode=verify-full` to require a trusted certificate for the host.
+    /// A PEM file in `sslrootcert` replaces the public roots for this pool.
+    ///
     /// # Errors
-    /// When the address is not one of PostgreSQL.
+    /// When the PostgreSQL address, TLS mode or CA bundle is invalid.
     pub fn connect(url: &str, most: usize, limit: Option<Duration>) -> Result<Self> {
-        // The reason is not written with the address, which has a password.
-        let config = tokio_postgres::Config::from_str(url)
-            .map_err(|error| Error::internal(format!("DATABASE_URL is not the address of a PostgreSQL: {error}")))?;
-        Self::of(config, most, limit)
+        let (config, root) = tls::parse(url)?;
+        Self::pool(config, root.as_deref(), most, limit)
     }
 
     /// A pool for the database that a configuration of the driver names, with at most `most`
@@ -190,7 +192,11 @@ impl Db {
     ///
     /// # Errors
     /// When the pool is not built.
-    pub fn of(mut config: tokio_postgres::Config, most: usize, limit: Option<Duration>) -> Result<Self> {
+    pub fn of(config: tokio_postgres::Config, most: usize, limit: Option<Duration>) -> Result<Self> {
+        Self::pool(config, None, most, limit)
+    }
+
+    fn pool(mut config: tokio_postgres::Config, root: Option<&str>, most: usize, limit: Option<Duration>) -> Result<Self> {
         if let Some(limit) = limit.filter(|limit| !limit.is_zero()) {
             // PostgreSQL counts the limit in whole milliseconds, and 0 would be no limit.
             let asked = format!("-c statement_timeout={}", limit.as_millis().max(1));
@@ -201,7 +207,8 @@ impl Db {
             config.options(&options);
         }
         let most = most.max(1);
-        let manager = Manager::from_config(config, NoTls, ManagerConfig { recycling_method: RecyclingMethod::Fast });
+        let connector = tls::connector(&config, root)?;
+        let manager = Manager::from_config(config, connector, ManagerConfig { recycling_method: RecyclingMethod::Fast });
         let pool = Pool::builder(manager).max_size(most).build().map_err(Error::internal)?;
         let shared = (most - most.div_ceil(5)).max(1);
         Ok(Self { pool, rides: Arc::new(Rides { most: shared, going: Mutex::new(Vec::new()), closed: AtomicBool::new(false) }) })

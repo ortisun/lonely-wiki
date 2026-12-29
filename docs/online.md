@@ -59,6 +59,88 @@ Sitemap: https://wiki.example.com/sitemap.xml
 
 The proxy needs no rule for it: `/robots.txt`, `/sitemap.xml` and `/feed.xml` are addresses of the wiki like the others.
 
+## PostgreSQL over TLS
+
+For a remote database, set `DATABASE_URL` in the server's secret store. Use the
+DNS name on the server certificate. Percent-encode special characters in the
+username, password and paths. For example, with a public certificate use
+
+```text
+postgresql://wiki:PASSWORD@db.example.org:5432/wiki?sslmode=verify-full&application_name=wiki-pp
+```
+
+This requires a server build newer than **0.2.0**. It applies to startup
+migrations, normal requests and every new connection in the pool. No schema,
+role or permission change is needed for TLS. HTTPS on the public website and
+TLS between the wiki and PostgreSQL are separate settings.
+
+| URL parameter | What the wiki does |
+|---|---|
+| `sslmode=verify-full` | Require TLS, a trusted certificate chain and the correct server name. Recommended for production |
+| `sslmode=require` | Same checks as `verify-full` in wiki++. A server without TLS is refused |
+| `sslmode=prefer` or omitted | Try TLS first. A server that declines TLS can use plaintext. An invalid certificate fails the connection |
+| `sslmode=disable` | Use plaintext. Reserve this for an isolated local connection |
+
+The server uses the built-in Mozilla roots by default. If a provider supplies
+a private CA, mount the PEM bundle read-only where the wiki process can read it.
+Use the path **inside** the container, for example
+
+```text
+postgresql://wiki:PASSWORD@db.example.org:5432/wiki?sslmode=verify-full&sslrootcert=/etc/wiki-pp/postgres/ca.crt&application_name=wiki-pp
+```
+
+The file replaces the public roots for PostgreSQL alone. It can hold several
+CA certificates. Supply the CA bundle from your provider, never a private key.
+With `sslrootcert` alone the wiki requires verified TLS. Combining it with
+`prefer` or `disable`, repeating either option, or loading an empty, unreadable
+or invalid bundle stops startup. Client certificates are not supported.
+For the server identity checks see [PostgreSQL SSL support](https://www.postgresql.org/docs/current/libpq-ssl.html).
+
+### Enable and verify
+
+1.  Check the endpoint, database name and credentials on a test instance.
+    A server that already offered TLS with a private certificate may now need
+    `sslrootcert`. Check the certificate name, its dates and the CA chain if
+    the handshake fails. Keep verification enabled.
+2.  Configure the secret, restart one instance and check `/health`. Keep a
+    protected copy of the previous configuration. Changing this option on the
+    same database requires no data transfer.
+3.  With the example's `application_name`, run this query as the wiki role or
+    the database administrator. Open a page first. Expect at least one wiki
+    session and `ssl = true` for every row.
+
+```sql
+SELECT a.pid, s.ssl, s.version, s.cipher
+FROM pg_stat_activity AS a
+JOIN pg_stat_ssl AS s ON s.pid = a.pid
+WHERE a.datname = current_database() AND a.application_name = 'wiki-pp';
+```
+
+4.  For CA rotation, mount a bundle with the old and new CA, restart and
+    verify. Rotate the database certificate, reconnect and check again before
+    removing the old CA and restarting. If verification fails, restore the
+    previous matching certificate and settings. Do not bypass validation.
+
+The supplied Compose stack uses a local PostgreSQL service and a backup
+container for that service. For an external database, override the wiki
+service in a private `deploy/compose.override.yaml` next to `compose.yml`.
+Put the complete URL in `WIKI_DATABASE_URL` in the protected `.env` file.
+Omit the volume for a public CA.
+
+```yaml
+services:
+  wiki:
+    environment:
+      DATABASE_URL: ${WIKI_DATABASE_URL:?Set the external PostgreSQL URL}
+    volumes:
+      - /srv/wiki/postgres-ca.crt:/etc/wiki-pp/postgres/ca.crt:ro
+```
+
+Keep the existing Compose variables. This override changes only the wiki's
+connection. It does not copy existing data or redirect the bundled backup
+service. Arrange and verify backups of the **external** database separately
+before switching. For Kubernetes, see [Mount a PostgreSQL CA](kubernetes.md#mount-a-postgresql-ca).
+
 ## Sign-in and monitoring
 
 Set the [Hodor](https://ortisun.github.io/hodor/) [tenant and client](sign-in.md#hodor) in the wiki environment. For a directory or enterprise identity provider, follow the [SAML 2.0 and LDAP instructions](sign-in.md#saml-20-and-ldap). Keep connector secrets on the [Hodor](https://ortisun.github.io/hodor/) host.
@@ -258,7 +340,7 @@ Until that day the image held a server written in Node. Follow the migration ste
 
 *   **The build compiles the server,** which takes more memory and more time than the image of before: [build somewhere else](#build-somewhere-else) on a server with 2 GiB.
 *   **`docker compose exec wiki node apps/server/src/main.ts ...` no longer exists.** The program is `wiki-pp`: `docker compose exec wiki wiki-pp --new-owner-address`.
-*   **A certificate of a private authority is not trusted.** The server trusts the certificates of Mozilla that are compiled into it, and reads no `NODE_EXTRA_CA_CERTS`: an identity provider, a model, a bucket or an email server with such a certificate is not reached over TLS.
+*   **HTTP and mail use public roots.** The [PostgreSQL CA setting](#postgresql-over-tls) applies only to the database. The server trusts the certificates of Mozilla that are compiled into it, and reads no `NODE_EXTRA_CA_CERTS`: an identity provider, a model, a bucket or an email server with such a certificate is not reached over TLS.
 *   **`SMTP_URL` takes fewer options:** `requireTLS`, `ignoreTLS`, `name`, `servername`, `authMethod` and `tls.rejectUnauthorized`. With another one every message fails, and **Upkeep** names the options that are known, to the owner.
 *   **To go back,** restore the copy of the database of before the update and build the commit of before it. The old image predates migrations 15 through 19.
 

@@ -37,6 +37,30 @@ kubectl -n knowledge create secret generic wiki-pp-config --from-env-file="$HOME
 
 Keep credentials out of values files and command arguments. Kubernetes exposes the Secret as environment variables. Restart the StatefulSet after rotating them.
 
+## Mount a PostgreSQL CA
+
+The published 0.2.0 image and chart predate database TLS. To use it, build the
+image from the checkout containing this change, use a new image tag in the
+values below and install the chart from that same checkout. For a public CA,
+append `?sslmode=verify-full` to the database URL. Use `&` if a query already
+exists. The Ingress certificate covers a separate connection.
+
+For a private CA, create a Secret containing the provider's public CA bundle
+and add `databaseCaSecret: wiki-postgres-ca` at the top level of `team-values.yaml`.
+
+```sh
+kubectl -n knowledge create secret generic wiki-postgres-ca --from-file=ca.crt=/path/to/provider-ca.pem
+```
+
+Set this URL in the application Secret, replacing the example credentials and host.
+
+```text
+DATABASE_URL=postgresql://wiki:PASSWORD@db.example.org:5432/wiki?sslmode=verify-full&sslrootcert=/etc/wiki-pp/postgres/ca.crt&application_name=wiki-pp
+```
+
+The chart mounts only `ca.crt`, read-only. Restart the StatefulSet after a CA or
+credential change and [verify the wiki sessions](online.md#enable-and-verify).
+
 ## Install
 
 Save the following as `team-values.yaml`. Set `host` to the actual DNS name without scheme or path. The application receives it as an HTTPS origin in `WIKI_URL`. Create the TLS Secret in the same namespace and point DNS at the Ingress controller. If you already terminate TLS on an external proxy, omit the Ingress block and route to `team-wiki-pp` on port 80.
