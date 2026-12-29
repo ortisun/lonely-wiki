@@ -23,7 +23,7 @@ services:
     build:
       context: ..
       additional_contexts:
-        chart-pp: ${LONELY_CHART_SOURCE:-https://github.com/ortisun/chart-pp.git#b5a22f413a0fbe11e4a15350594805be135001e4}
+        chart-pp: ${LONELY_CHART_SOURCE:-https://github.com/ortisun/chart-pp.git#58e53d4379850df780136575fb66a80932bce818}
     restart: unless-stopped
     # The image has the health check: the program asks its own /health, which answers only
     # when the database does.

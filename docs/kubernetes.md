@@ -6,14 +6,14 @@ Use Kubernetes 1.25 or later, Helm, kubectl and a registry accessible to your no
 
 ## Build the image
 
-This example uses the development branch with the [chart++ pickers](online.md#chart-compatibility). Replace the registry address and use a separate image tag for this build. Build for the architecture of your nodes.
+Use the 0.2.0 release with the [matching chart++ compiler](online.md#chart-compatibility). Replace the registry address. Build for the architecture of your nodes.
 
 ```sh
-git clone --branch develop https://github.com/ortisun/wiki-pp.git
+git clone --branch v0.2.0 https://github.com/ortisun/wiki-pp.git
 cd wiki-pp
 IMAGE=registry.example.org/knowledge/wiki-pp
-docker build --build-context chart-pp=https://github.com/ortisun/chart-pp.git#b5a22f413a0fbe11e4a15350594805be135001e4 -t "$IMAGE:motion-b5a22f41" .
-docker push "$IMAGE:motion-b5a22f41"
+docker build --build-context chart-pp=https://github.com/ortisun/chart-pp.git#58e53d4379850df780136575fb66a80932bce818 -t "$IMAGE:0.2.0" .
+docker push "$IMAGE:0.2.0"
 kubectl config current-context
 kubectl create namespace knowledge
 ```
@@ -46,7 +46,7 @@ host: wiki-pp.example.org
 existingSecret: wiki-pp-config
 image:
   repository: registry.example.org/knowledge/wiki-pp
-  tag: motion-b5a22f41
+  tag: 0.2.0
 ingress:
   enabled: true
   className: nginx
@@ -63,7 +63,7 @@ kubectl -n knowledge rollout status statefulset/team-wiki-pp
 kubectl -n knowledge get pods,pvc,service,ingress
 ```
 
-You can replace the local chart path with the downloaded [Helm package](https://github.com/ortisun/wiki-pp/releases/download/v0.1.0/wiki-pp-0.1.0.tgz). The application image is built separately.
+You can replace the local chart path with the downloaded [Helm package](https://github.com/ortisun/wiki-pp/releases/download/v0.2.0/wiki-pp-0.2.0.tgz). The application image is built separately.
 
 Verify that `/health` returns HTTP 200. On first start, read the private owner sign-in link with `kubectl -n knowledge logs statefulset/team-wiki-pp` in a private terminal. Complete the [initial sign-in](quick-start.md) immediately. Restrict access to the logs. Enable WebSocket upgrades on your proxy for collaborative editing.
 

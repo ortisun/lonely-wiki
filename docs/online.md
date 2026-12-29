@@ -12,10 +12,10 @@ For a cluster, follow [Install on Kubernetes](kubernetes.md).
 
 ## Start it
 
-Use the [wiki++ 0.1.0 release](https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0) for the original stable version. For the chart++ pickers, follow [Chart compatibility](#chart-compatibility) and use `develop` below. Set `LONELY_CHART_SOURCE` to a local checkout if the build cannot reach GitHub.
+Use [wiki++ 0.2.0](https://github.com/ortisun/wiki-pp/releases/tag/v0.2.0) with the [matching chart++ build](#chart-compatibility). Set `LONELY_CHART_SOURCE` to a local checkout of that revision if the build cannot reach GitHub. For an existing installation, follow [Update](#update) before starting the new server.
 
 ```bash
-git clone --branch v0.1.0 https://github.com/ortisun/wiki-pp.git
+git clone --branch v0.2.0 https://github.com/ortisun/wiki-pp.git
 cd wiki-pp/deploy
 cp .env.example .env      # write the two names, your name and a password for the database
 docker compose up -d --build
@@ -136,6 +136,12 @@ Then `docker compose up -d wiki`. The mirror is a copy: the database stays the s
 Each document is a file at its path. One file has another name: a document whose path is also a folder, such as `a.md` in a wiki that holds `a.md/b.md`, is the file `.a.md` beside the folder `a.md`, for as long as a document is under that folder.
 
 ## Update
+
+**From 0.1.0 to 0.2.0**, expect the ledger to go from version 17 to 19. Preserve
+the 0.1.0 image and pre-upgrade backup until you verify data and access on 0.2.0.
+Keep PostgreSQL at its current major version during this application update.
+For Compose, fetch the tags, select `v0.2.0` in a clean checkout and keep the
+existing project name, environment, volumes and backup directory.
 
 ### Choose the version and rehearse
 
@@ -290,8 +296,8 @@ When the two processors are not the same, put `DOCKER_DEFAULT_PLATFORM=linux/amd
 
 ## Chart compatibility
 
-The editor in `develop` uses [chart++ b5a22f41](https://github.com/ortisun/chart-pp/commit/b5a22f413a0fbe11e4a15350594805be135001e4). Compose pins that revision as a build context. Rebuild the wiki image from this branch with `docker compose up -d --build wiki` in `deploy/`. If you set `LONELY_CHART_SOURCE`, update its checkout too. The 0.1.0 binaries predate the new presets.
+The editor in wiki++ 0.2.0 uses [chart++ 0.2.0](https://github.com/ortisun/chart-pp/commit/58e53d4379850df780136575fb66a80932bce818). Compose pins that revision as a build context. Build the wiki image from this release with `docker compose build wiki` in `deploy/` and follow the [upgrade plan](#update). If you set `LONELY_CHART_SOURCE`, update its checkout too. The 0.1.0 binaries predate the new presets.
 
-For a native installation, check out that revision in chart++, run `cargo build --locked --release --bin chart-pp` there and point `LONELY_CHART_BIN` at the resulting executable. Restart wiki++ and play **Insert chart++ example** in a test page. An installation without the executable still saves the text and reports that playback is unavailable. No database migration or new permission is required.
+For a native installation, check out that revision in chart++, run `cargo build --locked --release --bin chart-pp` there and point `LONELY_CHART_BIN` at the resulting executable. Restart wiki++ and play **Insert chart++ example** in a test page. An installation without the executable still saves the text and reports that playback is unavailable. Changing the compiler alone requires no database migration or new permission.
 
 When upgrading the catalog, pin the new chart++ commit in Compose and the Kubernetes build instructions. From wiki++ run `python3 tools/chart-catalog.py ../chart-pp` against that clean checkout, then `LONELY_CHART_BIN=../chart-pp/target/release/chart-pp pnpm check`. The generator copies names, tags, stencil outlines and MIT-licensed preview equations. The player renders vendor marks locally. The editor loads its index only for stories.
