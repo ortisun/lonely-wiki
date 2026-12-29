@@ -2,6 +2,34 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- Open a page or story to see other readers' pointers. Follow a collaborator,
+  hide your pointer or work together in the editor without creating a room.
+- Prepare a private draft with coauthors, discuss changes and submit the
+  result for review. Existing draft links continue to work.
+- Browse chart++ motion presets and asset sets when editing a story.
+  This release builds against chart++ 0.2.0.
+
+### Fixed
+
+- Keep motion controls visible on narrow screens.
+- Refuse startup if the migration history has gaps or exceeds the supported version.
+
+### Upgrade from 0.1.0
+
+Back up PostgreSQL and associated files, verify a restore and stop writers.
+Start one 0.2.0 instance with matching web assets. It applies migrations 18
+and 19 in a single transaction. Check all 19 versions, page access, saved drafts
+and WebSocket routing before reopening traffic. To recover after commit,
+restore matching data and the previous image. Reconcile any later edits first.
+
+Read the [upgrade and recovery plan](https://github.com/ortisun/wiki-pp/blob/v0.2.0/docs/online.md#update)
+and the [Kubernetes instructions](https://github.com/ortisun/wiki-pp/blob/v0.2.0/docs/kubernetes.md).
+The attached Helm package requires a separately built wiki image.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added
@@ -32,5 +60,6 @@
 - Enforce the limit of 20 webhook addresses even when several requests arrive together.
 - Respect links that open in another tab and keep move confirmations in sync with unsaved edits.
 
-[Unreleased]: https://github.com/ortisun/wiki-pp/compare/v0.1.0...develop
+[Unreleased]: https://github.com/ortisun/wiki-pp/compare/v0.2.0...develop
+[0.2.0]: https://github.com/ortisun/wiki-pp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0
