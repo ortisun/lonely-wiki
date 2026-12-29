@@ -31,6 +31,10 @@ If semantic search is configured, **Close in meaning** can suggest documents tha
 
 Open **Graph** to explore links visually. Search within the graph, select a document to inspect its connections, and open the document from its label. The graph follows the same access rules as search.
 
+[![Graph of the card payments example with blue page nodes and green diagram nodes.](assets/tour/graph.jpg)](assets/tour/graph.jpg)
+
+In the card payments example, circles represent pages and green squares represent diagrams. [Inspect one page’s connections](visual-tour.md#explore-a-relationship).
+
 ### Favorites
 
 Open a document and choose the outlined star. It becomes solid and the document appears under **Favorites**. Choose it again to remove the favorite. Favorites are personal: other people cannot see them, and visitors and agents do not have them.
@@ -52,6 +56,8 @@ Common actions are:
 * **More actions** contains study, review scheduling, move, print and delete when they apply.
 
 While reading, press `E` to expand the document and hide both side areas. Press Escape to restore the layout. Press `F` to use browser full screen and `P` to present. These reading shortcuts do nothing while focus is in a text field, editor, menu or dialog.
+
+[![Authorization page with a reading estimate, a process diagram and links to the issuer and clearing pages.](assets/tour/reading.jpg)](assets/tour/reading.jpg)
 
 ### Highlights, comments and the notebook
 
@@ -116,7 +122,17 @@ The visual editor provides familiar keyboard shortcuts on macOS and other system
 | Numbered list | `Command+Shift+7` | `Ctrl+Shift+7` |
 | Task list | `Command+Shift+9` | `Ctrl+Shift+9` |
 
+[![The visual editor shows the Authorization text, embedded diagrams and suggested links.](assets/tour/edit.jpg)](assets/tour/edit.jpg)
+
+In **Visual**, the embedded diagrams appear in the text. The suggestions panel offers related material to link or embed.
+
 ### Write together
+
+Open the same page or chart++ story to [work together](shared-authoring.md).
+Use **Copy link** on the page to read together or in **Edit** to write together.
+Select a name to follow that person’s pointer. **Live pointers** disconnects
+pointer sharing and removes you from the list of readers. The browser remembers
+this choice. Editors still see who writes with them.
 
 When two people edit the same page, each sees the other's text and cursor as it is typed. A save is still one versioned change. If changes cannot be combined safely, the editor shows the conflict and preserves your text so you can compare it with the current revision.
 
@@ -141,9 +157,15 @@ Choose **Restore** on an earlier written revision to make it current. Restoratio
 
 Drag a document from **Favorites** or **Documents** onto a folder, or choose **Move** from its row or **More actions**. Review the destination and every internal reference that needs to change before confirming. If any affected document requires approval, the complete move is proposed for review instead of partially published.
 
+[![Move preview from concepts to payments with a warning about Fraud score and seven documents needing link updates.](assets/tour/review.jpg)](assets/tour/review.jpg)
+
+The preview lists seven affected documents. Expand a row to compare the proposed links, or choose **Cancel** to leave them unchanged.
+
 ## Present pages and diagrams
 
 Choose **Present** or press `P` while reading a saved page, image or diagram.
+
+[![Opening slide with the Authorization heading and a short explanation of the hold.](assets/tour/present.jpg)](assets/tour/present.jpg)
 
 For a page, its title and introduction form the opening. A level-one or level-two heading starts a slide, and a horizontal rule can split a section. Long sections continue on additional slides at natural block boundaries. Tables, code blocks, formulas, embedded diagrams and other large objects are kept whole and may scroll inside the slide.
 
@@ -204,7 +226,24 @@ Diagrams are versioned documents and can link to pages. The editor depends on th
 * Excalidraw, draw.io and BPMN use visual editors.
 * A diagram embedded in a page opens over that page for editing.
 
+[![A Mermaid state diagram branches into authorization and decline, then clearing, reversal or settlement.](assets/tour/diagram.jpg)](assets/tour/diagram.jpg)
+
 An image or attachment has its own path and revision history. The wiki serves active attachments only to readers who may see them. Printing a document uses the browser's print dialog; choose **Save as PDF** there when needed.
+
+### Edit a chart++ story
+
+Open a story and choose **Edit**, or choose **Edit this diagram** on a story inside a page. To start in a page, place the cursor on an empty line and choose **Insert chart++ example**. This writes a complete, editable story about a handoff from Salesforce to Jira.
+
+1. Choose **Motion effects**. **Edit line** shows the current `reveal` or `hide` action, or the first available one. Check the target.
+2. Choose a family, an effect and a timing curve. Try **Travel → Rise** and `sine-out`. **Replay effect** shows the motion before the change. **Apply effect** updates the source. A hide plays the entrance backwards. Choose **Fade only** to remove the transform. The preview respects reduced motion.
+3. Choose **Shapes and logos** and check the appearance under **Edit line**. Browse a set or search all 13,044 entries. Try `Salesforce`, `Jira`, `BPMN` or `gateway`. Select a drawing to apply it. The editor adds its import if needed. Product marks belong to their respective owners.
+4. Play the story in the preview. Undo in the text editor if needed. Finish the diagram and publish the page or send it for review as usual.
+
+On a phone, **Apply effect** spans the width below the preview. Use the arrows below the asset search to browse results.
+
+The pickers work on single-line YAML actions and appearances, including the example above, and self-closing XML elements on their own lines. For other layouts, edit the source directly. Complex imports or styling may require manual adjustment. The player accepts the full chart++ syntax. A concurrent edit invalidates an open selection, so reopen the picker before applying. Existing stories, permissions, review requirements and database records stay unchanged.
+
+Compare all 60 presets in the [animated gallery](https://ortisun.github.io/chart-pp/guide/motion-gallery/) or see the [wiki toolbar](visual-tour.md#animate-a-handoff). If the server reports an unknown motion or set, ask the operator to [upgrade the chart++ executable](online.md#chart-compatibility).
 
 ## Notices, recent changes and upkeep
 

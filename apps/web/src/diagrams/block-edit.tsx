@@ -23,6 +23,9 @@ import { Dialog } from "./shell.tsx";
 import { fileSize } from "./size.ts";
 import { TextPreview } from "./view.tsx";
 
+import type { PageHandle } from "../visual/handle.ts";
+
+const ChartTools = lazy(() => import("./chart-tools.tsx"));
 const TextEditor = lazy(() => import("../text-editor.tsx"));
 
 /** The canvas of a kind, or the text of the diagram beside its drawing. Later values of `content` are ignored. */
@@ -30,16 +33,20 @@ function BlockCanvas({ kind, page, content, documents, onChange }: {
   kind: Kind; page: string; content: string; documents: readonly DocumentEntry[]; onChange: (content: string) => void;
 }) {
   const [now, setNow] = useState(content);
+  const handle = useRef<PageHandle | null>(null);
   const label = t("The text of the diagram");
   const text = (preview: boolean) => (
     <div className="edit-sides">
       <Suspense fallback={<p className="quiet">{t("Loading the editor…")}</p>}>
-        <TextEditor content={content} label={label} plain documents={documents} onChange={(written) => { setNow(written); onChange(written); }} />
+        <TextEditor handle={handle} content={content} label={label} plain documents={documents} onChange={(written) => { setNow(written); onChange(written); }} />
       </Suspense>
       {preview && <div className="preview" aria-label={t("Preview")}><TextPreview kind={kind} path={page} title={kindName(kind)} content={now} /></div>}
     </div>
   );
-  if (!hasCanvas(kind)) return text(true);
+  if (!hasCanvas(kind)) return <>
+    {kind === "lonely-chart" && <Suspense fallback={null}><ChartTools text={handle} /></Suspense>}
+    {text(true)}
+  </>;
   // A drawing that its canvas cannot open is still text, and its text is where it is corrected.
   return (
     <CanvasGuard text={(error) => (

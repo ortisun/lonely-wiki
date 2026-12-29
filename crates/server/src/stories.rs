@@ -74,6 +74,20 @@ pub fn routes() -> Router<AppState> {
 /// opens its address outside the frame. Only the wiki itself shows it in a frame.
 const ORIGIN_OF_ITS_OWN: &str = "sandbox allow-scripts allow-downloads; frame-ancestors 'self'";
 
+pub(crate) fn with_pointers(mut page: String) -> String {
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    // The offline player has its own script allowlist. Add only the fixed
+    // bridge, never executable text from the room or its query parameters.
+    use sha2::{Digest as _, Sha256};
+    const BRIDGE: &str = include_str!("rooms/stage.js");
+    let digest = STANDARD.encode(Sha256::digest(BRIDGE.as_bytes()));
+    page = page.replacen("script-src ", &format!("script-src 'sha256-{digest}' "), 1);
+    page.push_str("<script>");
+    page.push_str(BRIDGE);
+    page.push_str("</script>");
+    page
+}
+
 /// `GET /render/{hash}`: the page of a story that was built. Its name is its content, so a
 /// browser keeps it for a year.
 async fn render(State(state): State<AppState>, address: Uri) -> Result<Response> {
@@ -82,6 +96,7 @@ async fn render(State(state): State<AppState>, address: Uri) -> Result<Response>
     let written = address.path().rsplit('/').next().unwrap_or("");
     let hash = decode_uri_component(written).unwrap_or_else(|| written.to_owned());
     let Some(page) = of(&state).page(&hash).await else { return Err(Error::wiki(404, "This story is not built.")) };
+    let page = if crate::auth::query(address.query(), "pointers").as_deref() == Some("1") { with_pointers(page) } else { page };
     let headers = [
         (CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8")),
         (CACHE_CONTROL, HeaderValue::from_static("private, max-age=31536000, immutable")),
@@ -435,6 +450,21 @@ async fn story(view: View, input: Input) -> Result<Response> {
         return Err(Error::wiki(400, "The content is larger than 8 MiB."));
     }
     Ok(reply::json(&view.story(&path, &content).await?))
+}
+
+impl Stories {
+    // Do not put a private rehearsal in the normal hash-addressed render cache.
+    pub(crate) async fn rehearse(&self, source: &str, files: &HashMap<String, Vec<u8>>) -> Result<String> {
+        let _slot = self.turns.acquire().await.map_err(Error::internal)?;
+        let folder = Folder::new()?;
+        let temporary = Self::new(self.command.clone(), folder.at("preview")).with_limit(self.limit);
+        match temporary.build(source, files).await? {
+            StoryResult::Ready { hash, .. } => {
+                temporary.page(&hash).await.ok_or_else(|| Error::wiki(422, "The story could not be played."))
+            }
+            StoryResult::Unchecked { diagnostics } | StoryResult::Refused { diagnostics } => Err(Error::wiki(422, diagnostics)),
+        }
+    }
 }
 
 #[cfg(test)]

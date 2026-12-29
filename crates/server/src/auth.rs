@@ -116,7 +116,7 @@ pub fn session_cookie(token: &str, days: u32, headers: &HeaderMap) -> HeaderValu
 
 /// The host of an address as JavaScript writes `new URL(address).host`: with the port, unless
 /// it is the one of the scheme.
-fn host_of(address: &str) -> Option<String> {
+pub(crate) fn host_of(address: &str) -> Option<String> {
     let url = url::Url::parse(address).ok()?;
     let host = url.host_str().unwrap_or("");
     Some(url.port().map_or_else(|| host.to_owned(), |port| format!("{host}:{port}")))

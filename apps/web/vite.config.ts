@@ -45,5 +45,9 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [react(), localFonts()],
   build: { chunkSizeWarningLimit: 4000 },
-  server: { proxy: Object.fromEntries(["/api", "/render", "/raw", "/logo"].map((path) => [path, toServer])) },
+  server: { proxy: {
+    // Preserve both Host and Origin for the WebSocket handshake.
+    "^/api/(rooms|live/(read|edit))/[0-9]+/pointers$": { target: server, ws: true, changeOrigin: false },
+    ...Object.fromEntries(["/api", "/render", "/raw", "/logo"].map((path) => [path, toServer])),
+  } },
 });

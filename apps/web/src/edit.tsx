@@ -8,6 +8,7 @@ import { closing, lostOf, namesOf, namesWith } from "./attached.ts";
 import { PageBody, type Pending } from "./body.tsx";
 import { base64 } from "./bytes.ts";
 import { Compare } from "./compare.tsx";
+import { example as chartExample } from "./diagrams/chart-edit.ts";
 import { Picker } from "./controls.tsx";
 import { BlockDraw } from "./diagrams/block-edit.tsx";
 import { DocumentPlace } from "./diagrams/document-place.tsx";
@@ -22,6 +23,7 @@ import { kindName } from "./kind-names.ts";
 import { go, pageUrl, setUnsaved } from "./router.tsx";
 import { Suggestions, useFound } from "./suggestions.tsx";
 import { blank, fill, isTemplate } from "./templates.ts";
+import { usePagePresence } from "./page-presence.tsx";
 import { TogetherLine } from "./together-line.tsx";
 import { others, useTogether } from "./together-state.ts";
 import { Upload } from "./upload.tsx";
@@ -32,6 +34,7 @@ import { type PageHandle, watched } from "./visual/handle.ts";
 import { ModeSwitch, useEditorMode } from "./visual/mode.tsx";
 import { plural, rich, t } from "./words.ts";
 
+const ChartTools = lazy(() => import("./diagrams/chart-tools.tsx"));
 const TextEditor = lazy(() => import("./text-editor.tsx"));
 const FormatBar = lazy(() => import("./visual/toolbar.tsx"));
 
@@ -195,6 +198,8 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
   const pending = useMemo<Pending>(() => ({ ...attached, ...made }), [attached, made]);
   const [refusedFile, setRefusedFile] = useState("");
   const mode = useEditorMode();
+  const live = usePagePresence(shared.me?.name ?? "", joined &&
+    (kind === "page" || kind === "lonely-chart") ? shared.base : null, text, shared.people, path);
   // What the text shows by itself is counted on the button even while the suggestions are closed.
   // An embed of what waits to be saved with the page is not a link to nothing.
   const known = useMemo(() => withWaiting(documents, Object.keys(pending)), [documents, pending]);
@@ -340,7 +345,8 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
         {/* With others in the text, closing the editor discards no text: it stays with them. A file that waits is discarded. */}
         <button type="button" className="quiet-button" onClick={discard}>{word === "close" ? t("Close") : word === "leave" ? t("Leave|the editor") : t("Discard")}</button>
       </Form>
-      <TogetherLine shared={shared} />
+      {live.controls}
+      <TogetherLine shared={shared} listed={live.listed} />
       {error && !other && <pre className="problem editor-problem" role="alert">{error}</pre>}
       {other && (
         <section className="conflict" aria-label={t("Changed meanwhile")}>
@@ -387,6 +393,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
         <div className="editor-tools">
           {inPlace && <InsertDiagram page={path} documents={known} onDrawn={(drawn) => text.current?.insert(`![[${drawn}]]`)}
             onDraw={(drawn) => setDrawing({ kind: drawn, content: blank(`${nameOf(path)}${KINDS.find((info) => info.kind === drawn)?.extensions[0] ?? ""}`), was: null })} />}
+          {inPlace && <button type="button" onClick={() => text.current?.insert(diagramBlock("lonely-chart", chartExample))}>{t("Insert chart++ example")}</button>}
           <label className="button attach">
             <Icon name="attach" />{t("Attach a file")}
             <input type="file" multiple accept={ATTACHABLE} onChange={(event) => { void attach([...(event.target.files ?? [])]); event.target.value = ""; }} />
@@ -394,6 +401,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
           <span className="quiet attach-hint">{t("Or paste an image, or drop a file, in the text.")}</span>
         </div>
       )}
+      {kind === "lonely-chart" && <Suspense fallback={null}><ChartTools text={text} /></Suspense>}
       {kind === "page" && <Suspense fallback={null}><FormatBar text={text} documents={documents} /></Suspense>}
       {refusedFile && <p className="problem editor-problem" role="alert">{refusedFile}</p>}
       {hasCanvas(kind) ? <DiagramEdit kind={kind} content={draft ?? opened.content} onChange={setContent} />
@@ -414,6 +422,7 @@ export function Editor({ path, kind, opened, documents, within = false, papers =
               {(kind !== "page" || mode.preview) && <div className="preview" aria-label={t("Preview")}>
                 {kind === "page" ? <PagePreview path={path} content={content} turn={inPlace?.turn ?? 0} pending={pending} /> : <TextPreview kind={kind} path={path} title={opened.title} content={content} />}
               </div>}
+              {live.layer}
               {kind === "page" && mode.suggestions && <Suggestions path={path} content={found.settled} links={found.links} places={found.places} documents={documents} text={text} sources={papers} />}
             </div>
           )}
@@ -540,7 +549,7 @@ function draftAt(key: string): { base: number | null; content: string } | null {
   }
 }
 
-function PagePreview({ path, content, turn, pending }: { path: string; content: string; turn: number; pending: Pending }) {
+export function PagePreview({ path, content, turn, pending }: { path: string; content: string; turn: number; pending: Pending }) {
   const settled = useDebounced(content, 300);
   const [html, setHtml] = useState("");
   const [error, setError] = useState("");

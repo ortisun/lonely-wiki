@@ -149,3 +149,34 @@ async fn organization_uses_only_the_catalog_and_keeps_names_and_extensions() {
     assert!(!requests[0].contains("Private text"));
     assert!(requests[0].contains("staff/Plan.md"));
 }
+
+#[tokio::test]
+async fn room_assistant_uses_only_the_room_draft_and_requires_a_current_confirmation() {
+    let w = setup().await;
+    let requests = model(&w, json!({"answer":"Try this","edits":[{"path":"Home.md","content":"# Draft"}],"moves":[]}));
+    let response = w.ask(&w.owner, "/api/rooms", Some(json!({"path":"Home.md","title":"Together"}))).await;
+    let url = format!("/api/rooms/{}", response.json()["id"]);
+    let ask = json!({"action":"ask","version":1,"text":"Rewrite","provider":"ollama"});
+    assert_eq!(w.ask(&w.eva, &url, Some(ask.clone())).await.status, 404);
+    let question = w.ask(&w.owner, &url, Some(ask)).await;
+    assert_eq!(question.status, 200, "{}", question.text());
+    let now = w.ask(&w.owner, &url, None).await.json();
+    assert_eq!(now["messages"][0]["suggestion"], "# Draft");
+    assert_eq!(now["version"], 1);
+    let apply = json!({"action":"apply","message":now["messages"][0]["id"]});
+    assert_eq!(w.ask(&w.owner, &url, Some(apply.clone())).await.status, 200);
+    assert_eq!(w.ask(&w.owner, &url, Some(apply)).await.status, 409);
+    assert_eq!(w.ask(&w.owner, &url, None).await.json()["version"], 2);
+    assert_eq!(w.read("Home.md").await["content"], "# Home\nPublic text");
+    let undo = json!({"action":"undo","message":now["messages"][0]["id"]});
+    assert_eq!(w.ask(&w.owner, &url, Some(undo.clone())).await.status, 200);
+    assert_eq!(w.ask(&w.owner, &url, Some(undo)).await.status, 409);
+    let after = w.ask(&w.owner, &url, None).await.json();
+    assert_eq!(after["version"], 3);
+    assert_eq!(after["messages"][0]["outcome"], "undone");
+    assert_eq!(after["messages"][0]["provider"], "ollama");
+    assert_eq!(w.ask(&w.owner, "/api/assistant", None).await.json()["chats"], json!([]));
+    let log = requests.lock().unwrap();
+    assert_eq!(log.len(), 1);
+    assert!(!log[0].contains("Private text"));
+}

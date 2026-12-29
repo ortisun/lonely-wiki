@@ -182,7 +182,7 @@ Nothing watches the source: after a change, `cargo run -p wiki-pp-server` builds
 
 The server reads the variables of [the table of the README](quick-start.md). Four things about them:
 
-*   **`DATABASE_URL` is required.** The server keeps nothing but in PostgreSQL. The migrations are a list of numbered statements, and a database that an older server made is brought forward when a newer one starts.
+*   **`DATABASE_URL` is required.** The server keeps nothing but in PostgreSQL. The migrations are a list of numbered statements, and a database that an older server made is brought forward when a newer one starts. A gap or a version newer than the server stops startup. See the [upgrade and recovery plan](online.md#update).
 *   **`WIKI_DATA` and the screens are found from the folder where the server is started.** A compiled program has no file of its own to start from, so `data` and `apps/web/dist` are looked for in the current folder. Start it at the root of the repository, or name the folders.
 *   **`WIKI_WEB`** names the folder of the built screens, for a server that does not run from the repository.
 *   **`STATEMENT_TIMEOUT_SECONDS`** is how long PostgreSQL runs one statement of the server before it cuts it: 30 seconds when it is not set, and no limit with `0` ([a statement has a limit of time](#a-statement-has-a-limit-of-time)).

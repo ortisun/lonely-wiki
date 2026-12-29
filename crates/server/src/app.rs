@@ -72,6 +72,7 @@ pub fn observed(state: AppState, telemetry: Option<std::sync::Arc<crate::telemet
         .merge(stories::routes())
         .merge(crate::study::routes())
         .merge(crate::notes::routes())
+        .merge(crate::rooms::routes())
         .merge(together::routes())
         .merge(view::routes())
         .merge(webhooks::routes())

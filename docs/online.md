@@ -12,10 +12,10 @@ For a cluster, follow [Install on Kubernetes](kubernetes.md).
 
 ## Start it
 
-Use the [wiki++ 0.1.0 release](https://github.com/ortisun/wiki-pp/releases/tag/v0.1.0). The Compose build uses the same release of chart++ by default. Set `LONELY_CHART_SOURCE` to a local checkout if the build cannot reach GitHub.
+Use [wiki++ 0.2.0](https://github.com/ortisun/wiki-pp/releases/tag/v0.2.0) with the [matching chart++ build](#chart-compatibility). Set `LONELY_CHART_SOURCE` to a local checkout of that revision if the build cannot reach GitHub. For an existing installation, follow [Update](#update) before starting the new server.
 
 ```bash
-git clone --branch v0.1.0 https://github.com/ortisun/wiki-pp.git
+git clone --branch v0.2.0 https://github.com/ortisun/wiki-pp.git
 cd wiki-pp/deploy
 cp .env.example .env      # write the two names, your name and a password for the database
 docker compose up -d --build
@@ -137,23 +137,130 @@ Each document is a file at its path. One file has another name: a document whose
 
 ## Update
 
+**From 0.1.0 to 0.2.0**, expect the ledger to go from version 17 to 19. Preserve
+the 0.1.0 image and pre-upgrade backup until you verify data and access on 0.2.0.
+Keep PostgreSQL at its current major version during this application update.
+For Compose, fetch the tags, select `v0.2.0` in a clean checkout and keep the
+existing project name, environment, volumes and backup directory.
+
+### Choose the version and rehearse
+
+The operator records the old and target release commits, image digests, schema
+versions, backup locations, maintenance window and person who can stop the update.
+Allow time for a full restore. Keep the web files and server from the same build.
+The standalone chart++ team service has a separate database and upgrade plan.
+The wiki uses the [pinned chart++ executable](#chart-compatibility) for stories.
+
+PostgreSQL upgrades automatically on startup. The server locks the migration
+transaction, checks for a continuous sequence starting at 1 and applies every
+missing version in order. The current target is **19**. A new installation runs
+1 through 19. Check the intervening release notes before upgrading an older
+database. Never edit a published migration or advance the ledger by hand.
+
+| Starting version | Pending change | Check after startup |
+|---|---|---|
+| 17 | 18 creates `author_rooms`, `room_members`, `room_messages` and indexes. Then 19 runs | Existing pages, revisions, proposals and permissions remain. No private chat or session is imported |
+| 18 | 19 adds nullable `provider`, `prior_text` and `applied_by` to messages | Existing drafts and messages remain readable |
+| 19 | No new SQL | Restart leaves the same 19 rows |
+| Gaps or a newer schema | Startup stops | Check the image and database identity. Investigate the mismatch before retrying |
+
+Restore a current backup into a **new**, isolated PostgreSQL database. For example,
+with a private service profile pointing at the rehearsal server and an empty
+database called `wiki_restore`, run the following from `deploy/`.
+
 ```bash
-docker compose run --rm backup once
-git pull
-docker compose up -d --build
+PGSERVICE=wiki_rehearsal pg_restore --exit-on-error --single-transaction \
+  --no-owner --no-privileges -d wiki_restore "backups/$DUMP"
 ```
 
-The wiki changes its tables by itself when it starts. To go back to the version before, restore the copy too.
+Use the intended application role as the restore owner. Configure an isolated
+instance with that database, a private volume, test credentials and no outgoing
+email, mirror pushes or assistant requests. Do not connect it to a writable
+production bucket. Run the checks below, restart and repeat. Record upgrade and
+restore durations. Postpone the change if recovery does not fit the window.
+
+### Apply the update
+
+1.  Prepare the target image before stopping traffic. From the target checkout's
+    `deploy/`, run `docker compose build wiki` or use the approved image. Keep
+    the old image by digest. Verify the database address and schema privileges.
+2.  Ask editors to finish syncing their changes. Close external traffic, including
+    agent writes and WebSockets. Stop every old wiki process. Keep PostgreSQL up.
+    Record the counts below and a known page, closed folder and pending proposal.
+3.  Run the backup from the installed deployment. Check for a newly completed
+    dump. An empty wiki can skip the copy. Preserve it off the host with the
+    matching volume, secrets, installation master key and bucket version if used.
+    Verify a restore before proceeding.
+
+```bash
+docker compose stop wiki
+docker compose run --rm backup once
+```
+
+4.  Start one target instance with the same Compose project, database and
+    volume. Keep traffic closed. For Kubernetes use the same checks with the
+    [Helm upgrade](kubernetes.md). Do not mix server versions during migration.
+
+```bash
+docker compose up -d --no-deps wiki
+docker compose ps wiki
+docker compose logs --tail=50 wiki
+```
+
+Read logs privately. Run the following with
+`docker compose exec postgres psql -U wiki -d wiki` before and after the change.
+Run the last two queries only after version 19. Expect versions 1 through 19,
+unchanged original counts and a successful column check.
+
+```sql
+SELECT version FROM migrations ORDER BY version;
+SELECT COUNT(*) FROM documents;
+SELECT COUNT(*) FROM revisions;
+SELECT COUNT(*) FROM changes;
+SELECT COUNT(*) FROM principals;
+SELECT COUNT(*) FROM author_rooms;
+SELECT provider, prior_text, applied_by FROM room_messages LIMIT 0;
+```
+
+5.  Check that `/health` returns 200. Open the recorded page and proposal.
+    Verify that a reader still cannot open the closed folder. On the rehearsal
+    copy test two editors, reconnect, reload a draft and play a chart. Check
+    [pointer routing](shared-authoring.md#operation-and-limits).
+    Reopen traffic only after the checks pass. Watch errors, database locks,
+    WebSocket reconnects and failed saves.
+
+### Recover a failed update
+
+If SQL fails, PostgreSQL rolls back the transaction. Stop the failing instance,
+keep traffic closed, review the logs and check permissions, available space and
+locks before retrying. The migration transaction has no statement timeout.
+Use the agreed abort time and allow rollback to finish.
+
+After a committed migration, reverting an image or a Helm revision leaves the
+database at the new version. Before writes resume, restore the pre-update dump
+into a fresh database, restore matching files and configuration, and point the
+previous image there. Verify the old ledger, data and access checks before routing
+traffic. Keep the failed database for diagnosis. If writes resumed, freeze and
+back up the latest state first. Prefer a corrective migration. Reconcile new
+edits on a copy and obtain the owner's decision on any data loss before switching.
+
+For the next release, append a migration in `crates/server/src/migrations.rs`
+and extend the [published fixture](server-in-rust.md). Start with additive
+changes, backfill in resumable batches and retire old fields in a later release.
+Record the upgrade path, lock and restore timings and verification queries.
+Test the previous schema, repeated startup and failure recovery with
+`TEST_DATABASE_URL="$(tools/test-db.sh)" cargo test -p wiki-pp-server --test migrations`
+from the repository root against a disposable test cluster.
 
 ### From an installation of before 2026-12-25
 
-Until that day the image held a server written in Node. The update is the same three commands, and what the installation keeps is the same: the database, the volume of the wiki, `.env`, the names of the services, and the number of the user that owns the volume, 1000. What changes:
+Until that day the image held a server written in Node. Follow the migration steps above, and what the installation keeps is the same: the database, the volume of the wiki, `.env`, the names of the services, and the number of the user that owns the volume, 1000. What changes:
 
 *   **The build compiles the server,** which takes more memory and more time than the image of before: [build somewhere else](#build-somewhere-else) on a server with 2 GiB.
 *   **`docker compose exec wiki node apps/server/src/main.ts ...` no longer exists.** The program is `wiki-pp`: `docker compose exec wiki wiki-pp --new-owner-address`.
 *   **A certificate of a private authority is not trusted.** The server trusts the certificates of Mozilla that are compiled into it, and reads no `NODE_EXTRA_CA_CERTS`: an identity provider, a model, a bucket or an email server with such a certificate is not reached over TLS.
 *   **`SMTP_URL` takes fewer options:** `requireTLS`, `ignoreTLS`, `name`, `servername`, `authMethod` and `tls.rejectUnauthorized`. With another one every message fails, and **Upkeep** names the options that are known, to the owner.
-*   **To go back,** restore the copy of the database of before the update and build the commit of before it. While no migration is added after number 14, the database also opens as it is with the image of before.
+*   **To go back,** restore the copy of the database of before the update and build the commit of before it. The old image predates migrations 15 through 19.
 
 [What changed from the Node server](server-in-rust.md#what-changed-from-the-node-server) has the whole list.
 
@@ -166,6 +273,7 @@ Until that day the image held a server written in Node. The update is the same t
 | `password authentication failed` in the log | PostgreSQL keeps the password of its first start. Put that one back in `.env` |
 | A picture does not open, and the wiki says `The storage of files … answered 403` | The key does not read the bucket, or `FILES_REGION` is not the region of the bucket. The message carries what the service answered |
 | The wiki says `The storage of files … does not have this file any more` | The object was deleted in the bucket. Put it back from the copy of the bucket, under the same name |
+| Live pointers keep connecting | Allow WebSocket upgrades on `/api/live/read/{revision}/pointers`, `/api/live/edit/{revision}/pointers` and `/api/rooms/{id}/pointers`. Forward the original host and origin. Check that both people have the same version and view open. [Try it with two accounts](shared-authoring.md#read-or-edit-together) |
 | Two people edit the same page and do not see each other | The connection that carries the text (`/api/together`, a WebSocket) does not pass. The Caddy of this folder carries it. Another proxy, or a firewall in front, has to let the `Upgrade` header through. Each person still writes and saves, and the wiki joins the versions |
 | **Upkeep** says `The email was not sent` | The reason follows it, for the owner. Usually the user or the password of `SMTP_URL`, or a sender in `MAIL_FROM` that the provider does not accept |
 | An export, or the first copy of a mirror, fails on a very large wiki, and the log says `The database cut a statement that passed its limit of time` | One statement took more than 30 seconds. Write a longer limit in `.env`, such as `STATEMENT_TIMEOUT_SECONDS=300`, and `docker compose up -d wiki`. `0` is no limit |
@@ -185,3 +293,11 @@ ssh server 'cd wiki-pp/deploy && docker compose up -d --no-build'
 When the two processors are not the same, put `DOCKER_DEFAULT_PLATFORM=linux/amd64` before the first command. It takes much longer.
 
 `LONELY_CHART_SOURCE` in `.env` names another source of chart++: a folder, or an address of git with a branch or a tag.
+
+## Chart compatibility
+
+The editor in wiki++ 0.2.0 uses [chart++ 0.2.0](https://github.com/ortisun/chart-pp/commit/58e53d4379850df780136575fb66a80932bce818). Compose pins that revision as a build context. Build the wiki image from this release with `docker compose build wiki` in `deploy/` and follow the [upgrade plan](#update). If you set `LONELY_CHART_SOURCE`, update its checkout too. The 0.1.0 binaries predate the new presets.
+
+For a native installation, check out that revision in chart++, run `cargo build --locked --release --bin chart-pp` there and point `LONELY_CHART_BIN` at the resulting executable. Restart wiki++ and play **Insert chart++ example** in a test page. An installation without the executable still saves the text and reports that playback is unavailable. Changing the compiler alone requires no database migration or new permission.
+
+When upgrading the catalog, pin the new chart++ commit in Compose and the Kubernetes build instructions. From wiki++ run `python3 tools/chart-catalog.py ../chart-pp` against that clean checkout, then `LONELY_CHART_BIN=../chart-pp/target/release/chart-pp pnpm check`. The generator copies names, tags, stencil outlines and MIT-licensed preview equations. The player renders vendor marks locally. The editor loads its index only for stories.

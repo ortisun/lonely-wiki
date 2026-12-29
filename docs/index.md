@@ -8,7 +8,8 @@ hide: [navigation, toc]
 
 | I want to | Read |
 |---|---|
-| Start the sample workspace | [Quick start](quick-start.md) |
+| See the sample workspace | [Visual tour](visual-tour.md) |
+| Start a wiki | [Quick start](quick-start.md) |
 | Create and organize knowledge | [User guide](user-guide.md) |
 | Take private notes or share one | [Personal notes](personal-notes.md) |
 | Link ideas and practice recall | [Study and spaced review](study.md) |
