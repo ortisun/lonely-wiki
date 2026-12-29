@@ -77,6 +77,36 @@ async fn a_database_is_migrated_once_and_says_its_version() {
 }
 
 #[tokio::test]
+async fn upgrading_a_wiki_from_version_17_keeps_data_and_rolls_back_on_failure() {
+    let kit = Kit::new().await;
+    let db = kit.db();
+    db.run("drop table room_messages, room_members, author_rooms; delete from migrations where version > 17").await.unwrap();
+    db.run("insert into settings (key, value) values ('upgrade-test', 'old')").await.unwrap();
+    // A name collision must not leave a partial upgrade behind.
+    db.run("create table room_messages (id int)").await.unwrap();
+    assert!(db.migrate().await.is_err());
+    let row = db.one("select max(version), to_regclass('author_rooms') is null as absent from migrations", &[]).await.unwrap();
+    assert_eq!(row.get::<_, i32>(0), 17);
+    assert!(row.get::<_, bool>("absent"));
+    db.run("drop table room_messages").await.unwrap();
+    db.migrate().await.unwrap();
+    db.migrate().await.unwrap();
+    db.query("select provider, prior_text, applied_by from room_messages limit 0", &[]).await.unwrap();
+    let row = db.one("select value from settings where key = 'upgrade-test'", &[]).await.unwrap();
+    assert_eq!(row.get::<_, String>(0), "old");
+}
+
+#[tokio::test]
+async fn a_gap_or_a_newer_database_stops_the_upgrade() {
+    let kit = Kit::new().await;
+    let db = kit.db();
+    db.run("delete from migrations where version = 2").await.unwrap();
+    assert!(db.migrate().await.is_err());
+    db.run("insert into migrations (version) values (2), (999999)").await.unwrap();
+    assert!(db.migrate().await.is_err());
+}
+
+#[tokio::test]
 async fn a_transaction_keeps_what_it_did_only_when_it_is_committed() {
     let kit = Kit::new().await;
     let tx = kit.db().begin().await.unwrap();

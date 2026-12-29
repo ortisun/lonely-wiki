@@ -15,6 +15,7 @@ import { useStudy } from "./study.tsx";
 import { useMoves } from "./move.tsx";
 import { FollowButton } from "./notices.tsx";
 import { MyHighlights, PassageLayer } from "./passages.tsx";
+import { usePagePresence } from "./page-presence.tsx";
 import { Presentation } from "./presentation.tsx";
 import { ReadingStats } from "./reading.tsx";
 import { ReviewPanel, calendarDay, isDue } from "./review.tsx";
@@ -33,6 +34,8 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
   const [presenting, present] = useState(false);
   const [panel, setPanel] = useState<"delete" | "review" | null>(null);
   const shown = data?.path === path || data?.path === `${path}.md` || (data && !error) ? data : null;
+  const live = usePagePresence(me.name, shown && !me.visitor && !shown.deleted && !presenting &&
+    (shown.kind === "page" || shown.kind === "lonely-chart") ? shown.revision : null);
   const canPresent = !!shown && !shown.deleted && shown.kind !== "file";
   const view = useDocumentView(!!shown && !presenting && !error, canPresent, present);
   useTitle(shown?.title ?? path);
@@ -93,6 +96,7 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
               ...(writable ? [{ label: t("Delete"), icon: "trash" as const, danger: true, run: () => setPanel("delete") }] : []),
             ]} />
           </div>
+          {live.controls}
           {panel === "review" ? <ReviewPanel document={shown} onClose={() => setPanel(null)} onChanged={() => { reload(); onChanged(); }} />
             : panel && <DeletePanel document={shown} onClose={() => setPanel(null)} onChanged={onChanged} />}
           {!shown.deleted && isDue(shown) && shown.review_on && panel !== "review" && (
@@ -103,13 +107,14 @@ export function DocumentScreen({ path, me, onChanged }: { path: string; me: Me; 
           )}
           {shown.deleted && <p className="notice">{rich("This document was deleted. Its <link>history</link> can restore it.", { link: (words) => <a href={historyUrl(shown.path)}>{words}</a> })}</p>}
         </header>
-        {shown.kind !== "page" ? <div className="sheet"><DiagramView {...shown} /></div>
+        {shown.kind !== "page" ? <div className="sheet"><DiagramView {...shown} />{live.layer}</div>
           : <div className="reading-body">
             {!shown.deleted && <ReadingStats revision={shown.revision} />}
             {me.visitor || shown.deleted ? <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} />
               : <PassageLayer path={shown.path} html={withoutTitle(shown)} highlighted={highlighted} said={said} mayComment={me.can.comment} onLost={onLost}>
                 <PageBody html={withoutTitle(shown)} path={shown.path} links={shown.links} read={writable ? read : undefined} />
               </PassageLayer>}
+            {live.layer}
           </div>}
         {!me.visitor && <Comments path={shown.path} mayComment={me.can.comment && !shown.deleted} said={said} lost={lost} />}
       </article>

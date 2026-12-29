@@ -69,7 +69,7 @@ Verify that `/health` returns HTTP 200. On first start, read the private owner s
 
 ## Upgrade or remove
 
-Back up the database, volume and Secrets. Read the release notes for schema changes. Build and push the new image under the matching version tag and run the same upgrade command from the new checkout. The image tag defaults to the chart's application version. Keep the same Helm release name, namespace and claim settings. A single replica implies a brief interruption. To expand a claim, use the storage provider's procedure, since the StatefulSet volume template is immutable.
+Follow the [database upgrade and recovery plan](online.md#update). Back up the database, volume and Secrets. Read the release notes for schema changes. Build and push the new image under the matching version tag and run the same upgrade command from the new checkout. The image tag defaults to the chart's application version. Keep the same Helm release name, namespace and claim settings. A single replica implies a brief interruption. To expand a claim, use the storage provider's procedure, since the StatefulSet volume template is immutable.
 
 Use `helm history team -n knowledge` to inspect revisions. If the database is compatible, use `helm rollback team REVISION -n knowledge --wait` with the previous revision number. This only rolls back Kubernetes resources. Restore data separately when needed.
 

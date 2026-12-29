@@ -56,7 +56,7 @@ function Page({ path, before, after }: { path: string; before: string; after: st
   );
 }
 
-function Lines({ before, after, drawing }: { before: string; after: string; drawing?: (line: string) => string | null }) {
+export function Lines({ before, after, drawing }: { before: string; after: string; drawing?: (line: string) => string | null }) {
   const { hunks } = structuredPatch("", "", before, after, "", "", { context: 3 });
   return (
     <div className="diff" role="group" aria-label={t("Changed lines")}>

@@ -240,9 +240,17 @@ impl Db {
         tx.run("set local statement_timeout = 0").await?;
         tx.run("select pg_advisory_xact_lock(727001)").await?;
         tx.run("create table if not exists migrations (version int primary key)").await?;
-        let row = tx.one("select coalesce(max(version), 0)::int as version from migrations", &[]).await?;
-        let done: i32 = row.try_get("version")?;
-        for (place, statements) in MIGRATIONS.iter().enumerate().skip(usize::try_from(done).unwrap_or(0)) {
+        let applied = tx.query("select version from migrations order by version", &[]).await?;
+        for (index, row) in applied.iter().enumerate() {
+            let version: i32 = row.try_get("version")?;
+            if index >= MIGRATIONS.len() || usize::try_from(version) != Ok(index + 1) {
+                return Err(Error::internal(format!(
+                    "Unexpected migration {version} at position {}. Check for gaps or a newer database before starting this server.",
+                    index + 1
+                )));
+            }
+        }
+        for (place, statements) in MIGRATIONS.iter().enumerate().skip(applied.len()) {
             for statement in *statements {
                 tx.run(statement).await?;
             }

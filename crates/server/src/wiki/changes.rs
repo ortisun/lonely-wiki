@@ -350,6 +350,17 @@ impl Wiki {
     /// A move depends on the whole reference index, including documents omitted from the
     /// change. Refuse a stale preview even if each individual edit could be merged.
     pub(crate) async fn submit_at(&self, author: &Principal, input: Submit, sees: Sees<'_>, move_revision: Option<i32>) -> Result<Saved> {
+        self.submit_guarded(author, input, sees, move_revision, None).await
+    }
+
+    pub(crate) async fn submit_guarded(
+        &self,
+        author: &Principal,
+        input: Submit,
+        sees: Sees<'_>,
+        move_revision: Option<i32>,
+        room: Option<crate::rooms::Confirmation>,
+    ) -> Result<Saved> {
         require_role(author, Role::Proposer)?;
         let message = trim(&input.message);
         if message.is_empty() || len16(message) > 2000 {
@@ -372,6 +383,9 @@ impl Wiki {
         let tx = self.db().begin().await?;
         tx.execute("select pg_advisory_xact_lock($1)", &[&LOCK]).await?;
         let (id, now) = save(&tx, author, message, &mut results, input.publish).await?;
+        if let Some(snapshot) = room {
+            snapshot.freeze(&tx, author.id, id).await?;
+        }
         if move_revision.is_some_and(|revision| revision != now || revision != before) {
             // Dropping the transaction also discards the change and its edits.
             return Err(Error::wiki(409, "The wiki changed. Preview the move again before confirming."));
