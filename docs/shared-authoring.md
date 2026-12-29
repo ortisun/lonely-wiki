@@ -131,7 +131,7 @@ A disabled provider or failed request does not prevent manual editing.
 
 ## Operation and limits
 
-- Upgrade the server and web build together. On startup PostgreSQL migrations 18
+- Follow the [database upgrade and recovery plan](online.md#update). Upgrade the server and web build together. On startup PostgreSQL migrations 18
   and 19 add room data, membership, discussion and assistant metadata. Include them
   in protected database backups. No existing editor session or private conversation
   is imported. Rooms remain until the creator deletes them. No new service or key
